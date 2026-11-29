@@ -1,6 +1,6 @@
 # Kịch bản nghiệp vụ — M04 Comment
 
-[Vietnamese Doc] — Tái kiểm 11/11/2026 — Skill scenarios v1.4.
+[Vietnamese Doc] — Tái phân tích 29/11/2026 theo scenarios v1.5.
 
 Mục đích: triển khai các chức năng actor hoàn thành cùng hệ thống từ FR + US. Boundary là toàn iShare; M01/M03/M07/M08/M09/M11/M12/M13 đều bên trong SYSTEM. M04 không có actor AI vì không gọi quét trước khi đăng.
 
@@ -18,19 +18,19 @@ Mục đích: triển khai các chức năng actor hoàn thành cùng hệ thố
 |---|---|
 | module | M04 |
 | scope | ALL |
-| skill_version | 1.4 |
+| skill_version | 1.5 |
 | output_dir | docs/specs/scenarios/M04 |
 | status | Đang soạn |
 | completed_steps | 1, 2, 3, 4 |
-| date | 2026-11-11 |
+| date | 2026-11-29 |
 | approval_evidence | - |
 
 
 | Nguồn | Version | Ngày | Trạng thái | SHA-256 |
 |---|---|---|---|---|
 | [docs/specs/fr/FR-M04.md](../../fr/FR-M04.md) | 1.4 | 2026-10-24 | Đã chốt | c2fe0e4f6c4bc6835af27585cb711ac03f9fed516d435e759d20ddd58bfd1039 |
-| [docs/specs/us/US-M04.md](../../us/US-M04.md) | Không có version tài liệu; skill2.2 | 2026-10-30 | Chờ duyệt | ffb1a1b1adf20f703d3d6f5ff29f7ca8f93d13fc081dee6d22e546f190e7f593 |
-| [docs/specs/us/US-overview.md](../../us/US-overview.md) | 1.1 | 2026-11-02 | Chờ duyệt | c1d624b7036ea2c7a9968eaa46c482c04fa1a15e2554d536cdfc12f177e26e33 |
+| [docs/specs/us/US-M04.md](../../us/US-M04.md) | — (skill 2.3) | 2026-11-24 | Chờ duyệt | 60c4a3baabc95f1266bf523010556b7f03ba00af79986bdbb11ed4db144be3c8 |
+| [docs/specs/us/US-overview.md](../../us/US-overview.md) | 1.3 | 2026-11-24 | Chờ duyệt | 91c1ddc07d8068177db50c787a06afc157425b8150d0a04130294b6bddc07884 |
 | [docs/specs/fr/FR-M01.md](../../fr/FR-M01.md) | 1.10 | 2026-10-24 | Đã chốt | d53a66dded755b787687ff8b96de3c0e7e89d7a9d671145e63d44f33cb29178a |
 | [docs/specs/fr/FR-M03.md](../../fr/FR-M03.md) | 1.10 | 2026-10-24 | Đã chốt | fc996ec5520b6485277fca6a3dbae018bfce02263aba8e15ea87871f35865980 |
 | [docs/specs/fr/FR-M08.md](../../fr/FR-M08.md) | 1.7 | 2026-10-24 | Đã chốt | a92e6e370038af300a9ddd735414dcb2c4fbffe07c81abaaa3c92dff447c25f0 |
@@ -150,10 +150,27 @@ Có yêu cầu xem bình luận của P401; không bắt buộc đăng nhập, q
 
 <!-- sc:post SC-M04-001 -->
 
-| result | condition |
-|---|---|
-| SUCCESS | Luồng/dấu thay thế/trích dẫn/số đếm được trả đúng quyền và trạng thái, đúng thứ tự đã chọn; không sửa dữ liệu hoặc tạo phiếu upvote. |
-| REJECTED | Yêu cầu hiện tại bị từ chối theo guard; không cấp quyền, không ghi kết quả gửi/sửa/xóa thành công trái điều kiện. Dữ liệu trước yêu cầu giữ nguyên trừ hiệu ứng được nêu rõ trong nhánh. |
+| step | result | condition |
+| --- | --- | --- |
+| M2 | SUCCESS | Hệ thống kiểm quyền xem bài, dựng gốc và trả lời hai cấp, mặc định Top; dựng trích dẫn từ tên/nội dung hiện tại của đích, không lồng dòng trích dẫn hệ thống của đích. Hiện nhãn đã chỉnh sửa khi có, số bình luận chung, giữ trả lời cũ đến mới. Dữ liệu kết quả theo bước: C401 của Lan,09:00,5 upvote,body="Dùng định lý Pytago là ra. Cạnh huyền bằng 5 vì 3² + 4² = 25"; C402 của Minh,09:10,2 upvote; C403 của Hà,09:20,5 upvote; cả ba là gốc, Bình thường, chưa xóa; R411 của Minh,10:00,7 upvote,root=C401,target=C401,body="Mình đã tính được cạnh huyền bằng 5"; R412 của Hà,10:05,0 upvote,root=C401,target=R411,body="Mình cũng ra kết quả đó"; cả hai Bình thường, cùng cấp hai; Top:C401,C403,C402; Mới nhất:C403,C402,C401; Cũ nhất:C401,C402,C403. Trong C401 luôn R411 rồi R412. Tổng bình luận bình thường=5, không cộng thêm dòng trích dẫn.; trích R411: Lan + phần đầu nội dung C401 vừa một dòng; trích R412: Minh + phần đầu body R411, không trích thêm C401 |
+| E1.1 | REJECTED | Hệ thống không hiển thị luồng bình luận cho người đó; không dùng link bình luận để vượt quyền bài. Dữ liệu kết quả theo bước: P401 không hiển thị với Minh, hoặc G41 Private và Minh ngoài nhóm |
+| E2.3 | SUCCESS | Hệ thống kiểm quyền xem bài rồi sắp lại gốc theo tiêu chí, giữ trả lời cũ đến mới và số đếm chung. Dữ liệu kết quả theo bước: Gốc=C403,C402,C401; R411,R412 không đổi; count=5 |
+| E3.3 | SUCCESS | Hệ thống kiểm quyền xem bài rồi sắp lại gốc theo tiêu chí, giữ trả lời cũ đến mới và số đếm chung. Dữ liệu kết quả theo bước: Gốc=C401,C402,C403; R411,R412 không đổi; count=5 |
+| E4.3 | SUCCESS | Hệ thống kiểm quyền xem bài rồi sắp lại gốc theo tiêu chí, giữ trả lời cũ đến mới và số đếm chung. Dữ liệu kết quả theo bước: Gốc=C401,C403,C402; R411,R412 không đổi; count=5 |
+| E5.1 | SUCCESS | Hệ thống không trả nội dung gốc, kể cả người xem là tác giả; tại vị trí gốc giữ [Bình luận đã bị xóa] và giữ hai trả lời. R411 trỏ gốc nên trích dẫn là trả lời [bình luận đã bị xóa]; R412 vẫn trích nội dung hiện tại R411. Dữ liệu kết quả theo bước: Count=4: C402,C403,R411,R412; dấu C401 không tính; vị trí dấu gốc theo luồng, không tự đặt luật xếp mới riêng cho dấu |
+| E6.1 | SUCCESS | Hệ thống bỏ R411 khỏi luồng; R412 vẫn nằm cấp hai dưới C401, dòng trích dẫn thành trả lời [bình luận đã bị xóa]. Không lộ nội dung R411 cho bất kỳ ai trong luồng. Dữ liệu kết quả theo bước: C401,C402,C403,R412 còn bình thường; count=4; không đổi root của R412 |
+| E7.1 | SUCCESS | Hệ thống bỏ dấu [Bình luận đã bị xóa] khỏi luồng, không xóa dữ liệu gốc/trả lời; chỉ trả các bình luận còn bình thường. Dữ liệu kết quả theo bước: C401 xóa/ẩn; R411,R412 xóa/ẩn; C402,C403 còn, count=2 |
+| E8.1 | SUCCESS | Hệ thống lấy body/tên hiện tại của đích cho một dòng trích, chỉ phần đầu vừa một dòng; không dùng nội dung cũ hoặc các dòng trích của đích. Hiện (đã chỉnh sửa) ở bình luận đã sửa. Dữ liệu kết quả theo bước: R411.body mới="Mình đã kiểm tra lại kết quả"; R412 trích Minh + body mới R411; count vẫn5; không ấn định số ký tự một dòng |
+| E9.1 | SUCCESS | Hệ thống trả lại bình luận chưa xóa của bài theo trạng thái kiểm duyệt hiện tại; không tự làm nội dung Bị ẩn hiện lại. Dữ liệu kết quả theo bước: P401 được hiển thị lại; C401/C402/R411/R412 Bình thường hiện, C403 Bị ẩn không hiện; count=4 |
+| E10.1 | SUCCESS | Hệ thống tiếp tục trả bình luận đã có và số đếm đúng quyền; không suy mức khóa thành ẩn luồng hoặc cho tạo/sửa. Dữ liệu kết quả theo bước: P401 ngoài nhóm, Đã đăng/Bình thường/Không khóa; người xem được M03/M01 cho phép xem. Snapshot nhóm dùng G41 theo M11. Ngày minh họa 09/11/2026, múi giờ +07. thay mức khóa; Top:C401,C403,C402; Mới nhất:C403,C402,C401; Cũ nhất:C401,C402,C403. Trong C401 luôn R411 rồi R412. Tổng bình luận bình thường=5, không cộng thêm dòng trích dẫn. |
+| E11.1 | SUCCESS | Hệ thống giữ nội dung bình luận và thay tên/avatar theo M01; không đồng nhất tài khoản đã xóa với bình luận đã xóa. Dữ liệu kết quả theo bước: Tên=Tài khoản tạm thời vô hiệu hoá hoặc [Người dùng đã xóa]; avatar mặc định; body và count=5 giữ nguyên |
+| E12.1 | SUCCESS | Hệ thống trả luồng rỗng và số bình luận 0; không tạo bình luận hoặc dấu giả. Dữ liệu kết quả theo bước: Gốc/trả lời hiển thị=[]; count=0 |
+| E13.2 | SUCCESS | Hệ thống kiểm quyền đọc rồi trả hai cấp, Top mặc định, trả lời cũ đến mới, trích dẫn hiện tại, nhãn nếu đã sửa và count chung. Không yêu cầu đăng nhập để đọc và không cho Guest viết/sửa/xóa. Dữ liệu kết quả theo bước: C401 của Lan,09:00,5 upvote,body="Dùng định lý Pytago là ra. Cạnh huyền bằng 5 vì 3² + 4² = 25"; C402 của Minh,09:10,2 upvote; C403 của Hà,09:20,5 upvote; cả ba là gốc, Bình thường, chưa xóa; R411 của Minh,10:00,7 upvote,root=C401,target=C401,body="Mình đã tính được cạnh huyền bằng 5"; R412 của Hà,10:05,0 upvote,root=C401,target=R411,body="Mình cũng ra kết quả đó"; cả hai Bình thường, cùng cấp hai; Top:C401,C403,C402; Mới nhất:C403,C402,C401; Cũ nhất:C401,C402,C403. Trong C401 luôn R411 rồi R412. Tổng bình luận bình thường=5, không cộng thêm dòng trích dẫn. |
+| E14.4 | SUCCESS | Hệ thống kiểm quyền và trả thứ tự gốc theo lựa chọn, giữ R411 rồi R412 và count5. Dữ liệu kết quả theo bước: Gốc=C403,C402,C401; trả lời vẫn cũ→mới |
+| E15.4 | SUCCESS | Hệ thống kiểm quyền và trả thứ tự gốc theo lựa chọn, giữ R411 rồi R412 và count5. Dữ liệu kết quả theo bước: Gốc=C401,C402,C403; trả lời vẫn cũ→mới |
+| E16.4 | SUCCESS | Hệ thống kiểm quyền và trả thứ tự gốc theo lựa chọn, giữ R411 rồi R412 và count5. Dữ liệu kết quả theo bước: Gốc=C401,C403,C402; trả lời vẫn cũ→mới |
+| E17.2 | REJECTED | Hệ thống không trả bình luận vì không được xem bài; không dùng URL bình luận để lách quyền. Dữ liệu kết quả theo bước: Không lộ body/luồng |
+| E18.2 | SUCCESS | Hệ thống không trả body C401 kể cả cho Mod/Admin; giữ dấu gốc và hai trả lời, trích R411 thành trả lời [bình luận đã bị xóa]. Dữ liệu kết quả theo bước: C401 chỉ [Bình luận đã bị xóa]; count=4, không tính dấu |
 
 
 #### 5. Các sự kiện chính
@@ -374,10 +391,19 @@ Có ngữ cảnh bài; phiên/quyền xem/khóa/HEAVY được kiểm trong lu�
 
 <!-- sc:post SC-M04-002 -->
 
-| result | condition |
-|---|---|
-| SUCCESS | Đúng một bình luận gốc mới được lưu và hiện ngay Bình thường, tác giả/mốc đúng; không đợi AI hoặc tự gửi thông báo ngoài contract M01/M07. |
-| REJECTED | Yêu cầu hiện tại bị từ chối theo guard; không cấp quyền, không ghi kết quả gửi/sửa/xóa thành công trái điều kiện. Dữ liệu trước yêu cầu giữ nguyên trừ hiệu ứng được nêu rõ trong nhánh. |
+| step | result | condition |
+| --- | --- | --- |
+| M4 | SUCCESS | Hệ thống kiểm lại phiên, bài tồn tại/hiển thị, khóa, cảnh cáo và nội dung không trống ≤1000 từ; lưu C404 gắn trực tiếp P401 với Lan và thời điểm gửi, Bình thường, chưa xóa. Hiển thị ngay không quét trước, cập nhật số đếm và cung cấp sự kiện gốc mới cho module nhận. Dữ liệu kết quả theo bước: C404 root, author=U-LAN, created09/11 11:00, Bình thường; count5→6; không có dòng trích dẫn hệ thống |
+| E1.1 | REJECTED | Hệ thống từ chối bình luận mới, kể cả Mod/Admin hay tác giả bài; giữ bình luận đã có. Dữ liệu kết quả theo bước: P401 khóa một trong hai mức |
+| E2.1 | REJECTED | Hệ thống từ chối tạo bình luận/trả lời mới, không đồng nhất với chặn sửa/xóa bình luận cũ. Dữ liệu kết quả theo bước: Actor HEAVY; các điều kiện khác có thể vẫn đạt |
+| E3.1 | REJECTED | Hệ thống từ chối gửi, không dùng URL/đích bình luận để vượt quyền bài. Dữ liệu kết quả theo bước: P401 bị ẩn, bị xóa hoặc actor không có quyền xem |
+| E4.1 | REJECTED | Hệ thống từ chối tạo gốc/trả lời theo M11; không coi có phiên hay Owner/Group Mod là miễn điều kiện nhóm. Dữ liệu kết quả theo bước: G41 Private actor ngoài nhóm; hoặc nhóm Bị khóa |
+| E5.1 | REJECTED | Hệ thống từ chối bình luận mới, kể cả Mod/Admin hay tác giả bài; giữ bình luận đã có. Dữ liệu kết quả theo bước: P401 khóa một trong hai mức |
+| E6.1 | REJECTED | Hệ thống từ chối tạo bình luận/trả lời mới, không đồng nhất với chặn sửa/xóa bình luận cũ. Dữ liệu kết quả theo bước: Actor HEAVY; các điều kiện khác có thể vẫn đạt |
+| E7.1 | REJECTED | Hệ thống từ chối gửi, không dùng URL/đích bình luận để vượt quyền bài. Dữ liệu kết quả theo bước: P401 bị ẩn, bị xóa hoặc actor không có quyền xem |
+| E8.1 | REJECTED | Hệ thống từ chối tạo gốc/trả lời theo M11; không coi có phiên hay Owner/Group Mod là miễn điều kiện nhóm. Dữ liệu kết quả theo bước: G41 Private actor ngoài nhóm; hoặc nhóm Bị khóa |
+| E11.1 | SUCCESS | Hệ thống áp điều kiện chung, lưu/hiển thị ngay bình luận hợp lệ, không từ chối chỉ vì MEDIUM hoặc không là thành viên nhóm Public. Dữ liệu kết quả theo bước: body hợp lệ; C404 gốc P401; count5→6; actor LIGHT/MEDIUM, G41 Public nếu có |
+| E12.2 | REJECTED | Hệ thống từ chối thao tác chưa đăng nhập; không tự chạy chức năng đăng nhập, không thay đổi hoặc cung cấp nội dung bình luận riêng tư. Dữ liệu kết quả theo bước: Yêu cầu hiện tại kết thúc, chưa thành công |
 
 
 #### 5. Các sự kiện chính
@@ -530,10 +556,24 @@ Có bài và bình luận đích; kiểm phiên/quyền bài/khóa/HEAVY và tr�
 
 <!-- sc:post SC-M04-003 -->
 
-| result | condition |
-|---|---|
-| SUCCESS | Trả lời mới hiển thị ngay đúng root và target, chỉ cấp hai; trích dẫn không thuộc body/độ dài, trạng thái Bình thường. |
-| REJECTED | Yêu cầu hiện tại bị từ chối theo guard; không cấp quyền, không ghi kết quả gửi/sửa/xóa thành công trái điều kiện. Dữ liệu trước yêu cầu giữ nguyên trừ hiệu ứng được nêu rõ trong nhánh. |
+| step | result | condition |
+| --- | --- | --- |
+| M4 | SUCCESS | Hệ thống kiểm lại phiên/quyền/khóa/HEAVY, đích chưa xóa/không ẩn, nội dung không trống ≤1000 từ không gồm trích dẫn hệ thống; lưu R413 vào luồng C401 với đích C401, tác giả Hà và mốc gửi. Hiển thị ngay Bình thường ở cấp hai, sau R411/R412 theo thời điểm; dựng trích dẫn hiện tại và cập nhật số đếm. Dữ liệu kết quả theo bước: R413 author=U-HA,created09/11 11:00,root=C401,target=C401; count5→6; không tạo cấp ba |
+| E1.4 | SUCCESS | Hệ thống kiểm lại điều kiện và đích R411, lưu R413 cùng cấp với R411/R412 dưới C401; hiện ngay và trích body hiện tại R411. Gốc có dấu không cấm trả lời một trả lời còn bình thường. Dữ liệu kết quả theo bước: R411,R412,R413 theo created; count=5→6; target=R411 không đổi thành C401 |
+| E2.4 | SUCCESS | Hệ thống kiểm lại điều kiện và đích R411, lưu R413 cùng cấp với R411/R412 dưới C401; hiện ngay và trích body hiện tại R411. Gốc có dấu không cấm trả lời một trả lời còn bình thường. Dữ liệu kết quả theo bước: R411,R412,R413 theo created; count=4→5; target=R411 không đổi thành C401 |
+| E3.1 | REJECTED | Hệ thống từ chối trả lời trực tiếp đích này; không tạo trả lời mới hoặc tự chọn đích khác. Dữ liệu kết quả theo bước: target=C401 hoặc R411 deleted=true/Bị ẩn; các trả lời khác có thể vẫn bình thường |
+| E4.1 | REJECTED | Hệ thống từ chối trả lời trực tiếp đích này; không tạo trả lời mới hoặc tự chọn đích khác. Dữ liệu kết quả theo bước: target=C401 hoặc R411 deleted=true/Bị ẩn; các trả lời khác có thể vẫn bình thường |
+| E5.1 | REJECTED | Hệ thống từ chối bình luận mới, kể cả Mod/Admin hay tác giả bài; giữ bình luận đã có. Dữ liệu kết quả theo bước: P401 khóa một trong hai mức |
+| E6.1 | REJECTED | Hệ thống từ chối tạo bình luận/trả lời mới, không đồng nhất với chặn sửa/xóa bình luận cũ. Dữ liệu kết quả theo bước: Actor HEAVY; các điều kiện khác có thể vẫn đạt |
+| E7.1 | REJECTED | Hệ thống từ chối gửi, không dùng URL/đích bình luận để vượt quyền bài. Dữ liệu kết quả theo bước: P401 bị ẩn, bị xóa hoặc actor không có quyền xem |
+| E8.1 | REJECTED | Hệ thống từ chối tạo gốc/trả lời theo M11; không coi có phiên hay Owner/Group Mod là miễn điều kiện nhóm. Dữ liệu kết quả theo bước: G41 Private actor ngoài nhóm; hoặc nhóm Bị khóa |
+| E9.1 | REJECTED | Hệ thống từ chối bình luận mới, kể cả Mod/Admin hay tác giả bài; giữ bình luận đã có. Dữ liệu kết quả theo bước: P401 khóa một trong hai mức |
+| E10.1 | REJECTED | Hệ thống từ chối tạo bình luận/trả lời mới, không đồng nhất với chặn sửa/xóa bình luận cũ. Dữ liệu kết quả theo bước: Actor HEAVY; các điều kiện khác có thể vẫn đạt |
+| E11.1 | REJECTED | Hệ thống từ chối gửi, không dùng URL/đích bình luận để vượt quyền bài. Dữ liệu kết quả theo bước: P401 bị ẩn, bị xóa hoặc actor không có quyền xem |
+| E12.1 | REJECTED | Hệ thống từ chối tạo gốc/trả lời theo M11; không coi có phiên hay Owner/Group Mod là miễn điều kiện nhóm. Dữ liệu kết quả theo bước: G41 Private actor ngoài nhóm; hoặc nhóm Bị khóa |
+| E15.1 | SUCCESS | Hệ thống áp điều kiện chung, lưu/hiển thị ngay bình luận hợp lệ, không từ chối chỉ vì MEDIUM hoặc không là thành viên nhóm Public. Dữ liệu kết quả theo bước: body hợp lệ; R413,root=C401,target=C401; count5→6; actor LIGHT/MEDIUM, G41 Public nếu có |
+| E16.1 | SUCCESS | Hệ thống chỉ tính1000 từ người gửi viết, nhận trả lời hợp lệ; dòng trích tự động của đích không cộng vào thân. Hiển thị trích phần đầu vừa một dòng và lưu target/root, không lưu bản chép đích vào nội dung trả lời. Dữ liệu kết quả theo bước: reply.body=1000 từ; target.body=900 từ; root=C401,target=C401; đích chưa xóa/không ẩn; R413 Bình thường |
+| E18.2 | REJECTED | Hệ thống từ chối thao tác chưa đăng nhập; không tự chạy chức năng đăng nhập, không thay đổi hoặc cung cấp nội dung bình luận riêng tư. Dữ liệu kết quả theo bước: Yêu cầu hiện tại kết thúc, chưa thành công |
 
 
 #### 5. Các sự kiện chính
@@ -742,10 +782,23 @@ Có phiên hợp lệ; kiểm tác giả/quyền nhóm, cờ xóa, Bị ẩn và
 
 <!-- sc:post SC-M04-004 -->
 
-| result | condition |
-|---|---|
-| SUCCESS | Nội dung mới hợp lệ được lưu, mốc sửa gần nhất và nhãn đúng; giữ mốc đăng/vị trí/kiểm duyệt, không có lịch sử hoặc quét trước/khôi phục nội dung cũ. |
-| REJECTED | Yêu cầu hiện tại bị từ chối theo guard; không cấp quyền, không ghi kết quả gửi/sửa/xóa thành công trái điều kiện. Dữ liệu trước yêu cầu giữ nguyên trừ hiệu ứng được nêu rõ trong nhánh. |
+| step | result | condition |
+| --- | --- | --- |
+| M4 | SUCCESS | Hệ thống kiểm lại quyền/trạng thái và nội dung hợp lệ≤1000 từ; thay body, ghi thời điểm sửa gần nhất thay mốc cũ. Giữ thời điểm đăng, root/target/vị trí và kiểm duyệt; hiện (đã chỉnh sửa). Không lưu body cũ/phiên bản, không quét ngay chỉ vì sửa. Các trích dẫn tới R411 dùng body mới. Dữ liệu kết quả theo bước: R411.created10:00 giữ nguyên,last_edit11:00; vẫn trước R412.created10:05; R412 trích Minh + body mới R411; count vẫn5 |
+| E1.1 | REJECTED | Hệ thống từ chối sửa, không cập nhật body hoặc mốc sửa từ yêu cầu bị từ chối. Dữ liệu kết quả theo bước: Lan sửa R411 của Minh |
+| E2.1 | REJECTED | Hệ thống từ chối sửa, không cập nhật body hoặc mốc sửa từ yêu cầu bị từ chối. Dữ liệu kết quả theo bước: R411.deleted=true |
+| E3.1 | REJECTED | Hệ thống từ chối sửa, không cập nhật body hoặc mốc sửa từ yêu cầu bị từ chối. Dữ liệu kết quả theo bước: R411.Bị ẩn |
+| E4.1 | REJECTED | Hệ thống từ chối sửa, không cập nhật body hoặc mốc sửa từ yêu cầu bị từ chối. Dữ liệu kết quả theo bước: P401 khóa, kể cả chính tác giả/Mod/Admin sửa |
+| E5.1 | REJECTED | Hệ thống từ chối sửa, không cập nhật body hoặc mốc sửa từ yêu cầu bị từ chối. Dữ liệu kết quả theo bước: R411 thuộc G41 Private; Minh không còn thành viên |
+| E6.1 | REJECTED | Hệ thống từ chối sửa, không cập nhật body hoặc mốc sửa từ yêu cầu bị từ chối. Dữ liệu kết quả theo bước: Lan sửa R411 của Minh |
+| E7.1 | REJECTED | Hệ thống từ chối sửa, không cập nhật body hoặc mốc sửa từ yêu cầu bị từ chối. Dữ liệu kết quả theo bước: R411.deleted=true |
+| E8.1 | REJECTED | Hệ thống từ chối sửa, không cập nhật body hoặc mốc sửa từ yêu cầu bị từ chối. Dữ liệu kết quả theo bước: R411.Bị ẩn |
+| E9.1 | REJECTED | Hệ thống từ chối sửa, không cập nhật body hoặc mốc sửa từ yêu cầu bị từ chối. Dữ liệu kết quả theo bước: P401 khóa, kể cả chính tác giả/Mod/Admin sửa |
+| E10.1 | REJECTED | Hệ thống từ chối sửa, không cập nhật body hoặc mốc sửa từ yêu cầu bị từ chối. Dữ liệu kết quả theo bước: R411 thuộc G41 Private; Minh không còn thành viên |
+| E11.1 | SUCCESS | Hệ thống vẫn lưu bản sửa hợp lệ; HEAVY chỉ chặn tạo mới. Giữ mốc đăng/vị trí/kiểm duyệt, cập nhật mốc sửa gần nhất và nhãn; không thêm giới hạn thời gian/lần sửa. Dữ liệu kết quả theo bước: R411 tạo01/10 09:00; sửa09/11 11:00; author HEAVY; body mới hợp lệ; P401 Không khóa |
+| E14.1 | SUCCESS | Hệ thống cho tác giả sửa như bình luận ngoài nhóm, lưu nội dung/mốc sửa và nhãn, không xóa lịch sử không tồn tại hoặc đổi vị trí. Dữ liệu kết quả theo bước: G41 Public; R411 của Minh; P401 Không khóa; R411 Bình thường,chưa xóa |
+| E15.2 | REJECTED | Hệ thống từ chối thao tác chưa đăng nhập; không tự chạy chức năng đăng nhập, không thay đổi hoặc cung cấp nội dung bình luận riêng tư. Dữ liệu kết quả theo bước: Yêu cầu hiện tại kết thúc, chưa thành công |
+| E16.2 | REJECTED | Hệ thống từ chối quyền sửa/xóa hoặc xem lại dành cho tác giả đối với bình luận người khác. Vai trò Mod/Admin không thay điều kiện chủ; xử lý ẩn/tra cứu vụ liên quan do M08/M09 cấp riêng. Dữ liệu kết quả theo bước: Không đổi cờ/body, không lộ nội dung qua đường xem lại của tác giả |
 
 
 #### 5. Các sự kiện chính
@@ -933,10 +986,20 @@ Có phiên; kiểm chính tác giả, quyền nhóm, chưa xóa/không Bị ẩn
 
 <!-- sc:post SC-M04-005 -->
 
-| result | condition |
-|---|---|
-| SUCCESS | Cờ xóa được ghi, dữ liệu giữ; luồng/dấu/trích dẫn/số đếm đúng trường hợp; không xóa người khác, không khôi phục hoặc xóa hẳn bình luận. |
-| REJECTED | Yêu cầu hiện tại bị từ chối theo guard; không cấp quyền, không ghi kết quả gửi/sửa/xóa thành công trái điều kiện. Dữ liệu trước yêu cầu giữ nguyên trừ hiệu ứng được nêu rõ trong nhánh. |
+| step | result | condition |
+| --- | --- | --- |
+| M2 | SUCCESS | Hệ thống kiểm chủ/quyền và trạng thái, gắn cờ C401 đã xóa nhưng giữ nội dung; tại gốc hiện [Bình luận đã bị xóa], giữ R411/R412. R411 trích trả lời [bình luận đã bị xóa]; R412 vẫn trích R411. Cập nhật count không tính dấu, trả kết quả xóa với người dùng là vĩnh viễn, không có khôi phục. Dữ liệu kết quả theo bước: C401.deleted=true; body C401 còn lưu; R411/R412 không xóa; count5→4; không có xóa vật lý/cascade |
+| E1.1 | REJECTED | Hệ thống từ chối thao tác xóa của tác giả, không gắn cờ mới hoặc đổi dữ liệu vì yêu cầu này. Dữ liệu kết quả theo bước: Minh xóa C401 của Lan |
+| E2.1 | REJECTED | Hệ thống từ chối thao tác xóa của tác giả, không gắn cờ mới hoặc đổi dữ liệu vì yêu cầu này. Dữ liệu kết quả theo bước: C401.deleted=true trước yêu cầu |
+| E3.1 | REJECTED | Hệ thống từ chối thao tác xóa của tác giả, không gắn cờ mới hoặc đổi dữ liệu vì yêu cầu này. Dữ liệu kết quả theo bước: C401.Bị ẩn, tác giả yêu cầu xóa |
+| E4.1 | REJECTED | Hệ thống từ chối thao tác xóa của tác giả, không gắn cờ mới hoặc đổi dữ liệu vì yêu cầu này. Dữ liệu kết quả theo bước: C401 thuộc G41 Private, Lan không còn là thành viên |
+| E5.1 | SUCCESS | Hệ thống kiểm điều kiện rồi gắn cờ xóa, giữ body, bỏ gốc khỏi luồng; không để dấu khi không có trả lời bình thường. Tính lại count, không xóa/cascade dữ liệu trả lời đang bị ẩn. Dữ liệu kết quả theo bước: C403 không có trả lời bình thường; Hà là tác giả và yêu cầu xóa; count5→4; C401/R411/R412/C402 giữ nguyên |
+| E6.1 | SUCCESS | Hệ thống kiểm điều kiện, gắn cờ R411 xóa và bỏ R411 khỏi luồng, giữ R412/root; R412 hiển thị trả lời [bình luận đã bị xóa]. Trả kết quả xóa, không khôi phục. Dữ liệu kết quả theo bước: Minh xóa R411; R412 vẫn cấp hai rootC401; body R411 giữ; count5→4 |
+| E7.1 | SUCCESS | Hệ thống xóa bằng cờ trả lời cuối, bỏ trả lời và dấu gốc khỏi luồng; không xóa dữ liệu gốc hoặc các trả lời khác đã bị ẩn/xóa. Dữ liệu kết quả theo bước: C401 đã xóa; R411 đã xóa; R412 là trả lời cuối bình thường, Hà xóa R412; C402/C403 còn, count3→2 |
+| E8.1 | SUCCESS | Hệ thống vẫn cho chính tác giả xóa bình luận chưa xóa/không Bị ẩn, gắn cờ và giữ dữ liệu; áp dấu, trích dẫn và số đếm. Không dùng điều kiện cho sửa để cấm xóa. Dữ liệu kết quả theo bước: Lan HEAVY; P401 Khóa toàn bộ; C401 Bình thường còn R411/R412; xóa C401 thì count5→4, giữ dấu gốc |
+| E9.1 | SUCCESS | Hệ thống cho xóa bình luận của chính tác giả như ngoài nhóm; áp cùng cờ/dữ liệu/dấu, không cho quyền xóa của người khác. Dữ liệu kết quả theo bước: G41 Public; Lan xóa C401 của mình, body còn; R411/R412 giữ; count5→4 |
+| E10.2 | REJECTED | Hệ thống từ chối thao tác chưa đăng nhập; không tự chạy chức năng đăng nhập, không thay đổi hoặc cung cấp nội dung bình luận riêng tư. Dữ liệu kết quả theo bước: Yêu cầu hiện tại kết thúc, chưa thành công |
+| E11.2 | REJECTED | Hệ thống từ chối quyền sửa/xóa hoặc xem lại dành cho tác giả đối với bình luận người khác. Vai trò Mod/Admin không thay điều kiện chủ; xử lý ẩn/tra cứu vụ liên quan do M08/M09 cấp riêng. Dữ liệu kết quả theo bước: Không đổi cờ/body, không lộ nội dung qua đường xem lại của tác giả |
 
 
 #### 5. Các sự kiện chính
@@ -1077,10 +1140,15 @@ Có phiên và ngữ cảnh thông báo/khiếu nại hợp lệ, kiểm đúng 
 
 <!-- sc:post SC-M04-006 -->
 
-| result | condition |
-|---|---|
-| SUCCESS | Tác giả nhận đúng nội dung chỉ đọc trong ngữ cảnh hợp lệ, dữ liệu người báo cáo được bảo vệ; không đổi cờ xóa/kiểm duyệt/quyền trong luồng. |
-| REJECTED | Yêu cầu hiện tại bị từ chối theo guard; không cấp quyền, không ghi kết quả gửi/sửa/xóa thành công trái điều kiện. Dữ liệu trước yêu cầu giữ nguyên trừ hiệu ứng được nêu rõ trong nhánh. |
+| step | result | condition |
+| --- | --- | --- |
+| M2 | SUCCESS | Hệ thống kiểm phiên/chính tác giả/liên kết thông báo, trả body C401 chỉ đọc kèm nhãn cho biết đang Bị ẩn. Không trả danh tính, lý do đã chọn, mô tả hoặc bằng chứng người báo cáo; không mở sửa/xóa/khôi phục hoặc làm bình luận hiện lại trong luồng. Dữ liệu kết quả theo bước: C401.body được giữ; chỉ đọc; Bị ẩn vẫn giữ; câu chữ nhãn chưa chốt HMI |
+| E1.2 | SUCCESS | Hệ thống kiểm ngữ cảnh/chủ, trả nội dung bình luận chỉ đọc kể cả Bị ẩn/đã xóa. Có thể cho tác giả biết kết quả/lý do xử lý được phép, nhưng không trả các dữ liệu của người báo cáo. Dữ liệu kết quả theo bước: Không trả reporter identity,selected_reason,description,evidence; không khôi phục dữ liệu ra luồng |
+| E2.2 | SUCCESS | Hệ thống kiểm chính tác giả và liên kết vụ, trả body C401 chỉ đọc, che dữ liệu người báo cáo. Nếu cảnh cáo/ban đã được lật, vẫn giữ bình luận Bị ẩn theo quyết định nguồn. Dữ liệu kết quả theo bước: C401.Bị ẩn giữ nguyên; không tự gỡ ẩn khi kết luận khiếu nại có lợi |
+| E3.1 | REJECTED | Hệ thống từ chối đường xem lại của tác giả dù người mở biết ID hoặc link thông báo. Dữ liệu kết quả theo bước: Minh mở C401 của Lan qua N401 |
+| E4.1 | REJECTED | Hệ thống từ chối truy cập nội dung Bị ẩn/đã xóa qua đường xem lại; không tạo mục duyệt các bình luận bị xóa. Dữ liệu kết quả theo bước: N401 hoặc appeal không trỏ C401, hoặc yêu cầu URL tùy ý |
+| E5.2 | REJECTED | Hệ thống từ chối thao tác chưa đăng nhập; không tự chạy chức năng đăng nhập, không thay đổi hoặc cung cấp nội dung bình luận riêng tư. Dữ liệu kết quả theo bước: Yêu cầu hiện tại kết thúc, chưa thành công |
+| E6.2 | REJECTED | Hệ thống từ chối quyền sửa/xóa hoặc xem lại dành cho tác giả đối với bình luận người khác. Vai trò Mod/Admin không thay điều kiện chủ; xử lý ẩn/tra cứu vụ liên quan do M08/M09 cấp riêng. Dữ liệu kết quả theo bước: Không đổi cờ/body, không lộ nội dung qua đường xem lại của tác giả |
 
 
 #### 5. Các sự kiện chính
@@ -1385,3 +1453,105 @@ Ngày 11/11/2026, các biến thể vai trò được đăng ký thành E tại 
 | SC-M04-005/V2 | SC-M04-005/E11 | M1 | 2 | FR-M04-05.05, BR-M04-23 |
 | SC-M04-006/V1 | SC-M04-006/E5 | M1 | 2 | FR-M04-06.05, BR-M04-22 |
 | SC-M04-006/V2 | SC-M04-006/E6 | M1 | 2 | FR-M04-06.05, BR-M04-23 |
+
+
+## Đối soát điều kiện và kết quả theo v1.5
+
+Bảng dùng vị trí bước để đối chiếu dữ liệu đầy đủ, phản hồi và hậu điều kiện trong từng kịch bản. Mỗi nhánh nhập lại tiếp tục theo guard và dữ liệu vừa xử lý.
+
+| FR/BR và điểm US | Điều kiện/lựa chọn | SC/bước rẽ | Dữ liệu kích hoạt | Phản hồi và trạng thái cuối | Bằng chứng hoặc GAP |
+| --- | --- | --- | --- | --- | --- |
+| FR-M04-01.01, FR-M04-01.03, FR-M04-01.05, FR-M04-01.06, FR-M04-01.10, FR-M04-01.13, FR-M04-01.14, FR-M04-01.16, FR-M04-01.17, BR-M04-03, BR-M04-04, BR-M04-05, BR-M04-06, BR-M04-07, BR-M04-17, BR-M04-18 | Đọc và sắp xếp luồng bình luận của bài | SC-M04-001/M1 | M1 của SC-M04-001. P401 ngoài nhóm, Đã đăng/Bình thường/Không khóa; người xem được M03/M01 cho phép xem. Snapshot nhóm dùng G41 theo M11. Ngày minh họa 09/11/2026, múi giờ +07. | M2 → END:SUCCESS | SC-M04-001/M2 và hậu điều kiện |
+| FR-M04-01.11, BR-M04-17, FR-M11-03.06 | Người yêu cầu không được xem bài, kể cả Private không đủ quyền hoặc bài không còn hiển thị | SC-M04-001/M2 → E1.1 | M1 và E1.1 trong SC-M04-001 | E1.1 → END:REJECTED | SC-M04-001/E1.1 và hậu điều kiện |
+| FR-M04-01.01, FR-M04-01.03, FR-M04-01.05, FR-M04-01.06, FR-M04-01.10, FR-M04-01.13, FR-M04-01.14, FR-M04-01.16, FR-M04-01.17, BR-M04-03, BR-M04-04, BR-M04-05, BR-M04-06, BR-M04-07, BR-M04-17, BR-M04-18, FR-M04-01.04 | Sau khi luồng đã được trả, người xem chọn Mới nhất | SC-M04-001/M2 → E2.1 | M1 và E2.1 trong SC-M04-001 | E2.3 → END:SUCCESS | SC-M04-001/E2.3 và hậu điều kiện |
+| FR-M04-01.01, FR-M04-01.03, FR-M04-01.05, FR-M04-01.06, FR-M04-01.10, FR-M04-01.13, FR-M04-01.14, FR-M04-01.16, FR-M04-01.17, BR-M04-03, BR-M04-04, BR-M04-05, BR-M04-06, BR-M04-07, BR-M04-17, BR-M04-18, FR-M04-01.04 | Sau khi luồng đã được trả, người xem chọn Cũ nhất | SC-M04-001/M2 → E3.1 | M1 và E3.1 trong SC-M04-001 | E3.3 → END:SUCCESS | SC-M04-001/E3.3 và hậu điều kiện |
+| FR-M04-01.01, FR-M04-01.03, FR-M04-01.05, FR-M04-01.06, FR-M04-01.10, FR-M04-01.13, FR-M04-01.14, FR-M04-01.16, FR-M04-01.17, BR-M04-03, BR-M04-04, BR-M04-05, BR-M04-06, BR-M04-07, BR-M04-17, BR-M04-18, FR-M04-01.04 | Sau khi luồng đã được trả, người xem chọn Top | SC-M04-001/M2 → E4.1 | M1 và E4.1 trong SC-M04-001 | E4.3 → END:SUCCESS | SC-M04-001/E4.3 và hậu điều kiện |
+| FR-M04-01.07, FR-M04-01.08, FR-M04-01.09, FR-M04-01.10, BR-M04-08, BR-M04-13, BR-M04-18 | Gốc C401 đã xóa hoặc Bị ẩn, còn R411/R412 bình thường | SC-M04-001/M2 → E5.1 | M1 và E5.1 trong SC-M04-001 | E5.1 → END:SUCCESS | SC-M04-001/E5.1 và hậu điều kiện |
+| FR-M04-01.08, FR-M04-01.09, FR-M04-01.10, BR-M04-04, BR-M04-08, BR-M04-13, BR-M04-18 | Trả lời R411 đã xóa hoặc Bị ẩn, R412 vẫn bình thường | SC-M04-001/M2 → E6.1 | M1 và E6.1 trong SC-M04-001 | E6.1 → END:SUCCESS | SC-M04-001/E6.1 và hậu điều kiện |
+| FR-M04-01.07, FR-M04-01.09, FR-M04-01.10, FR-M04-01.15, BR-M04-08, BR-M04-13, BR-M04-18 | Gốc đang hiện dấu, mọi trả lời đều không còn hiển thị bình thường | SC-M04-001/M2 → E7.1 | M1 và E7.1 trong SC-M04-001 | E7.1 → END:SUCCESS | SC-M04-001/E7.1 và hậu điều kiện |
+| FR-M04-01.06, FR-M04-01.16, FR-M04-01.17, BR-M04-04, BR-M04-07 | Đích của trích dẫn được tác giả sửa, người xem tải lại luồng | SC-M04-001/M2 → E8.1 | M1 và E8.1 trong SC-M04-001 | E8.1 → END:SUCCESS | SC-M04-001/E8.1 và hậu điều kiện |
+| FR-M04-01.09, FR-M04-01.10, FR-M04-01.12, BR-M04-13, BR-M04-17, BR-M04-18 | Bài từ không hiển thị trở lại hiển thị với người xem | SC-M04-001/M2 → E9.1 | M1 và E9.1 trong SC-M04-001 | E9.1 → END:SUCCESS | SC-M04-001/E9.1 và hậu điều kiện |
+| FR-M04-01.13, BR-M04-14, FR-M03-14.04, FR-M03-14.05 | Bài Khóa bình luận hoặc Khóa toàn bộ nhưng vẫn được phép đọc | SC-M04-001/M2 → E10.1 | M1 và E10.1 trong SC-M04-001 | E10.1 → END:SUCCESS | SC-M04-001/E10.1 và hậu điều kiện |
+| FR-M01-13.03, FR-M01-13.04 | Tài khoản tác giả bình luận DEACTIVATED hoặc DELETED, bình luận chưa xóa/không Bị ẩn | SC-M04-001/M2 → E11.1 | M1 và E11.1 trong SC-M04-001 | E11.1 → END:SUCCESS | SC-M04-001/E11.1 và hậu điều kiện |
+| FR-M04-01.01, FR-M04-01.10, FR-M04-01.15, BR-M04-18 | Bài không có bình luận bình thường hoặc dấu còn hợp lệ | SC-M04-001/M2 → E12.1 | M1 và E12.1 trong SC-M04-001 | E12.1 → END:SUCCESS | SC-M04-001/E12.1 và hậu điều kiện |
+| FR-M04-01.02, FR-M04-01.01, FR-M04-01.03, FR-M04-01.05, FR-M04-01.06, FR-M04-01.10, FR-M04-01.13, FR-M04-01.14, FR-M04-01.16, FR-M04-01.17, BR-M04-03, BR-M04-04, BR-M04-05, BR-M04-06, BR-M04-07, BR-M04-17, BR-M04-18, BR-M04-16 | ACT-001 — Guest đọc luồng của bài công khai, thay toàn bộ đường chính. Actor khởi tạo ACT-001, kết quả END:SUCCESS; dùng hậu điều kiện tương ứng mục4. | SC-M04-001/M1 → E13.1 | E13.1 trong SC-M04-001 | E13.2 → END:SUCCESS | SC-M04-001/E13.2 và hậu điều kiện |
+| FR-M04-01.02, FR-M04-01.01, FR-M04-01.03, FR-M04-01.05, FR-M04-01.06, FR-M04-01.10, FR-M04-01.13, FR-M04-01.14, FR-M04-01.16, FR-M04-01.17, BR-M04-03, BR-M04-04, BR-M04-05, BR-M04-06, BR-M04-07, BR-M04-17, BR-M04-18, FR-M04-01.04 | ACT-001 — Guest đọc rồi chọn Mới nhất. Actor khởi tạo ACT-001, kết quả END:SUCCESS; dùng hậu điều kiện tương ứng mục4. | SC-M04-001/M1 → E14.1 | E14.1 trong SC-M04-001 | E14.4 → END:SUCCESS | SC-M04-001/E14.4 và hậu điều kiện |
+| FR-M04-01.02, FR-M04-01.01, FR-M04-01.03, FR-M04-01.05, FR-M04-01.06, FR-M04-01.10, FR-M04-01.13, FR-M04-01.14, FR-M04-01.16, FR-M04-01.17, BR-M04-03, BR-M04-04, BR-M04-05, BR-M04-06, BR-M04-07, BR-M04-17, BR-M04-18, FR-M04-01.04 | ACT-001 — Guest đọc rồi chọn Cũ nhất. Actor khởi tạo ACT-001, kết quả END:SUCCESS; dùng hậu điều kiện tương ứng mục4. | SC-M04-001/M1 → E15.1 | E15.1 trong SC-M04-001 | E15.4 → END:SUCCESS | SC-M04-001/E15.4 và hậu điều kiện |
+| FR-M04-01.02, FR-M04-01.01, FR-M04-01.03, FR-M04-01.05, FR-M04-01.06, FR-M04-01.10, FR-M04-01.13, FR-M04-01.14, FR-M04-01.16, FR-M04-01.17, BR-M04-03, BR-M04-04, BR-M04-05, BR-M04-06, BR-M04-07, BR-M04-17, BR-M04-18, FR-M04-01.04 | ACT-001 — Guest đọc rồi chọn Top. Actor khởi tạo ACT-001, kết quả END:SUCCESS; dùng hậu điều kiện tương ứng mục4. | SC-M04-001/M1 → E16.1 | E16.1 trong SC-M04-001 | E16.4 → END:SUCCESS | SC-M04-001/E16.4 và hậu điều kiện |
+| FR-M04-01.11, BR-M04-17, FR-M11-03.06 | ACT-001 — Guest không có quyền đọc bài đích. Actor khởi tạo ACT-001, kết quả END:REJECTED; dùng hậu điều kiện tương ứng mục4. | SC-M04-001/M1 → E17.1 | E17.1 trong SC-M04-001 | E17.2 → END:REJECTED | SC-M04-001/E17.2 và hậu điều kiện |
+| FR-M04-01.09, FR-M04-01.07, FR-M04-01.08, FR-M04-01.10, BR-M04-13, BR-M04-18 | ACT-003 — Mod/Admin đọc luồng có gốc Bị ẩn, không phải đang xử lý vụ việc. Actor khởi tạo ACT-003, kết quả END:SUCCESS; dùng hậu điều kiện tương ứng mục4. | SC-M04-001/M1 → E18.1 | E18.1 trong SC-M04-001 | E18.2 → END:SUCCESS | SC-M04-001/E18.2 và hậu điều kiện |
+| FR-M04-02.01, FR-M04-02.02, FR-M04-02.05, FR-M04-02.06, FR-M04-02.07, FR-M04-02.08, FR-M04-02.10, FR-M04-02.11, FR-M04-01.10, BR-M04-12, BR-M04-14, BR-M04-15, BR-M04-18, BR-M04-19 | Viết và gửi bình luận gốc dưới bài | SC-M04-002/M1 | M1 của SC-M04-002. P401 ngoài nhóm, Đã đăng/Bình thường/Không khóa; người xem được M03/M01 cho phép xem. Snapshot nhóm dùng G41 theo M11. Ngày minh họa 09/11/2026, múi giờ +07. | M4 → END:SUCCESS | SC-M04-002/M4 và hậu điều kiện |
+| FR-M04-02.06, BR-M04-14 | Bài Khóa bình luận hoặc Khóa toàn bộ | SC-M04-002/M2 → E1.1 | M1 và E1.1 trong SC-M04-002 | E1.1 → END:REJECTED | SC-M04-002/E1.1 và hậu điều kiện |
+| FR-M04-02.07, BR-M04-15 | Người gửi ở mức cảnh cáo HEAVY | SC-M04-002/M2 → E2.1 | M1 và E2.1 trong SC-M04-002 | E2.1 → END:REJECTED | SC-M04-002/E2.1 và hậu điều kiện |
+| FR-M04-02.08, BR-M04-17 | Bài không tồn tại hoặc không hiển thị với actor | SC-M04-002/M2 → E3.1 | M1 và E3.1 trong SC-M04-002 | E3.1 → END:REJECTED | SC-M04-002/E3.1 và hậu điều kiện |
+| FR-M11-03.07, FR-M11-16.04 | Quyền nhóm không cho bình luận: Private ngoài nhóm hoặc nhóm Bị khóa | SC-M04-002/M2 → E4.1 | M1 và E4.1 trong SC-M04-002 | E4.1 → END:REJECTED | SC-M04-002/E4.1 và hậu điều kiện |
+| FR-M04-02.06, BR-M04-14 | Bài Khóa bình luận hoặc Khóa toàn bộ | SC-M04-002/M4 → E5.1 | M3 và E5.1 trong SC-M04-002 | E5.1 → END:REJECTED | SC-M04-002/E5.1 và hậu điều kiện |
+| FR-M04-02.07, BR-M04-15 | Người gửi ở mức cảnh cáo HEAVY | SC-M04-002/M4 → E6.1 | M3 và E6.1 trong SC-M04-002 | E6.1 → END:REJECTED | SC-M04-002/E6.1 và hậu điều kiện |
+| FR-M04-02.08, BR-M04-17 | Bài không tồn tại hoặc không hiển thị với actor | SC-M04-002/M4 → E7.1 | M3 và E7.1 trong SC-M04-002 | E7.1 → END:REJECTED | SC-M04-002/E7.1 và hậu điều kiện |
+| FR-M11-03.07, FR-M11-16.04 | Quyền nhóm không cho bình luận: Private ngoài nhóm hoặc nhóm Bị khóa | SC-M04-002/M4 → E8.1 | M3 và E8.1 trong SC-M04-002 | E8.1 → END:REJECTED | SC-M04-002/E8.1 và hậu điều kiện |
+| FR-M04-02.11, BR-M04-19 | Nội dung gửi trống hoặc chỉ khoảng trắng | SC-M04-002/M4 → E9.1 | M3 và E9.1 trong SC-M04-002 | E9.2 → M4 | SC-M04-002/E9.2 và bước nhập lại |
+| FR-M04-02.09, FR-M04-02.10, BR-M04-19 | Trong lúc soạn vượt1000 từ, người gửi thử gửi rồi sửa | SC-M04-002/M3 → E10.1 | M2 và E10.1 trong SC-M04-002 | E10.5 → M4 | SC-M04-002/E10.5 và bước nhập lại |
+| FR-M04-02.01, FR-M04-02.02, BR-M04-12, BR-M04-15, FR-M11-03.13 | Actor LIGHT/MEDIUM hoặc người ngoài nhóm Public có phiên, các điều kiện khác hợp lệ | SC-M04-002/M4 → E11.1 | M3 và E11.1 trong SC-M04-002 | E11.1 → END:SUCCESS | SC-M04-002/E11.1 và hậu điều kiện |
+| FR-M04-02.05, BR-M04-16 | ACT-001 — Guest yêu cầu chức năng này, thay toàn bộ đường chính. Actor khởi tạo ACT-001, kết quả END:REJECTED; dùng hậu điều kiện tương ứng mục4. | SC-M04-002/M1 → E12.1 | E12.1 trong SC-M04-002 | E12.2 → END:REJECTED | SC-M04-002/E12.2 và hậu điều kiện |
+| FR-M04-03.02, FR-M04-03.04, FR-M04-03.06, FR-M04-03.07, FR-M04-03.08, FR-M04-03.09, FR-M04-03.10, FR-M04-03.12, FR-M04-03.13, FR-M04-01.05, FR-M04-01.10, FR-M04-01.16, FR-M04-01.17, BR-M04-03, BR-M04-04, BR-M04-06, BR-M04-12, BR-M04-14, BR-M04-15, BR-M04-18, BR-M04-19 | Trả lời bình luận trong luồng hai cấp | SC-M04-003/M1 | M1 của SC-M04-003. root=C401, target=C401; P401 ngoài nhóm, Đã đăng/Bình thường/Không khóa; người xem được M03/M01 cho phép xem. Snapshot nhóm dùng G41 theo M11. Ngày minh họa 09/11/2026, múi giờ +07. | M4 → END:SUCCESS | SC-M04-003/M4 và hậu điều kiện |
+| FR-M04-03.01, FR-M04-03.03, FR-M04-03.11, FR-M04-03.13, BR-M04-03, BR-M04-04, FR-M04-03.04, FR-M04-01.05, FR-M04-01.10, FR-M04-01.16, BR-M04-18 | Hà chọn trả lời R411 thay vì chọn gốc | SC-M04-003/M1 → E1.1 | E1.1 trong SC-M04-003 | E1.4 → END:SUCCESS | SC-M04-003/E1.4 và hậu điều kiện |
+| FR-M04-03.01, FR-M04-03.03, FR-M04-03.11, FR-M04-03.13, BR-M04-03, BR-M04-04, FR-M04-03.04, FR-M04-01.05, FR-M04-01.10, FR-M04-01.16, BR-M04-18 | Hà chọn trả lời R411 khi gốc C401 đang hiện dấu đã xóa/Bị ẩn | SC-M04-003/M1 → E2.1 | E2.1 trong SC-M04-003 | E2.4 → END:SUCCESS | SC-M04-003/E2.4 và hậu điều kiện |
+| FR-M04-03.10 | Đích được chọn đã xóa hoặc Bị ẩn, kể cả gốc đang là dấu thay thế | SC-M04-003/M2 → E3.1 | M1 và E3.1 trong SC-M04-003 | E3.1 → END:REJECTED | SC-M04-003/E3.1 và hậu điều kiện |
+| FR-M04-03.10 | Đích được chọn đã xóa hoặc Bị ẩn, kể cả gốc đang là dấu thay thế | SC-M04-003/M4 → E4.1 | M3 và E4.1 trong SC-M04-003 | E4.1 → END:REJECTED | SC-M04-003/E4.1 và hậu điều kiện |
+| FR-M04-03.07, BR-M04-14 | Bài Khóa bình luận hoặc Khóa toàn bộ | SC-M04-003/M2 → E5.1 | M1 và E5.1 trong SC-M04-003 | E5.1 → END:REJECTED | SC-M04-003/E5.1 và hậu điều kiện |
+| FR-M04-03.08, BR-M04-15 | Người gửi ở mức cảnh cáo HEAVY | SC-M04-003/M2 → E6.1 | M1 và E6.1 trong SC-M04-003 | E6.1 → END:REJECTED | SC-M04-003/E6.1 và hậu điều kiện |
+| FR-M04-03.09, BR-M04-17 | Bài không tồn tại hoặc không hiển thị với actor | SC-M04-003/M2 → E7.1 | M1 và E7.1 trong SC-M04-003 | E7.1 → END:REJECTED | SC-M04-003/E7.1 và hậu điều kiện |
+| FR-M11-03.07, FR-M11-16.04 | Quyền nhóm không cho bình luận: Private ngoài nhóm hoặc nhóm Bị khóa | SC-M04-003/M2 → E8.1 | M1 và E8.1 trong SC-M04-003 | E8.1 → END:REJECTED | SC-M04-003/E8.1 và hậu điều kiện |
+| FR-M04-03.07, BR-M04-14 | Bài Khóa bình luận hoặc Khóa toàn bộ | SC-M04-003/M4 → E9.1 | M3 và E9.1 trong SC-M04-003 | E9.1 → END:REJECTED | SC-M04-003/E9.1 và hậu điều kiện |
+| FR-M04-03.08, BR-M04-15 | Người gửi ở mức cảnh cáo HEAVY | SC-M04-003/M4 → E10.1 | M3 và E10.1 trong SC-M04-003 | E10.1 → END:REJECTED | SC-M04-003/E10.1 và hậu điều kiện |
+| FR-M04-03.09, BR-M04-17 | Bài không tồn tại hoặc không hiển thị với actor | SC-M04-003/M4 → E11.1 | M3 và E11.1 trong SC-M04-003 | E11.1 → END:REJECTED | SC-M04-003/E11.1 và hậu điều kiện |
+| FR-M11-03.07, FR-M11-16.04 | Quyền nhóm không cho bình luận: Private ngoài nhóm hoặc nhóm Bị khóa | SC-M04-003/M4 → E12.1 | M3 và E12.1 trong SC-M04-003 | E12.1 → END:REJECTED | SC-M04-003/E12.1 và hậu điều kiện |
+| FR-M04-03.12, BR-M04-19 | Nội dung gửi trống hoặc chỉ khoảng trắng | SC-M04-003/M4 → E13.1 | M3 và E13.1 trong SC-M04-003 | E13.2 → M4 | SC-M04-003/E13.2 và bước nhập lại |
+| FR-M04-03.12, FR-M04-03.13, FR-M04-02.09, FR-M04-02.10, FR-M04-02.11, BR-M04-19 | Trong lúc soạn vượt1000 từ, người gửi thử gửi rồi sửa | SC-M04-003/M3 → E14.1 | M2 và E14.1 trong SC-M04-003 | E14.5 → M4 | SC-M04-003/E14.5 và bước nhập lại |
+| FR-M04-03.02, FR-M04-03.04, BR-M04-12, BR-M04-15, FR-M11-03.13 | Actor LIGHT/MEDIUM hoặc người ngoài nhóm Public có phiên, các điều kiện khác hợp lệ | SC-M04-003/M4 → E15.1 | M3 và E15.1 trong SC-M04-003 | E15.1 → END:SUCCESS | SC-M04-003/E15.1 và hậu điều kiện |
+| FR-M04-03.02, FR-M04-03.04, FR-M04-03.12, FR-M04-03.13, FR-M04-01.16, FR-M04-01.17, BR-M04-04, BR-M04-19 | Thân trả lời1000 từ nhưng bình luận được trích rất dài | SC-M04-003/M4 → E16.1 | M3 và E16.1 trong SC-M04-003 | E16.1 → END:SUCCESS | SC-M04-003/E16.1 và hậu điều kiện |
+| BR-M04-19, FR-M04-03.12, FR-M04-03.13 | Khối trích dẫn người gửi tự gõ làm tổng thân trả lời vượt giới hạn | SC-M04-003/M3 → E17.1 | M2 và E17.1 trong SC-M04-003 | E17.3 → M4 | SC-M04-003/E17.3 và bước nhập lại |
+| FR-M04-03.06, BR-M04-16 | ACT-001 — Guest yêu cầu chức năng này, thay toàn bộ đường chính. Actor khởi tạo ACT-001, kết quả END:REJECTED; dùng hậu điều kiện tương ứng mục4. | SC-M04-003/M1 → E18.1 | E18.1 trong SC-M04-003 | E18.2 → END:REJECTED | SC-M04-003/E18.2 và hậu điều kiện |
+| FR-M04-04.01, FR-M04-04.02, FR-M04-04.03, FR-M04-04.04, FR-M04-04.05, FR-M04-04.11, FR-M04-04.13, FR-M04-01.06, FR-M04-01.16, BR-M04-04, BR-M04-07, BR-M04-19, BR-M04-20, FR-M08-08.03 | Sửa nội dung bình luận của mình | SC-M04-004/M1 | M1 của SC-M04-004. R411 author=U-MINH,created09/11 10:00,last_edit10:10,Bình thường,chưa xóa; P401 Không khóa | M4 → END:SUCCESS | SC-M04-004/M4 và hậu điều kiện |
+| FR-M04-04.07 | Người sửa khác tác giả | SC-M04-004/M2 → E1.1 | M1 và E1.1 trong SC-M04-004 | E1.1 → END:REJECTED | SC-M04-004/E1.1 và hậu điều kiện |
+| FR-M04-04.08 | Bình luận đã xóa | SC-M04-004/M2 → E2.1 | M1 và E2.1 trong SC-M04-004 | E2.1 → END:REJECTED | SC-M04-004/E2.1 và hậu điều kiện |
+| FR-M04-04.10 | Bình luận Bị ẩn | SC-M04-004/M2 → E3.1 | M1 và E3.1 trong SC-M04-004 | E3.1 → END:REJECTED | SC-M04-004/E3.1 và hậu điều kiện |
+| FR-M04-04.09 | Bài Khóa bình luận hoặc Khóa toàn bộ | SC-M04-004/M2 → E4.1 | M1 và E4.1 trong SC-M04-004 | E4.1 → END:REJECTED | SC-M04-004/E4.1 và hậu điều kiện |
+| FR-M11-10.09 | Đã rời/kick khỏi nhóm Private | SC-M04-004/M2 → E5.1 | M1 và E5.1 trong SC-M04-004 | E5.1 → END:REJECTED | SC-M04-004/E5.1 và hậu điều kiện |
+| FR-M04-04.07 | Người sửa khác tác giả | SC-M04-004/M4 → E6.1 | M3 và E6.1 trong SC-M04-004 | E6.1 → END:REJECTED | SC-M04-004/E6.1 và hậu điều kiện |
+| FR-M04-04.08 | Bình luận đã xóa | SC-M04-004/M4 → E7.1 | M3 và E7.1 trong SC-M04-004 | E7.1 → END:REJECTED | SC-M04-004/E7.1 và hậu điều kiện |
+| FR-M04-04.10 | Bình luận Bị ẩn | SC-M04-004/M4 → E8.1 | M3 và E8.1 trong SC-M04-004 | E8.1 → END:REJECTED | SC-M04-004/E8.1 và hậu điều kiện |
+| FR-M04-04.09 | Bài Khóa bình luận hoặc Khóa toàn bộ | SC-M04-004/M4 → E9.1 | M3 và E9.1 trong SC-M04-004 | E9.1 → END:REJECTED | SC-M04-004/E9.1 và hậu điều kiện |
+| FR-M11-10.09 | Đã rời/kick khỏi nhóm Private | SC-M04-004/M4 → E10.1 | M3 và E10.1 trong SC-M04-004 | E10.1 → END:REJECTED | SC-M04-004/E10.1 và hậu điều kiện |
+| FR-M04-04.01, FR-M04-04.02, FR-M04-04.03, FR-M04-04.04, FR-M04-04.05, FR-M04-04.11, BR-M04-07, BR-M04-20 | Tác giả HEAVY hoặc đã lâu/rất nhiều lần kể từ khi đăng, các điều kiện khác hợp lệ | SC-M04-004/M4 → E11.1 | M3 và E11.1 trong SC-M04-004 | E11.1 → END:SUCCESS | SC-M04-004/E11.1 và hậu điều kiện |
+| FR-M04-04.13 | Nội dung sửa trống hoặc chỉ khoảng trắng | SC-M04-004/M4 → E12.1 | M3 và E12.1 trong SC-M04-004 | E12.2 → M4 | SC-M04-004/E12.2 và bước nhập lại |
+| FR-M04-04.12, FR-M04-04.13 | Body đang sửa vượt1000 từ | SC-M04-004/M3 → E13.1 | M2 và E13.1 trong SC-M04-004 | E13.5 → M4 | SC-M04-004/E13.5 và bước nhập lại |
+| FR-M04-04.01, FR-M04-04.02, FR-M04-04.03, BR-M04-07, FR-M11-10.08 | Tác giả rời/kick khỏi nhóm Public nhưng điều kiện sửa khác hợp lệ | SC-M04-004/M4 → E14.1 | M3 và E14.1 trong SC-M04-004 | E14.1 → END:SUCCESS | SC-M04-004/E14.1 và hậu điều kiện |
+| BR-M04-16 | ACT-001 — Guest yêu cầu chức năng này, thay toàn bộ đường chính. Actor khởi tạo ACT-001, kết quả END:REJECTED; dùng hậu điều kiện tương ứng mục4. | SC-M04-004/M1 → E15.1 | E15.1 trong SC-M04-004 | E15.2 → END:REJECTED | SC-M04-004/E15.2 và hậu điều kiện |
+| FR-M04-04.07 | ACT-003 — Mod/Admin thử thao tác này trên bình luận người khác qua M04. Actor khởi tạo ACT-003, kết quả END:REJECTED; dùng hậu điều kiện tương ứng mục4. | SC-M04-004/M1 → E16.1 | E16.1 trong SC-M04-004 | E16.2 → END:REJECTED | SC-M04-004/E16.2 và hậu điều kiện |
+| FR-M04-05.01, FR-M04-05.04, FR-M04-05.05, FR-M04-05.06, FR-M04-05.07, FR-M04-01.07, FR-M04-01.08, FR-M04-01.10, BR-M04-08, BR-M04-18, BR-M04-21, BR-M04-23 | Xóa bình luận của mình khỏi luồng người dùng | SC-M04-005/M1 | M1 của SC-M04-005. C401 của Lan,09:00,5 upvote,body="Dùng định lý Pytago là ra. Cạnh huyền bằng 5 vì 3² + 4² = 25"; C402 của Minh,09:10,2 upvote; C403 của Hà,09:20,5 upvote; cả ba là gốc, Bình thường, chưa xóa; R411 của Minh,10:00,7 upvote,root=C401,target=C401,body="Mình đã tính được cạnh huyền bằng 5"; R412 của Hà,10:05,0 upvote,root=C401,target=R411,body="Mình cũng ra kết quả đó"; cả hai Bình thường, cùng cấp hai | M2 → END:SUCCESS | SC-M04-005/M2 và hậu điều kiện |
+| FR-M04-05.05 | Người xóa khác tác giả | SC-M04-005/M2 → E1.1 | M1 và E1.1 trong SC-M04-005 | E1.1 → END:REJECTED | SC-M04-005/E1.1 và hậu điều kiện |
+| FR-M04-05.06 | Bình luận đã xóa | SC-M04-005/M2 → E2.1 | M1 và E2.1 trong SC-M04-005 | E2.1 → END:REJECTED | SC-M04-005/E2.1 và hậu điều kiện |
+| FR-M04-05.10 | Bình luận đang Bị ẩn | SC-M04-005/M2 → E3.1 | M1 và E3.1 trong SC-M04-005 | E3.1 → END:REJECTED | SC-M04-005/E3.1 và hậu điều kiện |
+| FR-M11-10.09 | Đã rời/kick khỏi nhóm Private | SC-M04-005/M2 → E4.1 | M1 và E4.1 trong SC-M04-005 | E4.1 → END:REJECTED | SC-M04-005/E4.1 và hậu điều kiện |
+| FR-M04-05.02, FR-M04-05.04, FR-M04-05.07, FR-M04-01.15, BR-M04-08, BR-M04-18 | Gốc của tác giả không có trả lời nào hiển thị bình thường | SC-M04-005/M2 → E5.1 | M1 và E5.1 trong SC-M04-005 | E5.1 → END:SUCCESS | SC-M04-005/E5.1 và hậu điều kiện |
+| FR-M04-05.03, FR-M04-05.04, FR-M04-05.07, FR-M04-01.08, FR-M04-01.10, BR-M04-08, BR-M04-18 | Tác giả xóa một trả lời có trả lời khác trỏ tới nó | SC-M04-005/M2 → E6.1 | M1 và E6.1 trong SC-M04-005 | E6.1 → END:SUCCESS | SC-M04-005/E6.1 và hậu điều kiện |
+| FR-M04-05.03, FR-M04-05.07, FR-M04-01.15, BR-M04-08, BR-M04-18 | Trả lời cuối cùng đang bình thường bị tác giả xóa, gốc đã hiện dấu | SC-M04-005/M2 → E7.1 | M1 và E7.1 trong SC-M04-005 | E7.1 → END:SUCCESS | SC-M04-005/E7.1 và hậu điều kiện |
+| FR-M04-05.01, FR-M04-05.07, FR-M04-05.08, FR-M04-05.09, BR-M04-08, BR-M04-20 | Bài đang khóa và/hoặc tác giả HEAVY, điều kiện xóa khác hợp lệ | SC-M04-005/M2 → E8.1 | M1 và E8.1 trong SC-M04-005 | E8.1 → END:SUCCESS | SC-M04-005/E8.1 và hậu điều kiện |
+| FR-M04-05.01, FR-M04-05.07, BR-M04-08, FR-M11-10.08 | Tác giả rời/kick khỏi nhóm Public, các điều kiện xóa khác hợp lệ | SC-M04-005/M2 → E9.1 | M1 và E9.1 trong SC-M04-005 | E9.1 → END:SUCCESS | SC-M04-005/E9.1 và hậu điều kiện |
+| BR-M04-16 | ACT-001 — Guest yêu cầu chức năng này, thay toàn bộ đường chính. Actor khởi tạo ACT-001, kết quả END:REJECTED; dùng hậu điều kiện tương ứng mục4. | SC-M04-005/M1 → E10.1 | E10.1 trong SC-M04-005 | E10.2 → END:REJECTED | SC-M04-005/E10.2 và hậu điều kiện |
+| FR-M04-05.05, BR-M04-23 | ACT-003 — Mod/Admin thử thao tác này trên bình luận người khác qua M04. Actor khởi tạo ACT-003, kết quả END:REJECTED; dùng hậu điều kiện tương ứng mục4. | SC-M04-005/M1 → E11.1 | E11.1 trong SC-M04-005 | E11.2 → END:REJECTED | SC-M04-005/E11.2 và hậu điều kiện |
+| FR-M04-06.01, FR-M04-06.04, FR-M04-06.05, BR-M04-22, BR-M04-23 | Xem lại nội dung bình luận mình đã bị xử lý | SC-M04-006/M1 | M1 của SC-M04-006. N401 trỏ C401.author=U-LAN,moderation=Bị ẩn | M2 → END:SUCCESS | SC-M04-006/M2 và hậu điều kiện |
+| FR-M04-06.02, FR-M04-06.04, FR-M04-06.05, BR-M04-22 | Tác giả mở thông báo kết quả xử lý báo cáo về bình luận mình | SC-M04-006/M1 → E1.1 | E1.1 trong SC-M04-006 | E1.2 → END:SUCCESS | SC-M04-006/E1.2 và hậu điều kiện |
+| FR-M04-06.03, FR-M04-06.04, FR-M04-06.05, BR-M04-22, BR-M04-23, FR-M09-08.15 | Tác giả mở khiếu nại cảnh cáo/ban của mình liên quan bình luận | SC-M04-006/M1 → E2.1 | E2.1 trong SC-M04-006 | E2.2 → END:SUCCESS | SC-M04-006/E2.2 và hậu điều kiện |
+| FR-M04-06.05 | Người mở khác tác giả | SC-M04-006/M2 → E3.1 | M1 và E3.1 trong SC-M04-006 | E3.1 → END:REJECTED | SC-M04-006/E3.1 và hậu điều kiện |
+| FR-M04-06.01, FR-M04-06.02, FR-M04-06.03, BR-M04-21, BR-M04-22 | Không có ngữ cảnh thông báo/khiếu nại hợp lệ về đúng bình luận | SC-M04-006/M2 → E4.1 | M1 và E4.1 trong SC-M04-006 | E4.1 → END:REJECTED | SC-M04-006/E4.1 và hậu điều kiện |
+| FR-M04-06.05, BR-M04-22 | ACT-001 — Guest yêu cầu chức năng này, thay toàn bộ đường chính. Actor khởi tạo ACT-001, kết quả END:REJECTED; dùng hậu điều kiện tương ứng mục4. | SC-M04-006/M1 → E5.1 | E5.1 trong SC-M04-006 | E5.2 → END:REJECTED | SC-M04-006/E5.2 và hậu điều kiện |
+| FR-M04-06.05, BR-M04-23 | ACT-003 — Mod/Admin thử thao tác này trên bình luận người khác qua M04. Actor khởi tạo ACT-003, kết quả END:REJECTED; dùng hậu điều kiện tương ứng mục4. | SC-M04-006/M1 → E6.1 | E6.1 trong SC-M04-006 | E6.2 → END:REJECTED | SC-M04-006/E6.2 và hậu điều kiện |
+
+## GAP có cấu trúc
+
+<!-- sc:gaps -->
+
+| id | sources | unknown | location | blocking | status | decision |
+| --- | --- | --- | --- | --- | --- | --- |

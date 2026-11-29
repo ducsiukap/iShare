@@ -6,12 +6,17 @@
    đặc tả và từng sơ đồ chi tiết. “UC chi tiết” trong yêu cầu này là một nhóm
    gồm **UC chính và các UC con chức năng**; scenario vẫn mang `uc` owner cụ thể.
 2. Với mỗi core, liệt kê các sub, actor, mục tiêu, trigger, điều kiện trước/sau,
-   FR/BR và điểm gọi/mở rộng. Giữ bảng core → sub, kể cả nhiều core cùng một sub.
+   FR/BR và điểm gọi/mở rộng. Chép bảng core → sub theo phân rã được US công
+   bố, kể cả nhiều core cùng một sub. Nếu trích đoạn chỉ có quan hệ UML,
+   ghi phần phân rã còn thiếu trong baseline và dẫn quan hệ tại điểm dùng.
 3. Ghi từng UC vào bảng kiểm kê với một cách xử lý:
    - `scenario`: sở hữu mục tiêu chức năng độc lập của actor, có một hoặc
      nhiều hành trình hoàn chỉnh actor–hệ thống;
    - `embedded`: UC con/hỗ trợ được thực hiện trong scenario bao chứa;
      ghi SC và bước/nhánh cụ thể tại cột `coverage`, không tạo BF/SC riêng;
+   - `specialization`: UC chuyên biệt thực hiện cùng mục tiêu của BF qua
+     một phương thức khác. Ghi SC và bước bắt đầu phương thức đó trong
+     `coverage`, đưa UC vào `covered_ucs` của BF tương ứng;
    - `aggregate`: core Summary tổng hợp các scenario con, không ép chạy mọi
      chức năng trong một giao dịch;
    - `abstract`: hợp đồng trừu tượng, trỏ tới các scenario chuyên biệt;

@@ -1,3 +1,20 @@
+# QA-M01 — Tái kiểm 29/11/2026 theo `scenarios` v1.5
+
+[Vietnamese Doc]
+
+| Kiểm tra | Kết quả |
+|---|---|
+| Validator bản soạn | PASS. 25 UC, 11 BF/SC, 221 nhánh E |
+| Đường đi | 232 lượt duyệt, 11 điểm nhập lại, 221 bước kết thúc có hậu điều kiện |
+| Cổng `--final` | Bị chặn bởi 8 GAP mở |
+| Bằng chứng nghiệp vụ | Ca đại diện được đối chiếu trong báo cáo chung |
+
+Xem [SC-M01](SC-M01.md) và [báo cáo tái phân tích M01–M16](../QA-M01-M16-2026-11-29-v1.5.md). Baseline hiện hành và bảng GAP v1.5 nằm trong SC.
+
+## Kết quả kiểm tra lịch sử trước 29/11/2026
+
+Các số liệu, nhận định và hash dưới đây là bằng chứng ở thời điểm trước khi áp dụng v1.5.
+
 # QA-M01 — Tái kiểm sau khắc phục
 
 [Vietnamese Doc] — 11/11/2026, skill scenarios v1.4. Trạng thái Đang soạn theo nguồn nghiệp vụ.

@@ -5,7 +5,7 @@
 1. Với **mỗi BF**, điền một scenario theo đúng sáu phần của
    [template](../output/scenario-template.md). Tên cụ thể mục tiêu/phương thức,
    actor đúng US, tiền điều kiện không giấu các lỗi cần xét, hậu điều kiện
-   phân biệt từng kết quả. Bước đầu là hành động của actor chính trong BF;
+   phân biệt từng bước kết thúc theo bảng hậu điều kiện trong template. Bước đầu là hành động của actor chính trong BF;
    bước cuối luồng chính là SYSTEM trả kết quả hoàn tất mục tiêu SUCCESS.
    Kiểm lại phép kiểm BF ở bước 3 trước khi viết, không viết sáu phần cho
    ứng viên `embedded`/`background` chỉ để bao phủ ID.
@@ -14,7 +14,8 @@
    tiếp cùng chủ thể thành một lượt; không thêm hành động giả để xen kẽ.
 3. Mỗi nhánh hệ thống hoặc lựa chọn người dùng trong mục 6 có bước bị thay
    thế (`at`), guard, các sự kiện tiếp nối, đích nhập lại/kết thúc. Rà các
-   lựa chọn tiếp sau lỗi; không bỏ lửng nhánh hủy hoặc thử lại.
+   lựa chọn tiếp sau lỗi. Nếu nguồn chỉ xác định một phần hành vi, áp dụng
+   quy tắc định vị GAP ở [mục 3](../references/scenario-rules.md#3-ngoại-lệ-và-đường-đi-sau-lựa-chọn).
 4. Đi từ đầu đến cuối từng đường: tiền điều kiện → bước → guard → nhánh →
    nhập lại → hậu điều kiện. Kiểm luân phiên cả ở điểm rẽ và nhập lại.
    Kiểm dữ liệu được nhập/hiển thị/lưu còn cùng một đối tượng và đúng BR.
@@ -25,7 +26,11 @@
    bại từ UC được gọi; xem [quy tắc](../references/scenario-rules.md).
 6. Chạy [validator](../tools/README.md) với FR/US đã dùng. Sửa lỗi cấu trúc,
    subject, đích bước và coverage. Tool không chứng minh nguồn đủ ngữ nghĩa:
-   đối chiếu lại mọi FR/BR, UC, BF và từng lựa chọn với các bảng truy vết.
+   dùng bảng đối soát trong template để nối mỗi quyết định FR/US với bước
+   rẽ, dữ liệu kích hoạt, phản hồi và trạng thái cuối. Đi thử đường đi với
+   dữ liệu đã chọn và kiểm guard kế tiếp sau mỗi điểm nhập lại. Đối chiếu
+   điểm gọi/trở về và hướng quan hệ với đặc tả và sơ đồ US.
+   Chạy thêm `--final` khi kiểm mức sẵn sàng cho review nghiệp vụ.
 7. Ghi số UC scenario/embedded/aggregate/abstract/background/GAP, BF, SC và
    nhánh. Tách số quy tắc nền khỏi số scenario. Nêu phần thiếu,
    các tổ hợp loại trừ/lớp tương đương, kết quả tool và review nghiệp vụ.

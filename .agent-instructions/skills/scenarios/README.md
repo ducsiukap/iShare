@@ -44,6 +44,10 @@ nhánh của luồng được triển khai đầy đủ trong phần **Các ngo�
 chỉ liệt kê tên lỗi. Khác trạng thái, quyền, lỗi hoặc phương thức không tự
 động tạo luồng mới; phải có mục tiêu chức năng độc lập được nguồn hỗ trợ.
 
+Ví dụ v1.5 minh họa cách dùng một BF cho hai phương thức, triển khai include
+và extend, ghi hậu điều kiện theo bước kết thúc và định vị GAP chưa có
+kết quả. [Ví dụ đặt đơn](references/relationship-example.md)
+
 Ví dụ UC chính **Quản lý người dùng** có các chức năng độc lập thêm, cập
 nhật, xác thực, xóa: tạo bốn luồng tương ứng, mỗi luồng từ actor yêu cầu đến
 khi hệ thống trả kết quả hoàn tất chức năng. Kiểm dữ liệu, kiểm quyền, lưu

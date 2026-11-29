@@ -10,6 +10,7 @@ from check_scenarios import cells, check_graph, main, tables, validate
 ROOT = Path(__file__).resolve().parents[1]
 EXAMPLE = ROOT / "references/worked-example.md"
 SOURCE = ROOT / "references/example-inputs.md"
+RELATIONSHIP_EXAMPLE = ROOT / "references/relationship-example.md"
 
 
 class ScenarioValidationTests(unittest.TestCase):
@@ -193,6 +194,40 @@ class ScenarioValidationTests(unittest.TestCase):
         with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
             self.assertEqual(0, main([str(EXAMPLE), "--fr", str(SOURCE), "--us", str(SOURCE)]))
             self.assertEqual(2, main([str(ROOT / "missing.md"), "--fr", str(SOURCE), "--us", str(SOURCE)]))
+
+    def test_orphan_marker_is_rejected(self):
+        self.rejects(self.example + "\n<!-- sc:branch SC-M90-999 E1 -->\n", "outside its scenario")
+
+    def v15_example(self):
+        text = self.example.replace("| skill_version | 1.1 |", "| skill_version | 1.5 |")
+        return text + "\n<!-- sc:gaps -->\n| id | sources | unknown | location | blocking | status | decision |\n|---|---|---|---|---|---|---|\n"
+
+    def test_v15_requires_exact_section_titles(self):
+        self.rejects(self.v15_example().replace("#### 3. Tiền điều kiện", "#### 3. Thông tin thêm", 1), "section titles")
+
+    def test_final_rejects_open_blocking_gap_on_covered_scenario(self):
+        text = self.v15_example() + "| GAP-SC-M90-001 | FR-M90-01.01 | Return after timeout | SC-M90-001/M2 | yes | open | - |\n"
+        self.rejects(text, "open blocking GAP-SC-M90-001", final=True)
+
+    def test_relationship_example_is_a_valid_draft(self):
+        text = RELATIONSHIP_EXAMPLE.read_text(encoding="utf-8")
+        self.assertEqual(([], {"use_cases": 5, "flows": 1, "scenarios": 1, "exceptions": 5}),
+                         validate(text, [text], text))
+        errors, _ = validate(text, [text], text, final=True)
+        self.assertEqual(["Readiness blocked by open blocking GAP-SC-M91-002"], errors)
+
+    def test_v15_checks_postcondition_for_the_actual_terminal_step(self):
+        source = RELATIONSHIP_EXAMPLE.read_text(encoding="utf-8")
+        text = source.replace("| E5.2 | REJECTED | Guest", "| E5.1 | REJECTED | Guest")
+        errors, _ = validate(text, [source], source)
+        self.assertTrue(any("E5.2: terminal without postcondition" in error for error in errors), errors)
+        self.assertTrue(any("postconditions on non-terminal steps" in error for error in errors), errors)
+
+    def test_specialization_has_a_concrete_entry(self):
+        source = RELATIONSHIP_EXAMPLE.read_text(encoding="utf-8")
+        text = source.replace("SC-M91-001/E1.1 | Phương thức giao", "SC-M91-001/E1.9 | Phương thức giao")
+        errors, _ = validate(text, [source], source)
+        self.assertTrue(any("unknown specialization coverage step" in error for error in errors), errors)
 
 
 if __name__ == "__main__":
