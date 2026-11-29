@@ -1,6 +1,6 @@
 # Kịch bản nghiệp vụ — M05 Topic & Tag
 
-[Vietnamese Doc] — Tái kiểm 11/11/2026 — Skill scenarios v1.4.
+[Vietnamese Doc] — Tái phân tích 29/11/2026 theo scenarios v1.5.
 
 Mục đích: từ FR/US triển khai các chức năng actor thực hiện hoàn chỉnh với iShare thành scenario sáu phần. Boundary là toàn iShare; M01/M03/M06/M07/M08/M10/M13/M14 là phần nội bộ SYSTEM. ACT-006 là dịch vụ AI ngoài hệ thống hỗ trợ theo yêu cầu tác giả, không phải actor khởi tạo BF.
 
@@ -18,19 +18,19 @@ Mục đích: từ FR/US triển khai các chức năng actor thực hiện hoà
 |---|---|
 | module | M05 |
 | scope | ALL |
-| skill_version | 1.4 |
+| skill_version | 1.5 |
 | output_dir | docs/specs/scenarios/M05 |
 | status | Đang soạn |
 | completed_steps | 1, 2, 3, 4 |
-| date | 2026-11-11 |
+| date | 2026-11-29 |
 | approval_evidence | - |
 
 
 | Nguồn | Version | Ngày | Trạng thái | SHA-256 | Vai trò |
 |---|---|---|---|---|---|
 | [docs/specs/fr/FR-M05.md](../../fr/FR-M05.md) | 1.7 | 2026-10-24 | Đã chốt | eb85b5dcb56995d791ed28a8d72a2f91c95588d8cd8d4fb1e74a8aabc2d701aa | Yêu cầu owner |
-| [docs/specs/us/US-M05.md](../../us/US-M05.md) | Không có version tài liệu; skill 2.2 | 2026-10-30 | Chờ duyệt | 6b2b6b9837cf889e795fedabff159dccb580d7eef3069efa4d6682b961385fdc | Mô hình module |
-| [docs/specs/us/US-overview.md](../../us/US-overview.md) | 1.1 | 2026-11-02 | Chờ duyệt | c1d624b7036ea2c7a9968eaa46c482c04fa1a15e2554d536cdfc12f177e26e33 | Boundary |
+| [docs/specs/us/US-M05.md](../../us/US-M05.md) | — (skill 2.3) | 2026-11-24 | Chờ duyệt | 1068c2ef4dc86d394fdbdc217b04153cfa69ea12ae996ac95a758aba92eac55b | Mô hình module |
+| [docs/specs/us/US-overview.md](../../us/US-overview.md) | 1.3 | 2026-11-24 | Chờ duyệt | 91c1ddc07d8068177db50c787a06afc157425b8150d0a04130294b6bddc07884 | Boundary |
 | [docs/specs/fr/FR-M01.md](../../fr/FR-M01.md) | 1.10 | 2026-10-24 | Đã chốt | d53a66dded755b787687ff8b96de3c0e7e89d7a9d671145e63d44f33cb29178a | Hợp đồng giao tiếp, không mở rộng scope |
 | [docs/specs/fr/FR-M03.md](../../fr/FR-M03.md) | 1.10 | 2026-10-24 | Đã chốt | fc996ec5520b6485277fca6a3dbae018bfce02263aba8e15ea87871f35865980 | Hợp đồng giao tiếp, không mở rộng scope |
 | [docs/specs/fr/FR-M06.md](../../fr/FR-M06.md) | 1.5 | 2026-10-24 | Đã chốt | 63606046efb11356276a2c9180f53cadad76f83e2e86502ed00341d915e0b084 | Hợp đồng giao tiếp, không mở rộng scope |
@@ -173,10 +173,40 @@ Có ngữ cảnh soạn/sửa bài của tác giả; đường chuẩn là Lan c
 
 <!-- sc:post SC-M05-001 -->
 
-| result | condition |
-|---|---|
-| SUCCESS | Topic cuối được lưu đúng bài và đúng sự kiện: nháp 0–3, gửi/lưu sửa đã gửi 1–3 Topic khác nhau thuộc danh mục; phần Tag hiện có 0–5 hợp lệ. Có gợi ý gần nhất còn hiệu lực khi gửi/lưu sửa thì ghi suggested/final; không ghi khi chưa dùng, lỗi thời hoặc chỉ lưu nháp. SUCCESS là hoàn thành phân loại, không phải quyết định công bố của M03. |
-| REJECTED | Yêu cầu hiện tại bị từ chối theo guard, không ghi nhận kết quả thành công của yêu cầu bị từ chối; không cấp thêm quyền hay tự sửa dữ liệu phân loại để vượt điều kiện. Các hiệu ứng đã hoàn tất trước yêu cầu này không bị suy thành rollback. |
+| step | result | condition |
+| --- | --- | --- |
+| M4 | SUCCESS | Hệ thống kiểm danh mục hiện tại, số lượng và trùng Topic, xử lý tập Tag rỗng hợp lệ; lưu chính tập Topic tác giả vừa gửi và trả kết quả phân loại đã được ghi nhận. Không ghi phản hồi gợi ý vì các đường nhập vào M4 chưa có gợi ý thành công; M03 tiếp nhận bài ở Chờ duyệt khi Moderation bật, không khẳng định bài đã được công bố. Dữ liệu kết quả theo bước: Đường chuẩn P501.Topic={Toán học, Tin học}; nếu nhập lại M4 từ nhánh, dùng đúng tập Topic/title/body của bước actor gửi gần nhất trong nhánh, không thay bằng tập chuẩn. Tag=[]; phản hồi=không; trạng thái tiếp nhận=Chờ duyệt |
+| E1.4 | SUCCESS | Hệ thống kiểm lại danh mục/số lượng, lưu tập Topic vừa chốt cho lần gửi hợp lệ; không có gợi ý nên không ghi phản hồi. Trả đúng tập đã lưu, M03 tiếp nhận Chờ duyệt. Dữ liệu kết quả theo bước: P501.Topic là tập hợp lệ ở bước ngay trước, không tự thêm/bớt Topic khác |
+| E2.4 | SUCCESS | Hệ thống kiểm lại danh mục/số lượng, lưu tập Topic vừa chốt cho lần gửi hợp lệ; không có gợi ý nên không ghi phản hồi. Trả đúng tập đã lưu, M03 tiếp nhận Chờ duyệt. Dữ liệu kết quả theo bước: P501.Topic là tập hợp lệ ở bước ngay trước, không tự thêm/bớt Topic khác |
+| E3.1 | REJECTED | Hệ thống từ chối gửi P501 thiếu Topic, không tự gán Khác hoặc coi gửi thành công. Dữ liệu kết quả theo bước: Topic=[]; các phần nội dung khác vẫn hợp lệ |
+| E5.2 | SUCCESS | Hệ thống kiểm tập Topic 0–3 thuộc danh mục, lưu nháp với đúng tập đã chọn; không tạo phản hồi gợi ý chỉ vì lưu nháp. Dữ liệu kết quả theo bước: P501.Nháp; Topic={}; phản hồi=không |
+| E6.2 | SUCCESS | Hệ thống kiểm tập Topic 0–3 thuộc danh mục, lưu nháp với đúng tập đã chọn; không tạo phản hồi gợi ý chỉ vì lưu nháp. Dữ liệu kết quả theo bước: P501.Nháp; Topic={Toán học, Tin học, Khác}; phản hồi=không |
+| E7.4 | SUCCESS | Hệ thống kiểm 1–3 Topic và tập Tag hiện có hợp lệ, lưu thay đổi phân loại; trả P502 có Toán học, không ghi phản hồi vì không dùng gợi ý. Các tác động sửa bài do M03 tiếp tục theo hợp đồng nguồn, không suy thành đường công bố mới của M05. Dữ liệu kết quả theo bước: P502.Topic={Toán học}; Tag={bayes}; phản hồi=không |
+| E8.4 | REJECTED | Hệ thống từ chối lưu tập Topic vi phạm; không coi việc bỏ hết Topic hay vượt 3 là bản sửa hợp lệ. Dữ liệu kết quả theo bước: P502 không nhận tập 0 Topic của lần lưu này |
+| E9.4 | REJECTED | Hệ thống từ chối lưu tập Topic vi phạm; không coi việc bỏ hết Topic hay vượt 3 là bản sửa hợp lệ. Dữ liệu kết quả theo bước: P502 không nhận tập 4 Topic của lần lưu này |
+| E10.6 | SUCCESS | Hệ thống kiểm 1–3 Topic hiện hành và Tag rỗng, lưu tập tác giả chốt cho lần gửi; ghi phản hồi gợi ý còn hiệu lực rồi trả kết quả phân loại đã lưu. Không đợi Mod duyệt gợi ý. Dữ liệu kết quả theo bước: P501; suggested={Toán học, Tin học}; final={Toán học, Hướng nghiệp}; phản hồi được ghi ở sự kiện gửi bài; M03 tiếp nhận Chờ duyệt |
+| E11.6 | SUCCESS | Hệ thống kiểm và lưu Toán học, Tin học, ghi phản hồi suggested bằng final; trả kết quả phân loại cho lần gửi hợp lệ. Dữ liệu kết quả theo bước: P501.Topic={Toán học, Tin học}; có phản hồi; M03 tiếp nhận Chờ duyệt |
+| E12.6 | SUCCESS | Hệ thống lưu Hướng nghiệp và ghi phản hồi cả khi không giữ gợi ý nào; trả tập Topic đã lưu, không tự coi đây là gợi ý lỗi thời. Dữ liệu kết quả theo bước: P501.Topic={Hướng nghiệp}; suggested={Toán học, Tin học}; final={Hướng nghiệp} |
+| E13.6 | SUCCESS | Hệ thống kiểm 1–3 Topic hiện hành và Tag rỗng, lưu tập tác giả chốt cho lần gửi; ghi phản hồi gợi ý còn hiệu lực rồi trả kết quả phân loại đã lưu. Không đợi Mod duyệt gợi ý. Dữ liệu kết quả theo bước: P501; suggested={Toán học, Tin học}; final={Toán học, Hướng nghiệp}; phản hồi được ghi ở sự kiện gửi bài; M03 tiếp nhận Chờ duyệt |
+| E19.8 | SUCCESS | Hệ thống kiểm 1–3 Topic hiện hành và Tag rỗng, lưu tập tác giả chốt cho lần gửi; ghi phản hồi gợi ý còn hiệu lực rồi trả kết quả phân loại đã lưu. Không đợi Mod duyệt gợi ý. Dữ liệu kết quả theo bước: P501; suggested={Toán học, Tin học}; final={Toán học, Hướng nghiệp}; phản hồi được ghi ở sự kiện gửi bài; M03 tiếp nhận Chờ duyệt |
+| E21.6 | SUCCESS | Hệ thống kiểm 1–3 Topic hiện hành và Tag rỗng, lưu tập tác giả chốt cho lần gửi; ghi phản hồi gợi ý còn hiệu lực rồi trả kết quả phân loại đã lưu. Không đợi Mod duyệt gợi ý. Dữ liệu kết quả theo bước: P501; suggested={Toán học, Tin học}; final={Toán học, Hướng nghiệp}; phản hồi được ghi ở sự kiện gửi bài; M03 tiếp nhận Chờ duyệt |
+| E22.6 | SUCCESS | Hệ thống kiểm 1–3 Topic hiện hành và Tag rỗng, lưu tập tác giả chốt cho lần gửi; ghi phản hồi gợi ý còn hiệu lực rồi trả kết quả phân loại đã lưu. Không đợi Mod duyệt gợi ý. Dữ liệu kết quả theo bước: P501; suggested={Toán học, Tin học}; final={Toán học, Hướng nghiệp}; phản hồi được ghi ở sự kiện gửi bài; M03 tiếp nhận Chờ duyệt |
+| E24.8 | SUCCESS | Hệ thống kiểm tập cuối hợp lệ, lưu Toán học và tiếp nhận sự kiện gửi; không ghi phản hồi gợi ý lỗi thời. Trả kết quả phân loại đã lưu, không dùng cảnh báo để ngăn gửi. Dữ liệu kết quả theo bước: P501.Topic={Toán học}; phản hồi=không; M03 tiếp nhận Chờ duyệt |
+| E25.8 | SUCCESS | Hệ thống kiểm tập cuối hợp lệ, lưu Toán học và tiếp nhận sự kiện gửi; không ghi phản hồi gợi ý lỗi thời. Trả kết quả phân loại đã lưu, không dùng cảnh báo để ngăn gửi. Dữ liệu kết quả theo bước: P501.Topic={Toán học}; phản hồi=không; M03 tiếp nhận Chờ duyệt |
+| E26.12 | SUCCESS | Hệ thống kiểm 1–3 Topic hiện hành và Tag rỗng, lưu tập tác giả chốt cho lần gửi; ghi phản hồi gợi ý còn hiệu lực rồi trả kết quả phân loại đã lưu. Không đợi Mod duyệt gợi ý. Dữ liệu kết quả theo bước: P501; suggested={Toán học, Tin học}; final={Toán học, Hướng nghiệp}; phản hồi được ghi ở sự kiện gửi bài; M03 tiếp nhận Chờ duyệt |
+| E27.6 | SUCCESS | Hệ thống kiểm tập cuối, lưu Toán học và ghi phản hồi còn hiệu lực; việc thay tệp không phải thay tiêu đề/nội dung chữ làm lỗi thời gợi ý. Dữ liệu kết quả theo bước: suggested={Toán học, Tin học}; final={Toán học}; có phản hồi |
+| E28.8 | SUCCESS | Hệ thống kiểm 1–3 Topic hiện hành và Tag rỗng, lưu tập tác giả chốt cho bản sửa; ghi phản hồi gợi ý còn hiệu lực rồi trả kết quả phân loại đã lưu. Không đợi Mod duyệt gợi ý. Dữ liệu kết quả theo bước: P502; suggested={Toán học, Tin học}; final={Toán học, Hướng nghiệp}; phản hồi được ghi ở sự kiện lưu sửa |
+| E29.6 | SUCCESS | Hệ thống kiểm 0–3 Topic, lưu nháp đúng tập; không ghi phản hồi vì chưa có sự kiện gửi hoặc lưu sửa bài đã gửi. Dữ liệu kết quả theo bước: P501 vẫn Nháp; phản hồi=không |
+| E30.1 | REJECTED | Hệ thống từ chối; quyền tác giả của User không áp dụng cho bài người khác. Dữ liệu kết quả theo bước: Actor Lan; bài của Minh; Lan không có vai trò điều phối |
+| E31.1 | REJECTED | Hệ thống từ chối; quyền tác giả của User không áp dụng cho bài người khác. Dữ liệu kết quả theo bước: Actor Lan; bài của Minh; Lan không có vai trò điều phối |
+| E32.2 | REJECTED | Hệ thống áp cổng sửa M03, từ chối yêu cầu; không dùng M05 để vượt điều kiện trạng thái. Dữ liệu kết quả theo bước: Không ghi thay đổi phân loại từ lần yêu cầu này |
+| E33.4 | REJECTED | Hệ thống kiểm trạng thái hiện tại, từ chối lưu bản sửa không còn được phép; không dùng quyền lúc mở để vượt trạng thái khi lưu. Dữ liệu kết quả theo bước: Không ghi tập sửa của lần lưu bị từ chối |
+| E34.1 | REJECTED | Hệ thống từ chối thao tác cần phiên, yêu cầu đăng nhập lại theo M01; không ghi chốt phân loại từ yêu cầu không có phiên hợp lệ. Dữ liệu kết quả theo bước: Phiên làm mới đã hết30 ngày; không chỉ là phiên truy cập hết1 giờ |
+| E35.6 | REJECTED | Hệ thống từ chối gửi tập Topic vi phạm; có gợi ý AI không miễn hạn mức và không tự chốt thay tác giả. Không ghi phản hồi cho sự kiện gửi chưa được chấp nhận. Dữ liệu kết quả theo bước: Gửi với0 Topic không thành công; không tự chọn lại Topic đã bỏ |
+| E36.6 | REJECTED | Hệ thống từ chối gửi tập Topic vi phạm; có gợi ý AI không miễn hạn mức và không tự chốt thay tác giả. Không ghi phản hồi cho sự kiện gửi chưa được chấp nhận. Dữ liệu kết quả theo bước: Gửi với4 Topic không thành công; không tự chọn lại Topic đã bỏ |
+| E37.10 | SUCCESS | Hệ thống kiểm tập Topic cuối, lưu Hướng nghiệp và trả kết quả phân loại; không ghi phản hồi vì không có lượt gần nhất còn hiệu lực. Dữ liệu kết quả theo bước: P501.Topic={Hướng nghiệp}; phản hồi=không; M03 tiếp nhận Chờ duyệt |
+| E38.2 | REJECTED | Hệ thống từ chối thao tác phân loại của Guest; không lưu thay đổi hoặc tự đăng nhập giúp. Dữ liệu kết quả theo bước: Không ghi Topic/Tag từ yêu cầu này |
+| E39.2 | REJECTED | Hệ thống từ chối, không gọi AI hoặc tự chọn Topic. Dữ liệu kết quả theo bước: Không có gợi ý và không ghi phản hồi |
 
 
 #### 5. Các sự kiện chính
@@ -679,10 +709,26 @@ Có bài của tác giả trong ngữ cảnh soạn/sửa và phiên hợp lệ 
 
 <!-- sc:post SC-M05-002 -->
 
-| result | condition |
-|---|---|
-| SUCCESS | Tập cuối 0–5 liên kết Tag được lưu cho bài đúng quyền; tên mới hợp lệ tự tạo hoạt động, tên đã có dùng lại, không trùng. Chỉ Tag hoạt động được hiển thị chữ thường kèm #; giữ liên kết cũ đang vô hiệu hóa nếu actor không yêu cầu bỏ. Phần nhập mới trùng tên Tag vô hiệu hóa chỉ là văn bản, không liên kết mới. Không thay đổi Topic nếu actor không yêu cầu. |
-| REJECTED | Yêu cầu hiện tại bị từ chối theo guard, không ghi nhận kết quả thành công của yêu cầu bị từ chối; không cấp thêm quyền hay tự sửa dữ liệu phân loại để vượt điều kiện. Các hiệu ứng đã hoàn tất trước yêu cầu này không bị suy thành rollback. |
+| step | result | condition |
+| --- | --- | --- |
+| M4 | SUCCESS | Hệ thống chuẩn hóa chỉ hoa thành thường, kiểm tên/độ dài/số lượng, dùng lại xácsuất đã có và tạo bayes2026 chưa có ở trạng thái hoạt động, không duyệt. Lưu hai liên kết Tag cho sự kiện gửi hợp lệ, kiểm Topic hiện có, hiển thị #bayes2026 và #xácsuất; không tạo Tag từ AI. Dữ liệu kết quả theo bước: P503.Tag={bayes2026, xácsuất}; Topic={Toán học}; Tag mới bayes2026: tên/thời điểm09/11/2026 10:00 +07/trạng thái hoạt động, không lưu người tạo; M03 tiếp nhận Chờ duyệt |
+| E1.2 | SUCCESS | Hệ thống kiểm Topic hiện có và chốt tập Tag rỗng hợp lệ cho lần gửi; không bắt nhập Tag hoặc tự gợi ý Tag bằng AI. Dữ liệu kết quả theo bước: P503.Tag=[]; không tạo Tag; M03 tiếp nhận Chờ duyệt |
+| E2.4 | SUCCESS | Hệ thống kiểm lại tập cuối, chuẩn hóa, dùng lại/tạo Tag hợp lệ rồi lưu và trả đúng tập Tag đã chốt; Topic vẫn Toán học. Không coi Tag bị từ chối ở bước trước là đã gắn. Dữ liệu kết quả theo bước: P503.Tag={bayes, xácsuất, đạo_hàm, lớp12, covid19} (tên chuẩn hóa không gồm #); hiển thị từng tên kèm #; M03 tiếp nhận Chờ duyệt |
+| E3.4 | SUCCESS | Hệ thống kiểm lại tập cuối, chuẩn hóa, dùng lại/tạo Tag hợp lệ rồi lưu và trả đúng tập Tag đã chốt; Topic vẫn Toán học. Không coi Tag bị từ chối ở bước trước là đã gắn. Dữ liệu kết quả theo bước: P503.Tag={aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa} (tên chuẩn hóa không gồm #); hiển thị từng tên kèm #; M03 tiếp nhận Chờ duyệt |
+| E4.4 | SUCCESS | Hệ thống kiểm lại tập cuối, chuẩn hóa, dùng lại/tạo Tag hợp lệ rồi lưu và trả đúng tập Tag đã chốt; Topic vẫn Toán học. Không coi Tag bị từ chối ở bước trước là đã gắn. Dữ liệu kết quả theo bước: P503.Tag={xácsuất} (tên chuẩn hóa không gồm #); hiển thị từng tên kèm #; M03 tiếp nhận Chờ duyệt |
+| E5.4 | SUCCESS | Hệ thống kiểm lại tập cuối, chuẩn hóa, dùng lại/tạo Tag hợp lệ rồi lưu và trả đúng tập Tag đã chốt; Topic vẫn Toán học. Không coi Tag bị từ chối ở bước trước là đã gắn. Dữ liệu kết quả theo bước: P503.Tag={lớp12} (tên chuẩn hóa không gồm #); hiển thị từng tên kèm #; M03 tiếp nhận Chờ duyệt |
+| E6.2 | SUCCESS | Hệ thống chuẩn hóa thành bayes, dùng lại Tag hiện có và chỉ lưu một liên kết; trả #bayes, không tạo Tag hay liên kết thứ hai. Dữ liệu kết quả theo bước: P503.Tag={bayes}; Topic={Toán học}; M03 tiếp nhận Chờ duyệt |
+| E7.2 | SUCCESS | Hệ thống giữ dấu, chuẩn hóa hoa thành thường; dùng lại xácsuất và tạo xacsuat hoạt động; lưu hai Tag khác nhau, trả #xácsuất và #xacsuat. Dữ liệu kết quả theo bước: P503.Tag={xácsuất, xacsuat}; không gộp hai tên |
+| E8.2 | SUCCESS | Hệ thống giữ phần nhập #abc như văn bản, không tạo Tag hoạt động cùng tên và không thêm liên kết abc; lưu bayes hợp lệ, trả #bayes là Tag và #abc là chữ thường trong phần nhập được hiển thị. Dữ liệu kết quả theo bước: P503.Tag={bayes}; văn bản=#abc; không suy vị trí/lưu trữ văn bản trên HMI |
+| E9.4 | SUCCESS | Hệ thống kiểm tối đa 5, tên hợp lệ, chuẩn hóa, dùng lại/tạo Tag cần thiết rồi lưu tập cuối; trả #bayes và #đạo_hàm. Topic không bị thay, không ghi phản hồi gợi ý khi không dùng Topic suggestion. Dữ liệu kết quả theo bước: P504.Tag={bayes, đạo_hàm}; Topic={Toán học} |
+| E10.1 | REJECTED | Hệ thống từ chối gửi/chốt phân loại thiếu Topic hợp lệ; có Tag hợp lệ không thay được Topic bắt buộc. Tác giả chọn Topic bằng SC001 trong lần thao tác tiếp theo nếu muốn. Dữ liệu kết quả theo bước: P503.Topic=[] hoặc Toán học đã bị xóa trước gửi; Tag nhập vẫn hợp lệ |
+| E11.1 | REJECTED | Hệ thống từ chối; quyền tác giả của User không áp dụng cho bài người khác. Dữ liệu kết quả theo bước: Actor Lan; bài của Minh; Lan không có vai trò điều phối |
+| E12.1 | REJECTED | Hệ thống từ chối; quyền tác giả của User không áp dụng cho bài người khác. Dữ liệu kết quả theo bước: Actor Lan; bài của Minh; Lan không có vai trò điều phối |
+| E13.2 | REJECTED | Hệ thống áp cổng sửa M03, từ chối yêu cầu; không dùng M05 để vượt điều kiện trạng thái. Dữ liệu kết quả theo bước: Không ghi thay đổi phân loại từ lần yêu cầu này |
+| E14.4 | REJECTED | Hệ thống kiểm trạng thái hiện tại, từ chối lưu bản sửa không còn được phép; không dùng quyền lúc mở để vượt trạng thái khi lưu. Dữ liệu kết quả theo bước: Không ghi tập sửa của lần lưu bị từ chối |
+| E15.1 | REJECTED | Hệ thống từ chối thao tác cần phiên, yêu cầu đăng nhập lại theo M01; không ghi chốt phân loại từ yêu cầu không có phiên hợp lệ. Dữ liệu kết quả theo bước: Phiên làm mới đã hết30 ngày; không chỉ là phiên truy cập hết1 giờ |
+| E16.4 | SUCCESS | Hệ thống kiểm phần thêm, dùng lại xácsuất hoạt động, lưu thêm liên kết và giữ bayes/abc cũ; trả #bayes, #xácsuất, tiếp tục ẩn abc. Không tự bỏ abc chỉ vì không hiển thị. Dữ liệu kết quả theo bước: P504.Tag liên kết={bayes, abc, xácsuất}; 3 liên kết≤5; hiển thị2 Tag; Topic={Toán học} |
+| E17.2 | REJECTED | Hệ thống từ chối thao tác phân loại của Guest; không lưu thay đổi hoặc tự đăng nhập giúp. Dữ liệu kết quả theo bước: Không ghi Topic/Tag từ yêu cầu này |
 
 
 #### 5. Các sự kiện chính
@@ -896,10 +942,14 @@ Không cần đăng nhập để xem danh mục. Đường chuẩn Guest yêu c�
 
 <!-- sc:post SC-M05-003 -->
 
-| result | condition |
-|---|---|
-| SUCCESS | Trả đúng tập danh mục hoặc nhãn phân loại theo yêu cầu đọc và quyền bài: Topic hiện hành, Tag chỉ hoạt động; nhãn bài chỉ hiện Tag hoạt động còn liên kết. Không sửa phân loại, không tạo phiên hoặc tự mở thao tác quản trị. |
-| REJECTED | Yêu cầu hiện tại bị từ chối theo guard, không ghi nhận kết quả thành công của yêu cầu bị từ chối; không cấp thêm quyền hay tự sửa dữ liệu phân loại để vượt điều kiện. Các hiệu ứng đã hoàn tất trước yêu cầu này không bị suy thành rollback. |
+| step | result | condition |
+| --- | --- | --- |
+| M2 | SUCCESS | Hệ thống trả mọi Topic hiện tại trong danh mục phẳng: 11 Topic ban đầu và các Topic được Admin thêm còn tồn tại; không yêu cầu đăng nhập và không tính lại Trending do mở danh sách. Dữ liệu kết quả theo bước: Snapshot D-CAT gồm 11 Topic; không Topic con; không tự áp giới hạn3/20 lên danh mục |
+| E1.2 | SUCCESS | Hệ thống trả các Tag hoạt động bằng tên chữ thường có#; loại abc khỏi danh sách nhưng không xóa Tag hoặc liên kết bài cũ. Dữ liệu kết quả theo bước: #bayes, #xácsuất; không#abc |
+| E2.2 | SUCCESS | Hệ thống kiểm quyền đọc bài M03 rồi trả Topic Toán học và #bayes đang hoạt động; không hiện #abc, giữ liên kết abc với bài. Dữ liệu kết quả theo bước: Nhãn Topic={Toán học}; Tag hiển thị={#bayes}; liên kết abc không xóa |
+| E3.2 | REJECTED | Hệ thống áp cổng đọc M03, không trả bài và nhãn riêng qua M05 để vượt quyền. Dữ liệu kết quả theo bước: Không lộ Topic/Tag của bài qua đường đọc này; danh mục công khai vẫn độc lập |
+| E4.2 | SUCCESS | Hệ thống trả tập Tag hoạt động rỗng, không đưa Tag vô hiệu hóa vào để lấp danh sách. Dữ liệu kết quả theo bước: Tag hoạt động=[] |
+| E5.2 | SUCCESS | Hệ thống trả toàn bộ Topic hiện tại hoặc Tag hoạt động đúng loại yêu cầu; không dùng phiên để đưa Tag vô hiệu vào danh sách. Dữ liệu kết quả theo bước: D-CAT hoặc {#bayes, #xácsuất} |
 
 
 #### 5. Các sự kiện chính
@@ -993,10 +1043,15 @@ Có danh mục Topic hiện tại; kiểm vai trò Admin thực tế trong luồ
 
 <!-- sc:post SC-M05-004 -->
 
-| result | condition |
-|---|---|
-| SUCCESS | Một Topic mới ngang cấp được thêm nếu không trùng; có trong danh mục để chọn thủ công và AI gợi ý, không tự gán bài cũ, không giới hạn số Topic; log thao tác Admin theo M10. |
-| REJECTED | Yêu cầu hiện tại bị từ chối theo guard, không ghi nhận kết quả thành công của yêu cầu bị từ chối; không cấp thêm quyền hay tự sửa dữ liệu phân loại để vượt điều kiện. Các hiệu ứng đã hoàn tất trước yêu cầu này không bị suy thành rollback. |
+| step | result | condition |
+| --- | --- | --- |
+| M2 | SUCCESS | Hệ thống kiểm quyền Admin và so trùng không phân biệt hoa/thường, bỏ khoảng trắng thừa đầu/cuối/giữa nhưng giữ dấu. Thêm Topic ngang cấp, cho chọn khi gán/gợi ý, không tự gán vào bài cũ; ghi thao tác Admin M10 và trả Topic đã thêm. Dữ liệu kết quả theo bước: Danh mục 11→12; Tài chính cá nhân chọn được; P505.Topic={Toán học} giữ nguyên; log Admin:An/thêm Topic/Tài chính cá nhân/lý do trống/09-11 10:00+07 |
+| E1.1 | REJECTED | Hệ thống từ chối thêm; không tự gộp, đổi tên Topic cũ hoặc tạo bản sao. Dữ liệu kết quả theo bước: Đã có Tin học; nhập " Tin  HỌC " cũng trùng |
+| E2.2 | SUCCESS | Hệ thống giữ khác biệt dấu khi so trùng, thêm Tin hoc ngang cấp và trả Topic mới; cho chọn/gợi ý nhưng không gán tự động vào bài cũ; ghi log Admin. Dữ liệu kết quả theo bước: Tin hoc và Tin học là hai Topic; lý do trống được phép |
+| E3.1 | SUCCESS | Hệ thống không từ chối vì tổng số Topic; kiểm trùng/quyền như chuẩn, thêm Tài chính cá nhân ngang cấp, cho chọn/gợi ý và ghi log Admin; bài cũ giữ nguyên. Dữ liệu kết quả theo bước: Giả lập hiện có 100 Topic gồm D-CAT, chưa có Tài chính cá nhân; 100→101, đây không phải giới hạn |
+| E4.2 | REJECTED | Hệ thống kiểm vai trò thực tế và từ chối; không gán quyền Admin theo tên gọi nhóm vai trò Mod/Admin. Dữ liệu kết quả theo bước: Không thực hiện thêm/gộp/xóa từ yêu cầu này |
+| E5.2 | REJECTED | Hệ thống kiểm vai trò thực tế và từ chối; không gán quyền Admin theo tên gọi nhóm vai trò Mod/Admin. Dữ liệu kết quả theo bước: Không thực hiện thêm/gộp/xóa từ yêu cầu này |
+| E6.2 | REJECTED | Hệ thống kiểm vai trò thực tế và từ chối; không gán quyền Admin theo tên gọi nhóm vai trò Mod/Admin. Dữ liệu kết quả theo bước: Không thực hiện thêm/gộp/xóa từ yêu cầu này |
 
 
 #### 5. Các sự kiện chính
@@ -1101,10 +1156,14 @@ Danh mục có hai Topic Tin hoc và Tin học khác nhau theo dấu; kiểm quy
 
 <!-- sc:post SC-M05-005 -->
 
-| result | condition |
-|---|---|
-| SUCCESS | Mọi liên kết bài nguồn được thay bằng đích, mỗi bài chỉ có đích một lần; follow nguồn chuyển sang đích không trùng; nguồn bị bỏ khỏi danh mục và có log Admin. Không mất bài vì nguồn đang có bài ngoài nháp; đây là gộp, không là xóa độc lập. |
-| REJECTED | Yêu cầu hiện tại bị từ chối theo guard, không ghi nhận kết quả thành công của yêu cầu bị từ chối; không cấp thêm quyền hay tự sửa dữ liệu phân loại để vượt điều kiện. Các hiệu ứng đã hoàn tất trước yêu cầu này không bị suy thành rollback. |
+| step | result | condition |
+| --- | --- | --- |
+| M2 | SUCCESS | Hệ thống kiểm Admin, nguồn/đích khác nhau; chuyển mọi bài có nguồn sang đích thay nguồn, loại liên kết trùng. Chuyển người theo dõi nguồn sang đích chỉ khi chưa theo, xóa nguồn khỏi danh mục sau gộp; ghi log Admin rồi trả kết quả toàn bộ thao tác. Dữ liệu kết quả theo bước: P510:{Tin học}; P511:{Tin học, Toán học}; P512:{Tin học}; follow đích={U1, U2, U3}; không trùng U2; Tin hoc không còn danh mục; log An/gộp/Tin hoc→Tin học/lý do trống/10:05+07 |
+| E1.1 | REJECTED | Hệ thống từ chối gộp một Topic với chính nó; không chuyển bài/follow hoặc bỏ Topic. Dữ liệu kết quả theo bước: Nguồn=Tin học; đích=Tin học |
+| E2.2 | SUCCESS | Hệ thống kiểm Admin/cặp khác nhau, chuyển P513 sang Hướng nghiệp, chuyển follow U4, bỏ nguồn, ghi log và trả kết quả. Dữ liệu kết quả theo bước: P513:{Hướng nghiệp, Khác}; follow Hướng nghiệp={U4, U5}; nguồn không còn |
+| E3.2 | REJECTED | Hệ thống kiểm vai trò thực tế và từ chối; không gán quyền Admin theo tên gọi nhóm vai trò Mod/Admin. Dữ liệu kết quả theo bước: Không thực hiện thêm/gộp/xóa từ yêu cầu này |
+| E4.2 | REJECTED | Hệ thống kiểm vai trò thực tế và từ chối; không gán quyền Admin theo tên gọi nhóm vai trò Mod/Admin. Dữ liệu kết quả theo bước: Không thực hiện thêm/gộp/xóa từ yêu cầu này |
+| E5.2 | REJECTED | Hệ thống kiểm vai trò thực tế và từ chối; không gán quyền Admin theo tên gọi nhóm vai trò Mod/Admin. Dữ liệu kết quả theo bước: Không thực hiện thêm/gộp/xóa từ yêu cầu này |
 
 
 #### 5. Các sự kiện chính
@@ -1201,10 +1260,19 @@ Có Topic cần xóa; không giả định đã rỗng trước khi kiểm. Đư
 
 <!-- sc:post SC-M05-006 -->
 
-| result | condition |
-|---|---|
-| SUCCESS | Topic đủ điều kiện không còn danh mục/được chọn/gợi ý; bỏ khỏi nháp và bỏ mọi follow; nháp còn 0 Topic vẫn hợp lệ. Có log Admin. Không xóa bài để hợp thức hóa việc xóa Topic. |
-| REJECTED | Yêu cầu hiện tại bị từ chối theo guard, không ghi nhận kết quả thành công của yêu cầu bị từ chối; không cấp thêm quyền hay tự sửa dữ liệu phân loại để vượt điều kiện. Các hiệu ứng đã hoàn tất trước yêu cầu này không bị suy thành rollback. |
+| step | result | condition |
+| --- | --- | --- |
+| M2 | SUCCESS | Hệ thống kiểm Admin và toàn bộ liên kết bài, xác nhận không có bài ngoài nháp; xóa Topic khỏi danh mục, bỏ khỏi các nháp và bỏ mọi follow Topic đó. Không cho chọn/gợi ý Topic đã xóa; ghi log Admin và trả kết quả xóa. Dữ liệu kết quả theo bước: P520.Topic=[]; P521.Topic={Toán học}; follow Thử nghiệm=[]; không còn danh mục; log An/xóa/Thử nghiệm/lý do trống/10:10+07 |
+| E1.1 | REJECTED | Hệ thống từ chối xóa Topic; không dọn liên kết bài, xóa bài hoặc tự chuyển sang gộp để vượt điều kiện. Dữ liệu kết quả theo bước: Một bài gắn Thử nghiệm ở trạng thái Chờ duyệt; các nháp có thể vẫn tồn tại |
+| E2.1 | REJECTED | Hệ thống từ chối xóa Topic; không dọn liên kết bài, xóa bài hoặc tự chuyển sang gộp để vượt điều kiện. Dữ liệu kết quả theo bước: Một bài gắn Thử nghiệm ở trạng thái Đã đăng; các nháp có thể vẫn tồn tại |
+| E3.1 | REJECTED | Hệ thống từ chối xóa Topic; không dọn liên kết bài, xóa bài hoặc tự chuyển sang gộp để vượt điều kiện. Dữ liệu kết quả theo bước: Một bài gắn Thử nghiệm ở trạng thái Tự ẩn; các nháp có thể vẫn tồn tại |
+| E4.1 | REJECTED | Hệ thống từ chối xóa Topic; không dọn liên kết bài, xóa bài hoặc tự chuyển sang gộp để vượt điều kiện. Dữ liệu kết quả theo bước: Một bài gắn Thử nghiệm ở trạng thái Bị từ chối; các nháp có thể vẫn tồn tại |
+| E5.1 | REJECTED | Hệ thống từ chối xóa Topic; không dọn liên kết bài, xóa bài hoặc tự chuyển sang gộp để vượt điều kiện. Dữ liệu kết quả theo bước: Một bài gắn Thử nghiệm ở trạng thái Đã xóa 2 ngày trước, còn 7 ngày khôi phục; các nháp có thể vẫn tồn tại |
+| E6.1 | REJECTED | Hệ thống từ chối xóa Topic; không dọn liên kết bài, xóa bài hoặc tự chuyển sang gộp để vượt điều kiện. Dữ liệu kết quả theo bước: Một bài gắn Thử nghiệm ở trạng thái Đã xóa hẳn nhưng M03 vẫn giữ liên kết bài–Topic; các nháp có thể vẫn tồn tại |
+| E7.1 | SUCCESS | Hệ thống kiểm Admin và không có bài ngoài nháp, xóa Topic khỏi danh mục, không cho chọn/gợi ý, ghi log và trả thành công; không cần tạo dữ liệu nháp/follow để xóa. Dữ liệu kết quả theo bước: Topic Thử nghiệm: bài=[], follow=[]; sau xóa không còn danh mục |
+| E8.2 | REJECTED | Hệ thống kiểm vai trò thực tế và từ chối; không gán quyền Admin theo tên gọi nhóm vai trò Mod/Admin. Dữ liệu kết quả theo bước: Không thực hiện thêm/gộp/xóa từ yêu cầu này |
+| E9.2 | REJECTED | Hệ thống kiểm vai trò thực tế và từ chối; không gán quyền Admin theo tên gọi nhóm vai trò Mod/Admin. Dữ liệu kết quả theo bước: Không thực hiện thêm/gộp/xóa từ yêu cầu này |
+| E10.2 | REJECTED | Hệ thống kiểm vai trò thực tế và từ chối; không gán quyền Admin theo tên gọi nhóm vai trò Mod/Admin. Dữ liệu kết quả theo bước: Không thực hiện thêm/gộp/xóa từ yêu cầu này |
 
 
 #### 5. Các sự kiện chính
@@ -1340,10 +1408,15 @@ Mod Mai có phiên và đánh giá Tag cần ngừng hiển thị trong khủng 
 
 <!-- sc:post SC-M05-007 -->
 
-| result | condition |
-|---|---|
-| SUCCESS | Tag bị vô hiệu hóa, vẫn tồn tại cùng liên kết cũ, không hiển thị/gắn mới dưới dạng Tag. Ghi nhật ký kiểm duyệt cho thao tác có thay đổi theo nguồn; nếu người thực hiện là Admin có thêm nhật ký Admin. Yêu cầu lặp giữ trạng thái theo nhánh, không tự cam kết log lặp ngoài nguồn. |
-| REJECTED | Yêu cầu hiện tại bị từ chối theo guard, không ghi nhận kết quả thành công của yêu cầu bị từ chối; không cấp thêm quyền hay tự sửa dữ liệu phân loại để vượt điều kiện. Các hiệu ứng đã hoàn tất trước yêu cầu này không bị suy thành rollback. |
+| step | result | condition |
+| --- | --- | --- |
+| M2 | SUCCESS | Hệ thống kiểm quyền Mod/Admin và trạng thái, chuyển abc sang vô hiệu hóa; giữ Tag/liên kết P530, ngừng hiện trong gợi ý, tìm Tag, danh sách, Trending và nhãn bài. Lần nhập mới tên abc chỉ thành văn bản, không liên kết mới. Ghi nhật ký kiểm duyệt rồi trả Tag đã vô hiệu hóa. Dữ liệu kết quả theo bước: abc vô hiệu; P530 liên kết abc vẫn còn nhưng không hiện; P531 nhập#abc chỉ là chữ; log Mai/vô hiệu Tag/abc/lý do đã nhập/10:15+07 |
+| E1.1 | SUCCESS | Hệ thống giữ abc ở trạng thái vô hiệu hóa, giữ liên kết cũ và trả trạng thái hiện tại; không xóa Tag hay tái tạo Tag khác. Nguồn chưa quy định có thêm log cho yêu cầu không đổi trạng thái. Dữ liệu kết quả theo bước: abc vẫn vô hiệu; P530 liên kết giữ; chưa khẳng định số log tăng |
+| E2.2 | SUCCESS | Hệ thống kiểm quyền/trạng thái, vô hiệu hóa abc, giữ liên kết cũ và ngừng hiển thị/gắn mới theo quy tắc; ghi log với lý do trống và trả kết quả. Dữ liệu kết quả theo bước: log Mai/vô hiệu Tag/abc/lý do trống/10:15+07; abc vô hiệu |
+| E3.1 | REJECTED | Hệ thống từ chối thao tác cần quyền; không dùng kết quả quyền cũ để tiếp tục. Dữ liệu kết quả theo bước: Snapshot: mất vai trò điều phối hoặc phiên làm mới đã hết30 ngày |
+| E4.2 | REJECTED | Hệ thống từ chối, không thay trạng thái Tag hay phân loại bài từ yêu cầu không quyền. Dữ liệu kết quả theo bước: Không ghi kết quả điều phối thành công |
+| E5.2 | REJECTED | Hệ thống từ chối, không thay trạng thái Tag hay phân loại bài từ yêu cầu không quyền. Dữ liệu kết quả theo bước: Không ghi kết quả điều phối thành công |
+| E6.2 | SUCCESS | Hệ thống kiểm quyền Mod/Admin và trạng thái, chuyển abc sang vô hiệu hóa; giữ Tag/liên kết P530, ngừng hiện trong gợi ý, tìm Tag, danh sách, Trending và nhãn bài. Lần nhập mới tên abc chỉ thành văn bản, không liên kết mới. Ghi nhật ký kiểm duyệt rồi trả Tag đã vô hiệu hóa. Đồng thời ghi thêm một mục nhật ký thao tác Admin riêng, không thay thế nhật ký kiểm duyệt. Dữ liệu kết quả theo bước: abc vô hiệu; P530 liên kết abc vẫn còn nhưng không hiện; P531 nhập#abc chỉ là chữ; log An/vô hiệu Tag/abc/lý do đã nhập/10:15+07 |
 
 
 #### 5. Các sự kiện chính
@@ -1448,10 +1521,16 @@ Mod Mai có phiên; kiểm quyền và trạng thái Tag trong luồng. Đườn
 
 <!-- sc:post SC-M05-008 -->
 
-| result | condition |
-|---|---|
-| SUCCESS | Tag hoạt động; các liên kết cũ còn giữ được hiển thị lại, phần chữ nhập khi vô hiệu không tự thành liên kết. Có log kiểm duyệt và thêm log Admin nếu Admin thực hiện; Trending vẫn theo kỳ tính gần nhất và điều kiện điểm>0, không tự tính realtime. |
-| REJECTED | Yêu cầu hiện tại bị từ chối theo guard, không ghi nhận kết quả thành công của yêu cầu bị từ chối; không cấp thêm quyền hay tự sửa dữ liệu phân loại để vượt điều kiện. Các hiệu ứng đã hoàn tất trước yêu cầu này không bị suy thành rollback. |
+| step | result | condition |
+| --- | --- | --- |
+| M2 | SUCCESS | Hệ thống kiểm quyền/trạng thái, chuyển abc sang hoạt động; cho hiển thị lại trong gợi ý, danh sách, trên P530 còn liên kết và Trending theo điểm/kỳ tính. Không biến chữ #abc của P531 thành Tag. Ghi log kiểm duyệt và trả Tag hoạt động. Dữ liệu kết quả theo bước: abc hoạt động; P530 hiện#abc; P531 vẫn chỉ chữ; log Mai/kích hoạt Tag/abc/lý do đã nhập/10:20+07; không tạo hạng Trending điểm0 |
+| E1.1 | SUCCESS | Hệ thống giữ abc hoạt động, trả trạng thái hiện tại; không thêm liên kết P531 từ chữ nhập trước. Không tự quy định log cho lần không đổi trạng thái. Dữ liệu kết quả theo bước: abc hoạt động trước/sau; P531.Tag không có abc |
+| E2.1 | SUCCESS | Hệ thống kích hoạt abc, hiện lại danh sách/gợi ý/nhãn liên kết cũ và ghi log; Trending vẫn dùng kỳ gần nhất, chỉ có hạng khi dữ liệu đủ điều kiện cho điểm>0. Không tạo hạng điểm0 hoặc tự chọn chu kỳ mới. Dữ liệu kết quả theo bước: abc hoạt động; P530 hiện#abc; P531 vẫn chữ; kỳ10:00 chưa có hạng abc, kỳ kế trong chu kỳ15–30 phút |
+| E3.2 | SUCCESS | Hệ thống kiểm quyền/trạng thái, kích hoạt abc, cho hiển thị liên kết cũ và giữ phần chữ P531; ghi log với lý do trống và trả kết quả. Trending tuân điểm dương/kỳ tính. Dữ liệu kết quả theo bước: abc hoạt động; log Mai/kích hoạt Tag/abc/lý do trống/10:20+07 |
+| E4.1 | REJECTED | Hệ thống từ chối thao tác cần quyền; không dùng kết quả quyền cũ để tiếp tục. Dữ liệu kết quả theo bước: Snapshot: mất vai trò điều phối hoặc phiên làm mới đã hết30 ngày |
+| E5.2 | REJECTED | Hệ thống từ chối, không thay trạng thái Tag hay phân loại bài từ yêu cầu không quyền. Dữ liệu kết quả theo bước: Không ghi kết quả điều phối thành công |
+| E6.2 | REJECTED | Hệ thống từ chối, không thay trạng thái Tag hay phân loại bài từ yêu cầu không quyền. Dữ liệu kết quả theo bước: Không ghi kết quả điều phối thành công |
+| E7.2 | SUCCESS | Hệ thống kiểm quyền/trạng thái, chuyển abc sang hoạt động; cho hiển thị lại trong gợi ý, danh sách, trên P530 còn liên kết và Trending theo điểm/kỳ tính. Không biến chữ #abc của P531 thành Tag. Ghi log kiểm duyệt và trả Tag hoạt động. Đồng thời ghi thêm một mục nhật ký thao tác Admin riêng, không thay thế nhật ký kiểm duyệt. Dữ liệu kết quả theo bước: abc hoạt động; P530 hiện#abc; P531 vẫn chỉ chữ; log An/kích hoạt Tag/abc/lý do đã nhập/10:20+07; không tạo hạng Trending điểm0 |
 
 
 #### 5. Các sự kiện chính
@@ -1564,10 +1643,28 @@ Có bài P540 của Lan mà Mod Mai được quyền tiếp cận và điều ph
 
 <!-- sc:post SC-M05-009 -->
 
-| result | condition |
-|---|---|
-| SUCCESS | Phân loại hợp lệ cuối được lưu: Topic 1–3 hiện hành, Tag 0–5 chuẩn hóa; không AI trên bài người khác, không báo tác giả/không lịch sử sửa công khai. Có log kiểm duyệt; Admin làm cùng thao tác còn có log Admin; các trường nội dung không thuộc quyền đổi phân loại giữ nguyên. |
-| REJECTED | Yêu cầu hiện tại bị từ chối theo guard, không ghi nhận kết quả thành công của yêu cầu bị từ chối; không cấp thêm quyền hay tự sửa dữ liệu phân loại để vượt điều kiện. Các hiệu ứng đã hoàn tất trước yêu cầu này không bị suy thành rollback. |
+| step | result | condition |
+| --- | --- | --- |
+| M4 | SUCCESS | Hệ thống kiểm Topic 1–3 thuộc danh mục, Tag 0–5 đúng tên/chuẩn hóa/trạng thái, dùng lại hoặc tạo Tag theo tập vừa gửi; lưu và trả đúng phân loại cuối. Ghi log kiểm duyệt, không gửi thông báo cho tác giả, không ghi lần đổi này vào lịch sử sửa công khai; không dùng AI. Dữ liệu kết quả theo bước: Đường chuẩn P540.Topic={Toán học}; Tag={xácsuất}; khi nhập lại từ nhánh dùng chính tập Topic/Tag/lý do của bước gửi gần nhất. Log Mai/đổi phân loại/P540/lý do nếu có/10:25+07; title/body/tệp giữ nguyên |
+| E1.1 | REJECTED | Hệ thống từ chối tập thay đổi không hợp lệ, không tự đổi Topic Khác/sửa tên Tag để chốt thay actor; không ghi đây là lần đổi phân loại thành công. Dữ liệu kết quả theo bước: Topic=[]; Tag={bayes} |
+| E2.1 | REJECTED | Hệ thống từ chối tập thay đổi không hợp lệ, không tự đổi Topic Khác/sửa tên Tag để chốt thay actor; không ghi đây là lần đổi phân loại thành công. Dữ liệu kết quả theo bước: Topic={Toán học, Tin học, Khác, Góc Chill}; Tag={bayes} |
+| E3.1 | REJECTED | Hệ thống từ chối tập thay đổi không hợp lệ, không tự đổi Topic Khác/sửa tên Tag để chốt thay actor; không ghi đây là lần đổi phân loại thành công. Dữ liệu kết quả theo bước: Topic={Toán học}; Tag={bayes, xácsuất, đạo_hàm, lớp12, covid19, tag_sáu} |
+| E4.1 | REJECTED | Hệ thống từ chối tập thay đổi không hợp lệ, không tự đổi Topic Khác/sửa tên Tag để chốt thay actor; không ghi đây là lần đổi phân loại thành công. Dữ liệu kết quả theo bước: Topic={Vật lý}; Vật lý không có D-CAT |
+| E5.1 | REJECTED | Hệ thống từ chối tập thay đổi không hợp lệ, không tự đổi Topic Khác/sửa tên Tag để chốt thay actor; không ghi đây là lần đổi phân loại thành công. Dữ liệu kết quả theo bước: Tag gồm "a" lặp31 lần, không tính# |
+| E6.1 | REJECTED | Hệ thống từ chối tập thay đổi không hợp lệ, không tự đổi Topic Khác/sửa tên Tag để chốt thay actor; không ghi đây là lần đổi phân loại thành công. Dữ liệu kết quả theo bước: Tag={node.js}; Topic={Toán học} |
+| E7.1 | REJECTED | Hệ thống từ chối tập thay đổi không hợp lệ, không tự đổi Topic Khác/sửa tên Tag để chốt thay actor; không ghi đây là lần đổi phân loại thành công. Dữ liệu kết quả theo bước: Tag={2024}; Topic={Toán học} |
+| E8.2 | SUCCESS | Hệ thống áp UC012 cho phần đổi và giữ các phần hiện có hợp lệ, lưu đúng tập cuối; ghi log kiểm duyệt với lý do trống, trả kết quả, không báo tác giả/lịch sử công khai/AI. Dữ liệu kết quả theo bước: P540.Topic={Toán học}; Tag={bayes}; title/body/tệp giữ nguyên |
+| E9.2 | SUCCESS | Hệ thống áp UC012 cho phần đổi và giữ các phần hiện có hợp lệ, lưu đúng tập cuối; ghi log kiểm duyệt với lý do trống, trả kết quả, không báo tác giả/lịch sử công khai/AI. Dữ liệu kết quả theo bước: P540.Topic={Tin học}; Tag={xácsuất}; title/body/tệp giữ nguyên |
+| E10.2 | SUCCESS | Hệ thống áp UC012 cho phần đổi và giữ các phần hiện có hợp lệ, lưu đúng tập cuối; ghi log kiểm duyệt với lý do trống, trả kết quả, không báo tác giả/lịch sử công khai/AI. Dữ liệu kết quả theo bước: P540.Topic={Tin học}; Tag={}; title/body/tệp giữ nguyên |
+| E11.2 | SUCCESS | Hệ thống chuẩn hóa, tạo một Tag bayes2026 hoạt động, không cần duyệt và chỉ gắn một liên kết; lưu phân loại, ghi log kiểm duyệt và trả kết quả. Không báo tác giả/lịch sử công khai/AI. Dữ liệu kết quả theo bước: P540.Topic={Tin học}; Tag={bayes2026}; không lưu người tạo của Tag |
+| E12.2 | SUCCESS | Hệ thống giữ phần nhập abc như văn bản, không liên kết mới hoặc tái tạo Tag abc; lưu bayes hợp lệ, ghi log kiểm duyệt và trả kết quả. Không báo tác giả/lịch sử công khai/AI. Dữ liệu kết quả theo bước: P540.Tag={bayes}; phần chữ=#abc; Topic={Tin học} |
+| E14.1 | REJECTED | Hệ thống từ chối thao tác cần quyền; không dùng kết quả quyền cũ để tiếp tục. Dữ liệu kết quả theo bước: Snapshot: mất vai trò điều phối hoặc phiên làm mới đã hết30 ngày |
+| E15.1 | REJECTED | Hệ thống từ chối đổi phân loại, không dùng vai trò điều phối để vượt cổng trạng thái sửa bài. Dữ liệu kết quả theo bước: P540 Chờ duyệt/Đã xóa/Bị Mod ẩn; các điều kiện quyền khác có thể đạt |
+| E16.1 | REJECTED | Hệ thống từ chối đổi phân loại, không dùng vai trò điều phối để vượt cổng trạng thái sửa bài. Dữ liệu kết quả theo bước: P540 Chờ duyệt/Đã xóa/Bị Mod ẩn; các điều kiện quyền khác có thể đạt |
+| E17.2 | SUCCESS | Hệ thống kiểm và lưu Topic Toán học, giữ toàn bộ liên kết Tag cũ kể cả abc vô hiệu, chỉ hiện#bayes. Ghi log kiểm duyệt, không thông báo/lịch sử sửa/AI; không dùng việc Tag bị ẩn làm thao tác bỏ liên kết. Dữ liệu kết quả theo bước: P540.Topic={Toán học}; Tag liên kết={bayes, abc}; Tag hiển thị={#bayes} |
+| E18.2 | REJECTED | Hệ thống từ chối, không thay trạng thái Tag hay phân loại bài từ yêu cầu không quyền. Dữ liệu kết quả theo bước: Không ghi kết quả điều phối thành công |
+| E19.2 | REJECTED | Hệ thống từ chối, không thay trạng thái Tag hay phân loại bài từ yêu cầu không quyền. Dữ liệu kết quả theo bước: Không ghi kết quả điều phối thành công |
+| E20.4 | SUCCESS | Hệ thống kiểm Topic 1–3 thuộc danh mục, Tag 0–5 đúng tên/chuẩn hóa/trạng thái, dùng lại hoặc tạo Tag theo tập vừa gửi; lưu và trả đúng phân loại cuối. Ghi log kiểm duyệt, không gửi thông báo cho tác giả, không ghi lần đổi này vào lịch sử sửa công khai; không dùng AI. Đồng thời ghi thêm một mục nhật ký thao tác Admin riêng, không thay thế nhật ký kiểm duyệt. Dữ liệu kết quả theo bước: Đường chuẩn P540.Topic={Toán học}; Tag={xácsuất}; khi nhập lại từ nhánh dùng chính tập Topic/Tag/lý do của bước gửi gần nhất. Log An/đổi phân loại/P540/lý do nếu có/10:25+07; title/body/tệp giữ nguyên |
 
 
 #### 5. Các sự kiện chính
@@ -2092,3 +2189,142 @@ Ngày 11/11/2026, các biến thể vai trò được đăng ký thành E tại 
 | SC-M05-009/V1 | SC-M05-009/E18 | M1 | 2 | FR-M05-11.04 |
 | SC-M05-009/V2 | SC-M05-009/E19 | M1 | 2 | FR-M05-11.04 |
 | SC-M05-009/V3 | SC-M05-009/E20 | M1 | 4 | FR-M05-11.01, FR-M05-11.02, FR-M05-11.04, FR-M05-02.21, FR-M03-11.04, FR-M03-11.07, FR-M05-11.05, FR-M05-11.06, FR-M05-11.07, FR-M05-01.01, FR-M05-01.02, FR-M05-01.03, FR-M05-01.04, FR-M05-01.05, FR-M05-01.07, FR-M05-01.09, FR-M05-01.10, BR-M05-03, BR-M05-04, FR-M05-03.01, FR-M05-03.02, FR-M05-03.03, FR-M05-03.04, FR-M05-03.05, FR-M05-03.06, FR-M05-03.07, FR-M05-03.08, FR-M05-03.09, FR-M05-03.14, BR-M05-20, BR-M05-21, BR-M05-22, BR-M05-23, BR-M05-24, BR-M05-26, FR-M08-16.02, FR-M03-11.05, FR-M03-11.06, FR-M10-14.01, FR-M10-14.02, FR-M10-14.03, FR-M10-14.09 |
+
+
+## Đối soát điều kiện và kết quả theo v1.5
+
+Bảng dùng vị trí bước để đối chiếu dữ liệu đầy đủ, phản hồi và hậu điều kiện trong từng kịch bản. Mỗi nhánh nhập lại tiếp tục theo guard và dữ liệu vừa xử lý.
+
+| FR/BR và điểm US | Điều kiện/lựa chọn | SC/bước rẽ | Dữ liệu kích hoạt | Phản hồi và trạng thái cuối | Bằng chứng hoặc GAP |
+| --- | --- | --- | --- | --- | --- |
+| FR-M05-01.02, FR-M05-03.01, FR-M05-02.14, BR-M05-03, BR-M05-22, FR-M03-04.01, FR-M03-04.08, FR-M03-04.09 | Gán và chốt Topic cho bài viết của mình | SC-M05-001/M1 | M1 của SC-M05-001. P501 của Lan (U-LAN), Nháp, ngoài nhóm, Bình thường/Không khóa; title="Vận dụng định lý Bayes"; body="Bài viết trình bày cách tính xác suất có điều kiện bằng ví dụ rút bóng và giải thích từng bước tính."; Lớp=12; poll=không; tệp=bayes.pdf (PDF 1 MB); Tag=[]; Topic ban đầu=[] | M4 → END:SUCCESS | SC-M05-001/M4 và hậu điều kiện |
+| FR-M05-01.04, BR-M05-03, FR-M05-01.02, FR-M05-03.01, FR-M05-02.14, BR-M05-22, FR-M03-04.01, FR-M03-04.08, FR-M03-04.09 | Lan chọn Topic thứ tư sau ba Topic khác nhau | SC-M05-001/M3 → E1.1 | M2 và E1.1 trong SC-M05-001 | E1.4 → END:SUCCESS | SC-M05-001/E1.4 và hậu điều kiện |
+| FR-M05-01.05, BR-M05-03, FR-M05-01.02, FR-M05-03.01, FR-M05-02.14, BR-M05-22, FR-M03-04.01, FR-M03-04.08, FR-M03-04.09 | Lan chọn lặp lại một Topic đã chọn | SC-M05-001/M3 → E2.1 | M2 và E2.1 trong SC-M05-001 | E2.4 → END:SUCCESS | SC-M05-001/E2.4 và hậu điều kiện |
+| FR-M05-01.03, BR-M05-03 | Gửi không có Topic nào | SC-M05-001/M4 → E3.1 | M3 và E3.1 trong SC-M05-001 | E3.1 → END:REJECTED | SC-M05-001/E3.1 và hậu điều kiện |
+| FR-M05-01.09, FR-M05-01.01, FR-M05-01.02, BR-M05-03 | Topic Tin học đã chọn bị xóa khỏi danh mục trước khi gửi; tác giả chọn lại | SC-M05-001/M4 → E4.1 | M3 và E4.1 trong SC-M05-001 | E4.2 → M4 | SC-M05-001/E4.2 và bước nhập lại |
+| FR-M05-01.10, BR-M05-03, BR-M05-16, FR-M03-01.01 | Lan chọn lưu nháp với 0 Topic thay vì gửi | SC-M05-001/M3 → E5.1 | M2 và E5.1 trong SC-M05-001 | E5.2 → END:SUCCESS | SC-M05-001/E5.2 và hậu điều kiện |
+| FR-M05-01.10, BR-M05-03, BR-M05-16, FR-M03-01.01 | Lan chọn lưu nháp với 3 Topic thay vì gửi | SC-M05-001/M3 → E6.1 | M2 và E6.1 trong SC-M05-001 | E6.2 → END:SUCCESS | SC-M05-001/E6.2 và hậu điều kiện |
+| FR-M05-01.06, BR-M05-04, FR-M03-11.01, FR-M03-11.07, FR-M05-01.07, FR-M05-03.01, FR-M05-02.12, FR-M05-02.13, FR-M05-02.14, BR-M05-16, FR-M03-11.02 | Tác giả đổi Topic khi sửa bài đã gửi của mình | SC-M05-001/M1 → E7.1 | E7.1 trong SC-M05-001 | E7.4 → END:SUCCESS | SC-M05-001/E7.4 và hậu điều kiện |
+| FR-M05-01.06, FR-M03-11.07, FR-M05-01.07, BR-M05-04 | Lưu sửa bài đã gửi với 0 Topic không hợp lệ | SC-M05-001/M1 → E8.1 | E8.1 trong SC-M05-001 | E8.4 → END:REJECTED | SC-M05-001/E8.4 và hậu điều kiện |
+| FR-M05-01.06, FR-M03-11.07, FR-M05-01.07, BR-M05-04 | Lưu sửa bài đã gửi với 4 Topic không hợp lệ | SC-M05-001/M1 → E9.1 | E9.1 trong SC-M05-001 | E9.4 → END:REJECTED | SC-M05-001/E9.4 và hậu điều kiện |
+| FR-M05-02.01, BR-M05-10, FR-M05-02.02, FR-M05-02.05, FR-M05-02.15, FR-M05-02.16, BR-M05-11, BR-M05-12, BR-M05-17, BR-M05-18, FR-M13-01.01, FR-M13-01.04, FR-M13-01.05, FR-M13-05.01, FR-M13-05.02, FR-M05-02.03, FR-M05-02.19, BR-M05-13, BR-M05-14, FR-M05-03.11, FR-M05-02.04, FR-M05-01.02, FR-M05-01.06, FR-M05-02.12, FR-M05-03.01, BR-M05-03, BR-M05-04, BR-M05-16 | Tác giả chủ động dùng gợi ý rồi bỏ/chọn thêm và gửi bài | SC-M05-001/M3 → E10.1 | M2 và E10.1 trong SC-M05-001 | E10.6 → END:SUCCESS | SC-M05-001/E10.6 và hậu điều kiện |
+| FR-M05-02.01, BR-M05-10, FR-M05-02.02, FR-M05-02.05, FR-M05-02.15, FR-M05-02.16, BR-M05-11, BR-M05-12, BR-M05-17, BR-M05-18, FR-M13-01.01, FR-M13-01.04, FR-M13-01.05, FR-M13-05.01, FR-M13-05.02, FR-M05-02.03, FR-M05-02.19, BR-M05-13, BR-M05-14, FR-M05-03.11, FR-M05-02.04, FR-M05-02.12, BR-M05-16, FR-M05-01.02 | Tác giả giữ nguyên toàn bộ gợi ý hợp lệ khi gửi | SC-M05-001/M3 → E11.1 | M2 và E11.1 trong SC-M05-001 | E11.6 → END:SUCCESS | SC-M05-001/E11.6 và hậu điều kiện |
+| FR-M05-02.01, BR-M05-10, FR-M05-02.02, FR-M05-02.05, FR-M05-02.15, FR-M05-02.16, BR-M05-11, BR-M05-12, BR-M05-17, BR-M05-18, FR-M13-01.01, FR-M13-01.04, FR-M13-01.05, FR-M13-05.01, FR-M13-05.02, FR-M05-02.03, FR-M05-02.19, BR-M05-13, BR-M05-14, FR-M05-03.11, FR-M05-02.04, FR-M05-01.02, FR-M05-02.12, BR-M05-16 | Tác giả bỏ mọi gợi ý nhưng chọn Topic khác hợp lệ trước khi gửi | SC-M05-001/M3 → E12.1 | M2 và E12.1 trong SC-M05-001 | E12.6 → END:SUCCESS | SC-M05-001/E12.6 và hậu điều kiện |
+| FR-M05-02.01, BR-M05-10, FR-M05-02.02, FR-M05-02.05, FR-M05-02.15, FR-M05-02.16, BR-M05-11, BR-M05-12, BR-M05-17, BR-M05-18, FR-M13-01.01, FR-M13-01.04, FR-M13-01.05, FR-M13-05.01, FR-M13-05.02, FR-M05-02.03, FR-M05-02.19, BR-M05-13, BR-M05-14, FR-M05-03.11, FR-M05-02.04, FR-M05-01.02, FR-M05-01.06, FR-M05-02.12, FR-M05-03.01, BR-M05-03, BR-M05-04, BR-M05-16 | AI trả một phần Topic không thuộc danh mục | SC-M05-001/M3 → E13.1 | M2 và E13.1 trong SC-M05-001 | E13.6 → END:SUCCESS | SC-M05-001/E13.6 và hậu điều kiện |
+| FR-M05-02.01, BR-M05-10, FR-M05-02.02, FR-M05-02.05, FR-M05-02.15, FR-M05-02.16, BR-M05-11, BR-M05-12, BR-M05-17, BR-M05-18, FR-M13-01.01, FR-M13-01.04, FR-M13-01.05, FR-M13-05.01, FR-M13-05.02, FR-M05-02.06, FR-M05-02.07, FR-M05-02.08, BR-M05-14, BR-M05-19, FR-M13-01.06, FR-M13-01.07, FR-M13-05.03, FR-M05-01.01, FR-M05-01.02, FR-M05-02.14 | Mọi Topic AI trả về đều ngoài danh mục hiện tại | SC-M05-001/M3 → E14.1 | M2 và E14.1 trong SC-M05-001 | E14.5 → M4 | SC-M05-001/E14.5 và bước nhập lại |
+| FR-M05-02.01, BR-M05-10, FR-M05-02.16, FR-M05-02.17, BR-M05-18, FR-M10-09.03, FR-M10-09.04, FR-M10-09.07, FR-M13-05.04, FR-M05-01.02 | Tác giả yêu cầu gợi ý khi AI tổng Tắt, Topic suggestion Bật | SC-M05-001/M3 → E15.1 | M2 và E15.1 trong SC-M05-001 | E15.3 → M4 | SC-M05-001/E15.3 và bước nhập lại |
+| FR-M05-02.01, BR-M05-10, FR-M05-02.16, FR-M05-02.17, BR-M05-18, FR-M10-09.03, FR-M10-09.04, FR-M10-09.07, FR-M13-05.04, FR-M05-01.02 | Tác giả yêu cầu gợi ý khi AI tổng Bật, Topic suggestion Tắt | SC-M05-001/M3 → E16.1 | M2 và E16.1 trong SC-M05-001 | E16.3 → M4 | SC-M05-001/E16.3 và bước nhập lại |
+| FR-M05-02.01, BR-M05-10, FR-M05-02.16, FR-M05-02.17, BR-M05-18, FR-M10-09.03, FR-M10-09.04, FR-M10-09.07, FR-M13-05.04, FR-M05-01.02 | Tác giả yêu cầu gợi ý khi cả hai công tắc Tắt | SC-M05-001/M3 → E17.1 | M2 và E17.1 trong SC-M05-001 | E17.3 → M4 | SC-M05-001/E17.3 và bước nhập lại |
+| FR-M05-02.01, FR-M05-02.05, BR-M05-12, FR-M05-01.02 | Tổng tiêu đề và nội dung chữ chỉ 19 từ; tác giả chọn thủ công | SC-M05-001/M3 → E18.1 | M2 và E18.1 trong SC-M05-001 | E18.3 → M4 | SC-M05-001/E18.3 và bước nhập lại |
+| FR-M05-02.01, FR-M05-02.05, BR-M05-12, FR-M05-02.02, FR-M05-02.15, FR-M05-02.16, BR-M05-10, BR-M05-11, BR-M05-17, BR-M05-18, FR-M13-01.01, FR-M13-01.04, FR-M13-01.05, FR-M13-05.01, FR-M13-05.02, FR-M05-02.03, FR-M05-02.19, BR-M05-13, BR-M05-14, FR-M05-03.11, FR-M05-02.04, FR-M05-01.02, FR-M05-01.06, FR-M05-02.12, FR-M05-03.01, BR-M05-03, BR-M05-04, BR-M05-16 | Tác giả bổ sung từ thứ 20 sau cảnh báo quá ngắn rồi yêu cầu lại | SC-M05-001/M3 → E19.1 | M2 và E19.1 trong SC-M05-001 | E19.8 → END:SUCCESS | SC-M05-001/E19.8 và hậu điều kiện |
+| FR-M05-02.15, BR-M05-17, FR-M05-01.02 | Yêu cầu thứ 11 trong 60 giây gần nhất, tác giả chọn thủ công | SC-M05-001/M3 → E20.1 | M2 và E20.1 trong SC-M05-001 | E20.3 → M4 | SC-M05-001/E20.3 và bước nhập lại |
+| FR-M05-02.15, BR-M05-17, FR-M05-02.01, FR-M05-02.02, FR-M05-02.05, FR-M05-02.16, BR-M05-10, BR-M05-11, BR-M05-12, BR-M05-18, FR-M13-01.01, FR-M13-01.04, FR-M13-01.05, FR-M13-05.01, FR-M13-05.02, FR-M05-02.03, FR-M05-02.19, BR-M05-13, BR-M05-14, FR-M05-03.11, FR-M05-02.04, FR-M05-01.02, FR-M05-01.06, FR-M05-02.12, FR-M05-03.01, BR-M05-03, BR-M05-04, BR-M05-16 | Yêu cầu được phép khi yêu cầu cũ đã rời cửa sổ trượt | SC-M05-001/M3 → E21.1 | M2 và E21.1 trong SC-M05-001 | E21.6 → END:SUCCESS | SC-M05-001/E21.6 và hậu điều kiện |
+| FR-M05-02.01, BR-M05-10, FR-M05-02.02, FR-M05-02.05, FR-M05-02.15, FR-M05-02.16, BR-M05-11, BR-M05-12, BR-M05-17, BR-M05-18, FR-M13-01.01, FR-M13-01.04, FR-M13-01.05, FR-M13-05.01, FR-M13-05.02, FR-M05-02.03, FR-M05-02.19, BR-M05-13, BR-M05-14, FR-M05-03.11, FR-M05-02.04, FR-M05-01.02, FR-M05-01.06, FR-M05-02.12, FR-M05-03.01, BR-M05-03, BR-M05-04, BR-M05-16 | Lần thử đầu lỗi/quá 10 giây, lần thử lại đúng một lần thành công | SC-M05-001/M3 → E22.1 | M2 và E22.1 trong SC-M05-001 | E22.6 → END:SUCCESS | SC-M05-001/E22.6 và hậu điều kiện |
+| FR-M05-02.01, BR-M05-10, FR-M05-02.02, FR-M05-02.05, FR-M05-02.15, FR-M05-02.16, BR-M05-11, BR-M05-12, BR-M05-17, BR-M05-18, FR-M13-01.01, FR-M13-01.04, FR-M13-01.05, FR-M13-05.01, FR-M05-02.06, FR-M05-02.07, FR-M05-02.08, BR-M05-14, BR-M05-19, FR-M13-01.06, FR-M13-01.07, FR-M13-05.03, FR-M13-08.01, FR-M13-08.02, FR-M05-01.02, FR-M05-02.14 | Cả hai lần thử AI lỗi hoặc quá 10 giây, tác giả chọn thủ công | SC-M05-001/M3 → E23.1 | M2 và E23.1 trong SC-M05-001 | E23.3 → M4 | SC-M05-001/E23.3 và bước nhập lại |
+| FR-M05-02.01, BR-M05-10, FR-M05-02.02, FR-M05-02.05, FR-M05-02.15, FR-M05-02.16, BR-M05-11, BR-M05-12, BR-M05-17, BR-M05-18, FR-M13-01.01, FR-M13-01.04, FR-M13-01.05, FR-M13-05.01, FR-M13-05.02, FR-M05-02.03, FR-M05-02.19, BR-M05-13, BR-M05-14, FR-M05-03.11, FR-M05-02.09, BR-M05-15, FR-M05-02.10, FR-M05-02.11, FR-M05-02.04, FR-M05-01.02, FR-M05-02.13, BR-M05-16 | Sau gợi ý, tác giả đổi tiêu đề rồi gửi mà không gợi ý lại | SC-M05-001/M3 → E24.1 | M2 và E24.1 trong SC-M05-001 | E24.8 → END:SUCCESS | SC-M05-001/E24.8 và hậu điều kiện |
+| FR-M05-02.01, BR-M05-10, FR-M05-02.02, FR-M05-02.05, FR-M05-02.15, FR-M05-02.16, BR-M05-11, BR-M05-12, BR-M05-17, BR-M05-18, FR-M13-01.01, FR-M13-01.04, FR-M13-01.05, FR-M13-05.01, FR-M13-05.02, FR-M05-02.03, FR-M05-02.19, BR-M05-13, BR-M05-14, FR-M05-03.11, FR-M05-02.09, BR-M05-15, FR-M05-02.10, FR-M05-02.11, FR-M05-02.04, FR-M05-01.02, FR-M05-02.13, BR-M05-16 | Sau gợi ý, tác giả đổi nội dung chữ rồi gửi mà không gợi ý lại | SC-M05-001/M3 → E25.1 | M2 và E25.1 trong SC-M05-001 | E25.8 → END:SUCCESS | SC-M05-001/E25.8 và hậu điều kiện |
+| FR-M05-02.01, BR-M05-10, FR-M05-02.02, FR-M05-02.05, FR-M05-02.15, FR-M05-02.16, BR-M05-11, BR-M05-12, BR-M05-17, BR-M05-18, FR-M13-01.01, FR-M13-01.04, FR-M13-01.05, FR-M13-05.01, FR-M13-05.02, FR-M05-02.03, FR-M05-02.19, BR-M05-13, BR-M05-14, FR-M05-03.11, FR-M05-02.09, FR-M05-02.10, FR-M05-02.04, FR-M05-01.02, FR-M05-01.06, FR-M05-02.12, FR-M05-03.01, BR-M05-03, BR-M05-04, BR-M05-16 | Gợi ý lỗi thời, tác giả bấm gợi ý lại và chốt tập cuối rõ ràng | SC-M05-001/M3 → E26.1 | M2 và E26.1 trong SC-M05-001 | E26.12 → END:SUCCESS | SC-M05-001/E26.12 và hậu điều kiện |
+| FR-M05-02.01, BR-M05-10, FR-M05-02.02, FR-M05-02.05, FR-M05-02.15, FR-M05-02.16, BR-M05-11, BR-M05-12, BR-M05-17, BR-M05-18, FR-M13-01.01, FR-M13-01.04, FR-M13-01.05, FR-M13-05.01, FR-M13-05.02, FR-M05-02.03, FR-M05-02.19, BR-M05-13, BR-M05-14, FR-M05-03.11, FR-M05-02.09, BR-M05-15, FR-M03-02.01, FR-M05-01.02, FR-M05-02.12, BR-M05-16 | Tác giả thay tệp, không đổi tiêu đề/nội dung chữ sau gợi ý | SC-M05-001/M3 → E27.1 | M2 và E27.1 trong SC-M05-001 | E27.6 → END:SUCCESS | SC-M05-001/E27.6 và hậu điều kiện |
+| FR-M05-01.06, FR-M05-02.20, FR-M03-11.07, FR-M05-02.01, FR-M05-02.02, FR-M05-02.05, FR-M05-02.15, FR-M05-02.16, BR-M05-10, BR-M05-11, BR-M05-12, BR-M05-17, BR-M05-18, FR-M13-01.01, FR-M13-01.04, FR-M13-01.05, FR-M13-05.01, FR-M13-05.02, FR-M05-02.03, FR-M05-02.19, BR-M05-13, BR-M05-14, FR-M05-03.11, FR-M05-02.04, FR-M05-01.02, FR-M05-02.12, FR-M05-03.01, BR-M05-03, BR-M05-04, BR-M05-16 | Tác giả dùng AI khi sửa bài đã gửi, sau đó lưu bản sửa | SC-M05-001/M1 → E28.1 | E28.1 trong SC-M05-001 | E28.8 → END:SUCCESS | SC-M05-001/E28.8 và hậu điều kiện |
+| FR-M05-02.01, BR-M05-10, FR-M05-02.02, FR-M05-02.05, FR-M05-02.15, FR-M05-02.16, BR-M05-11, BR-M05-12, BR-M05-17, BR-M05-18, FR-M13-01.01, FR-M13-01.04, FR-M13-01.05, FR-M13-05.01, FR-M13-05.02, FR-M05-02.03, FR-M05-02.19, BR-M05-13, BR-M05-14, FR-M05-03.11, FR-M05-01.10, FR-M05-02.12, BR-M05-16 | Có gợi ý hợp lệ nhưng tác giả chỉ lưu nháp | SC-M05-001/M3 → E29.1 | M2 và E29.1 trong SC-M05-001 | E29.6 → END:SUCCESS | SC-M05-001/E29.6 và hậu điều kiện |
+| FR-M05-11.04 | User có phiên nhưng đang đổi phân loại bài người khác mà không là Mod/Admin | SC-M05-001/M2 → E30.1 | M1 và E30.1 trong SC-M05-001 | E30.1 → END:REJECTED | SC-M05-001/E30.1 và hậu điều kiện |
+| FR-M05-11.04 | User có phiên nhưng đang đổi phân loại bài người khác mà không là Mod/Admin | SC-M05-001/M4 → E31.1 | M3 và E31.1 trong SC-M05-001 | E31.1 → END:REJECTED | SC-M05-001/E31.1 và hậu điều kiện |
+| FR-M03-11.07 | Tác giả yêu cầu sửa phân loại bài Chờ duyệt/Đã xóa hoặc Bị Mod ẩn | SC-M05-001/M1 → E32.1 | E32.1 trong SC-M05-001 | E32.2 → END:REJECTED | SC-M05-001/E32.2 và hậu điều kiện |
+| FR-M03-11.01, FR-M05-01.06, FR-M05-03.10, FR-M03-11.07 | Trạng thái bài chuyển sang không cho sửa sau khi đã mở sửa hợp lệ | SC-M05-001/M1 → E33.1 | E33.1 trong SC-M05-001 | E33.4 → END:REJECTED | SC-M05-001/E33.4 và hậu điều kiện |
+| FR-M01-06.04 | Phiên đã hết hiệu lực và không làm mới được tại thời điểm ghi | SC-M05-001/M4 → E34.1 | M3 và E34.1 trong SC-M05-001 | E34.1 → END:REJECTED | SC-M05-001/E34.1 và hậu điều kiện |
+| FR-M05-02.01, BR-M05-10, FR-M05-02.02, FR-M05-02.05, FR-M05-02.15, FR-M05-02.16, BR-M05-11, BR-M05-12, BR-M05-17, BR-M05-18, FR-M13-01.01, FR-M13-01.04, FR-M13-01.05, FR-M13-05.01, FR-M13-05.02, FR-M05-02.03, FR-M05-02.19, BR-M05-13, BR-M05-14, FR-M05-03.11, FR-M05-02.04, FR-M05-01.03, FR-M05-01.04, BR-M05-03, FR-M05-02.12, BR-M05-16 | Sau gợi ý hợp lệ, tác giả gửi tập cuối có 0 Topic không hợp lệ | SC-M05-001/M3 → E35.1 | M2 và E35.1 trong SC-M05-001 | E35.6 → END:REJECTED | SC-M05-001/E35.6 và hậu điều kiện |
+| FR-M05-02.01, BR-M05-10, FR-M05-02.02, FR-M05-02.05, FR-M05-02.15, FR-M05-02.16, BR-M05-11, BR-M05-12, BR-M05-17, BR-M05-18, FR-M13-01.01, FR-M13-01.04, FR-M13-01.05, FR-M13-05.01, FR-M13-05.02, FR-M05-02.03, FR-M05-02.19, BR-M05-13, BR-M05-14, FR-M05-03.11, FR-M05-02.04, FR-M05-01.03, FR-M05-01.04, BR-M05-03, FR-M05-02.12, BR-M05-16 | Sau gợi ý hợp lệ, tác giả gửi tập cuối có 4 Topic không hợp lệ | SC-M05-001/M3 → E36.1 | M2 và E36.1 trong SC-M05-001 | E36.6 → END:REJECTED | SC-M05-001/E36.6 và hậu điều kiện |
+| FR-M05-02.01, BR-M05-10, FR-M05-02.02, FR-M05-02.05, FR-M05-02.15, FR-M05-02.16, BR-M05-11, BR-M05-12, BR-M05-17, BR-M05-18, FR-M13-01.01, FR-M13-01.04, FR-M13-01.05, FR-M13-05.01, FR-M13-05.02, FR-M05-02.03, FR-M05-02.19, BR-M05-13, BR-M05-14, FR-M05-03.11, FR-M05-02.09, FR-M05-02.10, FR-M05-02.17, FR-M13-01.09, FR-M05-01.02, FR-M05-02.13, BR-M05-15, BR-M05-16 | Gợi ý đã lỗi thời, tác giả yêu cầu lại khi công tắc gợi ý đang tắt rồi chọn thủ công | SC-M05-001/M3 → E37.1 | M2 và E37.1 trong SC-M05-001 | E37.10 → END:SUCCESS | SC-M05-001/E37.10 và hậu điều kiện |
+| FR-M05-01.08 | ACT-001 — Guest chưa có phiên thử gán/đổi Topic. Actor khởi tạo ACT-001, END:REJECTED, dùng hậu điều kiện tương ứng mục 4. | SC-M05-001/M1 → E38.1 | E38.1 trong SC-M05-001 | E38.2 → END:REJECTED | SC-M05-001/E38.2 và hậu điều kiện |
+| FR-M05-02.18 | ACT-001 — Guest yêu cầu gợi ý Topic. Actor khởi tạo ACT-001, END:REJECTED, dùng hậu điều kiện tương ứng mục 4. | SC-M05-001/M1 → E39.1 | E39.1 trong SC-M05-001 | E39.2 → END:REJECTED | SC-M05-001/E39.2 và hậu điều kiện |
+| FR-M05-03.01, FR-M05-03.02, FR-M05-03.03, FR-M05-03.04, FR-M05-03.05, FR-M05-03.06, FR-M05-03.07, FR-M05-03.08, FR-M05-03.09, FR-M05-03.14, BR-M05-20, BR-M05-21, BR-M05-22, BR-M05-23, BR-M05-24, BR-M05-26, FR-M05-01.02, FR-M05-03.11 | Gắn và chốt Tag tự do cho bài viết của mình | SC-M05-002/M1 | M1 của SC-M05-002. P503 Nháp; Topic={Toán học}; Tag=[]; title/body như D-POST | M4 → END:SUCCESS | SC-M05-002/M4 và hậu điều kiện |
+| FR-M05-03.01, BR-M05-22, FR-M05-03.11, FR-M05-01.02 | Tác giả không muốn gắn Tag hoặc bỏ hết Tag | SC-M05-002/M3 → E1.1 | M2 và E1.1 trong SC-M05-002 | E1.2 → END:SUCCESS | SC-M05-002/E1.2 và hậu điều kiện |
+| FR-M05-03.04, BR-M05-22, FR-M05-03.01, FR-M05-03.02, FR-M05-03.03, FR-M05-03.05, FR-M05-03.06, FR-M05-03.07, FR-M05-03.08, FR-M05-03.09, FR-M05-03.14, BR-M05-20, BR-M05-21, BR-M05-23, BR-M05-24, BR-M05-26, FR-M05-01.02 | Tag thứ sáu; tác giả sửa rồi gửi | SC-M05-002/M3 → E2.1 | M2 và E2.1 trong SC-M05-002 | E2.4 → END:SUCCESS | SC-M05-002/E2.4 và hậu điều kiện |
+| FR-M05-03.05, BR-M05-23, FR-M05-03.01, FR-M05-03.02, FR-M05-03.03, FR-M05-03.04, FR-M05-03.06, FR-M05-03.07, FR-M05-03.08, FR-M05-03.09, FR-M05-03.14, BR-M05-20, BR-M05-21, BR-M05-22, BR-M05-24, BR-M05-26, FR-M05-01.02 | Tên Tag 31 ký tự không tính #; tác giả sửa rồi gửi | SC-M05-002/M3 → E3.1 | M2 và E3.1 trong SC-M05-002 | E3.4 → END:SUCCESS | SC-M05-002/E3.4 và hậu điều kiện |
+| FR-M05-03.06, BR-M05-20, FR-M05-03.01, FR-M05-03.02, FR-M05-03.03, FR-M05-03.04, FR-M05-03.05, FR-M05-03.07, FR-M05-03.08, FR-M05-03.09, FR-M05-03.14, BR-M05-21, BR-M05-22, BR-M05-23, BR-M05-24, BR-M05-26, FR-M05-01.02 | Tên có ký tự không hợp lệ; tác giả sửa rồi gửi | SC-M05-002/M3 → E4.1 | M2 và E4.1 trong SC-M05-002 | E4.4 → END:SUCCESS | SC-M05-002/E4.4 và hậu điều kiện |
+| FR-M05-03.07, BR-M05-20, FR-M05-03.01, FR-M05-03.02, FR-M05-03.03, FR-M05-03.04, FR-M05-03.05, FR-M05-03.06, FR-M05-03.08, FR-M05-03.09, FR-M05-03.14, BR-M05-21, BR-M05-22, BR-M05-23, BR-M05-24, BR-M05-26, FR-M05-01.02 | Tên không có chữ cái; tác giả sửa rồi gửi | SC-M05-002/M3 → E5.1 | M2 và E5.1 trong SC-M05-002 | E5.4 → END:SUCCESS | SC-M05-002/E5.4 và hậu điều kiện |
+| FR-M05-03.03, FR-M05-03.08, BR-M05-24, FR-M05-03.01, FR-M05-03.14 | Tác giả nhập cùng tên Tag khác chữ hoa/thường hai lần | SC-M05-002/M3 → E6.1 | M2 và E6.1 trong SC-M05-002 | E6.2 → END:SUCCESS | SC-M05-002/E6.2 và hậu điều kiện |
+| FR-M05-03.01, FR-M05-03.02, FR-M05-03.03, BR-M05-20, BR-M05-24, FR-M05-03.14 | Tên có dấu và không dấu khác nhau, đều hợp lệ | SC-M05-002/M3 → E7.1 | M2 và E7.1 trong SC-M05-002 | E7.2 → END:SUCCESS | SC-M05-002/E7.2 và hậu điều kiện |
+| FR-M05-03.09, FR-M05-03.01, FR-M05-03.03, FR-M05-03.14, BR-M05-26 | Tác giả nhập lại #abc đang bị vô hiệu hóa | SC-M05-002/M3 → E8.1 | M2 và E8.1 trong SC-M05-002 | E8.2 → END:SUCCESS | SC-M05-002/E8.2 và hậu điều kiện |
+| FR-M05-03.10, FR-M05-03.11, FR-M03-11.01, FR-M03-11.07, FR-M05-03.01, FR-M05-03.02, FR-M05-03.03, FR-M05-03.04, FR-M05-03.05, FR-M05-03.06, FR-M05-03.07, FR-M05-03.08, FR-M05-03.09, FR-M05-03.14, BR-M05-20, BR-M05-21, BR-M05-22, BR-M05-23, BR-M05-24, BR-M05-26, FR-M05-02.12, FR-M05-02.13, FR-M05-02.14, BR-M05-16, FR-M03-11.02 | Tác giả thêm/bỏ Tag khi sửa bài đã gửi | SC-M05-002/M1 → E9.1 | E9.1 trong SC-M05-002 | E9.4 → END:SUCCESS | SC-M05-002/E9.4 và hậu điều kiện |
+| FR-M05-01.03, FR-M05-01.09, FR-M05-03.01, BR-M05-03 | Cổng gửi M03 không đạt vì Topic hiện có bị xóa hoặc không còn Topic hợp lệ | SC-M05-002/M4 → E10.1 | M3 và E10.1 trong SC-M05-002 | E10.1 → END:REJECTED | SC-M05-002/E10.1 và hậu điều kiện |
+| FR-M05-11.04 | User có phiên nhưng đang đổi phân loại bài người khác mà không là Mod/Admin | SC-M05-002/M2 → E11.1 | M1 và E11.1 trong SC-M05-002 | E11.1 → END:REJECTED | SC-M05-002/E11.1 và hậu điều kiện |
+| FR-M05-11.04 | User có phiên nhưng đang đổi phân loại bài người khác mà không là Mod/Admin | SC-M05-002/M4 → E12.1 | M3 và E12.1 trong SC-M05-002 | E12.1 → END:REJECTED | SC-M05-002/E12.1 và hậu điều kiện |
+| FR-M03-11.07 | Tác giả yêu cầu sửa phân loại bài Chờ duyệt/Đã xóa hoặc Bị Mod ẩn | SC-M05-002/M1 → E13.1 | E13.1 trong SC-M05-002 | E13.2 → END:REJECTED | SC-M05-002/E13.2 và hậu điều kiện |
+| FR-M03-11.01, FR-M05-01.06, FR-M05-03.10, FR-M03-11.07 | Trạng thái bài chuyển sang không cho sửa sau khi đã mở sửa hợp lệ | SC-M05-002/M1 → E14.1 | E14.1 trong SC-M05-002 | E14.4 → END:REJECTED | SC-M05-002/E14.4 và hậu điều kiện |
+| FR-M01-06.04 | Phiên đã hết hiệu lực và không làm mới được tại thời điểm ghi | SC-M05-002/M4 → E15.1 | M3 và E15.1 trong SC-M05-002 | E15.1 → END:REJECTED | SC-M05-002/E15.1 và hậu điều kiện |
+| FR-M05-03.10, FR-M05-04.05, FR-M05-09.03, BR-M05-26, FR-M05-03.01, FR-M05-03.03, FR-M05-03.14, BR-M05-04 | Sửa Tag khác trong khi bài đang giữ liên kết với Tag bị vô hiệu hóa | SC-M05-002/M1 → E16.1 | E16.1 trong SC-M05-002 | E16.4 → END:SUCCESS | SC-M05-002/E16.4 và hậu điều kiện |
+| FR-M05-03.12 | ACT-001 — Guest chưa có phiên thử gắn/đổi Tag. Actor khởi tạo ACT-001, END:REJECTED, dùng hậu điều kiện tương ứng mục 4. | SC-M05-002/M1 → E17.1 | E17.1 trong SC-M05-002 | E17.2 → END:REJECTED | SC-M05-002/E17.2 và hậu điều kiện |
+| FR-M05-04.01, FR-M05-04.06, BR-M05-01, BR-M05-02, FR-M05-05.10 | Xem danh mục và nhãn phân loại Topic, Tag | SC-M05-003/M1 | M1 của SC-M05-003. Loại danh sách=Topic | M2 → END:SUCCESS | SC-M05-003/M2 và hậu điều kiện |
+| FR-M05-04.02, FR-M05-04.03, FR-M05-03.14, BR-M05-26 | Người xem chọn danh sách Tag thay cho Topic | SC-M05-003/M1 → E1.1 | E1.1 trong SC-M05-003 | E1.2 → END:SUCCESS | SC-M05-003/E1.2 và hậu điều kiện |
+| FR-M05-04.04, FR-M05-04.05, FR-M05-03.14, BR-M05-26, FR-M03-07.01 | Người xem yêu cầu đọc nhãn Topic, Tag trên bài công khai | SC-M05-003/M1 → E2.1 | E2.1 trong SC-M05-003 | E2.2 → END:SUCCESS | SC-M05-003/E2.2 và hậu điều kiện |
+| FR-M05-04.04, FR-M03-07.01, FR-M03-07.02 | Đọc nhãn bài không được phép hiển thị với Guest | SC-M05-003/M1 → E3.1 | E3.1 trong SC-M05-003 | E3.2 → END:REJECTED | SC-M05-003/E3.2 và hậu điều kiện |
+| FR-M05-04.02, FR-M05-04.03, BR-M05-26 | Danh sách Tag không có Tag hoạt động | SC-M05-003/M1 → E4.1 | E4.1 trong SC-M05-003 | E4.2 → END:SUCCESS | SC-M05-003/E4.2 và hậu điều kiện |
+| FR-M05-04.01, FR-M05-04.02, FR-M05-04.03, BR-M05-26 | ACT-002 — User có phiên xem cùng các danh mục công khai; Mod/Admin kế thừa quyền này. Actor khởi tạo ACT-002, END:SUCCESS, dùng hậu điều kiện tương ứng mục 4. | SC-M05-003/M1 → E5.1 | E5.1 trong SC-M05-003 | E5.2 → END:SUCCESS | SC-M05-003/E5.2 và hậu điều kiện |
+| FR-M05-06.01, FR-M05-06.03, FR-M05-06.04, FR-M05-06.05, FR-M05-06.06, FR-M05-06.07, FR-M05-06.08, BR-M05-01, BR-M05-05, BR-M05-06, BR-M05-07, FR-M10-14.01, FR-M10-14.02, FR-M10-14.09 | Thêm Topic mới vào danh mục hệ thống | SC-M05-004/M1 | M1 của SC-M05-004. Tên=Tài chính cá nhân; không chọn Topic cha; không nhập lý do cũng hợp lệ | M2 → END:SUCCESS | SC-M05-004/M2 và hậu điều kiện |
+| FR-M05-06.02, FR-M05-06.08, BR-M05-05 | Tên mới trùng tên hiện có sau quy tắc so sánh | SC-M05-004/M2 → E1.1 | M1 và E1.1 trong SC-M05-004 | E1.1 → END:REJECTED | SC-M05-004/E1.1 và hậu điều kiện |
+| FR-M05-06.01, FR-M05-06.08, BR-M05-05, FR-M05-06.04, FR-M05-06.05, FR-M05-06.07, BR-M05-01, BR-M05-07, FR-M10-14.01, FR-M10-14.02, FR-M10-14.09 | Tên chỉ khác dấu không bị coi là trùng | SC-M05-004/M1 → E2.1 | E2.1 trong SC-M05-004 | E2.2 → END:SUCCESS | SC-M05-004/E2.2 và hậu điều kiện |
+| FR-M05-06.01, FR-M05-06.04, FR-M05-06.05, FR-M05-06.06, FR-M05-06.07, FR-M05-06.08, BR-M05-06, FR-M10-14.01, FR-M10-14.02, FR-M10-14.09 | Danh mục đã có nhiều Topic, tên mới vẫn không trùng | SC-M05-004/M2 → E3.1 | M1 và E3.1 trong SC-M05-004 | E3.1 → END:SUCCESS | SC-M05-004/E3.1 và hậu điều kiện |
+| FR-M05-06.03 | ACT-001 — Guest yêu cầu chức năng chỉ Admin. Actor khởi tạo ACT-001, END:REJECTED, dùng hậu điều kiện tương ứng mục 4. | SC-M05-004/M1 → E4.1 | E4.1 trong SC-M05-004 | E4.2 → END:REJECTED | SC-M05-004/E4.2 và hậu điều kiện |
+| FR-M05-06.03 | ACT-002 — User yêu cầu chức năng chỉ Admin. Actor khởi tạo ACT-002, END:REJECTED, dùng hậu điều kiện tương ứng mục 4. | SC-M05-004/M1 → E5.1 | E5.1 trong SC-M05-004 | E5.2 → END:REJECTED | SC-M05-004/E5.2 và hậu điều kiện |
+| FR-M05-06.03 | ACT-003 — Mod không có quyền Admin yêu cầu chức năng chỉ Admin. Actor khởi tạo ACT-003, END:REJECTED, dùng hậu điều kiện tương ứng mục 4. | SC-M05-004/M1 → E6.1 | E6.1 trong SC-M05-004 | E6.2 → END:REJECTED | SC-M05-004/E6.2 và hậu điều kiện |
+| FR-M05-07.01, FR-M05-07.02, FR-M05-07.03, FR-M05-07.05, FR-M05-07.06, BR-M05-09, FR-M10-14.01, FR-M10-14.02, FR-M10-14.09 | Gộp Topic nguồn vào Topic đích | SC-M05-005/M1 | M1 của SC-M05-005. Nguồn=Tin hoc; đích=Tin học; P510 Nháp:{Tin hoc}; P511 Đã đăng:{Tin hoc, Tin học, Toán học}; P512 Đã xóa còn khôi phục:{Tin hoc}; follow nguồn={U1, U2}, đích={U2, U3} | M2 → END:SUCCESS | SC-M05-005/M2 và hậu điều kiện |
+| FR-M05-07.04 | Cùng Topic làm cả nguồn và đích | SC-M05-005/M2 → E1.1 | M1 và E1.1 trong SC-M05-005 | E1.1 → END:REJECTED | SC-M05-005/E1.1 và hậu điều kiện |
+| FR-M05-07.01, FR-M05-07.05, FR-M05-07.06, BR-M05-09, FR-M10-14.01, FR-M10-14.02, FR-M10-14.09 | Admin chọn cặp khác, chưa có liên kết trùng đích | SC-M05-005/M1 → E2.1 | E2.1 trong SC-M05-005 | E2.2 → END:SUCCESS | SC-M05-005/E2.2 và hậu điều kiện |
+| FR-M05-07.03 | ACT-001 — Guest yêu cầu chức năng chỉ Admin. Actor khởi tạo ACT-001, END:REJECTED, dùng hậu điều kiện tương ứng mục 4. | SC-M05-005/M1 → E3.1 | E3.1 trong SC-M05-005 | E3.2 → END:REJECTED | SC-M05-005/E3.2 và hậu điều kiện |
+| FR-M05-07.03 | ACT-002 — User yêu cầu chức năng chỉ Admin. Actor khởi tạo ACT-002, END:REJECTED, dùng hậu điều kiện tương ứng mục 4. | SC-M05-005/M1 → E4.1 | E4.1 trong SC-M05-005 | E4.2 → END:REJECTED | SC-M05-005/E4.2 và hậu điều kiện |
+| FR-M05-07.03 | ACT-003 — Mod không có quyền Admin yêu cầu chức năng chỉ Admin. Actor khởi tạo ACT-003, END:REJECTED, dùng hậu điều kiện tương ứng mục 4. | SC-M05-005/M1 → E5.1 | E5.1 trong SC-M05-005 | E5.2 → END:REJECTED | SC-M05-005/E5.2 và hậu điều kiện |
+| FR-M05-08.01, FR-M05-08.03, FR-M05-08.04, FR-M05-08.05, FR-M05-08.06, BR-M05-08, FR-M10-14.01, FR-M10-14.02, FR-M10-14.09 | Xóa Topic không có bài viết ngoài nháp | SC-M05-006/M1 | M1 của SC-M05-006. P520 Nháp:{Thử nghiệm}; P521 Nháp:{Thử nghiệm, Toán học}; follow={U1, U2} | M2 → END:SUCCESS | SC-M05-006/M2 và hậu điều kiện |
+| FR-M05-08.02, BR-M05-08, FR-M03-17.02 | Topic còn ít nhất một bài ngoài nháp: Chờ duyệt | SC-M05-006/M2 → E1.1 | M1 và E1.1 trong SC-M05-006 | E1.1 → END:REJECTED | SC-M05-006/E1.1 và hậu điều kiện |
+| FR-M05-08.02, BR-M05-08, FR-M03-17.02 | Topic còn ít nhất một bài ngoài nháp: Đã đăng | SC-M05-006/M2 → E2.1 | M1 và E2.1 trong SC-M05-006 | E2.1 → END:REJECTED | SC-M05-006/E2.1 và hậu điều kiện |
+| FR-M05-08.02, BR-M05-08, FR-M03-17.02 | Topic còn ít nhất một bài ngoài nháp: Tự ẩn | SC-M05-006/M2 → E3.1 | M1 và E3.1 trong SC-M05-006 | E3.1 → END:REJECTED | SC-M05-006/E3.1 và hậu điều kiện |
+| FR-M05-08.02, BR-M05-08, FR-M03-17.02 | Topic còn ít nhất một bài ngoài nháp: Bị từ chối | SC-M05-006/M2 → E4.1 | M1 và E4.1 trong SC-M05-006 | E4.1 → END:REJECTED | SC-M05-006/E4.1 và hậu điều kiện |
+| FR-M05-08.02, BR-M05-08, FR-M03-17.02 | Topic còn ít nhất một bài ngoài nháp: Đã xóa 2 ngày trước, còn 7 ngày khôi phục | SC-M05-006/M2 → E5.1 | M1 và E5.1 trong SC-M05-006 | E5.1 → END:REJECTED | SC-M05-006/E5.1 và hậu điều kiện |
+| FR-M05-08.02, BR-M05-08, FR-M03-17.02 | Topic còn ít nhất một bài ngoài nháp: Đã xóa hẳn nhưng M03 vẫn giữ liên kết bài–Topic | SC-M05-006/M2 → E6.1 | M1 và E6.1 trong SC-M05-006 | E6.1 → END:REJECTED | SC-M05-006/E6.1 và hậu điều kiện |
+| FR-M05-08.01, FR-M05-08.04, FR-M05-08.05, FR-M05-08.06, BR-M05-08, FR-M10-14.01, FR-M10-14.02, FR-M10-14.09 | Topic chưa có bài viết nào, cũng không có follow | SC-M05-006/M2 → E7.1 | M1 và E7.1 trong SC-M05-006 | E7.1 → END:SUCCESS | SC-M05-006/E7.1 và hậu điều kiện |
+| FR-M05-08.03 | ACT-001 — Guest yêu cầu chức năng chỉ Admin. Actor khởi tạo ACT-001, END:REJECTED, dùng hậu điều kiện tương ứng mục 4. | SC-M05-006/M1 → E8.1 | E8.1 trong SC-M05-006 | E8.2 → END:REJECTED | SC-M05-006/E8.2 và hậu điều kiện |
+| FR-M05-08.03 | ACT-002 — User yêu cầu chức năng chỉ Admin. Actor khởi tạo ACT-002, END:REJECTED, dùng hậu điều kiện tương ứng mục 4. | SC-M05-006/M1 → E9.1 | E9.1 trong SC-M05-006 | E9.2 → END:REJECTED | SC-M05-006/E9.2 và hậu điều kiện |
+| FR-M05-08.03 | ACT-003 — Mod không có quyền Admin yêu cầu chức năng chỉ Admin. Actor khởi tạo ACT-003, END:REJECTED, dùng hậu điều kiện tương ứng mục 4. | SC-M05-006/M1 → E10.1 | E10.1 trong SC-M05-006 | E10.2 → END:REJECTED | SC-M05-006/E10.2 và hậu điều kiện |
+| FR-M05-09.01, FR-M05-09.02, FR-M05-09.03, FR-M05-09.07, FR-M05-03.09, FR-M05-04.03, FR-M05-04.05, FR-M05-05.07, BR-M05-26, FR-M08-16.02, FR-M06-03.04 | Vô hiệu hóa Tag trong tình huống khủng hoảng | SC-M05-007/M1 | M1 của SC-M05-007. abc hoạt động; P530.Tag={abc, bayes}; lý do giả lập=Ngừng hiển thị trong khủng hoảng | M2 → END:SUCCESS | SC-M05-007/M2 và hậu điều kiện |
+| FR-M05-09.05, BR-M05-26 | Tag đã bị vô hiệu hóa từ trước | SC-M05-007/M2 → E1.1 | M1 và E1.1 trong SC-M05-007 | E1.1 → END:SUCCESS | SC-M05-007/E1.1 và hậu điều kiện |
+| FR-M05-09.01, FR-M05-09.07, FR-M05-09.02, FR-M05-09.03, BR-M05-26, FR-M08-16.02 | Mod không nhập lý do | SC-M05-007/M1 → E2.1 | E2.1 trong SC-M05-007 | E2.2 → END:SUCCESS | SC-M05-007/E2.2 và hậu điều kiện |
+| FR-M05-09.04, FR-M01-06.04 | Phiên hoặc vai trò điều phối không còn hợp lệ khi yêu cầu | SC-M05-007/M2 → E3.1 | M1 và E3.1 trong SC-M05-007 | E3.1 → END:REJECTED | SC-M05-007/E3.1 và hậu điều kiện |
+| FR-M05-09.04 | ACT-001 — Guest không có quyền điều phối. Actor khởi tạo ACT-001, END:REJECTED, dùng hậu điều kiện tương ứng mục 4. | SC-M05-007/M1 → E4.1 | E4.1 trong SC-M05-007 | E4.2 → END:REJECTED | SC-M05-007/E4.2 và hậu điều kiện |
+| FR-M05-09.04 | ACT-002 — User không phải tác giả đối tượng khi đổi bài không có quyền điều phối. Actor khởi tạo ACT-002, END:REJECTED, dùng hậu điều kiện tương ứng mục 4. | SC-M05-007/M1 → E5.1 | E5.1 trong SC-M05-007 | E5.2 → END:REJECTED | SC-M05-007/E5.2 và hậu điều kiện |
+| FR-M05-09.01, FR-M05-09.02, FR-M05-09.03, FR-M05-09.07, FR-M05-03.09, FR-M05-04.03, FR-M05-04.05, FR-M05-05.07, BR-M05-26, FR-M08-16.02, FR-M06-03.04, FR-M10-14.01, FR-M10-14.02, FR-M10-14.03, FR-M10-14.09 | ACT-007 — Admin thực hiện cùng chức năng với quyền điều phối kế thừa. Actor khởi tạo ACT-007, END:SUCCESS, dùng hậu điều kiện tương ứng mục 4. | SC-M05-007/M1 → E6.1 | E6.1 trong SC-M05-007 | E6.2 → END:SUCCESS | SC-M05-007/E6.2 và hậu điều kiện |
+| FR-M05-10.01, FR-M05-10.02, FR-M05-10.03, FR-M05-10.06, FR-M05-05.10, FR-M05-05.14, BR-M05-27, BR-M05-30, BR-M05-31, FR-M08-16.02 | Kích hoạt lại Tag đã vô hiệu hóa | SC-M05-008/M1 | M1 của SC-M05-008. abc vô hiệu; P530 có liên kết; P531 chỉ có chữ; lý do tùy chọn=Khủng hoảng đã qua | M2 → END:SUCCESS | SC-M05-008/M2 và hậu điều kiện |
+| FR-M05-10.03, FR-M05-10.05, BR-M05-27 | Tag đã hoạt động | SC-M05-008/M2 → E1.1 | M1 và E1.1 trong SC-M05-008 | E1.1 → END:SUCCESS | SC-M05-008/E1.1 và hậu điều kiện |
+| FR-M05-10.01, FR-M05-10.02, FR-M05-10.03, FR-M05-10.06, FR-M05-05.07, FR-M05-05.10, FR-M05-05.14, BR-M05-27, BR-M05-30, BR-M05-31, FR-M08-16.02 | Tag được kích hoạt lại nhưng điểm Trending gần nhất bằng0 hoặc chưa có kỳ tính sau kích hoạt | SC-M05-008/M2 → E2.1 | M1 và E2.1 trong SC-M05-008 | E2.1 → END:SUCCESS | SC-M05-008/E2.1 và hậu điều kiện |
+| FR-M05-10.01, FR-M05-10.06, FR-M05-10.02, FR-M05-10.03, BR-M05-27, BR-M05-30, BR-M05-31, FR-M08-16.02 | Mod để trống lý do khi kích hoạt lại | SC-M05-008/M1 → E3.1 | E3.1 trong SC-M05-008 | E3.2 → END:SUCCESS | SC-M05-008/E3.2 và hậu điều kiện |
+| FR-M05-10.04, FR-M01-06.04 | Phiên hoặc vai trò điều phối không còn hợp lệ khi yêu cầu | SC-M05-008/M2 → E4.1 | M1 và E4.1 trong SC-M05-008 | E4.1 → END:REJECTED | SC-M05-008/E4.1 và hậu điều kiện |
+| FR-M05-10.04 | ACT-001 — Guest không có quyền điều phối. Actor khởi tạo ACT-001, END:REJECTED, dùng hậu điều kiện tương ứng mục 4. | SC-M05-008/M1 → E5.1 | E5.1 trong SC-M05-008 | E5.2 → END:REJECTED | SC-M05-008/E5.2 và hậu điều kiện |
+| FR-M05-10.04 | ACT-002 — User không phải tác giả đối tượng khi đổi bài không có quyền điều phối. Actor khởi tạo ACT-002, END:REJECTED, dùng hậu điều kiện tương ứng mục 4. | SC-M05-008/M1 → E6.1 | E6.1 trong SC-M05-008 | E6.2 → END:REJECTED | SC-M05-008/E6.2 và hậu điều kiện |
+| FR-M05-10.01, FR-M05-10.02, FR-M05-10.03, FR-M05-10.06, FR-M05-05.10, FR-M05-05.14, BR-M05-27, BR-M05-30, BR-M05-31, FR-M08-16.02, FR-M10-14.01, FR-M10-14.02, FR-M10-14.03, FR-M10-14.09 | ACT-007 — Admin thực hiện cùng chức năng với quyền điều phối kế thừa. Actor khởi tạo ACT-007, END:SUCCESS, dùng hậu điều kiện tương ứng mục 4. | SC-M05-008/M1 → E7.1 | E7.1 trong SC-M05-008 | E7.2 → END:SUCCESS | SC-M05-008/E7.2 và hậu điều kiện |
+| FR-M05-11.01, FR-M05-11.02, FR-M05-11.05, FR-M05-11.06, FR-M05-11.07, FR-M05-02.21, FR-M05-01.01, FR-M05-01.02, FR-M05-01.03, FR-M05-01.04, FR-M05-01.05, FR-M05-01.07, FR-M05-01.09, FR-M05-01.10, BR-M05-03, BR-M05-04, FR-M05-03.01, FR-M05-03.02, FR-M05-03.03, FR-M05-03.04, FR-M05-03.05, FR-M05-03.06, FR-M05-03.07, FR-M05-03.08, FR-M05-03.09, FR-M05-03.14, BR-M05-20, BR-M05-21, BR-M05-22, BR-M05-23, BR-M05-24, BR-M05-26, FR-M08-16.02, FR-M03-11.05, FR-M03-11.06 | Đổi Topic và Tag trên bài viết của người khác | SC-M05-009/M1 | M1 của SC-M05-009. P540.Topic={Tin học}; Tag={bayes}; Mai khác tác giả | M4 → END:SUCCESS | SC-M05-009/M4 và hậu điều kiện |
+| FR-M05-11.03, BR-M05-04 | Không còn Topic | SC-M05-009/M4 → E1.1 | M3 và E1.1 trong SC-M05-009 | E1.1 → END:REJECTED | SC-M05-009/E1.1 và hậu điều kiện |
+| FR-M05-11.03, BR-M05-04 | Có hơn3 Topic | SC-M05-009/M4 → E2.1 | M3 và E2.1 trong SC-M05-009 | E2.1 → END:REJECTED | SC-M05-009/E2.1 và hậu điều kiện |
+| FR-M05-11.03, BR-M05-04 | Có hơn5 Tag | SC-M05-009/M4 → E3.1 | M3 và E3.1 trong SC-M05-009 | E3.1 → END:REJECTED | SC-M05-009/E3.1 và hậu điều kiện |
+| FR-M05-11.01, FR-M05-01.01, FR-M05-01.09, BR-M05-03 | Topic đã bị xóa hoặc không thuộc danh mục | SC-M05-009/M4 → E4.1 | M3 và E4.1 trong SC-M05-009 | E4.1 → END:REJECTED | SC-M05-009/E4.1 và hậu điều kiện |
+| FR-M05-11.02, FR-M05-03.05, BR-M05-23 | Tag dài31 ký tự | SC-M05-009/M4 → E5.1 | M3 và E5.1 trong SC-M05-009 | E5.1 → END:REJECTED | SC-M05-009/E5.1 và hậu điều kiện |
+| FR-M05-11.02, FR-M05-03.06, BR-M05-20 | Tag có ký tự sai | SC-M05-009/M4 → E6.1 | M3 và E6.1 trong SC-M05-009 | E6.1 → END:REJECTED | SC-M05-009/E6.1 và hậu điều kiện |
+| FR-M05-11.02, FR-M05-03.07, BR-M05-20 | Tag không có chữ cái | SC-M05-009/M4 → E7.1 | M3 và E7.1 trong SC-M05-009 | E7.1 → END:REJECTED | SC-M05-009/E7.1 và hậu điều kiện |
+| FR-M05-11.01, FR-M05-11.02, BR-M05-04, BR-M05-22, FR-M05-11.05, FR-M05-11.06, FR-M05-11.07, FR-M05-02.21, FR-M08-16.02 | Mod chỉ đổi Topic, phần không sửa được giữ | SC-M05-009/M3 → E8.1 | M2 và E8.1 trong SC-M05-009 | E8.2 → END:SUCCESS | SC-M05-009/E8.2 và hậu điều kiện |
+| FR-M05-11.01, FR-M05-11.02, BR-M05-04, BR-M05-22, FR-M05-11.05, FR-M05-11.06, FR-M05-11.07, FR-M05-02.21, FR-M08-16.02 | Mod chỉ đổi Tag, phần không sửa được giữ | SC-M05-009/M3 → E9.1 | M2 và E9.1 trong SC-M05-009 | E9.2 → END:SUCCESS | SC-M05-009/E9.2 và hậu điều kiện |
+| FR-M05-11.01, FR-M05-11.02, BR-M05-04, BR-M05-22, FR-M05-11.05, FR-M05-11.06, FR-M05-11.07, FR-M05-02.21, FR-M08-16.02 | Mod bỏ hết Tag, phần không sửa được giữ | SC-M05-009/M3 → E10.1 | M2 và E10.1 trong SC-M05-009 | E10.2 → END:SUCCESS | SC-M05-009/E10.2 và hậu điều kiện |
+| FR-M05-11.02, FR-M05-03.02, FR-M05-03.03, FR-M05-03.08, BR-M05-24, FR-M05-11.05, FR-M05-11.06, FR-M05-11.07, FR-M05-03.14, BR-M05-21, FR-M08-16.02 | Mod nhập Tag mới chưa có hoặc trùng sau chuẩn hóa | SC-M05-009/M3 → E11.1 | M2 và E11.1 trong SC-M05-009 | E11.2 → END:SUCCESS | SC-M05-009/E11.2 và hậu điều kiện |
+| FR-M05-11.02, FR-M05-03.09, FR-M05-11.05, FR-M05-11.06, FR-M05-11.07, BR-M05-26, FR-M08-16.02 | Mod nhập tên Tag bị vô hiệu hóa | SC-M05-009/M3 → E12.1 | M2 và E12.1 trong SC-M05-009 | E12.2 → END:SUCCESS | SC-M05-009/E12.2 và hậu điều kiện |
+| FR-M05-02.21, FR-M05-11.01, FR-M05-11.02 | Mod thử bấm yêu cầu gợi ý cho bài người khác rồi chọn thủ công | SC-M05-009/M3 → E13.1 | M2 và E13.1 trong SC-M05-009 | E13.3 → M4 | SC-M05-009/E13.3 và bước nhập lại |
+| FR-M05-11.04, FR-M01-06.04 | Phiên hoặc vai trò điều phối không còn hợp lệ khi yêu cầu | SC-M05-009/M2 → E14.1 | M1 và E14.1 trong SC-M05-009 | E14.1 → END:REJECTED | SC-M05-009/E14.1 và hậu điều kiện |
+| FR-M03-11.07 | Bài không được phép sửa theo cổng trạng thái M03 | SC-M05-009/M2 → E15.1 | M1 và E15.1 trong SC-M05-009 | E15.1 → END:REJECTED | SC-M05-009/E15.1 và hậu điều kiện |
+| FR-M03-11.07 | Bài không được phép sửa theo cổng trạng thái M03 | SC-M05-009/M4 → E16.1 | M3 và E16.1 trong SC-M05-009 | E16.1 → END:REJECTED | SC-M05-009/E16.1 và hậu điều kiện |
+| FR-M05-11.01, FR-M05-11.05, FR-M05-11.06, FR-M05-11.07, FR-M05-09.03, FR-M05-04.05, BR-M05-04, BR-M05-26, FR-M08-16.02 | Mod chỉ đổi Topic, bài vẫn giữ Tag cũ đang vô hiệu hóa | SC-M05-009/M3 → E17.1 | M2 và E17.1 trong SC-M05-009 | E17.2 → END:SUCCESS | SC-M05-009/E17.2 và hậu điều kiện |
+| FR-M05-11.04 | ACT-001 — Guest không có quyền điều phối. Actor khởi tạo ACT-001, END:REJECTED, dùng hậu điều kiện tương ứng mục 4. | SC-M05-009/M1 → E18.1 | E18.1 trong SC-M05-009 | E18.2 → END:REJECTED | SC-M05-009/E18.2 và hậu điều kiện |
+| FR-M05-11.04 | ACT-002 — User không phải tác giả đối tượng khi đổi bài không có quyền điều phối. Actor khởi tạo ACT-002, END:REJECTED, dùng hậu điều kiện tương ứng mục 4. | SC-M05-009/M1 → E19.1 | E19.1 trong SC-M05-009 | E19.2 → END:REJECTED | SC-M05-009/E19.2 và hậu điều kiện |
+| FR-M05-11.01, FR-M05-11.02, FR-M05-11.04, FR-M05-02.21, FR-M03-11.04, FR-M03-11.07, FR-M05-11.05, FR-M05-11.06, FR-M05-11.07, FR-M05-01.01, FR-M05-01.02, FR-M05-01.03, FR-M05-01.04, FR-M05-01.05, FR-M05-01.07, FR-M05-01.09, FR-M05-01.10, BR-M05-03, BR-M05-04, FR-M05-03.01, FR-M05-03.02, FR-M05-03.03, FR-M05-03.04, FR-M05-03.05, FR-M05-03.06, FR-M05-03.07, FR-M05-03.08, FR-M05-03.09, FR-M05-03.14, BR-M05-20, BR-M05-21, BR-M05-22, BR-M05-23, BR-M05-24, BR-M05-26, FR-M08-16.02, FR-M03-11.05, FR-M03-11.06, FR-M10-14.01, FR-M10-14.02, FR-M10-14.03, FR-M10-14.09 | ACT-007 — Admin thực hiện cùng chức năng với quyền điều phối kế thừa. Actor khởi tạo ACT-007, END:SUCCESS, dùng hậu điều kiện tương ứng mục 4. | SC-M05-009/M1 → E20.1 | E20.1 trong SC-M05-009 | E20.4 → END:SUCCESS | SC-M05-009/E20.4 và hậu điều kiện |
+
+## GAP có cấu trúc
+
+<!-- sc:gaps -->
+
+| id | sources | unknown | location | blocking | status | decision |
+| --- | --- | --- | --- | --- | --- | --- |

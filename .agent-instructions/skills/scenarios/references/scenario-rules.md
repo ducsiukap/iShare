@@ -124,6 +124,20 @@ Từ chối cuối cùng là kết thúc hợp lệ nếu nguồn quy định d�
 thiết bịa thao tác xác nhận sau thông báo. Nếu nguồn cho phép sửa, viết đến
 bước sửa/gửi và điểm kiểm tra lại. Nếu nguồn chưa nói, ghi GAP thay vì đoán.
 
+Khi nguồn chỉ mô tả một phần của đường đi, xét kết quả của lần thao tác
+hiện tại:
+
+- **Đã xác định kết quả hiện tại:** đăng ký E đầy đủ, ghi kết quả đã biết
+  ở bước cuối và hậu điều kiện. Định vị GAP tại bước đó cho phần tiếp tục
+  chưa rõ. Ví dụ Guest bị yêu cầu đăng nhập trước khi gửi thì lần gửi hiện
+  tại kết thúc REJECTED. Việc quay lại tự động sau đăng nhập là một câu hỏi
+  riêng nếu nguồn chưa nêu.
+- **Chưa xác định kết quả hiện tại:** ghi điểm rẽ, điều kiện, phản hồi/trạng
+  thái cuối cùng đã biết và câu hỏi cần quyết định trong bảng `sc:gaps`.
+  Dẫn GAP từ mục ngoại lệ để giữ truy vết. Đăng ký bảng E khi nhánh kết
+  thúc ở kết quả đã xác định hoặc nhập lại đường đã đặc tả tới kết quả. Đánh dấu
+  `blocking=yes` nếu chưa thể nghiệm thu hành vi trong phạm vi đang soạn.
+
 ## 4. Quan hệ UC và hành trình xuyên module
 
 - `include`: giữ điều kiện/điểm gọi và đường trở về. Triển khai tương tác UC
@@ -135,6 +149,11 @@ bước sửa/gửi và điểm kiểm tra lại. Nếu nguồn chưa nói, ghi 
   trở lại/kết thúc. Không gọi mọi nhánh lỗi là extend.
 - Generalization: scenario chạy theo actor/phương thức cụ thể; core abstract
   được bao phủ qua các chuyên biệt, không dựng một lần chạy abstract.
+  Nếu các chuyên biệt cùng mục tiêu và kết quả nghiệp vụ, lấy chuyên biệt
+  của đường chuẩn làm owner và ghi các chuyên biệt còn lại là
+  `specialization` tại bước/nhánh thực hiện. Các bước chung vẫn chạy đến
+  kết quả theo dữ liệu của phương thức đã chọn. Nếu nguồn xác định các mục
+  tiêu độc lập, mỗi mục tiêu có BF và SC riêng.
 - Module khác vẫn là phần của SYSTEM. Actor dịch vụ ngoài giữ ID đúng
   boundary US. Không đi sâu vào API, bảng dữ liệu hoặc hàm xử lý.
 - Đối chiếu subject cuối trước khi gọi, subject đầu của phần chèn, subject

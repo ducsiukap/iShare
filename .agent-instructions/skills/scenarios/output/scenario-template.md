@@ -12,7 +12,7 @@ Trong phạm vi: {{SCOPE}}. Ngoài phạm vi: {{OUT_OF_SCOPE}}.
 |---|---|
 | module | {{Mxx}} |
 | scope | {{ALL_or_COMMA_SEPARATED_UC_IDS}} |
-| skill_version | 1.4 |
+| skill_version | 1.5 |
 | output_dir | {{SOURCE_PACKAGE_ROOT}}/scenarios/{{Mxx}} |
 | status | Đang soạn |
 | completed_steps | - |
@@ -45,11 +45,12 @@ SYSTEM là Hệ thống iShare, không đưa vào danh mục actor ngoài hệ t
 | UC-{{Mxx}}-{{CORE}} | aggregate | SC-{{Mxx}}-001 | {{SC_REFERENCES}} | {{WHY_AGGREGATE_OR_ABSTRACT}} | {{SOURCE_IDS}} |
 | UC-{{Mxx}}-{{SUB}} | scenario | SC-{{Mxx}}-001 | {{SC_REFERENCES}} | {{INDEPENDENT_ACTOR_GOAL}} | {{SOURCE_IDS}} |
 | UC-{{Mxx}}-{{SUPPORT_SUB}} | embedded | SC-{{Mxx}}-001 | SC-{{Mxx}}-001/M2 | {{WHY_PART_OF_CONTAINING_JOURNEY}} | {{SOURCE_IDS}} |
+| UC-{{Mxx}}-{{OTHER_SPECIALIZATION}} | specialization | SC-{{Mxx}}-001 | SC-{{Mxx}}-001/E2.1 | {{SHARED_GOAL_AND_DISTINCT_METHOD}} | {{SOURCE_IDS}} |
 
-treatment: scenario / embedded / aggregate / abstract / background / gap.
+treatment: scenario / embedded / specialization / aggregate / abstract / background / gap.
 Xóa dòng minh họa không có trong nguồn. Core có mục tiêu độc lập cũng dùng
 scenario; không nhân bản cùng hành trình ở core và sub. Một UC dùng chung
-chỉ một dòng, nhiều mapping. `embedded` phải có SC/bước cụ thể trong coverage
+chỉ một dòng, nhiều mapping. `embedded` và `specialization` có SC/bước cụ thể trong coverage
 (ví dụ SC-M90-001/M4, SC-M90-001/E1.1); mỗi SC được liệt kê phải có vị trí.
 aggregate/abstract dẫn tới các SC cụ thể. background không có SC, ghi coverage
 trỏ tới ghi chú quy tắc nền và rationale; không đếm như BF/SC.
@@ -63,10 +64,6 @@ trỏ tới ghi chú quy tắc nền và rationale; không đếm như BF/SC.
 
 Chỉ gán BF sau phép kiểm ở bước 3. Không ghi trạng thái bị từ chối, kiểm
 quyền hoặc tác vụ nền thành một BF. covered_ucs không tạo quan hệ UML mới.
-
-| UC | Quyết định/nhánh nguồn | Biểu diễn SC/ngoại lệ | Tách/gộp và lý do | Còn thiếu |
-|---|---|---|---|---|
-| {{UC_ID}} | {{SOURCE_GUARD_OR_CHOICE}} | {{SC_ID_AND_E_ID}} | {{RATIONALE}} | {{NONE_OR_GAP}} |
 
 ## Dữ liệu minh họa dùng chung
 
@@ -101,14 +98,14 @@ Không đặt điều kiện loại trừ chính ngoại lệ cần mô tả.
 #### 4. Hậu điều kiện
 
 <!-- sc:post SC-{{Mxx}}-001 -->
-| result | condition |
-|---|---|
-| SUCCESS | {{OBSERVABLE_SUCCESS_STATE_AND_SIDE_EFFECTS}} |
-| CANCELLED | {{STATE_AFTER_CANCEL_IF_SOURCED}} |
-| REJECTED | {{STATE_AFTER_REFUSAL_IF_SOURCED}} |
+| step | result | condition |
+|---|---|---|
+| M2 | SUCCESS | {{OBSERVABLE_SUCCESS_STATE_AND_SIDE_EFFECTS}} |
+| E1.1 | REJECTED | {{STATE_AFTER_REFUSAL_IF_SOURCED}} |
 
-Xóa kết quả không dùng; HANDED_OFF chỉ cho ngoại lệ chuyển sang mục tiêu
-khác có hợp đồng tiếp nối rõ. Luồng chính kết thúc SUCCESS của toàn chức năng.
+Mỗi bước có `END:...` có đúng một hàng với mã kết quả khớp. Ghi đối tượng,
+trạng thái trước/sau hoặc ảnh hưởng và dữ liệu trả về. Các nhánh nhập lại
+cùng bước kết thúc dùng chung hàng nếu cùng hợp đồng hậu điều kiện.
 
 #### 5. Các sự kiện chính
 
@@ -153,6 +150,10 @@ Chỉ ghi nếu nguồn có tác vụ nền cần truy vết; không dựng kh�
 
 ## Truy vết và đối soát bao phủ
 
+| FR/BR và điểm US | Điều kiện/lựa chọn | SC/bước rẽ | Dữ liệu kích hoạt | Phản hồi và trạng thái cuối | Bằng chứng hoặc GAP |
+|---|---|---|---|---|---|
+| {{SOURCE}} | {{GUARD}} | {{LOCATION}} | {{INPUT}} | {{OBSERVABLE_RESULT}} | {{EVIDENCE_OR_GAP}} |
+
 | FR/BR hoặc UC/nhánh nguồn | BF | SC + bước/ngoại lệ/điều kiện | Mức bao phủ | Bằng chứng/thiếu sót |
 |---|---|---|---|---|
 | {{SOURCE_ID}} | {{BF_ID}} | {{SC_ID}} / {{STEP_OR_BRANCH}} | {{Đủ_Một_phần_Chưa}} | {{REASON}} |
@@ -162,8 +163,17 @@ Chỉ ghi nếu nguồn có tác vụ nền cần truy vết; không dựng kh�
 
 ## GAP và kiểm tra
 
-| ID | Nguồn | Điều chưa rõ | SC/bước bị ảnh hưởng | Chặn? | Trạng thái/quyết định |
-|---|---|---|---|---|---|
+<!-- sc:gaps -->
+| id | sources | unknown | location | blocking | status | decision |
+|---|---|---|---|---|---|---|
+
+Giữ bảng rỗng khi đã rà nguồn và không phát hiện GAP. Khi có GAP, ghi
+`GAP-SC-Mxx-nnn`, mã FR/BR và điểm US, phần chưa xác định, SC/bước hoặc UC
+bị ảnh hưởng. `blocking` là `yes` hoặc `no`. `status` là `open`, `resolved`
+hoặc `deferred`. Với `open`, `decision` có thể là `-`. Với `resolved`
+hoặc `deferred`, dẫn bằng chứng quyết định. GAP hoãn có căn cứ nằm ngoài phần
+chặn của phạm vi hiện tại và dùng `blocking=no`. Chi tiết định vị nhánh thiếu
+nguồn nằm ở mục 3 của [quy tắc kịch bản](../references/scenario-rules.md).
 
 | Kiểm tra | Phương pháp/lệnh | Kết quả thực tế | Giới hạn/bằng chứng |
 |---|---|---|---|

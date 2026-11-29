@@ -1,6 +1,6 @@
 # Kịch bản nghiệp vụ — M03 Post & Content
 
-[Vietnamese Doc] — Tái kiểm 11/11/2026 — Skill scenarios v1.4.
+[Vietnamese Doc] — Tái phân tích 29/11/2026 theo scenarios v1.5.
 
 Mục đích: triển khai chức năng actor thực hiện hoàn chỉnh từ FR + US. Boundary là toàn iShare; M01–M15 là các thành phần SYSTEM, ACT-006 là nhà cung cấp AI ngoài boundary. Không có actor Scheduler/DAO/controller.
 
@@ -18,19 +18,19 @@ Mục đích: triển khai chức năng actor thực hiện hoàn chỉnh từ F
 |---|---|
 | module | M03 |
 | scope | ALL |
-| skill_version | 1.4 |
+| skill_version | 1.5 |
 | output_dir | docs/specs/scenarios/M03 |
 | status | Đang soạn |
 | completed_steps | 1, 2, 3, 4 |
-| date | 2026-11-11 |
+| date | 2026-11-29 |
 | approval_evidence | - |
 
 
 | Nguồn | Version | Ngày | Trạng thái | SHA-256 |
 |---|---|---|---|---|
 | [docs/specs/fr/FR-M03.md](../../fr/FR-M03.md) | 1.10 | 2026-10-24 | Đã chốt | fc996ec5520b6485277fca6a3dbae018bfce02263aba8e15ea87871f35865980 |
-| [docs/specs/us/US-M03.md](../../us/US-M03.md) | Không có version tài liệu; skill 2.2 | 2026-10-30 | Chờ duyệt | 29a09c60064999441a47ab4a312c7fe5400e7e4011d6ac40a7f3bf0df82ad7fa |
-| [docs/specs/us/US-overview.md](../../us/US-overview.md) | 1.1 | 2026-11-02 | Chờ duyệt | c1d624b7036ea2c7a9968eaa46c482c04fa1a15e2554d536cdfc12f177e26e33 |
+| [docs/specs/us/US-M03.md](../../us/US-M03.md) | — (skill 2.3) | 2026-11-24 | Chờ duyệt | f31b294060b86ffbc41009b08e9580f4b7dfee31302be91ace9c9a89a78edbb6 |
+| [docs/specs/us/US-overview.md](../../us/US-overview.md) | 1.3 | 2026-11-24 | Chờ duyệt | 91c1ddc07d8068177db50c787a06afc157425b8150d0a04130294b6bddc07884 |
 | [docs/specs/fr/FR-M01.md](../../fr/FR-M01.md) | 1.10 | 2026-10-24 | Đã chốt | d53a66dded755b787687ff8b96de3c0e7e89d7a9d671145e63d44f33cb29178a |
 | [docs/specs/fr/FR-M02.md](../../fr/FR-M02.md) | 1.6 | 2026-10-24 | Đã chốt | e86aca71e0415ee2e121a4fdc3628261be335e9d266fcf6e9654b2fdf3cd357e |
 | [docs/specs/fr/FR-M05.md](../../fr/FR-M05.md) | 1.7 | 2026-10-24 | Đã chốt | eb85b5dcb56995d791ed28a8d72a2f91c95588d8cd8d4fb1e74a8aabc2d701aa |
@@ -192,10 +192,23 @@ Có phiên được M01 cho phép soạn; tác giả và mức cảnh cáo kiể
 
 <!-- sc:post SC-M03-001 -->
 
-| result | condition |
-|---|---|
-| SUCCESS | Nháp hợp lệ được lưu với ba chiều trạng thái ban đầu, tác giả và mốc thời gian. Không gửi/quét bài; Lớp bài độc lập hồ sơ. |
-| REJECTED | Yêu cầu bị từ chối theo điều kiện ở nhánh; không coi là hoàn thành mục tiêu chuẩn. Dữ liệu và trạng thái giữ/đổi đúng mô tả của nhánh, không tự mở quyền. |
+| step | result | condition |
+| --- | --- | --- |
+| M6 | SUCCESS | Hệ thống kiểm tác giả, hạn chế tạo nháp mới, Lớp hợp lệ, ít nhất một trong tiêu đề/nội dung/poll/tệp và giới hạn độ dài; lưu P301 Nháp/Bình thường/Không khóa cùng tác giả và thời điểm tạo/cập nhật, trả nháp đã lưu. Dữ liệu kết quả theo bước: P301 của U-LAN, ngoài nhóm; tiêu đề="Giải phương trình bậc hai"; nội dung chữ="x^2 + 2x + 1 = 0" (7 từ); Lớp bài=10, Lớp hồ sơ=12; Topic Toán trong danh mục; Tag #daiso; không có Accepted Answer/ảnh bìa; tạo=cập nhật=08/11 10:00; chưa quét công bố |
+| E1.1 | REJECTED | Hệ thống từ chối tạo nháp mới; không suy rộng hạn chế này sang sửa bài Đã đăng. Dữ liệu kết quả theo bước: U-LAN MEDIUM/HEAVY; không tạo P301 |
+| E2.1 | REJECTED | Hệ thống từ chối lưu nháp trống; chỉ chọn Lớp không thay thế bốn thành phần. Dữ liệu kết quả theo bước: title=""; body=""; poll=không; tệp=[]; Lớp=10 |
+| E3.1 | REJECTED | Hệ thống từ chối lưu bài với Lớp không hợp lệ. Dữ liệu kết quả theo bước: Lớp bài=9 |
+| E4.1 | SUCCESS | Hệ thống chấp nhận nháp không trống dù chưa đủ điều kiện gửi; Topic có thể 0–3, Lớp có thể trống. Lưu tác giả/mốc và trạng thái ban đầu. Dữ liệu kết quả theo bước: Bộ thay thế độc lập: chỉ tiêu đề; hoặc chỉ nội dung; hoặc chỉ poll hợp lệ; hoặc chỉ PDF hợp lệ. Không có poll sai cấu hình trong lớp này. |
+| E5.4 | SUCCESS | Hệ thống kiểm điều kiện nháp và giới hạn, lưu thay đổi với thời điểm cập nhật mới, giữ tác giả và thời điểm tạo ban đầu; trả bản nháp đã cập nhật, không gửi/quét công bố. Dữ liệu kết quả theo bước: P301 Nháp; tạo07/11 09:00 giữ nguyên, cập nhật08/11 10:00 |
+| E7.4 | SUCCESS | Hệ thống cập nhật phần tệp rồi kiểm nháp hợp lệ, lưu nháp và trả kết quả. Dữ liệu kết quả theo bước: P301 của U-LAN, ngoài nhóm; tiêu đề="Giải phương trình bậc hai"; nội dung chữ="x^2 + 2x + 1 = 0" (7 từ); Lớp bài=10, Lớp hồ sơ=12; Topic Toán trong danh mục; Tag #daiso; không có Accepted Answer/ảnh bìa; P301 Nháp/Bình thường/Không khóa, tệp=[hinh.png] |
+| E14.1 | REJECTED | Hệ thống từ chối thay tệp người khác; không dùng quyền Mod/Admin để sửa tệp bài của Lan. Dữ liệu kết quả theo bước: U-MINH thao tác P301 của U-LAN |
+| E15.4 | SUCCESS | Hệ thống kiểm đúng tác giả, chỉ một poll, 2–10 lựa chọn, hạn không trước hiện tại; lưu poll cùng nháp hợp lệ, trả nháp đã có poll. Dữ liệu kết quả theo bước: P301 của U-LAN, ngoài nhóm; tiêu đề="Giải phương trình bậc hai"; nội dung chữ="x^2 + 2x + 1 = 0" (7 từ); Lớp bài=10, Lớp hồ sơ=12; Topic Toán trong danh mục; Tag #daiso; không có Accepted Answer/ảnh bìa; Q301: A="Phương pháp thế", B="Phân tích nhân tử", C="Dùng công thức"; chọn nhiều; ẩn kết quả trước vote; hạn 09/11/2026 10:00 +07; hiện 08/11/2026 10:00 +07; Nháp/Bình thường/Không khóa |
+| E16.2 | REJECTED | Hệ thống từ chối tạo/cấu hình poll vi phạm; yêu cầu này chưa tạo nháp có poll hợp lệ. Dữ liệu kết quả theo bước: 1 hoặc 11 lựa chọn; không cấp quyền hoặc lưu poll sai |
+| E17.2 | REJECTED | Hệ thống từ chối tạo/cấu hình poll vi phạm; yêu cầu này chưa tạo nháp có poll hợp lệ. Dữ liệu kết quả theo bước: P301 đã có Q301, thêm Q302; không cấp quyền hoặc lưu poll sai |
+| E18.2 | REJECTED | Hệ thống từ chối tạo/cấu hình poll vi phạm; yêu cầu này chưa tạo nháp có poll hợp lệ. Dữ liệu kết quả theo bước: deadline=trống; không cấp quyền hoặc lưu poll sai |
+| E19.2 | REJECTED | Hệ thống từ chối tạo/cấu hình poll vi phạm; yêu cầu này chưa tạo nháp có poll hợp lệ. Dữ liệu kết quả theo bước: hiện 08/11 10:00; hạn 08/11 09:00; không cấp quyền hoặc lưu poll sai |
+| E20.2 | REJECTED | Hệ thống từ chối tạo/cấu hình poll vi phạm; yêu cầu này chưa tạo nháp có poll hợp lệ. Dữ liệu kết quả theo bước: Minh tạo poll cho P301 của Lan; không cấp quyền hoặc lưu poll sai |
+| E23.2 | REJECTED | Hệ thống từ chối thao tác khi chưa đăng nhập; không tự chạy đăng nhập hoặc thay đổi bài/poll/phiếu. Dữ liệu kết quả theo bước: Giữ dữ liệu trước yêu cầu, chưa hoàn tất chức năng |
 
 
 #### 5. Các sự kiện chính
@@ -467,11 +480,39 @@ Có phiên; có bản bài của tác giả, Topic/Tag hợp lệ theo M05. Ki�
 
 <!-- sc:post SC-M03-004 -->
 
-| result | condition |
-|---|---|
-| SUCCESS | Yêu cầu gửi được xử lý đúng chính sách và trả trạng thái cụ thể: chuẩn Đã đăng; các nhánh có thể chờ người duyệt hoặc bị từ chối. Không tuyên bố đã được người duyệt chấp thuận khi mới vào hàng chờ. |
-| REJECTED | Yêu cầu bị từ chối theo điều kiện ở nhánh; không coi là hoàn thành mục tiêu chuẩn. Dữ liệu và trạng thái giữ/đổi đúng mô tả của nhánh, không tự mở quyền. |
-| HANDED_OFF | Tác giả chọn mục tiêu khiếu nại độc lập; M09 nhận đúng bài/kết quả AI; chưa coi đã được chấp nhận hoặc công khai. |
+| step | result | condition |
+| --- | --- | --- |
+| M4 | SUCCESS | Hệ thống lấy điểm cao nhất và nhóm tương ứng, áp ngưỡng mới gửi; score=0.20<0.5 nên chuyển Đã đăng, trả kết quả cho tác giả. Phát sự kiện công bố và thời điểm đăng cho các module nhận. Dữ liệu kết quả theo bước: P301 Đã đăng/Bình thường; đăng lúc 08/11 10:01; không vào hàng Mod |
+| E1.1 | REJECTED | Hệ thống từ chối gửi bài với dữ liệu/quyền chưa hợp lệ; không công bố do yêu cầu này. Dữ liệu kết quả theo bước: Minh gửi P301 của Lan |
+| E2.1 | REJECTED | Hệ thống từ chối gửi bài với dữ liệu/quyền chưa hợp lệ; không công bố do yêu cầu này. Dữ liệu kết quả theo bước: P301 Đã đăng/Chờ duyệt/Tự ẩn/Đã xóa |
+| E3.1 | REJECTED | Hệ thống từ chối gửi bài với dữ liệu/quyền chưa hợp lệ; không công bố do yêu cầu này. Dữ liệu kết quả theo bước: U-LAN MEDIUM hoặc HEAVY |
+| E4.1 | REJECTED | Hệ thống từ chối gửi bài với dữ liệu/quyền chưa hợp lệ; không công bố do yêu cầu này. Dữ liệu kết quả theo bước: title="" |
+| E5.1 | REJECTED | Hệ thống từ chối gửi bài với dữ liệu/quyền chưa hợp lệ; không công bố do yêu cầu này. Dữ liệu kết quả theo bước: body=""; poll=không; vẫn có de.pdf |
+| E6.1 | REJECTED | Hệ thống từ chối gửi bài với dữ liệu/quyền chưa hợp lệ; không công bố do yêu cầu này. Dữ liệu kết quả theo bước: Topic=[] hoặc Toán đã bị xóa khỏi danh mục |
+| E8.1 | SUCCESS | Hệ thống kiểm điều kiện gửi hợp lệ và áp quyết định miễn quét; trả Đã đăng ngay, không quét. Dữ liệu kết quả theo bước: P301 của U-LAN, ngoài nhóm; tiêu đề="Giải phương trình bậc hai"; nội dung chữ="x^2 + 2x + 1 = 0" (7 từ); Lớp bài=10, Lớp hồ sơ=12; Topic Toán trong danh mục; Tag #daiso; không có Accepted Answer/ảnh bìa; giữ Topic, cấu hình poll nếu có; ghi thời điểm đăng |
+| E9.1 | SUCCESS | Hệ thống kiểm điều kiện gửi hợp lệ và áp quyết định miễn quét; trả Đã đăng ngay, không quét. Dữ liệu kết quả theo bước: P301 của U-LAN, ngoài nhóm; tiêu đề="Giải phương trình bậc hai"; nội dung chữ="x^2 + 2x + 1 = 0" (7 từ); Lớp bài=10, Lớp hồ sơ=12; Topic Toán trong danh mục; Tag #daiso; không có Accepted Answer/ảnh bìa; giữ Topic, cấu hình poll nếu có; ghi thời điểm đăng |
+| E10.1 | SUCCESS | Hệ thống kiểm điều kiện gửi hợp lệ và áp quyết định miễn quét; trả Đã đăng; poll thay được nội dung nhưng tệp không thay được. Dữ liệu kết quả theo bước: P301 của U-LAN, ngoài nhóm; tiêu đề="Giải phương trình bậc hai"; nội dung chữ="x^2 + 2x + 1 = 0" (7 từ); Lớp bài=10, Lớp hồ sơ=12; Topic Toán trong danh mục; Tag #daiso; không có Accepted Answer/ảnh bìa; giữ Topic, cấu hình poll nếu có; ghi thời điểm đăng |
+| E11.2 | SUCCESS | Hệ thống giữ Chờ duyệt, đưa vào hàng chờ Mod hệ thống, trả tác giả kết quả đang chờ duyệt; chưa công khai. Dữ liệu kết quả theo bước: P301 ngoài nhóm; chỉ tác giả/người duyệt hợp lệ thấy |
+| E12.2 | REJECTED | Hệ thống chuyển Bị từ chối không qua Mod, hiển thị nhóm vi phạm cho tác giả; không công khai. Tác giả có quyền sửa/gửi lại không giới hạn lần theo đường gửi lại, hoặc khiếu nại M09. Dữ liệu kết quả theo bước: P301 Bị từ chối; nhóm Quấy rối; chưa có khiếu nại |
+| E14.4 | SUCCESS | Hệ thống áp điểm sạch, chuyển Đã đăng và trả kết quả công bố cho tác giả. Dữ liệu kết quả theo bước: P301 Đã đăng |
+| E15.4 | SUCCESS | Hệ thống giữ Chờ duyệt và đưa vào hàng Mod hệ thống, trả kết quả chờ duyệt, không tự đăng. Dữ liệu kết quả theo bước: P301 Chờ duyệt |
+| E16.4 | SUCCESS | Hệ thống áp classifier mới gửi: giữ Chờ duyệt, vào hàng Mod hệ thống, chưa công khai; trả kết quả xử lý cho tác giả. Dữ liệu kết quả theo bước: P301 ngoài nhóm; nhóm vi phạm minh họa Quấy rối |
+| E17.4 | REJECTED | Hệ thống áp classifier mới gửi: chuyển Bị từ chối không qua Mod, hiện nhóm Quấy rối cho tác giả; trả kết quả xử lý cho tác giả. Dữ liệu kết quả theo bước: P301 ngoài nhóm; nhóm vi phạm minh họa Quấy rối |
+| E18.3 | SUCCESS | Hệ thống áp kết quả cho đúng vai trò/công tắc duyệt trước; giữ Chờ duyệt và đưa hàng duyệt nhóm, không vào hàng Mod hệ thống; trả kết quả cho tác giả. Dữ liệu kết quả theo bước: G31; Lan là member; max=0.20 |
+| E19.3 | SUCCESS | Hệ thống áp kết quả cho đúng vai trò/công tắc duyệt trước; Đã đăng theo quyền nhóm; trả kết quả cho tác giả. Dữ liệu kết quả theo bước: G31; max=0.20 |
+| E20.3 | SUCCESS | Hệ thống áp kết quả cho đúng vai trò/công tắc duyệt trước; Chờ duyệt trong hàng nhóm; trả kết quả cho tác giả. Dữ liệu kết quả theo bước: G31; max=0.60 |
+| E21.3 | SUCCESS | Hệ thống áp kết quả cho đúng vai trò/công tắc duyệt trước; Chờ duyệt trong hàng Mod hệ thống, không hàng nhóm; trả kết quả cho tác giả. Dữ liệu kết quả theo bước: Lan là Owner G31; max=0.60 |
+| E22.3 | SUCCESS | Hệ thống áp kết quả cho đúng vai trò/công tắc duyệt trước; Đã đăng, bỏ hàng duyệt nhóm bất kể duyệt trước; trả kết quả cho tác giả. Dữ liệu kết quả theo bước: Lan là Owner G31; max=0.20 |
+| E23.3 | REJECTED | Hệ thống áp kết quả cho đúng vai trò/công tắc duyệt trước; Bị từ chối, trả nhóm vi phạm; không công khai; trả kết quả cho tác giả. Dữ liệu kết quả theo bước: G31; max=0.90 |
+| E24.1 | SUCCESS | Hệ thống kiểm điều kiện gửi và áp cổng nhóm theo M11; duyệt trước bật thì Chờ duyệt hàng nhóm, tắt thì Đã đăng; Owner thì Đã đăng; trả trạng thái/cổng nhận cho tác giả. Dữ liệu kết quả theo bước: Lan member G31; không gọi AI |
+| E25.1 | REJECTED | Hệ thống từ chối gửi bài vào nhóm; không dùng quyền bài ngoài nhóm để vượt cổng nhóm. Dữ liệu kết quả theo bước: Lan không là thành viên G31 |
+| E27.4 | HANDED_OFF | Hệ thống chuyển đúng ngữ cảnh bài và kết quả tự từ chối sang chức năng khiếu nại M09; chưa có kết luận và chưa công bố bài. Dữ liệu kết quả theo bước: M09 nhận P301 của Lan; giữ Bị từ chối |
+| E28.5 | SUCCESS | Hệ thống giữ Chờ duyệt, đưa bài vào hàng nhóm dù duyệt trước tắt và trả trạng thái đang chờ. Dữ liệu kết quả theo bước: P301 Chờ duyệt, chưa công khai |
+| E29.5 | SUCCESS | Hệ thống giữ Chờ duyệt, đưa bài vào hàng Mod hệ thống và trả trạng thái đang chờ. Dữ liệu kết quả theo bước: P301 Chờ duyệt, chưa công khai |
+| E30.2 | REJECTED | Hệ thống từ chối thao tác khi chưa đăng nhập; không tự chạy đăng nhập hoặc thay đổi bài/poll/phiếu. Dữ liệu kết quả theo bước: Giữ dữ liệu trước yêu cầu, chưa hoàn tất chức năng |
+| E31.2 | SUCCESS | Hệ thống kiểm điều kiện nội dung và sở hữu, chuyển Đã đăng ngay không quét và không hàng duyệt, trả kết quả cho Admin. Miễn quét không áp cho Mod. Dữ liệu kết quả theo bước: P301 ngoài nhóm Đã đăng/Bình thường; hai cờ vẫn bật |
+| E32.2 | SUCCESS | Hệ thống không quét; đưa theo cổng duyệt trước: bật thì Chờ duyệt hàng nhóm, tắt thì Đã đăng. Không miễn duyệt nhóm chỉ vì là Admin. Trả trạng thái cụ thể cho tác giả. Dữ liệu kết quả theo bước: G31; snapshot duyệt trước=true; Chờ duyệt hàng nhóm |
+| E33.2 | SUCCESS | Hệ thống không quét; Owner Admin được Đã đăng ngay, bỏ hàng nhóm. Trả trạng thái cụ thể cho tác giả. Dữ liệu kết quả theo bước: G31; snapshot duyệt trước=true; Đã đăng |
 
 
 #### 5. Các sự kiện chính
@@ -836,10 +877,16 @@ Actor chính ACT-003 có phiên người duyệt; quyền được kiểm lại.
 
 <!-- sc:post SC-M03-006 -->
 
-| result | condition |
-|---|---|
-| SUCCESS | Quyết định hợp lệ được ghi: chấp nhận Đã đăng hoặc từ chối Bị từ chối kèm lý do. Không quyết định cho bài đã đổi trạng thái. |
-| REJECTED | Yêu cầu bị từ chối theo điều kiện ở nhánh; không coi là hoàn thành mục tiêu chuẩn. Dữ liệu và trạng thái giữ/đổi đúng mô tả của nhánh, không tự mở quyền. |
+| step | result | condition |
+| --- | --- | --- |
+| M4 | SUCCESS | Hệ thống kiểm lại quyền/trạng thái Chờ duyệt, chuyển P301 Đã đăng, trả kết quả duyệt và cung cấp kết quả cho tác giả/sự kiện công bố. Dữ liệu kết quả theo bước: P301 Đã đăng/Bình thường; thời điểm đăng 08/11 10:05 |
+| E1.2 | SUCCESS | Hệ thống kiểm quyền và bài còn Chờ duyệt, lưu lý do, chuyển Bị từ chối; hiển thị lý do cho tác giả và trả kết quả quyết định. Dữ liệu kết quả theo bước: P301 Bị từ chối; lý do đã được lưu |
+| E2.4 | SUCCESS | Hệ thống kiểm lại quyền và Chờ duyệt, lưu lý do, chuyển Bị từ chối và trả kết quả cho Mod/tác giả. Dữ liệu kết quả theo bước: P301 Bị từ chối |
+| E3.1 | REJECTED | Hệ thống từ chối hành vi duyệt. Dữ liệu kết quả theo bước: Không có vai trò duyệt hợp lệ |
+| E4.1 | REJECTED | Hệ thống từ chối hành vi duyệt. Dữ liệu kết quả theo bước: Không có vai trò duyệt hợp lệ |
+| E5.1 | REJECTED | Hệ thống từ chối quyết định, không ghi đè trạng thái mới. Dữ liệu kết quả theo bước: P301 đã được người khác duyệt hoặc tác giả xóa |
+| E6.2 | REJECTED | Hệ thống từ chối thao tác khi chưa đăng nhập; không tự chạy đăng nhập hoặc thay đổi bài/poll/phiếu. Dữ liệu kết quả theo bước: Giữ dữ liệu trước yêu cầu, chưa hoàn tất chức năng |
+| E7.2 | REJECTED | Hệ thống từ chối quyết định do không có quyền, không công bố bài. Dữ liệu kết quả theo bước: P301 vẫn Chờ duyệt |
 
 
 #### 5. Các sự kiện chính
@@ -954,10 +1001,20 @@ Actor có URL bài, không mặc định bài tồn tại hoặc có quyền xem
 
 <!-- sc:post SC-M03-007 -->
 
-| result | condition |
-|---|---|
-| SUCCESS | Bài và kết quả được hiển thị đúng quyền, không biến quyền đọc thành quyền tương tác; không đếm lượt xem ở MS1. |
-| REJECTED | Yêu cầu bị từ chối theo điều kiện ở nhánh; không coi là hoàn thành mục tiêu chuẩn. Dữ liệu và trạng thái giữ/đổi đúng mô tả của nhánh, không tự mở quyền. |
+| step | result | condition |
+| --- | --- | --- |
+| M2 | SUCCESS | Hệ thống kiểm quyền/trạng thái, hiển thị tiêu đề, nội dung, tác giả, Lớp nếu có, tệp dưới nội dung, Topic/Tag hiện hành và poll. Bài Khóa toàn bộ vẫn đọc được. Nếu poll mở/ẩn kết quả và người xem chưa vote thì không trả kết quả; bài đã sửa có nhãn và nút lịch sử. Dữ liệu kết quả theo bước: P301 của U-LAN, ngoài nhóm; tiêu đề="Giải phương trình bậc hai"; nội dung chữ="x^2 + 2x + 1 = 0" (7 từ); Lớp bài=10, Lớp hồ sơ=12; Topic Toán trong danh mục; Tag #daiso; không có Accepted Answer/ảnh bìa; Q301: A="Phương pháp thế", B="Phân tích nhân tử", C="Dùng công thức"; chọn nhiều; ẩn kết quả trước vote; hạn 09/11/2026 10:00 +07; hiện 08/11/2026 10:00 +07; Minh chưa vote; không hiện phần trăm; ảnh ở phần tệp |
+| E1.1 | REJECTED | Hệ thống không cung cấp nội dung qua đường đọc thông thường; với bài Đã xóa hẳn báo bài không tồn tại. Không tự chuyển sang quyền xem lại kiểm duyệt. Dữ liệu kết quả theo bước: P301 Nháp/Bị từ chối/Chờ duyệt/Tự ẩn, hoặc Bị gắn cờ/Bị Mod ẩn; mở URL thường |
+| E2.1 | REJECTED | Hệ thống không cung cấp nội dung qua đường đọc thông thường; với bài Đã xóa hẳn báo bài không tồn tại. Không tự chuyển sang quyền xem lại kiểm duyệt. Dữ liệu kết quả theo bước: P301 thuộc G31 Private; Minh ngoài G31 |
+| E3.1 | REJECTED | Hệ thống không cung cấp nội dung qua đường đọc thông thường; với bài Đã xóa hẳn báo bài không tồn tại. Không tự chuyển sang quyền xem lại kiểm duyệt. Dữ liệu kết quả theo bước: Tác giả DEACTIVATED/DELETED; hoặc nhóm Bị ẩn; hoặc bài bị gỡ khỏi nhóm |
+| E4.1 | REJECTED | Hệ thống không cung cấp nội dung qua đường đọc thông thường; với bài Đã xóa hẳn báo bài không tồn tại. Không tự chuyển sang quyền xem lại kiểm duyệt. Dữ liệu kết quả theo bước: P301 Đã xóa, permanent=true |
+| E5.1 | SUCCESS | Hệ thống cho chính tác giả xem bài ở trạng thái đăng hiện có; hiển thị nội dung, lý do từ chối khi có và quyền thao tác riêng, không tự làm bài công khai. Dữ liệu kết quả theo bước: U-LAN; P301 Nháp/Bị từ chối/Chờ duyệt/Tự ẩn/Đã xóa còn hạn theo từng snapshot độc lập; permanent=false |
+| E6.1 | SUCCESS | Hệ thống trả bài được phép và kết quả poll theo số lượt chọn/tổng lượt chọn, làm tròn số nguyên; không chia theo số người vote. Dữ liệu kết quả theo bước: A=3, B=2, C=1; tổng=6 → 50%,33%,17%; nếu cùng 1/3 thì 33%×3=99%, không ép về 100% |
+| E7.1 | SUCCESS | Hệ thống trả bài được phép cùng kết quả phần trăm cho mọi người xem bài, không yêu cầu vote trước. Dữ liệu kết quả theo bước: Q301 Đã đóng; 1,1,4 trên tổng6 → 17%,17%,67% (101%); tổng>0 |
+| E8.3 | SUCCESS | Hệ thống kiểm lại phiên/poll/mức khóa và lựa chọn, ghi phiếu, trả bài với kết quả mà người đã vote được xem. Dữ liệu kết quả theo bước: Phiếu Minh=[A,C]; kết quả mẫu A3 B2 C1 →50/33/17%; không rời ngữ cảnh đọc |
+| E9.3 | SUCCESS | Hệ thống kiểm lại quyền đọc, trả nội dung các phiên bản trước cùng người sửa/thời điểm trong ngữ cảnh bài. Dữ liệu kết quả theo bước: Phiên bản trước V1: nội dung "Cách giải thứ nhất", U-LAN sửa 08/11 09:00; V2: "Cách giải thứ hai", U-LAN sửa 08/11 10:00; nội dung hiện hành "Cách giải thứ ba" |
+| E10.2 | SUCCESS | Hệ thống kiểm quyền rồi trả tiêu đề/nội dung/tác giả/Lớp/tệp/poll; poll mở ẩn kết quả và Guest chưa vote thì không trả kết quả, poll đóng tổng>0 thì trả phần trăm. Dữ liệu kết quả theo bước: P301 của U-LAN, ngoài nhóm; tiêu đề="Giải phương trình bậc hai"; nội dung chữ="x^2 + 2x + 1 = 0" (7 từ); Lớp bài=10, Lớp hồ sơ=12; Topic Toán trong danh mục; Tag #daiso; không có Accepted Answer/ảnh bìa; Q301: A="Phương pháp thế", B="Phân tích nhân tử", C="Dùng công thức"; chọn nhiều; ẩn kết quả trước vote; hạn 09/11/2026 10:00 +07; hiện 08/11/2026 10:00 +07 |
+| E11.2 | REJECTED | Hệ thống không cung cấp nội dung bài/lịch sử; không để quyền đọc công khai vượt quyền nhóm/trạng thái. Dữ liệu kết quả theo bước: Không có dữ liệu riêng tư trả cho Guest |
 
 
 #### 5. Các sự kiện chính
@@ -1102,10 +1159,15 @@ Có quyền xem bài theo M03/M11; kiểm phiên, poll còn mở và Khóa toàn
 
 <!-- sc:post SC-M03-008 -->
 
-| result | condition |
-|---|---|
-| SUCCESS | Phiếu của actor được ghi/thay/xóa theo lựa chọn hợp lệ; kết quả hiển thị đúng cấu hình và trạng thái poll. |
-| REJECTED | Yêu cầu bị từ chối theo điều kiện ở nhánh; không coi là hoàn thành mục tiêu chuẩn. Dữ liệu và trạng thái giữ/đổi đúng mô tả của nhánh, không tự mở quyền. |
+| step | result | condition |
+| --- | --- | --- |
+| M2 | SUCCESS | Hệ thống kiểm quyền và poll mở, bài không Khóa toàn bộ; ghi phiếu [A,C] của Minh và trả kết quả poll cho người đã vote theo tổng lượt chọn. Dữ liệu kết quả theo bước: A3 B2 C1 /6 →50%,33%,17%; không thay phiếu người khác |
+| E1.1 | REJECTED | Hệ thống từ chối thao tác, không đổi phiếu đang có hoặc ghi phiếu mới. Dữ liệu kết quả theo bước: hiện=09/11 10:00=deadline; thao tác vote/đổi/bỏ đều bị từ chối |
+| E2.1 | REJECTED | Hệ thống từ chối thao tác, không đổi phiếu đang có hoặc ghi phiếu mới. Dữ liệu kết quả theo bước: Q301 mở nhưng bài Khóa toàn bộ; kể cả tác giả vote |
+| E3.2 | SUCCESS | Hệ thống kiểm điều kiện và thay phiếu cũ bằng phiếu mới của Minh, trả kết quả đã cập nhật; không ghi thành phiếu thứ hai. Dữ liệu kết quả theo bước: Chỉ phiếu Minh=[B]; số lượt chọn của A/C giảm, B tăng theo thay thế |
+| E4.2 | SUCCESS | Hệ thống kiểm điều kiện rồi xóa phiếu Minh. Nếu cấu hình ẩn kết quả trước vote đang tắt hiển thị và poll vẫn mở, Minh thành người chưa vote nên không được thấy kết quả. Dữ liệu kết quả theo bước: Phiếu Minh không còn; không làm poll đóng; nếu tổng=0 thì không tự khẳng định phần trăm (NOTE-02) |
+| E6.1 | SUCCESS | Hệ thống áp cùng điều kiện poll/mức khóa, ghi phiếu hợp lệ cho tác giả; không từ chối chỉ vì là chủ bài. Dữ liệu kết quả theo bước: U-LAN chọn [A]; phiếu thuộc Lan; Không khóa, Q301 mở |
+| E7.2 | REJECTED | Hệ thống từ chối thao tác khi chưa đăng nhập; không tự chạy đăng nhập hoặc thay đổi bài/poll/phiếu. Dữ liệu kết quả theo bước: Giữ dữ liệu trước yêu cầu, chưa hoàn tất chức năng |
 
 
 #### 5. Các sự kiện chính
@@ -1214,10 +1276,15 @@ Có phiên tác giả bài đã gửi có poll; kiểm lại quyền và poll m�
 
 <!-- sc:post SC-M03-009 -->
 
-| result | condition |
-|---|---|
-| SUCCESS | Hạn hợp lệ được cập nhật; không mở lại poll đã đóng. |
-| REJECTED | Yêu cầu bị từ chối theo điều kiện ở nhánh; không coi là hoàn thành mục tiêu chuẩn. Dữ liệu và trạng thái giữ/đổi đúng mô tả của nhánh, không tự mở quyền. |
+| step | result | condition |
+| --- | --- | --- |
+| M2 | SUCCESS | Hệ thống kiểm chính tác giả, poll chưa đóng và hạn không trước hiện tại; lưu hạn mới rồi trả cấu hình hiện hành, giữ lựa chọn/phiếu. Dữ liệu kết quả theo bước: Q301 vẫn mở; deadline=10/11 10:00; A/B/C và phiếu không đổi |
+| E1.1 | SUCCESS | Hệ thống kiểm điều kiện rồi lưu hạn sớm hơn hợp lệ. Dữ liệu kết quả theo bước: hiện 08/11 10:00; từ 09/11 10:00 về 08/11 18:00; vẫn mở |
+| E2.1 | REJECTED | Hệ thống từ chối thay đổi poll của người khác. Dữ liệu kết quả theo bước: Minh thao tác Q301 của Lan |
+| E3.1 | REJECTED | Hệ thống từ chối đổi hạn/mở lại/đóng lại/thêm lựa chọn; không làm poll mở lại. Dữ liệu kết quả theo bước: Q301 Đã đóng |
+| E4.1 | REJECTED | Hệ thống từ chối lưu hạn mới, giữ hạn hiện hành. Dữ liệu kết quả theo bước: hiện 08/11 10:00; hạn mới 08/11 09:00 |
+| E5.1 | SUCCESS | Hệ thống nhận hạn bằng hiện tại là kết thúc ngay, chuyển poll Đã đóng, gửi sự kiện kết thúc và trả kết quả. Dữ liệu kết quả theo bước: hiện=deadline=08/11 10:00; từ lúc này không nhận/đổi/bỏ phiếu |
+| E6.2 | REJECTED | Hệ thống từ chối thao tác khi chưa đăng nhập; không tự chạy đăng nhập hoặc thay đổi bài/poll/phiếu. Dữ liệu kết quả theo bước: Giữ dữ liệu trước yêu cầu, chưa hoàn tất chức năng |
 
 
 #### 5. Các sự kiện chính
@@ -1315,10 +1382,22 @@ Có phiên được M01 cho phép; kiểm tác giả và trạng thái tại M2/
 
 <!-- sc:post SC-M03-011 -->
 
-| result | condition |
-|---|---|
-| SUCCESS | Bản sửa hợp lệ và phiên bản trước được ghi, actor nhận kết quả; không bảo đảm luôn công khai vì quét lại có thể gắn cờ hoặc bài còn chịu ràng buộc khác. |
-| REJECTED | Yêu cầu bị từ chối theo điều kiện ở nhánh; không coi là hoàn thành mục tiêu chuẩn. Dữ liệu và trạng thái giữ/đổi đúng mô tả của nhánh, không tự mở quyền. |
+| step | result | condition |
+| --- | --- | --- |
+| M6 | SUCCESS | Hệ thống nhận score sạch, giữ trạng thái đăng/kiểm duyệt/mức khóa hiện có; trả bản sửa và nhãn (đã chỉnh sửa), nút Xem lịch sử; phát sự kiện nội dung thay đổi cho module nhận. Dữ liệu kết quả theo bước: P301 Đã đăng/Bình thường/Khóa bình luận; nội dung mới, lịch sử V1 được giữ |
+| E1.1 | REJECTED | Hệ thống từ chối sửa tiêu đề/nội dung/Lớp/tệp của người khác; Mod/Admin không có quyền sửa các trường này chỉ vì vai trò. Dữ liệu kết quả theo bước: Minh sửa P301 của Lan |
+| E2.1 | REJECTED | Hệ thống từ chối lưu sửa bài không được sửa. Dữ liệu kết quả theo bước: Không chuyển trạng thái hoặc tạo phiên bản từ lần bị từ chối |
+| E3.1 | REJECTED | Hệ thống từ chối sửa tiêu đề/nội dung/Lớp/tệp của người khác; Mod/Admin không có quyền sửa các trường này chỉ vì vai trò. Dữ liệu kết quả theo bước: Minh sửa P301 của Lan |
+| E4.1 | REJECTED | Hệ thống từ chối lưu sửa bài không được sửa. Dữ liệu kết quả theo bước: Không chuyển trạng thái hoặc tạo phiên bản từ lần bị từ chối |
+| E6.1 | SUCCESS | Hệ thống lưu bản sửa và lịch sử, giữ Tự ẩn, ghi có sửa trong lúc ẩn; không quét tại lúc lưu. Trả bản sửa cho tác giả, chờ tới hành động Hiện lại mới áp quét. Dữ liệu kết quả theo bước: P301 Tự ẩn; dirty_since_hide=true; lịch sử V1/người sửa/thời điểm được ghi; không AI |
+| E7.1 | SUCCESS | Hệ thống lưu bản sửa hợp lệ và phiên bản trước; giữ Bị từ chối, chưa công bố/quét gửi lại. Trả bản sửa để tác giả có thể gửi lại qua SC004. Dữ liệu kết quả theo bước: P301 Bị từ chối; body mới và lịch sử được lưu |
+| E8.1 | SUCCESS | Hệ thống kiểm và lưu bản sửa/historic hợp lệ, giữ trạng thái/mức khóa, không gọi quét. Bật lại sau đó không quét bù bản thời gian tắt. Dữ liệu kết quả theo bước: P301 vẫn Đã đăng/Bình thường; V1 trước sửa được ghi, nhãn đã chỉnh sửa |
+| E9.2 | SUCCESS | Hệ thống giữ trạng thái đăng, chuyển kiểm duyệt Bị gắn cờ, ẩn với người khác tác giả và chuyển Mod xét ở M08; không tự từ chối bài như quét mới. Trả kết quả bản sửa đã lưu nhưng bị gắn cờ. Dữ liệu kết quả theo bước: P301 Đã đăng/Bị gắn cờ/Khóa bình luận; lịch sử còn |
+| E17.1 | REJECTED | Hệ thống từ chối lưu bộ Topic vi phạm. Dữ liệu kết quả theo bước: Topic=[] hoặc 4 Topic |
+| E18.4 | SUCCESS | Hệ thống giữ nguyên trạng thái và tiếp tục hiển thị theo quyền; trả kết quả quét lại sạch. Dữ liệu kết quả theo bước: P301 Đã đăng/Bình thường theo snapshot |
+| E19.4 | SUCCESS | Hệ thống giữ nguyên trạng thái và tiếp tục hiển thị theo quyền; trả kết quả quét lại thất bại, không tự gắn cờ/chờ duyệt. Dữ liệu kết quả theo bước: P301 Đã đăng/Bình thường theo snapshot |
+| E20.2 | REJECTED | Hệ thống từ chối thao tác khi chưa đăng nhập; không tự chạy đăng nhập hoặc thay đổi bài/poll/phiếu. Dữ liệu kết quả theo bước: Giữ dữ liệu trước yêu cầu, chưa hoàn tất chức năng |
+| E21.4 | SUCCESS | Hệ thống lưu bản trước vào lịch sử và lưu bản mới, hiển thị nhãn lịch sử, giữ trạng thái/khóa, trả kết quả; không gọi quét lại vì tác giả là ADMIN. Dữ liệu kết quả theo bước: P301 Đã đăng/Bình thường; V1 trước sửa và người sửa U-ADMIN/thời điểm được ghi |
 
 
 #### 5. Các sự kiện chính
@@ -1570,10 +1649,12 @@ Bài có ít nhất một bản trong lịch sử; kiểm lại quyền đọc b
 
 <!-- sc:post SC-M03-012 -->
 
-| result | condition |
-|---|---|
-| SUCCESS | Người được phép đọc nhận các phiên bản trước; quyền xem lịch sử không vượt quyền đọc bài. |
-| REJECTED | Yêu cầu bị từ chối theo điều kiện ở nhánh; không coi là hoàn thành mục tiêu chuẩn. Dữ liệu và trạng thái giữ/đổi đúng mô tả của nhánh, không tự mở quyền. |
+| step | result | condition |
+| --- | --- | --- |
+| M2 | SUCCESS | Hệ thống kiểm người xem còn quyền đọc, hiển thị các nội dung trước sửa kèm người sửa và thời điểm; giữ bài hiện tại, không tạo phiên bản mới. Dữ liệu kết quả theo bước: Phiên bản trước V1: nội dung "Cách giải thứ nhất", U-LAN sửa 08/11 09:00; V2: "Cách giải thứ hai", U-LAN sửa 08/11 10:00; nội dung hiện hành "Cách giải thứ ba" |
+| E1.1 | REJECTED | Hệ thống không hiển thị lịch sử. Dữ liệu kết quả theo bước: P301 không còn công khai cho Minh hoặc Minh không thuộc Private |
+| E2.2 | SUCCESS | Hệ thống kiểm quyền rồi trả các nội dung phiên bản trước, người sửa và thời điểm, không cho Guest sửa lịch sử. Dữ liệu kết quả theo bước: P301 của U-LAN, ngoài nhóm; tiêu đề="Giải phương trình bậc hai"; nội dung chữ="x^2 + 2x + 1 = 0" (7 từ); Lớp bài=10, Lớp hồ sơ=12; Topic Toán trong danh mục; Tag #daiso; không có Accepted Answer/ảnh bìa; Phiên bản trước V1: nội dung "Cách giải thứ nhất", U-LAN sửa 08/11 09:00; V2: "Cách giải thứ hai", U-LAN sửa 08/11 10:00; nội dung hiện hành "Cách giải thứ ba" |
+| E3.2 | REJECTED | Hệ thống không cung cấp nội dung bài/lịch sử; không để quyền đọc công khai vượt quyền nhóm/trạng thái. Dữ liệu kết quả theo bước: Không có dữ liệu riêng tư trả cho Guest |
 
 
 #### 5. Các sự kiện chính
@@ -1650,10 +1731,12 @@ Có phiên; kiểm tác giả và trạng thái Đã đăng trong phản hồi. 
 
 <!-- sc:post SC-M03-013 -->
 
-| result | condition |
-|---|---|
-| SUCCESS | Bài thành Tự ẩn, không còn công khai qua đường thường; kiểm duyệt/khóa không tự bị gỡ. |
-| REJECTED | Yêu cầu bị từ chối theo điều kiện ở nhánh; không coi là hoàn thành mục tiêu chuẩn. Dữ liệu và trạng thái giữ/đổi đúng mô tả của nhánh, không tự mở quyền. |
+| step | result | condition |
+| --- | --- | --- |
+| M2 | SUCCESS | Hệ thống kiểm tác giả và Đã đăng, chuyển trạng thái đăng sang Tự ẩn; giữ trạng thái kiểm duyệt và mức khóa/người khóa, trả kết quả đã ẩn. Dữ liệu kết quả theo bước: P301 Tự ẩn/Bình thường/Khóa bình luận; người khác không đọc qua URL thường |
+| E1.1 | REJECTED | Hệ thống từ chối tự ẩn bài với yêu cầu này. Dữ liệu kết quả theo bước: Minh yêu cầu ẩn P301 của Lan |
+| E2.1 | REJECTED | Hệ thống từ chối tự ẩn bài với yêu cầu này. Dữ liệu kết quả theo bước: Nháp/Chờ duyệt/Bị từ chối/Tự ẩn/Đã xóa |
+| E3.2 | REJECTED | Hệ thống từ chối thao tác khi chưa đăng nhập; không tự chạy đăng nhập hoặc thay đổi bài/poll/phiếu. Dữ liệu kết quả theo bước: Giữ dữ liệu trước yêu cầu, chưa hoàn tất chức năng |
 
 
 #### 5. Các sự kiện chính
@@ -1727,10 +1810,15 @@ Có phiên; kiểm vai trò, sở hữu và người khóa hiện hành lúc x�
 
 <!-- sc:post SC-M03-014 -->
 
-| result | condition |
-|---|---|
-| SUCCESS | Mức khóa/người khóa được ghi đúng quyền, các hệ quả tương tác được áp; bài không bị ẩn chỉ vì khóa. |
-| REJECTED | Yêu cầu bị từ chối theo điều kiện ở nhánh; không coi là hoàn thành mục tiêu chuẩn. Dữ liệu và trạng thái giữ/đổi đúng mô tả của nhánh, không tự mở quyền. |
+| step | result | condition |
+| --- | --- | --- |
+| M2 | SUCCESS | Hệ thống kiểm tác giả và quyền đổi mức, đặt Khóa bình luận, ghi người khóa Lan và trả kết quả. Chặn bình luận mới, tiếp tục hiện bình luận cũ; không ẩn bài. Dữ liệu kết quả theo bước: P301 mức=Khóa bình luận, locker=U-LAN; trạng thái đăng/kiểm duyệt giữ nguyên |
+| E1.1 | REJECTED | Hệ thống từ chối tác giả đổi/mở khóa do Mod/Admin đặt. Dữ liệu kết quả theo bước: locker=U-MOD; actor=Lan tác giả |
+| E2.1 | REJECTED | Hệ thống từ chối thao tác khóa/mở khóa bình luận của người khác. Dữ liệu kết quả theo bước: actor=Minh thường; author=Lan |
+| E3.1 | REJECTED | Hệ thống từ chối đặt Khóa toàn bộ. Dữ liệu kết quả theo bước: actor=Lan tác giả nhưng không Mod/Admin |
+| E4.2 | REJECTED | Hệ thống từ chối thao tác khi chưa đăng nhập; không tự chạy đăng nhập hoặc thay đổi bài/poll/phiếu. Dữ liệu kết quả theo bước: Giữ dữ liệu trước yêu cầu, chưa hoàn tất chức năng |
+| E5.2 | SUCCESS | Hệ thống kiểm quyền rồi ghi mức khóa và người khóa là Mod/Admin hiện tại, trả kết quả; không ẩn bài. Áp chặn tương tác theo mức, giữ bình luận cũ. Dữ liệu kết quả theo bước: level=Khóa bình luận; locker=U-MOD; Khóa toàn bộ chặn cả đổi/bỏ vote và rút upvote, không chặn bookmark/báo cáo |
+| E6.2 | SUCCESS | Hệ thống kiểm quyền rồi ghi mức khóa và người khóa là Mod/Admin hiện tại, trả kết quả; không ẩn bài. Áp chặn tương tác theo mức, giữ bình luận cũ. Dữ liệu kết quả theo bước: level=Khóa toàn bộ; locker=U-MOD; Khóa toàn bộ chặn cả đổi/bỏ vote và rút upvote, không chặn bookmark/báo cáo |
 
 
 #### 5. Các sự kiện chính
@@ -1834,10 +1922,13 @@ Có phiên; kiểm tác giả và trạng thái chưa Đã xóa. Có thể xóa 
 
 <!-- sc:post SC-M03-015 -->
 
-| result | condition |
-|---|---|
-| SUCCESS | Bài Đã xóa có mốc và trạng thái trước, không công khai; còn cơ hội khôi phục theo hạn/quyền. Không trừ/xóa dữ liệu vật lý ngoài giao tiếp nguồn. |
-| REJECTED | Yêu cầu bị từ chối theo điều kiện ở nhánh; không coi là hoàn thành mục tiêu chuẩn. Dữ liệu và trạng thái giữ/đổi đúng mô tả của nhánh, không tự mở quyền. |
+| step | result | condition |
+| --- | --- | --- |
+| M2 | SUCCESS | Hệ thống kiểm chủ và chưa Đã xóa, ghi thời điểm xóa và trạng thái trước, chuyển Đã xóa; bỏ hiển thị feed/công khai, đưa vào tab Đã xóa của Lan trong hạn. Trả kết quả xóa mềm, không xóa vật lý dữ liệu. Dữ liệu kết quả theo bước: P301 deleted_at=08/11/2026 10:00; prior=Đã đăng; hạn=15/11/2026 10:00; kiểm duyệt/khóa còn giữ |
+| E1.1 | REJECTED | Hệ thống từ chối xóa mềm bài người khác, kể cả Mod/Admin; xử lý kiểm duyệt ở M08. Dữ liệu kết quả theo bước: Minh xóa P301 của Lan |
+| E2.1 | REJECTED | Hệ thống từ chối xóa lại, không làm mới hạn khôi phục. Dữ liệu kết quả theo bước: P301 đã xóa 07/11 10:00 |
+| E3.1 | SUCCESS | Hệ thống xóa mềm, ghi thời điểm/trạng thái trước Chờ duyệt và đưa bài khỏi hàng chờ Mod; không để quyết định duyệt cũ công bố bài. Dữ liệu kết quả theo bước: P301 Đã xóa; prior=Chờ duyệt; không còn trong hàng; các lần duyệt sau bị từ chối vì sai trạng thái |
+| E4.2 | REJECTED | Hệ thống từ chối thao tác khi chưa đăng nhập; không tự chạy đăng nhập hoặc thay đổi bài/poll/phiếu. Dữ liệu kết quả theo bước: Giữ dữ liệu trước yêu cầu, chưa hoàn tất chức năng |
 
 
 #### 5. Các sự kiện chính
@@ -1919,10 +2010,16 @@ Có phiên; kiểm tác giả, Đã xóa, mốc thời gian và kiểm duyệt k
 
 <!-- sc:post SC-M03-016 -->
 
-| result | condition |
-|---|---|
-| SUCCESS | Bài trở về đúng trạng thái trước xóa; riêng trước đó Chờ duyệt thì về Nháp. Không phục hồi sau hạn hoặc tự bỏ khóa/kiểm duyệt. |
-| REJECTED | Yêu cầu bị từ chối theo điều kiện ở nhánh; không coi là hoàn thành mục tiêu chuẩn. Dữ liệu và trạng thái giữ/đổi đúng mô tả của nhánh, không tự mở quyền. |
+| step | result | condition |
+| --- | --- | --- |
+| M2 | SUCCESS | Hệ thống kiểm chủ, trạng thái Đã xóa, chưa hết 7×24h và không Bị Mod ẩn; khôi phục về trạng thái trước xóa, giữ kiểm duyệt/khóa và dữ liệu. Trả bài đã khôi phục; không tự quét lại hoặc gửi lại chỉ do khôi phục. Dữ liệu kết quả theo bước: P301 Đã đăng/Bình thường/Khóa bình luận; cờ permanent=false; không làm mất lịch sử/poll/phiếu |
+| E1.1 | REJECTED | Hệ thống từ chối khôi phục; không bỏ cờ xóa hẳn hoặc gỡ kiểm duyệt. Dữ liệu kết quả theo bước: xóa01/11 10:00; yêu cầu08/11 10:00 hoặc sau; permanent=true |
+| E2.1 | REJECTED | Hệ thống từ chối khôi phục; không bỏ cờ xóa hẳn hoặc gỡ kiểm duyệt. Dữ liệu kết quả theo bước: P301 Đã xóa/Bị Mod ẩn |
+| E3.1 | REJECTED | Hệ thống từ chối khôi phục; không bỏ cờ xóa hẳn hoặc gỡ kiểm duyệt. Dữ liệu kết quả theo bước: Minh khôi phục P301 của Lan |
+| E4.1 | REJECTED | Hệ thống không thực hiện khôi phục bài chưa ở trạng thái được khôi phục; không ghi đè trạng thái hiện hành. Dữ liệu kết quả theo bước: P301 Nháp/Đã đăng/Tự ẩn hoặc đã khôi phục trước yêu cầu này |
+| E5.1 | SUCCESS | Hệ thống kiểm quyền/thời hạn và khôi phục về Nháp, không trở lại hàng duyệt cũ; muốn đăng phải gửi bài theo cổng hiện hành. Dữ liệu kết quả theo bước: prior=Chờ duyệt; P301 sau khôi phục Nháp; không gọi AI chỉ vì khôi phục |
+| E6.1 | SUCCESS | Hệ thống kiểm điều kiện rồi khôi phục đúng trạng thái trước đó, không tự đổi sang Đã đăng; giữ dữ liệu/kiểm duyệt/khóa. Dữ liệu kết quả theo bước: Snapshot thay thế prior=Nháp hoặc Bị từ chối hoặc Tự ẩn; sau=đúng prior |
+| E7.2 | REJECTED | Hệ thống từ chối thao tác khi chưa đăng nhập; không tự chạy đăng nhập hoặc thay đổi bài/poll/phiếu. Dữ liệu kết quả theo bước: Giữ dữ liệu trước yêu cầu, chưa hoàn tất chức năng |
 
 
 #### 5. Các sự kiện chính
@@ -2028,10 +2125,19 @@ Có phiên; kiểm chủ, Tự ẩn, kiểm duyệt và ràng buộc khác khi h
 
 <!-- sc:post SC-M03-017 -->
 
-| result | condition |
-|---|---|
-| SUCCESS | Trạng thái đăng được hiện lại đúng chính sách; không gỡ Bị Mod ẩn, cờ gắn cờ hoặc quyền nhóm trái nguồn. |
-| REJECTED | Yêu cầu bị từ chối theo điều kiện ở nhánh; không coi là hoàn thành mục tiêu chuẩn. Dữ liệu và trạng thái giữ/đổi đúng mô tả của nhánh, không tự mở quyền. |
+| step | result | condition |
+| --- | --- | --- |
+| M2 | SUCCESS | Hệ thống kiểm tác giả/Tự ẩn và không Bị Mod ẩn, chuyển về Đã đăng; áp UC005: không có bản sửa trong lúc ẩn nên không quét chỉ vì hiện lại. Giữ khóa và trả kết quả theo quyền hiển thị còn lại. Dữ liệu kết quả theo bước: P301 Đã đăng/Bình thường; giữ mức khóa; không bảo đảm công khai nếu tài khoản/nhóm đang bị ẩn |
+| E1.1 | REJECTED | Hệ thống từ chối hiện lại; Bị Mod ẩn chỉ có đường xử lý/khiếu nại do M08/M09, không tự chuyển công khai. Dữ liệu kết quả theo bước: Minh hiện lại P301 của Lan |
+| E2.1 | REJECTED | Hệ thống từ chối hiện lại; Bị Mod ẩn chỉ có đường xử lý/khiếu nại do M08/M09, không tự chuyển công khai. Dữ liệu kết quả theo bước: P301 Nháp/Đã đăng/Đã xóa |
+| E3.1 | REJECTED | Hệ thống từ chối hiện lại; Bị Mod ẩn chỉ có đường xử lý/khiếu nại do M08/M09, không tự chuyển công khai. Dữ liệu kết quả theo bước: P301 Tự ẩn/Bị Mod ẩn |
+| E4.3 | SUCCESS | Hệ thống giữ trạng thái đăng/kiểm duyệt hiện có sau kết quả sạch, trả kết quả hiện lại; không tạo một phiên bản sửa mới chỉ vì hiện lại. Dữ liệu kết quả theo bước: P301 Đã đăng/Bình thường; lịch sử bản sửa trước còn |
+| E5.3 | SUCCESS | Hệ thống chuyển kiểm duyệt Bị gắn cờ, ẩn bài với người khác và chuyển Mod xét; trạng thái đăng vẫn Đã đăng, không đổi sang Bị từ chối vì điểm≥0.9. Dữ liệu kết quả theo bước: P301 Đã đăng/Bị gắn cờ; trả kết quả xử lý cho tác giả |
+| E6.1 | SUCCESS | Hệ thống kiểm điều kiện rồi hiện lại về Đã đăng, không quét; giữ kiểm duyệt/khóa, không quét bù chỉ vì công tắc bật sau đó. Dữ liệu kết quả theo bước: P301 dirty=true; Đã đăng/Bình thường ở snapshot; cờ AI hoặc Moderation=false |
+| E7.5 | SUCCESS | Hệ thống giữ nguyên trạng thái và tiếp tục hiển thị theo quyền; trả kết quả quét lại sạch. Dữ liệu kết quả theo bước: P301 Đã đăng/Bình thường theo snapshot |
+| E8.5 | SUCCESS | Hệ thống giữ nguyên trạng thái và tiếp tục hiển thị theo quyền; trả kết quả quét lại thất bại, không tự gắn cờ/chờ duyệt. Dữ liệu kết quả theo bước: P301 Đã đăng/Bình thường theo snapshot |
+| E9.2 | REJECTED | Hệ thống từ chối thao tác khi chưa đăng nhập; không tự chạy đăng nhập hoặc thay đổi bài/poll/phiếu. Dữ liệu kết quả theo bước: Giữ dữ liệu trước yêu cầu, chưa hoàn tất chức năng |
+| E10.2 | SUCCESS | Hệ thống kiểm chủ/Tự ẩn và kiểm duyệt hợp lệ, chuyển Đã đăng, giữ khóa, trả kết quả; không quét lại vì tác giả ADMIN. Dữ liệu kết quả theo bước: P301 Đã đăng/Bình thường; không vượt ràng buộc nhóm/tài khoản |
 
 
 #### 5. Các sự kiện chính
@@ -2176,10 +2282,15 @@ Có phiên, thông báo kết quả xử lý báo cáo bài mình hoặc khiếu
 
 <!-- sc:post SC-M03-018 -->
 
-| result | condition |
-|---|---|
-| SUCCESS | Bài được trả chỉ đọc trong ngữ cảnh hợp lệ, bảo vệ dữ liệu báo cáo; không hồi sinh nội dung công khai hoặc tạo nơi duyệt bài đã xóa. |
-| REJECTED | Yêu cầu bị từ chối theo điều kiện ở nhánh; không coi là hoàn thành mục tiêu chuẩn. Dữ liệu và trạng thái giữ/đổi đúng mô tả của nhánh, không tự mở quyền. |
+| step | result | condition |
+| --- | --- | --- |
+| M2 | SUCCESS | Hệ thống kiểm chính tác giả và liên kết vụ việc rồi trả bài chỉ đọc, kể cả xóa hẳn; không hiển thị danh tính, lý do đã chọn, mô tả hoặc bằng chứng người báo cáo. Không đưa bài trở lại tab/feed hoặc cho khôi phục. Dữ liệu kết quả theo bước: P301 nội dung/tệp/poll/phiếu/lịch sử còn giữ; dữ liệu người báo cáo không được trả |
+| E1.1 | REJECTED | Hệ thống từ chối xem lại bài xóa hẳn của người khác, không dựa vào việc biết link. Dữ liệu kết quả theo bước: Minh mở N301/P301 của Lan |
+| E2.1 | REJECTED | Hệ thống không mở đường xem lại đặc biệt; URL thông thường phải theo quyền đọc. Dữ liệu kết quả theo bước: Ngữ cảnh giả hoặc vụ việc liên quan P999 khác P301 |
+| E3.2 | REJECTED | Hệ thống từ chối thao tác khi chưa đăng nhập; không tự chạy đăng nhập hoặc thay đổi bài/poll/phiếu. Dữ liệu kết quả theo bước: Giữ dữ liệu trước yêu cầu, chưa hoàn tất chức năng |
+| E4.2 | SUCCESS | Hệ thống kiểm quyền và liên kết bài–vụ việc, trả nội dung được giữ của bài Tự ẩn/Đã xóa/Đã xóa hẳn trong ngữ cảnh vụ; Bị gắn cờ/Bị Mod ẩn theo đường M08/M09. Không biến hành vi đọc thành khôi phục hoặc công khai. Dữ liệu kết quả theo bước: Snapshot P301 permanent=true, dữ liệu còn; chỉ vụ C301 đang xem |
+| E5.2 | REJECTED | Hệ thống từ chối đường truy cập không được phép; không có danh mục tìm/browse bài đã xóa. Dữ liệu kết quả theo bước: P301 Nháp hoặc Bị từ chối của Lan |
+| E6.2 | REJECTED | Hệ thống từ chối đường truy cập không được phép; không có danh mục tìm/browse bài đã xóa. Dữ liệu kết quả theo bước: P301 Tự ẩn/Đã xóa/permanent, URL trực tiếp không vụ liên quan |
 
 
 #### 5. Các sự kiện chính
@@ -2286,10 +2397,12 @@ Có phiên và poll gắn bài đã gửi; kiểm chủ và poll đang mở. Kh�
 
 <!-- sc:post SC-M03-019 -->
 
-| result | condition |
-|---|---|
-| SUCCESS | Poll đóng ngay, kết quả được hiển thị đúng quyền và sự kiện kết thúc được cung cấp; không gửi phiếu mới. |
-| REJECTED | Yêu cầu bị từ chối theo điều kiện ở nhánh; không coi là hoàn thành mục tiêu chuẩn. Dữ liệu và trạng thái giữ/đổi đúng mô tả của nhánh, không tự mở quyền. |
+| step | result | condition |
+| --- | --- | --- |
+| M2 | SUCCESS | Hệ thống kiểm tác giả và poll mở, đặt hạn bằng thời điểm hiện tại, chuyển Đã đóng; trả kết quả cuối cho người xem được bài và gửi sự kiện poll kết thúc tới M07. Dữ liệu kết quả theo bước: Q301 deadline=08/11 10:00, Đã đóng; A3 B2 C1 /6 →50/33/17%; không nhận phiếu tiếp |
+| E1.1 | REJECTED | Hệ thống từ chối thay đổi poll của người khác. Dữ liệu kết quả theo bước: Minh thao tác Q301 của Lan |
+| E2.1 | REJECTED | Hệ thống từ chối đổi hạn/mở lại/đóng lại/thêm lựa chọn; không làm poll mở lại. Dữ liệu kết quả theo bước: Q301 Đã đóng |
+| E3.2 | REJECTED | Hệ thống từ chối thao tác khi chưa đăng nhập; không tự chạy đăng nhập hoặc thay đổi bài/poll/phiếu. Dữ liệu kết quả theo bước: Giữ dữ liệu trước yêu cầu, chưa hoàn tất chức năng |
 
 
 #### 5. Các sự kiện chính
@@ -2363,10 +2476,15 @@ Có phiên; bài đã gửi có Q301 đang mở là dữ liệu chuẩn. Chỉ t
 
 <!-- sc:post SC-M03-020 -->
 
-| result | condition |
-|---|---|
-| SUCCESS | Lựa chọn mới được thêm hợp lệ; lựa chọn cũ và phiếu được giữ. |
-| REJECTED | Yêu cầu bị từ chối theo điều kiện ở nhánh; không coi là hoàn thành mục tiêu chuẩn. Dữ liệu và trạng thái giữ/đổi đúng mô tả của nhánh, không tự mở quyền. |
+| step | result | condition |
+| --- | --- | --- |
+| M2 | SUCCESS | Hệ thống kiểm tác giả, poll còn mở và tổng ≤10, thêm D và trả poll đã cập nhật; giữ các lựa chọn/phiếu cũ, không đổi chế độ. Dữ liệu kết quả theo bước: Q301 có A,B,C,D; D chưa có lượt chọn; các phiếu cũ không đổi |
+| E1.1 | REJECTED | Hệ thống từ chối thay đổi poll của người khác. Dữ liệu kết quả theo bước: Minh thao tác Q301 của Lan |
+| E2.1 | REJECTED | Hệ thống từ chối đổi hạn/mở lại/đóng lại/thêm lựa chọn; không làm poll mở lại. Dữ liệu kết quả theo bước: Q301 Đã đóng |
+| E3.1 | REJECTED | Hệ thống từ chối lựa chọn thêm, giữ các lựa chọn trước đó. Dữ liệu kết quả theo bước: Đã có 10, thêm lựa chọn thứ11 |
+| E4.1 | REJECTED | Hệ thống từ chối thay đổi bị khóa sau gửi; không dùng quyền thêm lựa chọn để vượt ràng buộc. Dữ liệu kết quả theo bước: P301 đã gửi; muốn xóa A hoặc đổi chọn nhiều sang chọn một |
+| E5.1 | SUCCESS | Hệ thống nhận lựa chọn mới của tác giả vì tổng vẫn trong giới hạn, trả poll 10 lựa chọn. Dữ liệu kết quả theo bước: 9 lựa chọn cũ + lựa chọn thứ10 hợp lệ; giữ phiếu |
+| E6.2 | REJECTED | Hệ thống từ chối thao tác khi chưa đăng nhập; không tự chạy đăng nhập hoặc thay đổi bài/poll/phiếu. Dữ liệu kết quả theo bước: Giữ dữ liệu trước yêu cầu, chưa hoàn tất chức năng |
 
 
 #### 5. Các sự kiện chính
@@ -2464,10 +2582,14 @@ Có phiên và mức khóa hiện hành. Kiểm người khóa trước đó; t�
 
 <!-- sc:post SC-M03-021 -->
 
-| result | condition |
-|---|---|
-| SUCCESS | Mức khóa được mở/hạ hợp lệ; không vượt khóa Mod/Admin hoặc thay quyền đọc. |
-| REJECTED | Yêu cầu bị từ chối theo điều kiện ở nhánh; không coi là hoàn thành mục tiêu chuẩn. Dữ liệu và trạng thái giữ/đổi đúng mô tả của nhánh, không tự mở quyền. |
+| step | result | condition |
+| --- | --- | --- |
+| M2 | SUCCESS | Hệ thống kiểm chính tác giả và người khóa, đặt Không khóa, trả mức mới; giữ các chiều trạng thái khác và các cổng quyền không thuộc mức khóa. Dữ liệu kết quả theo bước: P301 level=Không khóa; không tự bỏ Bị gắn cờ/Bị Mod ẩn |
+| E1.1 | REJECTED | Hệ thống từ chối tác giả đổi/mở khóa do Mod/Admin đặt. Dữ liệu kết quả theo bước: locker=U-MOD; actor=Lan tác giả |
+| E2.1 | REJECTED | Hệ thống từ chối thao tác khóa/mở khóa bình luận của người khác. Dữ liệu kết quả theo bước: actor=Minh thường; author=Lan |
+| E3.2 | REJECTED | Hệ thống từ chối thao tác khi chưa đăng nhập; không tự chạy đăng nhập hoặc thay đổi bài/poll/phiếu. Dữ liệu kết quả theo bước: Giữ dữ liệu trước yêu cầu, chưa hoàn tất chức năng |
+| E4.2 | SUCCESS | Hệ thống kiểm quyền Mod/Admin rồi đặt mức mới, trả kết quả; không đổi trạng thái đăng/kiểm duyệt. Khi mức mới còn hạn chế, cập nhật người khóa theo chủ thể đặt hạn chế. Dữ liệu kết quả theo bước: level=Không khóa; không cho tác giả vượt khóa của Mod |
+| E5.2 | SUCCESS | Hệ thống kiểm quyền Mod/Admin rồi đặt mức mới, trả kết quả; không đổi trạng thái đăng/kiểm duyệt. Khi mức mới còn hạn chế, cập nhật người khóa theo chủ thể đặt hạn chế. Dữ liệu kết quả theo bước: level=Khóa bình luận; không cho tác giả vượt khóa của Mod |
 
 
 #### 5. Các sự kiện chính
@@ -2975,3 +3097,196 @@ Ngày 11/11/2026, các biến thể vai trò được đăng ký thành E tại 
 | SC-M03-021/V1 | SC-M03-021/E3 | M1 | 2 | FR-M03-07.06 |
 | SC-M03-021/V2 | SC-M03-021/E4 | M1 | 2 | FR-M03-14.08, BR-M03-32 |
 | SC-M03-021/V3 | SC-M03-021/E5 | M1 | 2 | FR-M03-14.08, BR-M03-32 |
+
+
+## Đối soát điều kiện và kết quả theo v1.5
+
+Bảng dùng vị trí bước để đối chiếu dữ liệu đầy đủ, phản hồi và hậu điều kiện trong từng kịch bản. Mỗi nhánh nhập lại tiếp tục theo guard và dữ liệu vừa xử lý.
+
+| FR/BR và điểm US | Điều kiện/lựa chọn | SC/bước rẽ | Dữ liệu kích hoạt | Phản hồi và trạng thái cuối | Bằng chứng hoặc GAP |
+| --- | --- | --- | --- | --- | --- |
+| FR-M03-01.01, FR-M03-01.06, FR-M03-01.07, FR-M03-01.08, FR-M03-01.09, FR-M03-01.10, FR-M03-01.12, FR-M03-01.13, FR-M03-01.14, FR-M03-01.15, BR-M03-06, BR-M03-17, BR-M03-38, BR-M03-41, BR-M03-42, BR-M03-48 | Soạn và lưu bài nháp | SC-M03-001/M1 | M1 của SC-M03-001. U-LAN; chưa tạo bài được lưu | M6 → END:SUCCESS | SC-M03-001/M6 và hậu điều kiện |
+| FR-M03-01.10, BR-M03-38 | Tác giả đang MEDIUM hoặc HEAVY khi lưu nháp mới | SC-M03-001/M6 → E1.1 | M5 và E1.1 trong SC-M03-001 | E1.1 → END:REJECTED | SC-M03-001/E1.1 và hậu điều kiện |
+| FR-M03-01.13, BR-M03-41 | Cả tiêu đề, nội dung, poll, tệp đều trống | SC-M03-001/M6 → E2.1 | M5 và E2.1 trong SC-M03-001 | E2.1 → END:REJECTED | SC-M03-001/E2.1 và hậu điều kiện |
+| FR-M03-01.06, BR-M03-06 | Lớp/Khối bài ngoài 10,11,12 và không trống | SC-M03-001/M6 → E3.1 | M5 và E3.1 trong SC-M03-001 | E3.1 → END:REJECTED | SC-M03-001/E3.1 và hậu điều kiện |
+| FR-M03-01.01, FR-M03-01.08, FR-M03-01.09, FR-M03-01.12, FR-M03-01.13, BR-M03-41, FR-M05-01.10 | Nháp chỉ có một thành phần hợp lệ trong tiêu đề/nội dung/poll/tệp | SC-M03-001/M6 → E4.1 | M5 và E4.1 trong SC-M03-001 | E4.1 → END:SUCCESS | SC-M03-001/E4.1 và hậu điều kiện |
+| FR-M03-01.01, BR-M03-47, FR-M03-01.02, FR-M03-01.08, FR-M03-01.13, FR-M03-01.14, FR-M03-01.15, BR-M03-41, BR-M03-42 | Tác giả mở và cập nhật bài Nháp đã lưu trước đó | SC-M03-001/M1 → E5.1 | E5.1 trong SC-M03-001 | E5.4 → END:SUCCESS | SC-M03-001/E5.4 và hậu điều kiện |
+| FR-M03-01.14, FR-M03-01.15, FR-M03-01.16, FR-M03-01.17, BR-M03-42, BR-M03-43 | Trong lúc nhập, tiêu đề 151 ký tự hoặc nội dung 6001 từ | SC-M03-001/M3 → E6.1 | M2 và E6.1 trong SC-M03-001 | E6.5 → M6 | SC-M03-001/E6.5 và bước nhập lại |
+| FR-M03-02.01, BR-M03-07, BR-M03-08, FR-M03-02.02, FR-M03-02.03, FR-M03-02.04, FR-M03-02.05, FR-M03-02.06, FR-M03-02.07, FR-M03-02.08, FR-M03-02.09, FR-M03-02.10, FR-M03-02.11, BR-M03-04, FR-M03-01.01, FR-M03-01.08, FR-M03-01.09, FR-M03-01.12, FR-M03-01.13 | Tại EP-DRAFT-ATTACH, tác giả chọn thêm rồi bỏ tệp trước khi lưu | SC-M03-001/M3 → E7.1 | M2 và E7.1 trong SC-M03-001 | E7.4 → END:SUCCESS | SC-M03-001/E7.4 và hậu điều kiện |
+| FR-M03-02.04, BR-M03-02, BR-M03-07, BR-M03-08, FR-M03-01.01, FR-M03-02.01 | EP-DRAFT-ATTACH: Ảnh sai định dạng | SC-M03-001/M3 → E8.1 | M2 và E8.1 trong SC-M03-001 | E8.3 → M6 | SC-M03-001/E8.3 và bước nhập lại |
+| FR-M03-02.05, BR-M03-02, BR-M03-07, BR-M03-08, FR-M03-01.01, FR-M03-02.01 | EP-DRAFT-ATTACH: Ảnh quá dung lượng | SC-M03-001/M3 → E9.1 | M2 và E9.1 trong SC-M03-001 | E9.3 → M6 | SC-M03-001/E9.3 và bước nhập lại |
+| FR-M03-02.06, BR-M03-02, BR-M03-07, BR-M03-08, FR-M03-01.01, FR-M03-02.01 | EP-DRAFT-ATTACH: Thêm ảnh thứ 11 | SC-M03-001/M3 → E10.1 | M2 và E10.1 trong SC-M03-001 | E10.3 → M6 | SC-M03-001/E10.3 và bước nhập lại |
+| FR-M03-02.07, BR-M03-02, BR-M03-07, BR-M03-08, FR-M03-01.01, FR-M03-02.01 | EP-DRAFT-ATTACH: Tài liệu sai loại | SC-M03-001/M3 → E11.1 | M2 và E11.1 trong SC-M03-001 | E11.3 → M6 | SC-M03-001/E11.3 và bước nhập lại |
+| FR-M03-02.08, BR-M03-02, BR-M03-07, BR-M03-08, FR-M03-01.01, FR-M03-02.01 | EP-DRAFT-ATTACH: Tài liệu quá dung lượng | SC-M03-001/M3 → E12.1 | M2 và E12.1 trong SC-M03-001 | E12.3 → M6 | SC-M03-001/E12.3 và bước nhập lại |
+| FR-M03-02.09, BR-M03-02, BR-M03-07, BR-M03-08, FR-M03-01.01, FR-M03-02.01 | EP-DRAFT-ATTACH: Thêm tài liệu thứ 4 | SC-M03-001/M3 → E13.1 | M2 và E13.1 trong SC-M03-001 | E13.3 → M6 | SC-M03-001/E13.3 và bước nhập lại |
+| FR-M03-02.11 | Yêu cầu lưu kèm thêm/bỏ tệp do người khác tác giả gửi | SC-M03-001/M6 → E14.1 | M5 và E14.1 trong SC-M03-001 | E14.1 → END:REJECTED | SC-M03-001/E14.1 và hậu điều kiện |
+| FR-M03-03.01, FR-M03-03.02, FR-M03-03.05, FR-M03-03.06, BR-M03-10, BR-M03-11, FR-M03-03.07, FR-M03-03.03, FR-M03-03.04, FR-M03-03.08, FR-M03-03.09, FR-M03-03.10, FR-M03-03.11, BR-M03-09, BR-M03-12, BR-M03-44, FR-M03-01.01, FR-M03-01.08, FR-M03-01.09, FR-M03-01.12 | Tại EP-DRAFT-POLL, tác giả muốn poll thay vì chỉ văn bản | SC-M03-001/M3 → E15.1 | M2 và E15.1 trong SC-M03-001 | E15.4 → END:SUCCESS | SC-M03-001/E15.4 và hậu điều kiện |
+| FR-M03-03.03 | EP-DRAFT-POLL: Số lựa chọn không hợp lệ | SC-M03-001/M3 → E16.1 | M2 và E16.1 trong SC-M03-001 | E16.2 → END:REJECTED | SC-M03-001/E16.2 và hậu điều kiện |
+| FR-M03-03.04 | EP-DRAFT-POLL: Thêm poll thứ hai | SC-M03-001/M3 → E17.1 | M2 và E17.1 trong SC-M03-001 | E17.2 → END:REJECTED | SC-M03-001/E17.2 và hậu điều kiện |
+| FR-M03-03.07 | EP-DRAFT-POLL: Thiếu hạn | SC-M03-001/M3 → E18.1 | M2 và E18.1 trong SC-M03-001 | E18.2 → END:REJECTED | SC-M03-001/E18.2 và hậu điều kiện |
+| FR-M03-03.09 | EP-DRAFT-POLL: Hạn trước hiện tại | SC-M03-001/M3 → E19.1 | M2 và E19.1 trong SC-M03-001 | E19.2 → END:REJECTED | SC-M03-001/E19.2 và hậu điều kiện |
+| FR-M03-03.08 | EP-DRAFT-POLL: Người tạo khác tác giả | SC-M03-001/M3 → E20.1 | M2 và E20.1 trong SC-M03-001 | E20.2 → END:REJECTED | SC-M03-001/E20.2 và hậu điều kiện |
+| FR-M03-03.10, FR-M03-03.03, FR-M03-03.05, FR-M03-03.09, BR-M03-11, BR-M03-44, FR-M03-01.01 | Trong khi còn nháp, tác giả chọn sửa poll đang có | SC-M03-001/M3 → E21.1 | M2 và E21.1 trong SC-M03-001 | E21.3 → M6 | SC-M03-001/E21.3 và bước nhập lại |
+| FR-M03-03.10, BR-M03-44, FR-M03-01.01 | Trong khi còn nháp, tác giả chọn bỏ poll | SC-M03-001/M3 → E22.1 | M2 và E22.1 trong SC-M03-001 | E22.3 → M6 | SC-M03-001/E22.3 và bước nhập lại |
+| FR-M03-07.06 | ACT-001 — Guest yêu cầu chức năng này; thay toàn bộ đường chính. Actor khởi tạo ACT-001; kết quả END:REJECTED, dùng hậu điều kiện tương ứng ở mục 4. | SC-M03-001/M1 → E23.1 | E23.1 trong SC-M03-001 | E23.2 → END:REJECTED | SC-M03-001/E23.2 và hậu điều kiện |
+| FR-M03-05.01, BR-M03-20 | Gửi hoặc gửi lại bài để đăng theo chính sách | SC-M03-004/M1 | M1 của SC-M03-004. P301 của U-LAN, ngoài nhóm; tiêu đề="Giải phương trình bậc hai"; nội dung chữ="x^2 + 2x + 1 = 0" (7 từ); Lớp bài=10, Lớp hồ sơ=12; Topic Toán trong danh mục; Tag #daiso; không có Accepted Answer/ảnh bìa; Nháp/Bình thường/Không khóa | M4 → END:SUCCESS | SC-M03-004/M4 và hậu điều kiện |
+| FR-M03-04.06 | Không phải tác giả | SC-M03-004/M2 → E1.1 | M1 và E1.1 trong SC-M03-004 | E1.1 → END:REJECTED | SC-M03-004/E1.1 và hậu điều kiện |
+| FR-M03-04.07 | Sai trạng thái | SC-M03-004/M2 → E2.1 | M1 và E2.1 trong SC-M03-004 | E2.1 → END:REJECTED | SC-M03-004/E2.1 và hậu điều kiện |
+| FR-M03-04.10 | Tác giả MEDIUM/HEAVY | SC-M03-004/M2 → E3.1 | M1 và E3.1 trong SC-M03-004 | E3.1 → END:REJECTED | SC-M03-004/E3.1 và hậu điều kiện |
+| FR-M03-04.08 | Thiếu tiêu đề | SC-M03-004/M2 → E4.1 | M1 và E4.1 trong SC-M03-004 | E4.1 → END:REJECTED | SC-M03-004/E4.1 và hậu điều kiện |
+| FR-M03-04.09 | Không nội dung và không poll | SC-M03-004/M2 → E5.1 | M1 và E5.1 trong SC-M03-004 | E5.1 → END:REJECTED | SC-M03-004/E5.1 và hậu điều kiện |
+| FR-M05-01.03, FR-M05-01.09 | Không có Topic hoặc Topic đã bị xóa | SC-M03-004/M2 → E6.1 | M1 và E6.1 trong SC-M03-004 | E6.1 → END:REJECTED | SC-M03-004/E6.1 và hậu điều kiện |
+| FR-M03-01.14, FR-M03-01.15, FR-M03-01.16, FR-M03-01.17, BR-M03-42, BR-M03-43 | Vượt giới hạn khi gửi; tác giả sửa rồi gửi lại | SC-M03-004/M2 → E7.1 | M1 và E7.1 trong SC-M03-004 | E7.2 → M2 | SC-M03-004/E7.2 và bước nhập lại |
+| FR-M03-04.03, FR-M03-05.08, BR-M03-22 | Một trong hai cờ AI tắt | SC-M03-004/M2 → E8.1 | M1 và E8.1 trong SC-M03-004 | E8.1 → END:SUCCESS | SC-M03-004/E8.1 và hậu điều kiện |
+| FR-M03-04.04, FR-M03-04.03, BR-M03-24 | Bài bị từ chối đã được tác giả sửa rồi gửi lại với hai cờ tắt | SC-M03-004/M2 → E9.1 | M1 và E9.1 trong SC-M03-004 | E9.1 → END:SUCCESS | SC-M03-004/E9.1 và hậu điều kiện |
+| FR-M03-04.03, FR-M03-04.09, BR-M03-40 | Bài có tiêu đề và poll hợp lệ nhưng nội dung trống; hai cờ tắt | SC-M03-004/M2 → E10.1 | M1 và E10.1 trong SC-M03-004 | E10.1 → END:SUCCESS | SC-M03-004/E10.1 và hậu điều kiện |
+| FR-M13-02.04, FR-M13-02.05, FR-M13-02.06, FR-M03-05.02, FR-M03-04.02, BR-M03-20 | AI trả score trong [0.5,0.9), ví dụ 0.5/0.89 | SC-M03-004/M3 → E11.1 | M2 và E11.1 trong SC-M03-004 | E11.2 → END:SUCCESS | SC-M03-004/E11.2 và hậu điều kiện |
+| FR-M13-02.04, FR-M13-02.05, FR-M13-02.06, FR-M03-05.03, FR-M03-05.12, FR-M03-05.13, BR-M03-20, BR-M03-46 | AI trả score≥0.9, kể cả đúng 0.9 | SC-M03-004/M3 → E12.1 | M2 và E12.1 trong SC-M03-004 | E12.2 → END:REJECTED | SC-M03-004/E12.2 và hậu điều kiện |
+| FR-M03-04.04, FR-M03-05.13, BR-M03-24, BR-M03-46 | Tác giả chọn sửa và gửi lại bài đã bị AI tự từ chối | SC-M03-004/M1 → E13.1 | E13.1 trong SC-M03-004 | E13.1 → M2 | SC-M03-004/E13.1 và bước nhập lại |
+| FR-M13-01.04, FR-M13-01.05, FR-M13-02.04, FR-M03-05.01, BR-M03-20 | Lần quét đầu lỗi, lần thử lại thành công sạch | SC-M03-004/M3 → E14.1 | M2 và E14.1 trong SC-M03-004 | E14.4 → END:SUCCESS | SC-M03-004/E14.4 và hậu điều kiện |
+| FR-M13-01.04, FR-M13-01.05, FR-M13-01.06, FR-M03-05.04, BR-M03-21 | Lần quét đầu lỗi, lần thử lại cũng lỗi | SC-M03-004/M3 → E15.1 | M2 và E15.1 trong SC-M03-004 | E15.4 → END:SUCCESS | SC-M03-004/E15.4 và hậu điều kiện |
+| FR-M13-01.04, FR-M13-01.05, FR-M13-02.04, FR-M13-02.05, FR-M13-02.06, FR-M03-05.02 | Lần quét đầu lỗi, lần thử lại thành công với max=0.6 | SC-M03-004/M3 → E16.1 | M2 và E16.1 trong SC-M03-004 | E16.4 → END:SUCCESS | SC-M03-004/E16.4 và hậu điều kiện |
+| FR-M13-01.04, FR-M13-01.05, FR-M13-02.04, FR-M13-02.05, FR-M13-02.06, FR-M03-05.03, FR-M03-05.12, BR-M03-46 | Lần quét đầu lỗi, lần thử lại thành công với max=0.9 | SC-M03-004/M3 → E17.1 | M2 và E17.1 trong SC-M03-004 | E17.4 → END:REJECTED | SC-M03-004/E17.4 và hậu điều kiện |
+| FR-M03-04.05, BR-M03-25, FR-M13-01.01, FR-M13-02.01, FR-M13-02.02, FR-M13-02.04, FR-M13-02.05, FR-M13-02.06, FR-M11-12.01, FR-M11-12.04 | Bài nhóm của thành viên khác Owner, điểm sạch và duyệt trước bật | SC-M03-004/M2 → E18.1 | M1 và E18.1 trong SC-M03-004 | E18.3 → END:SUCCESS | SC-M03-004/E18.3 và hậu điều kiện |
+| FR-M03-04.05, BR-M03-25, FR-M13-01.01, FR-M13-02.01, FR-M13-02.02, FR-M13-02.04, FR-M13-02.05, FR-M13-02.06, FR-M11-12.01, FR-M11-12.05 | Bài nhóm của member, điểm sạch và duyệt trước tắt | SC-M03-004/M2 → E19.1 | M1 và E19.1 trong SC-M03-004 | E19.3 → END:SUCCESS | SC-M03-004/E19.3 và hậu điều kiện |
+| FR-M03-04.05, BR-M03-25, FR-M13-01.01, FR-M13-02.01, FR-M13-02.02, FR-M13-02.04, FR-M13-02.05, FR-M13-02.06, FR-M11-12.03 | Bài nhóm của member, điểm nghi ngờ dù duyệt trước tắt | SC-M03-004/M2 → E20.1 | M1 và E20.1 trong SC-M03-004 | E20.3 → END:SUCCESS | SC-M03-004/E20.3 và hậu điều kiện |
+| FR-M03-04.05, BR-M03-25, FR-M13-01.01, FR-M13-02.01, FR-M13-02.02, FR-M13-02.04, FR-M13-02.05, FR-M13-02.06, FR-M11-12.16, FR-M11-12.18 | Owner gửi bài trong nhóm mình, điểm nghi ngờ | SC-M03-004/M2 → E21.1 | M1 và E21.1 trong SC-M03-004 | E21.3 → END:SUCCESS | SC-M03-004/E21.3 và hậu điều kiện |
+| FR-M03-04.05, BR-M03-25, FR-M13-01.01, FR-M13-02.01, FR-M13-02.02, FR-M13-02.04, FR-M13-02.05, FR-M13-02.06, FR-M11-12.16, FR-M11-12.19 | Owner gửi bài nhóm mình với điểm sạch | SC-M03-004/M2 → E22.1 | M1 và E22.1 trong SC-M03-004 | E22.3 → END:SUCCESS | SC-M03-004/E22.3 và hậu điều kiện |
+| FR-M03-04.05, BR-M03-25, FR-M13-01.01, FR-M13-02.01, FR-M13-02.02, FR-M13-02.04, FR-M13-02.05, FR-M13-02.06, FR-M11-12.02, FR-M11-12.17 | Member hoặc Owner bài nhóm có điểm cao | SC-M03-004/M2 → E23.1 | M1 và E23.1 trong SC-M03-004 | E23.3 → END:REJECTED | SC-M03-004/E23.3 và hậu điều kiện |
+| FR-M03-04.05, BR-M03-25, FR-M11-12.14, FR-M11-12.16, FR-M11-12.19 | Bài nhóm khi AI tổng hoặc Moderation tắt | SC-M03-004/M2 → E24.1 | M1 và E24.1 trong SC-M03-004 | E24.1 → END:SUCCESS | SC-M03-004/E24.1 và hậu điều kiện |
+| FR-M11-12.11 | Người gửi không còn là thành viên nhóm đích | SC-M03-004/M2 → E25.1 | M1 và E25.1 trong SC-M03-004 | E25.1 → END:REJECTED | SC-M03-004/E25.1 và hậu điều kiện |
+| FR-M13-02.04, FR-M13-02.05, FR-M13-02.06, FR-M03-05.03, FR-M03-05.12, BR-M03-46, FR-M03-04.04, FR-M03-05.13, BR-M03-24 | Sau khi bị AI tự từ chối, tác giả chọn sửa rồi gửi lại | SC-M03-004/M3 → E26.1 | M2 và E26.1 trong SC-M03-004 | E26.3 → M2 | SC-M03-004/E26.3 và bước nhập lại |
+| FR-M13-02.04, FR-M13-02.05, FR-M13-02.06, FR-M03-05.03, FR-M03-05.12, BR-M03-46 | Sau khi bị AI tự từ chối, tác giả chọn khiếu nại M09 | SC-M03-004/M3 → E27.1 | M2 và E27.1 trong SC-M03-004 | E27.4 → END:HANDED_OFF | SC-M03-004/E27.4 và hậu điều kiện |
+| FR-M03-04.05, FR-M13-01.01, FR-M13-02.01, FR-M13-02.02, FR-M13-02.04, FR-M13-02.05, FR-M13-02.06, FR-M13-01.04, FR-M13-01.05, FR-M13-01.06, FR-M03-05.04, BR-M03-25, FR-M11-12.15 | Quét bài nhóm member lỗi cả hai lần | SC-M03-004/M2 → E28.1 | M1 và E28.1 trong SC-M03-004 | E28.5 → END:SUCCESS | SC-M03-004/E28.5 và hậu điều kiện |
+| FR-M03-04.05, FR-M13-01.01, FR-M13-02.01, FR-M13-02.02, FR-M13-02.04, FR-M13-02.05, FR-M13-02.06, FR-M13-01.04, FR-M13-01.05, FR-M13-01.06, FR-M03-05.04, BR-M03-25, FR-M11-12.18 | Quét bài nhóm Owner lỗi cả hai lần | SC-M03-004/M2 → E29.1 | M1 và E29.1 trong SC-M03-004 | E29.5 → END:SUCCESS | SC-M03-004/E29.5 và hậu điều kiện |
+| FR-M03-07.06 | ACT-001 — Guest yêu cầu chức năng này; thay toàn bộ đường chính. Actor khởi tạo ACT-001; kết quả END:REJECTED, dùng hậu điều kiện tương ứng ở mục 4. | SC-M03-004/M1 → E30.1 | E30.1 trong SC-M03-004 | E30.2 → END:REJECTED | SC-M03-004/E30.2 và hậu điều kiện |
+| FR-M03-04.11, FR-M03-05.15, BR-M03-51 | ACT-003 — ADMIN thực sự gửi/gửi lại bài của mình ngoài nhóm. Actor khởi tạo ACT-003; kết quả END:SUCCESS, dùng hậu điều kiện tương ứng ở mục 4. | SC-M03-004/M1 → E31.1 | E31.1 trong SC-M03-004 | E31.2 → END:SUCCESS | SC-M03-004/E31.2 và hậu điều kiện |
+| FR-M03-04.05, BR-M03-51, FR-M11-12.06 | ACT-003 — Admin gửi bài nhóm, không phải Owner. Actor khởi tạo ACT-003; kết quả END:SUCCESS, dùng hậu điều kiện tương ứng ở mục 4. | SC-M03-004/M1 → E32.1 | E32.1 trong SC-M03-004 | E32.2 → END:SUCCESS | SC-M03-004/E32.2 và hậu điều kiện |
+| FR-M03-04.05, BR-M03-51, FR-M11-12.20 | ACT-003 — Admin gửi bài nhóm, là Owner. Actor khởi tạo ACT-003; kết quả END:SUCCESS, dùng hậu điều kiện tương ứng ở mục 4. | SC-M03-004/M1 → E33.1 | E33.1 trong SC-M03-004 | E33.2 → END:SUCCESS | SC-M03-004/E33.2 và hậu điều kiện |
+| FR-M03-06.02, FR-M03-06.06, FR-M03-06.07, BR-M03-23 | Duyệt bài đang nằm trong hàng chờ Mod hệ thống | SC-M03-006/M1 | M1 của SC-M03-006. P301 ngoài nhóm; Chờ duyệt do score=0.6 hoặc lỗi quét; P302 đang quét chưa ở hàng | M4 → END:SUCCESS | SC-M03-006/M4 và hậu điều kiện |
+| FR-M03-06.03, FR-M03-06.05, FR-M03-06.06, FR-M03-06.07, BR-M03-23 | Người duyệt chọn từ chối và nhập lý do | SC-M03-006/M3 → E1.1 | M2 và E1.1 trong SC-M03-006 | E1.2 → END:SUCCESS | SC-M03-006/E1.2 và hậu điều kiện |
+| FR-M03-06.04, FR-M03-06.03, FR-M03-06.05, FR-M03-06.06, FR-M03-06.07, BR-M03-23 | Người duyệt chọn từ chối nhưng bỏ trống lý do | SC-M03-006/M3 → E2.1 | M2 và E2.1 trong SC-M03-006 | E2.4 → END:SUCCESS | SC-M03-006/E2.4 và hậu điều kiện |
+| FR-M03-06.06 | Vai trò Mod/Admin không còn hợp lệ lúc kiểm tra | SC-M03-006/M2 → E3.1 | M1 và E3.1 trong SC-M03-006 | E3.1 → END:REJECTED | SC-M03-006/E3.1 và hậu điều kiện |
+| FR-M03-06.06 | Vai trò Mod/Admin không còn hợp lệ lúc kiểm tra | SC-M03-006/M4 → E4.1 | M3 và E4.1 trong SC-M03-006 | E4.1 → END:REJECTED | SC-M03-006/E4.1 và hậu điều kiện |
+| FR-M03-06.07 | P301 không còn Chờ duyệt khi quyết định được gửi | SC-M03-006/M4 → E5.1 | M3 và E5.1 trong SC-M03-006 | E5.1 → END:REJECTED | SC-M03-006/E5.1 và hậu điều kiện |
+| FR-M03-07.06 | ACT-001 — Guest yêu cầu chức năng này; thay toàn bộ đường chính. Actor khởi tạo ACT-001; kết quả END:REJECTED, dùng hậu điều kiện tương ứng ở mục 4. | SC-M03-006/M1 → E6.1 | E6.1 trong SC-M03-006 | E6.2 → END:REJECTED | SC-M03-006/E6.2 và hậu điều kiện |
+| FR-M03-06.06 | ACT-002 — User không có vai trò Mod/Admin thử duyệt. Actor khởi tạo ACT-002; kết quả END:REJECTED, dùng hậu điều kiện tương ứng ở mục 4. | SC-M03-006/M1 → E7.1 | E7.1 trong SC-M03-006 | E7.2 → END:REJECTED | SC-M03-006/E7.2 và hậu điều kiện |
+| FR-M03-07.01, FR-M03-07.02, FR-M03-07.03, FR-M03-07.04, FR-M03-07.05, FR-M03-07.07, BR-M03-17, BR-M03-18, BR-M03-39, BR-M03-49, FR-M03-02.03, FR-M03-08.07, FR-M03-12.01, BR-M03-04, FR-M05-04.04, FR-M05-04.05 | Đọc bài viết và kết quả poll được phép | SC-M03-007/M1 | M1 của SC-M03-007. P301 của U-LAN, ngoài nhóm; tiêu đề="Giải phương trình bậc hai"; nội dung chữ="x^2 + 2x + 1 = 0" (7 từ); Lớp bài=10, Lớp hồ sơ=12; Topic Toán trong danh mục; Tag #daiso; không có Accepted Answer/ảnh bìa; Đã đăng/Bình thường/Khóa toàn bộ; có poll Q301 | M2 → END:SUCCESS | SC-M03-007/M2 và hậu điều kiện |
+| FR-M03-07.02, BR-M03-18, BR-M03-49 | Người khác tác giả không có quyền đọc | SC-M03-007/M2 → E1.1 | M1 và E1.1 trong SC-M03-007 | E1.1 → END:REJECTED | SC-M03-007/E1.1 và hậu điều kiện |
+| FR-M11-03.06 | Bài thuộc nhóm Private, người xem không là thành viên | SC-M03-007/M2 → E2.1 | M1 và E2.1 trong SC-M03-007 | E2.1 → END:REJECTED | SC-M03-007/E2.1 và hậu điều kiện |
+| FR-M03-07.01, FR-M01-13.01 | Bài bị module khác ẩn | SC-M03-007/M2 → E3.1 | M1 và E3.1 trong SC-M03-007 | E3.1 → END:REJECTED | SC-M03-007/E3.1 và hậu điều kiện |
+| FR-M03-07.05 | Bài đã xóa hẳn mở bằng URL thường, kể cả tác giả | SC-M03-007/M2 → E4.1 | M1 và E4.1 trong SC-M03-007 | E4.1 → END:REJECTED | SC-M03-007/E4.1 và hậu điều kiện |
+| FR-M03-07.03, FR-M03-07.04, FR-M03-06.05, BR-M03-49 | Tác giả xem bài của mình chưa bị xóa hẳn | SC-M03-007/M2 → E5.1 | M1 và E5.1 trong SC-M03-007 | E5.1 → END:SUCCESS | SC-M03-007/E5.1 và hậu điều kiện |
+| FR-M03-07.01, FR-M03-07.02, FR-M03-07.03, FR-M03-07.04, FR-M03-07.05, FR-M03-07.07, BR-M03-17, BR-M03-18, BR-M03-39, BR-M03-49, FR-M03-08.07, FR-M03-08.08, FR-M03-08.09, FR-M03-08.10, FR-M03-08.12, BR-M03-15 | Poll mở, người xem đã vote hoặc bật hiện kết quả trước vote | SC-M03-007/M2 → E6.1 | M1 và E6.1 trong SC-M03-007 | E6.1 → END:SUCCESS | SC-M03-007/E6.1 và hậu điều kiện |
+| FR-M03-07.01, FR-M03-07.02, FR-M03-07.03, FR-M03-07.04, FR-M03-07.05, FR-M03-07.07, BR-M03-17, BR-M03-18, BR-M03-39, BR-M03-49, FR-M03-08.07, FR-M03-08.08, FR-M03-08.09, FR-M03-08.10, FR-M03-08.12, BR-M03-15 | Poll đã đóng, bất kể tùy chọn hiện kết quả trước vote | SC-M03-007/M2 → E7.1 | M1 và E7.1 trong SC-M03-007 | E7.1 → END:SUCCESS | SC-M03-007/E7.1 và hậu điều kiện |
+| FR-M03-07.01, FR-M03-07.02, FR-M03-07.03, FR-M03-07.04, FR-M03-07.05, FR-M03-07.07, BR-M03-17, BR-M03-18, BR-M03-39, BR-M03-49, FR-M03-08.07, FR-M03-08.01, FR-M03-08.03, FR-M03-08.09, FR-M03-08.12, FR-M03-08.13, BR-M03-11, BR-M03-15 | EP-READ-VOTE: người đang đọc quyết định vote | SC-M03-007/M2 → E8.1 | M1 và E8.1 trong SC-M03-007 | E8.3 → END:SUCCESS | SC-M03-007/E8.3 và hậu điều kiện |
+| FR-M03-12.01, FR-M03-12.02, FR-M03-12.03, FR-M03-12.04, BR-M03-27 | EP-READ-HISTORY: người xem chọn lịch sử sau khi bài đã được trả | SC-M03-007/M2 → E9.1 | M1 và E9.1 trong SC-M03-007 | E9.3 → END:SUCCESS | SC-M03-007/E9.3 và hậu điều kiện |
+| FR-M03-07.01, FR-M03-07.02, FR-M03-07.03, FR-M03-07.04, FR-M03-07.05, FR-M03-07.07, BR-M03-17, BR-M03-18, BR-M03-39, BR-M03-49, FR-M03-08.07, FR-M03-08.08, FR-M03-08.09, FR-M03-08.10, FR-M03-08.12, BR-M03-15 | ACT-001 — Guest có quyền đọc bài công khai; thay toàn bộ đường chính. Actor khởi tạo ACT-001; kết quả END:SUCCESS, dùng hậu điều kiện tương ứng ở mục 4. | SC-M03-007/M1 → E10.1 | E10.1 trong SC-M03-007 | E10.2 → END:SUCCESS | SC-M03-007/E10.2 và hậu điều kiện |
+| FR-M03-07.01, FR-M03-07.02, FR-M03-12.04, FR-M03-07.05 | ACT-001 — Guest không có quyền đọc bài do Private/trạng thái; thay toàn bộ đường chính. Actor khởi tạo ACT-001; kết quả END:REJECTED, dùng hậu điều kiện tương ứng ở mục 4. | SC-M03-007/M1 → E11.1 | E11.1 trong SC-M03-007 | E11.2 → END:REJECTED | SC-M03-007/E11.2 và hậu điều kiện |
+| FR-M03-08.01, FR-M03-08.03, FR-M03-08.09, FR-M03-08.11, FR-M03-08.12, FR-M03-08.13, BR-M03-15, BR-M03-45 | Ghi, đổi hoặc bỏ phiếu poll của mình | SC-M03-008/M1 | M1 của SC-M03-008. Q301: A="Phương pháp thế", B="Phân tích nhân tử", C="Dùng công thức"; chọn nhiều; ẩn kết quả trước vote; hạn 09/11/2026 10:00 +07; hiện 08/11/2026 10:00 +07; trước đó Minh chưa vote | M2 → END:SUCCESS | SC-M03-008/M2 và hậu điều kiện |
+| FR-M03-08.06, BR-M03-13 | Poll đã đóng, gồm thời điểm đúng hạn | SC-M03-008/M2 → E1.1 | M1 và E1.1 trong SC-M03-008 | E1.1 → END:REJECTED | SC-M03-008/E1.1 và hậu điều kiện |
+| FR-M03-08.13 | Bài Khóa toàn bộ | SC-M03-008/M2 → E2.1 | M1 và E2.1 trong SC-M03-008 | E2.1 → END:REJECTED | SC-M03-008/E2.1 và hậu điều kiện |
+| FR-M03-08.04, FR-M03-08.09, FR-M03-08.12, BR-M03-16 | Người đã vote chọn đổi phiếu khi poll còn mở | SC-M03-008/M1 → E3.1 | E3.1 trong SC-M03-008 | E3.2 → END:SUCCESS | SC-M03-008/E3.2 và hậu điều kiện |
+| FR-M03-08.05, FR-M03-08.07, BR-M03-16 | Người đã vote muốn bỏ chọn trong khi poll còn mở | SC-M03-008/M1 → E4.1 | E4.1 trong SC-M03-008 | E4.2 → END:SUCCESS | SC-M03-008/E4.2 và hậu điều kiện |
+| FR-M03-08.02, FR-M03-08.03, BR-M03-10, BR-M03-11 | Phiếu không đúng chế độ hoặc chứa lựa chọn không có sẵn | SC-M03-008/M2 → E5.1 | M1 và E5.1 trong SC-M03-008 | E5.2 → M2 | SC-M03-008/E5.2 và bước nhập lại |
+| FR-M03-08.01, FR-M03-08.11, BR-M03-45 | Tác giả bình chọn poll của chính bài mình | SC-M03-008/M2 → E6.1 | M1 và E6.1 trong SC-M03-008 | E6.1 → END:SUCCESS | SC-M03-008/E6.1 và hậu điều kiện |
+| FR-M03-07.06 | ACT-001 — Guest yêu cầu chức năng này; thay toàn bộ đường chính. Actor khởi tạo ACT-001; kết quả END:REJECTED, dùng hậu điều kiện tương ứng ở mục 4. | SC-M03-008/M1 → E7.1 | E7.1 trong SC-M03-008 | E7.2 → END:REJECTED | SC-M03-008/E7.2 và hậu điều kiện |
+| FR-M03-09.01, FR-M03-09.03, FR-M03-09.04, FR-M03-09.05, BR-M03-12, BR-M03-14 | Đổi hạn kết thúc của poll đang mở | SC-M03-009/M1 | M1 của SC-M03-009. Q301: A="Phương pháp thế", B="Phân tích nhân tử", C="Dùng công thức"; chọn nhiều; ẩn kết quả trước vote; hạn 09/11/2026 10:00 +07; hiện 08/11/2026 10:00 +07; hạn mới=10/11 10:00 | M2 → END:SUCCESS | SC-M03-009/M2 và hậu điều kiện |
+| FR-M03-09.01, BR-M03-14 | Tác giả dời hạn sớm hơn nhưng vẫn sau hiện tại | SC-M03-009/M2 → E1.1 | M1 và E1.1 trong SC-M03-009 | E1.1 → END:SUCCESS | SC-M03-009/E1.1 và hậu điều kiện |
+| FR-M03-09.04 | Người thao tác không phải tác giả | SC-M03-009/M2 → E2.1 | M1 và E2.1 trong SC-M03-009 | E2.1 → END:REJECTED | SC-M03-009/E2.1 và hậu điều kiện |
+| FR-M03-09.03, FR-M03-09.08, BR-M03-13, BR-M03-14, BR-M03-44 | Poll đã đóng | SC-M03-009/M2 → E3.1 | M1 và E3.1 trong SC-M03-009 | E3.1 → END:REJECTED | SC-M03-009/E3.1 và hậu điều kiện |
+| FR-M03-09.05 | Hạn mới trước hiện tại | SC-M03-009/M2 → E4.1 | M1 và E4.1 trong SC-M03-009 | E4.1 → END:REJECTED | SC-M03-009/E4.1 và hậu điều kiện |
+| FR-M03-09.01, FR-M03-09.02, FR-M03-10.02, BR-M03-13, BR-M03-14 | Hạn mới đúng thời điểm hiện tại | SC-M03-009/M2 → E5.1 | M1 và E5.1 trong SC-M03-009 | E5.1 → END:SUCCESS | SC-M03-009/E5.1 và hậu điều kiện |
+| FR-M03-07.06 | ACT-001 — Guest yêu cầu chức năng này; thay toàn bộ đường chính. Actor khởi tạo ACT-001; kết quả END:REJECTED, dùng hậu điều kiện tương ứng ở mục 4. | SC-M03-009/M1 → E6.1 | E6.1 trong SC-M03-009 | E6.2 → END:REJECTED | SC-M03-009/E6.2 và hậu điều kiện |
+| FR-M03-05.10, FR-M03-11.02, FR-M03-12.01, BR-M03-26, BR-M03-27 | Sửa và lưu phiên bản bài đã gửi của mình | SC-M03-011/M1 | M1 của SC-M03-011. P301 của U-LAN, ngoài nhóm; tiêu đề="Giải phương trình bậc hai"; nội dung chữ="x^2 + 2x + 1 = 0" (7 từ); Lớp bài=10, Lớp hồ sơ=12; Topic Toán trong danh mục; Tag #daiso; không có Accepted Answer/ảnh bìa; Đã đăng/Bình thường/Khóa bình luận do Mod | M6 → END:SUCCESS | SC-M03-011/M6 và hậu điều kiện |
+| FR-M03-11.04, FR-M03-02.11 | Người sửa khác tác giả | SC-M03-011/M2 → E1.1 | M1 và E1.1 trong SC-M03-011 | E1.1 → END:REJECTED | SC-M03-011/E1.1 và hậu điều kiện |
+| FR-M03-11.07, BR-M03-47 | Bài Chờ duyệt/Đã xóa hoặc kiểm duyệt Bị Mod ẩn | SC-M03-011/M2 → E2.1 | M1 và E2.1 trong SC-M03-011 | E2.1 → END:REJECTED | SC-M03-011/E2.1 và hậu điều kiện |
+| FR-M03-11.04, FR-M03-02.11 | Người sửa khác tác giả | SC-M03-011/M4 → E3.1 | M3 và E3.1 trong SC-M03-011 | E3.1 → END:REJECTED | SC-M03-011/E3.1 và hậu điều kiện |
+| FR-M03-11.07, BR-M03-47 | Bài Chờ duyệt/Đã xóa hoặc kiểm duyệt Bị Mod ẩn | SC-M03-011/M4 → E4.1 | M3 và E4.1 trong SC-M03-011 | E4.1 → END:REJECTED | SC-M03-011/E4.1 và hậu điều kiện |
+| FR-M03-01.14, FR-M03-01.15, FR-M03-01.16, FR-M03-01.17, BR-M03-42, BR-M03-43 | Tác giả nhập vượt giới hạn trong lúc sửa | SC-M03-011/M3 → E5.1 | M2 và E5.1 trong SC-M03-011 | E5.5 → M4 | SC-M03-011/E5.5 và bước nhập lại |
+| FR-M03-11.01, FR-M03-11.02, FR-M03-05.14, BR-M03-26, BR-M03-27 | Sửa bài Tự ẩn trong lúc ẩn | SC-M03-011/M4 → E6.1 | M3 và E6.1 trong SC-M03-011 | E6.1 → END:SUCCESS | SC-M03-011/E6.1 và hậu điều kiện |
+| FR-M03-11.01, FR-M03-11.02, FR-M03-04.04, BR-M03-24, BR-M03-27, BR-M03-47 | Sửa bài Bị từ chối nhưng chưa gửi lại | SC-M03-011/M4 → E7.1 | M3 và E7.1 trong SC-M03-011 | E7.1 → END:SUCCESS | SC-M03-011/E7.1 và hậu điều kiện |
+| FR-M03-11.02, FR-M03-05.08, FR-M03-05.09, BR-M03-22, BR-M03-27 | Sửa Đã đăng nhưng một trong hai cờ AI tắt | SC-M03-011/M4 → E8.1 | M3 và E8.1 trong SC-M03-011 | E8.1 → END:SUCCESS | SC-M03-011/E8.1 và hậu điều kiện |
+| FR-M13-02.04, FR-M13-02.05, FR-M13-02.06, FR-M03-05.07, BR-M03-26 | Quét lại trả score≥0.5, kể cả ≥0.9 | SC-M03-011/M5 → E9.1 | M4 và E9.1 trong SC-M03-011 | E9.2 → END:SUCCESS | SC-M03-011/E9.2 và hậu điều kiện |
+| FR-M03-02.02, FR-M03-11.01, FR-M03-02.01, FR-M03-02.03, FR-M03-02.04, FR-M03-02.05, FR-M03-02.06, FR-M03-02.07, FR-M03-02.08, FR-M03-02.09, FR-M03-02.10, FR-M03-02.11, BR-M03-04, BR-M03-07, BR-M03-08 | EP-EDIT-ATTACH: tác giả thay tệp khi sửa | SC-M03-011/M3 → E10.1 | M2 và E10.1 trong SC-M03-011 | E10.3 → M4 | SC-M03-011/E10.3 và bước nhập lại |
+| FR-M03-02.04, FR-M03-02.02, FR-M03-11.01 | EP-EDIT-ATTACH: Ảnh sai loại | SC-M03-011/M3 → E11.1 | M2 và E11.1 trong SC-M03-011 | E11.3 → M4 | SC-M03-011/E11.3 và bước nhập lại |
+| FR-M03-02.05, FR-M03-02.02, FR-M03-11.01 | EP-EDIT-ATTACH: Ảnh quá 5 MB | SC-M03-011/M3 → E12.1 | M2 và E12.1 trong SC-M03-011 | E12.3 → M4 | SC-M03-011/E12.3 và bước nhập lại |
+| FR-M03-02.06, FR-M03-02.02, FR-M03-11.01 | EP-EDIT-ATTACH: Ảnh thứ11 | SC-M03-011/M3 → E13.1 | M2 và E13.1 trong SC-M03-011 | E13.3 → M4 | SC-M03-011/E13.3 và bước nhập lại |
+| FR-M03-02.07, FR-M03-02.02, FR-M03-11.01 | EP-EDIT-ATTACH: Tài liệu sai loại | SC-M03-011/M3 → E14.1 | M2 và E14.1 trong SC-M03-011 | E14.3 → M4 | SC-M03-011/E14.3 và bước nhập lại |
+| FR-M03-02.08, FR-M03-02.02, FR-M03-11.01 | EP-EDIT-ATTACH: Tài liệu quá20 MB | SC-M03-011/M3 → E15.1 | M2 và E15.1 trong SC-M03-011 | E15.3 → M4 | SC-M03-011/E15.3 và bước nhập lại |
+| FR-M03-02.09, FR-M03-02.02, FR-M03-11.01 | EP-EDIT-ATTACH: Tài liệu thứ4 | SC-M03-011/M3 → E16.1 | M2 và E16.1 trong SC-M03-011 | E16.3 → M4 | SC-M03-011/E16.3 và bước nhập lại |
+| FR-M05-01.07 | Bộ Topic sau sửa trống hoặc quá3 | SC-M03-011/M4 → E17.1 | M3 và E17.1 trong SC-M03-011 | E17.1 → END:REJECTED | SC-M03-011/E17.1 và hậu điều kiện |
+| FR-M13-01.04, FR-M13-01.05, FR-M13-02.04, FR-M03-05.10, BR-M03-26 | Quét lại lỗi lần đầu, lần thử lại sạch | SC-M03-011/M5 → E18.1 | M4 và E18.1 trong SC-M03-011 | E18.4 → END:SUCCESS | SC-M03-011/E18.4 và hậu điều kiện |
+| FR-M13-01.04, FR-M13-01.05, FR-M13-01.06, FR-M03-05.11, BR-M03-26 | Quét lại lỗi lần đầu, lần thử lại cũng lỗi | SC-M03-011/M5 → E19.1 | M4 và E19.1 trong SC-M03-011 | E19.4 → END:SUCCESS | SC-M03-011/E19.4 và hậu điều kiện |
+| FR-M03-07.06 | ACT-001 — Guest yêu cầu chức năng này; thay toàn bộ đường chính. Actor khởi tạo ACT-001; kết quả END:REJECTED, dùng hậu điều kiện tương ứng ở mục 4. | SC-M03-011/M1 → E20.1 | E20.1 trong SC-M03-011 | E20.2 → END:REJECTED | SC-M03-011/E20.2 và hậu điều kiện |
+| FR-M03-11.01, FR-M03-11.04, FR-M03-11.07, BR-M03-47, FR-M03-11.02, FR-M03-12.01, FR-M03-05.15, BR-M03-51 | ACT-003 — ADMIN sửa bài Đã đăng của mình khi hai cờ bật. Actor khởi tạo ACT-003; kết quả END:SUCCESS, dùng hậu điều kiện tương ứng ở mục 4. | SC-M03-011/M1 → E21.1 | E21.1 trong SC-M03-011 | E21.4 → END:SUCCESS | SC-M03-011/E21.4 và hậu điều kiện |
+| FR-M03-12.01, FR-M03-12.02, FR-M03-12.03, FR-M03-12.04, BR-M03-27 | Xem các phiên bản lịch sử sửa bài | SC-M03-012/M1 | M1 của SC-M03-012. Phiên bản trước V1: nội dung "Cách giải thứ nhất", U-LAN sửa 08/11 09:00; V2: "Cách giải thứ hai", U-LAN sửa 08/11 10:00; nội dung hiện hành "Cách giải thứ ba" | M2 → END:SUCCESS | SC-M03-012/M2 và hậu điều kiện |
+| FR-M03-12.04 | Người xem không còn quyền xem bài theo trạng thái/nhóm | SC-M03-012/M2 → E1.1 | M1 và E1.1 trong SC-M03-012 | E1.1 → END:REJECTED | SC-M03-012/E1.1 và hậu điều kiện |
+| FR-M03-12.03, FR-M03-12.02, FR-M03-12.04, BR-M03-27 | ACT-001 — Guest có quyền đọc bài công khai; thay toàn bộ đường chính. Actor khởi tạo ACT-001; kết quả END:SUCCESS, dùng hậu điều kiện tương ứng ở mục 4. | SC-M03-012/M1 → E2.1 | E2.1 trong SC-M03-012 | E2.2 → END:SUCCESS | SC-M03-012/E2.2 và hậu điều kiện |
+| FR-M03-07.01, FR-M03-07.02, FR-M03-12.04, FR-M03-07.05 | ACT-001 — Guest không có quyền đọc bài do Private/trạng thái; thay toàn bộ đường chính. Actor khởi tạo ACT-001; kết quả END:REJECTED, dùng hậu điều kiện tương ứng ở mục 4. | SC-M03-012/M1 → E3.1 | E3.1 trong SC-M03-012 | E3.2 → END:REJECTED | SC-M03-012/E3.2 và hậu điều kiện |
+| FR-M03-13.01, FR-M03-13.03, FR-M03-13.04, BR-M03-29 | Tự ẩn bài đang đăng của mình | SC-M03-013/M1 | M1 của SC-M03-013. P301 Đã đăng/Bình thường/Khóa bình luận do Mod | M2 → END:SUCCESS | SC-M03-013/M2 và hậu điều kiện |
+| FR-M03-13.03 | Không phải tác giả | SC-M03-013/M2 → E1.1 | M1 và E1.1 trong SC-M03-013 | E1.1 → END:REJECTED | SC-M03-013/E1.1 và hậu điều kiện |
+| FR-M03-13.04 | Bài không Đã đăng | SC-M03-013/M2 → E2.1 | M1 và E2.1 trong SC-M03-013 | E2.1 → END:REJECTED | SC-M03-013/E2.1 và hậu điều kiện |
+| FR-M03-07.06 | ACT-001 — Guest yêu cầu chức năng này; thay toàn bộ đường chính. Actor khởi tạo ACT-001; kết quả END:REJECTED, dùng hậu điều kiện tương ứng ở mục 4. | SC-M03-013/M1 → E3.1 | E3.1 trong SC-M03-013 | E3.2 → END:REJECTED | SC-M03-013/E3.2 và hậu điều kiện |
+| FR-M03-14.01, FR-M03-14.04, FR-M03-14.05, BR-M03-17, BR-M03-30, BR-M03-32 | Đặt mức khóa cho bài viết | SC-M03-014/M1 | M1 của SC-M03-014. P301 Đã đăng/Bình thường/Không khóa | M2 → END:SUCCESS | SC-M03-014/M2 và hậu điều kiện |
+| FR-M03-14.09, BR-M03-32 | Người khóa là Mod/Admin và tác giả muốn mở hoặc đổi mức | SC-M03-014/M2 → E1.1 | M1 và E1.1 trong SC-M03-014 | E1.1 → END:REJECTED | SC-M03-014/E1.1 và hậu điều kiện |
+| FR-M03-14.11 | Người yêu cầu không là tác giả, Mod hoặc Admin | SC-M03-014/M2 → E2.1 | M1 và E2.1 trong SC-M03-014 | E2.1 → END:REJECTED | SC-M03-014/E2.1 và hậu điều kiện |
+| FR-M03-14.10 | Người không phải Mod/Admin yêu cầu Khóa toàn bộ | SC-M03-014/M2 → E3.1 | M1 và E3.1 trong SC-M03-014 | E3.1 → END:REJECTED | SC-M03-014/E3.1 và hậu điều kiện |
+| FR-M03-07.06 | ACT-001 — Guest yêu cầu chức năng này; thay toàn bộ đường chính. Actor khởi tạo ACT-001; kết quả END:REJECTED, dùng hậu điều kiện tương ứng ở mục 4. | SC-M03-014/M1 → E4.1 | E4.1 trong SC-M03-014 | E4.2 → END:REJECTED | SC-M03-014/E4.2 và hậu điều kiện |
+| FR-M03-14.02, FR-M03-14.04, FR-M03-14.05, FR-M03-14.06, FR-M03-14.12, BR-M03-30, BR-M03-31, BR-M03-32 | ACT-003 — Mod/Admin đặt Khóa bình luận. Actor khởi tạo ACT-003; kết quả END:SUCCESS, dùng hậu điều kiện tương ứng ở mục 4. | SC-M03-014/M1 → E5.1 | E5.1 trong SC-M03-014 | E5.2 → END:SUCCESS | SC-M03-014/E5.2 và hậu điều kiện |
+| FR-M03-14.03, FR-M03-14.04, FR-M03-14.05, FR-M03-14.06, FR-M03-14.12, BR-M03-30, BR-M03-31, BR-M03-32 | ACT-003 — Mod/Admin đặt Khóa toàn bộ. Actor khởi tạo ACT-003; kết quả END:SUCCESS, dùng hậu điều kiện tương ứng ở mục 4. | SC-M03-014/M1 → E6.1 | E6.1 trong SC-M03-014 | E6.2 → END:SUCCESS | SC-M03-014/E6.2 và hậu điều kiện |
+| FR-M03-15.01, FR-M03-15.02, FR-M03-15.03, FR-M03-15.04, FR-M03-15.05, FR-M03-16.02, BR-M03-34, BR-M03-35 | Xóa mềm bài của mình | SC-M03-015/M1 | M1 của SC-M03-015. P301 Đã đăng/Bình thường/Khóa bình luận | M2 → END:SUCCESS | SC-M03-015/M2 và hậu điều kiện |
+| FR-M03-15.04 | Không phải tác giả | SC-M03-015/M2 → E1.1 | M1 và E1.1 trong SC-M03-015 | E1.1 → END:REJECTED | SC-M03-015/E1.1 và hậu điều kiện |
+| FR-M03-15.05 | Bài đã Đã xóa | SC-M03-015/M2 → E2.1 | M1 và E2.1 trong SC-M03-015 | E2.1 → END:REJECTED | SC-M03-015/E2.1 và hậu điều kiện |
+| FR-M03-15.01, FR-M03-15.02, FR-M03-15.03, FR-M03-15.06, FR-M03-06.07, BR-M03-34 | Bài đang Chờ duyệt và nằm trong hàng Mod hệ thống | SC-M03-015/M2 → E3.1 | M1 và E3.1 trong SC-M03-015 | E3.1 → END:SUCCESS | SC-M03-015/E3.1 và hậu điều kiện |
+| FR-M03-07.06 | ACT-001 — Guest yêu cầu chức năng này; thay toàn bộ đường chính. Actor khởi tạo ACT-001; kết quả END:REJECTED, dùng hậu điều kiện tương ứng ở mục 4. | SC-M03-015/M1 → E4.1 | E4.1 trong SC-M03-015 | E4.2 → END:REJECTED | SC-M03-015/E4.2 và hậu điều kiện |
+| FR-M03-16.01, FR-M03-16.02, FR-M03-16.03, FR-M03-16.04, FR-M03-16.05, BR-M03-35, BR-M03-36, BR-M03-38 | Khôi phục bài đã xóa trong thời hạn | SC-M03-016/M1 | M1 của SC-M03-016. deleted_at=01/11/2026 10:00; prior=Đã đăng; request=08/11 09:59 | M2 → END:SUCCESS | SC-M03-016/M2 và hậu điều kiện |
+| FR-M03-16.03, BR-M03-35, BR-M03-36 | Hết hạn, kể cả đúng mốc 7×24h | SC-M03-016/M2 → E1.1 | M1 và E1.1 trong SC-M03-016 | E1.1 → END:REJECTED | SC-M03-016/E1.1 và hậu điều kiện |
+| FR-M03-16.04, BR-M03-35, BR-M03-36 | Bị Mod ẩn | SC-M03-016/M2 → E2.1 | M1 và E2.1 trong SC-M03-016 | E2.1 → END:REJECTED | SC-M03-016/E2.1 và hậu điều kiện |
+| FR-M03-16.05, BR-M03-35, BR-M03-36 | Không phải tác giả | SC-M03-016/M2 → E3.1 | M1 và E3.1 trong SC-M03-016 | E3.1 → END:REJECTED | SC-M03-016/E3.1 và hậu điều kiện |
+| FR-M03-16.01 | Bài không ở trạng thái Đã xóa | SC-M03-016/M2 → E4.1 | M1 và E4.1 trong SC-M03-016 | E4.1 → END:REJECTED | SC-M03-016/E4.1 và hậu điều kiện |
+| FR-M03-16.01, FR-M03-16.06, BR-M03-35 | Trước khi xóa, bài đang Chờ duyệt | SC-M03-016/M2 → E5.1 | M1 và E5.1 trong SC-M03-016 | E5.1 → END:SUCCESS | SC-M03-016/E5.1 và hậu điều kiện |
+| FR-M03-16.01, BR-M03-35 | Trạng thái trước xóa là Nháp/Bị từ chối/Tự ẩn | SC-M03-016/M2 → E6.1 | M1 và E6.1 trong SC-M03-016 | E6.1 → END:SUCCESS | SC-M03-016/E6.1 và hậu điều kiện |
+| FR-M03-07.06 | ACT-001 — Guest yêu cầu chức năng này; thay toàn bộ đường chính. Actor khởi tạo ACT-001; kết quả END:REJECTED, dùng hậu điều kiện tương ứng ở mục 4. | SC-M03-016/M1 → E7.1 | E7.1 trong SC-M03-016 | E7.2 → END:REJECTED | SC-M03-016/E7.2 và hậu điều kiện |
+| FR-M03-13.02, FR-M03-13.03, FR-M03-13.05, FR-M03-13.06, BR-M03-26, BR-M03-29, BR-M03-33 | Hiện lại bài đã tự ẩn | SC-M03-017/M1 | M1 của SC-M03-017. P301 Tự ẩn/Bình thường; dirty_since_hide=false | M2 → END:SUCCESS | SC-M03-017/M2 và hậu điều kiện |
+| FR-M03-13.03, BR-M03-33 | Không phải tác giả | SC-M03-017/M2 → E1.1 | M1 và E1.1 trong SC-M03-017 | E1.1 → END:REJECTED | SC-M03-017/E1.1 và hậu điều kiện |
+| FR-M03-13.02, BR-M03-33 | Bài không Tự ẩn | SC-M03-017/M2 → E2.1 | M1 và E2.1 trong SC-M03-017 | E2.1 → END:REJECTED | SC-M03-017/E2.1 và hậu điều kiện |
+| FR-M03-13.05, BR-M03-33 | Kiểm duyệt Bị Mod ẩn | SC-M03-017/M2 → E3.1 | M1 và E3.1 trong SC-M03-017 | E3.1 → END:REJECTED | SC-M03-017/E3.1 và hậu điều kiện |
+| FR-M03-13.02, FR-M03-13.06, FR-M03-05.05, FR-M03-05.06, FR-M13-01.01, FR-M13-02.01, FR-M13-02.02, FR-M13-02.04, FR-M13-02.05, FR-M13-02.06, BR-M03-26, FR-M03-05.10 | Tác giả khác Admin đã sửa lúc ẩn, hai cờ bật | SC-M03-017/M2 → E4.1 | M1 và E4.1 trong SC-M03-017 | E4.3 → END:SUCCESS | SC-M03-017/E4.3 và hậu điều kiện |
+| FR-M03-13.02, FR-M03-13.06, FR-M03-05.05, FR-M03-05.06, FR-M13-01.01, FR-M13-02.01, FR-M13-02.02, FR-M13-02.04, FR-M13-02.05, FR-M13-02.06, BR-M03-26, FR-M03-05.07 | Bài tự ẩn đã sửa, quét lại cho điểm≥0.5 | SC-M03-017/M2 → E5.1 | M1 và E5.1 trong SC-M03-017 | E5.3 → END:SUCCESS | SC-M03-017/E5.3 và hậu điều kiện |
+| FR-M03-13.02, FR-M03-13.06, FR-M03-05.08, FR-M03-05.09, BR-M03-22, BR-M03-26 | Bài tự ẩn đã sửa nhưng một trong hai cờ AI tắt | SC-M03-017/M2 → E6.1 | M1 và E6.1 trong SC-M03-017 | E6.1 → END:SUCCESS | SC-M03-017/E6.1 và hậu điều kiện |
+| FR-M03-13.02, FR-M03-13.06, FR-M03-05.05, FR-M03-05.06, FR-M13-01.01, FR-M13-02.01, FR-M13-02.02, FR-M13-02.04, FR-M13-02.05, FR-M13-02.06, BR-M03-26, FR-M13-01.04, FR-M13-01.05, FR-M03-05.10 | Quét lại lỗi lần đầu, lần thử lại sạch | SC-M03-017/M2 → E7.1 | M1 và E7.1 trong SC-M03-017 | E7.5 → END:SUCCESS | SC-M03-017/E7.5 và hậu điều kiện |
+| FR-M03-13.02, FR-M03-13.06, FR-M03-05.05, FR-M03-05.06, FR-M13-01.01, FR-M13-02.01, FR-M13-02.02, FR-M13-02.04, FR-M13-02.05, FR-M13-02.06, BR-M03-26, FR-M13-01.04, FR-M13-01.05, FR-M13-01.06, FR-M03-05.11 | Quét lại lỗi lần đầu, lần thử lại cũng lỗi | SC-M03-017/M2 → E8.1 | M1 và E8.1 trong SC-M03-017 | E8.5 → END:SUCCESS | SC-M03-017/E8.5 và hậu điều kiện |
+| FR-M03-07.06 | ACT-001 — Guest yêu cầu chức năng này; thay toàn bộ đường chính. Actor khởi tạo ACT-001; kết quả END:REJECTED, dùng hậu điều kiện tương ứng ở mục 4. | SC-M03-017/M1 → E9.1 | E9.1 trong SC-M03-017 | E9.2 → END:REJECTED | SC-M03-017/E9.2 và hậu điều kiện |
+| FR-M03-13.02, FR-M03-13.06, FR-M03-05.15, BR-M03-51 | ACT-003 — ADMIN hiện lại bài tự ẩn đã sửa của mình. Actor khởi tạo ACT-003; kết quả END:SUCCESS, dùng hậu điều kiện tương ứng ở mục 4. | SC-M03-017/M1 → E10.1 | E10.1 trong SC-M03-017 | E10.2 → END:SUCCESS | SC-M03-017/E10.2 và hậu điều kiện |
+| FR-M03-07.08, FR-M03-07.09, FR-M03-07.10, FR-M03-17.02, FR-M03-17.03, BR-M03-37 | Xem lại bài từ ngữ cảnh xử lý hoặc khiếu nại liên quan | SC-M03-018/M1 | M1 của SC-M03-018. P301 Đã xóa/permanent=true; notification N301 trỏ kết quả vụ việc của P301 | M2 → END:SUCCESS | SC-M03-018/M2 và hậu điều kiện |
+| FR-M03-07.10 | Người mở không phải tác giả trên đường xem lại dành cho tác giả | SC-M03-018/M2 → E1.1 | M1 và E1.1 trong SC-M03-018 | E1.1 → END:REJECTED | SC-M03-018/E1.1 và hậu điều kiện |
+| FR-M03-07.08, FR-M03-17.04, BR-M03-49 | Không có thông báo/khiếu nại hợp lệ liên quan bài | SC-M03-018/M2 → E2.1 | M1 và E2.1 trong SC-M03-018 | E2.1 → END:REJECTED | SC-M03-018/E2.1 và hậu điều kiện |
+| FR-M03-07.06 | ACT-001 — Guest yêu cầu chức năng này; thay toàn bộ đường chính. Actor khởi tạo ACT-001; kết quả END:REJECTED, dùng hậu điều kiện tương ứng ở mục 4. | SC-M03-018/M1 → E3.1 | E3.1 trong SC-M03-018 | E3.2 → END:REJECTED | SC-M03-018/E3.2 và hậu điều kiện |
+| FR-M03-07.11, FR-M03-17.04, FR-M03-07.02, FR-M03-17.02, BR-M03-37, BR-M03-49 | ACT-003 — Mod/Admin mở đúng bài từ báo cáo/lịch sử báo cáo/khiếu nại liên quan. Actor khởi tạo ACT-003; kết quả END:SUCCESS, dùng hậu điều kiện tương ứng ở mục 4. | SC-M03-018/M1 → E4.1 | E4.1 trong SC-M03-018 | E4.2 → END:SUCCESS | SC-M03-018/E4.2 và hậu điều kiện |
+| FR-M03-07.07, FR-M03-07.11, FR-M03-17.04, BR-M03-49 | ACT-003 — Mở Nháp/Bị từ chối người khác. Actor khởi tạo ACT-003; kết quả END:REJECTED, dùng hậu điều kiện tương ứng ở mục 4. | SC-M03-018/M1 → E5.1 | E5.1 trong SC-M03-018 | E5.2 → END:REJECTED | SC-M03-018/E5.2 và hậu điều kiện |
+| FR-M03-07.07, FR-M03-07.11, FR-M03-17.04, BR-M03-49 | ACT-003 — Mở Tự ẩn/Đã xóa/xóa hẳn ngoài vụ liên quan. Actor khởi tạo ACT-003; kết quả END:REJECTED, dùng hậu điều kiện tương ứng ở mục 4. | SC-M03-018/M1 → E6.1 | E6.1 trong SC-M03-018 | E6.2 → END:REJECTED | SC-M03-018/E6.2 và hậu điều kiện |
+| FR-M03-09.02, FR-M03-09.04, FR-M03-10.02, FR-M03-08.06, FR-M03-08.10, FR-M03-08.12, BR-M03-13, BR-M03-14, BR-M03-15 | Kết thúc poll ngay | SC-M03-019/M1 | M1 của SC-M03-019. Q301: A="Phương pháp thế", B="Phân tích nhân tử", C="Dùng công thức"; chọn nhiều; ẩn kết quả trước vote; hạn 09/11/2026 10:00 +07; hiện 08/11/2026 10:00 +07 | M2 → END:SUCCESS | SC-M03-019/M2 và hậu điều kiện |
+| FR-M03-09.04 | Người thao tác không phải tác giả | SC-M03-019/M2 → E1.1 | M1 và E1.1 trong SC-M03-019 | E1.1 → END:REJECTED | SC-M03-019/E1.1 và hậu điều kiện |
+| FR-M03-09.03, FR-M03-09.08, BR-M03-13, BR-M03-14, BR-M03-44 | Poll đã đóng | SC-M03-019/M2 → E2.1 | M1 và E2.1 trong SC-M03-019 | E2.1 → END:REJECTED | SC-M03-019/E2.1 và hậu điều kiện |
+| FR-M03-07.06 | ACT-001 — Guest yêu cầu chức năng này; thay toàn bộ đường chính. Actor khởi tạo ACT-001; kết quả END:REJECTED, dùng hậu điều kiện tương ứng ở mục 4. | SC-M03-019/M1 → E3.1 | E3.1 trong SC-M03-019 | E3.2 → END:REJECTED | SC-M03-019/E3.2 và hậu điều kiện |
+| FR-M03-09.04, FR-M03-09.06, FR-M03-09.07, FR-M03-09.08, BR-M03-44 | Thêm lựa chọn vào poll đang mở của bài đã gửi | SC-M03-020/M1 | M1 của SC-M03-020. A/B/C đã có; D="Cách khác"; tổng dự kiến=4 | M2 → END:SUCCESS | SC-M03-020/M2 và hậu điều kiện |
+| FR-M03-09.04 | Người thao tác không phải tác giả | SC-M03-020/M2 → E1.1 | M1 và E1.1 trong SC-M03-020 | E1.1 → END:REJECTED | SC-M03-020/E1.1 và hậu điều kiện |
+| FR-M03-09.03, FR-M03-09.08, BR-M03-13, BR-M03-14, BR-M03-44 | Poll đã đóng | SC-M03-020/M2 → E2.1 | M1 và E2.1 trong SC-M03-020 | E2.1 → END:REJECTED | SC-M03-020/E2.1 và hậu điều kiện |
+| FR-M03-09.07 | Thêm lựa chọn khiến tổng vượt 10 | SC-M03-020/M2 → E3.1 | M1 và E3.1 trong SC-M03-020 | E3.1 → END:REJECTED | SC-M03-020/E3.1 và hậu điều kiện |
+| FR-M03-03.11, BR-M03-11, BR-M03-44 | Tác giả yêu cầu thêm/bỏ cả poll, sửa/xóa lựa chọn cũ hoặc đổi cấu hình sau gửi | SC-M03-020/M2 → E4.1 | M1 và E4.1 trong SC-M03-020 | E4.1 → END:REJECTED | SC-M03-020/E4.1 và hậu điều kiện |
+| FR-M03-09.06, FR-M03-09.07, BR-M03-44 | Thêm lựa chọn thứ10 khi poll còn mở | SC-M03-020/M2 → E5.1 | M1 và E5.1 trong SC-M03-020 | E5.1 → END:SUCCESS | SC-M03-020/E5.1 và hậu điều kiện |
+| FR-M03-07.06 | ACT-001 — Guest yêu cầu chức năng này; thay toàn bộ đường chính. Actor khởi tạo ACT-001; kết quả END:REJECTED, dùng hậu điều kiện tương ứng ở mục 4. | SC-M03-020/M1 → E6.1 | E6.1 trong SC-M03-020 | E6.2 → END:REJECTED | SC-M03-020/E6.2 và hậu điều kiện |
+| FR-M03-14.07, BR-M03-32 | Mở khóa hoặc hạ mức khóa bài viết | SC-M03-021/M1 | M1 của SC-M03-021. level=Khóa bình luận; locker=U-LAN | M2 → END:SUCCESS | SC-M03-021/M2 và hậu điều kiện |
+| FR-M03-14.09, BR-M03-32 | Người khóa là Mod/Admin và tác giả muốn mở hoặc đổi mức | SC-M03-021/M2 → E1.1 | M1 và E1.1 trong SC-M03-021 | E1.1 → END:REJECTED | SC-M03-021/E1.1 và hậu điều kiện |
+| FR-M03-14.11 | Người yêu cầu không là tác giả, Mod hoặc Admin | SC-M03-021/M2 → E2.1 | M1 và E2.1 trong SC-M03-021 | E2.1 → END:REJECTED | SC-M03-021/E2.1 và hậu điều kiện |
+| FR-M03-07.06 | ACT-001 — Guest yêu cầu chức năng này; thay toàn bộ đường chính. Actor khởi tạo ACT-001; kết quả END:REJECTED, dùng hậu điều kiện tương ứng ở mục 4. | SC-M03-021/M1 → E3.1 | E3.1 trong SC-M03-021 | E3.2 → END:REJECTED | SC-M03-021/E3.2 và hậu điều kiện |
+| FR-M03-14.08, BR-M03-32 | ACT-003 — Mod/Admin mở hoặc hạ mức xuống Không khóa. Actor khởi tạo ACT-003; kết quả END:SUCCESS, dùng hậu điều kiện tương ứng ở mục 4. | SC-M03-021/M1 → E4.1 | E4.1 trong SC-M03-021 | E4.2 → END:SUCCESS | SC-M03-021/E4.2 và hậu điều kiện |
+| FR-M03-14.08, BR-M03-32 | ACT-003 — Mod/Admin mở hoặc hạ mức xuống Khóa bình luận. Actor khởi tạo ACT-003; kết quả END:SUCCESS, dùng hậu điều kiện tương ứng ở mục 4. | SC-M03-021/M1 → E5.1 | E5.1 trong SC-M03-021 | E5.2 → END:SUCCESS | SC-M03-021/E5.2 và hậu điều kiện |
+
+## GAP có cấu trúc
+
+<!-- sc:gaps -->
+
+| id | sources | unknown | location | blocking | status | decision |
+| --- | --- | --- | --- | --- | --- | --- |
