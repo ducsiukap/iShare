@@ -1,0 +1,4 @@
+@startuml
+title DB - common
+rectangle "common: technical ports and utilities\n0 domain tables" as Scope
+@enduml

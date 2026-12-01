@@ -1,0 +1,232 @@
+@startuml
+title CD - administration
+skinparam classFontSize 13
+skinparam classAttributeFontSize 12
+skinparam linetype ortho
+hide circle
+hide methods
+skinparam classAttributeIconSize 0
+
+class Report {
+  -id : long
+  -reason : ReportReason
+  -description : String
+  -isAiCreated : boolean
+  -scanScore : double
+  -/status : ReportStatus
+  -/conclusion : ReportConclusion
+  -/concentrationIndex : double
+  -reportedAt : Instant
+  -evidences : List<ReportEvidence>
+  -reporter : User
+}
+class ReportCase {
+  -id : long
+  -targetType : ReportTargetType
+  -status : ReportStatus
+  -openedAt : Instant
+  -/reportCount : int
+  -/priorityScore : int
+  -isBanRequest : boolean
+  -lastHolderActionAt : Instant
+  -conclusion : ReportConclusion
+  -conclusionReason : String
+  -concludedAt : Instant
+  -reports : List<Report>
+  -post : Post
+  -comment : Comment
+  -reportedUser : User
+  -group : Group
+  -holder : User
+  -concludedBy : User
+}
+class ReportEvidence {
+  -id : long
+  -image : String
+}
+class Warning {
+  -id : long
+  -reason : String
+  -issuedAt : Instant
+  -isIssuedByAi : boolean
+  -status : WarningStatus
+  -levelAfter : WarningLevel
+  -reportCase : ReportCase
+  -warnedUser : User
+  -issuedBy : User
+  -post : Post
+  -comment : Comment
+}
+class Ban {
+  -id : long
+  -kind : BanKind
+  -duration : int
+  -startedAt : Instant
+  -/endsAt : Instant
+  -reason : String
+  -status : BanStatus
+  -/appealDeadline : Instant
+  -reportCase : ReportCase
+  -bannedUser : User
+  -bannedBy : User
+}
+class Appeal {
+  -id : long
+  -type : AppealType
+  -explanation : String
+  -submittedAt : Instant
+  -status : AppealStatus
+  -lastHolderActionAt : Instant
+  -conclusion : AppealConclusion
+  -conclusionReason : String
+  -concludedAt : Instant
+  -/roleAtAction : UserRole
+  -evidences : List<AppealEvidence>
+  -appellant : User
+  -holder : User
+  -concludedBy : User
+  -warning : Warning
+  -ban : Ban
+  -reportCase : ReportCase
+  -post : Post
+}
+class AppealEvidence {
+  -id : long
+  -image : String
+}
+class AdminLog {
+  -id : long
+  -actionType : AdminActionType
+  -reason : String
+  -createdAt : Instant
+  -isBySystem : boolean
+  -actor : User
+  -targetUser : User
+  -configSwitch : ConfigSwitch
+  -banner : Banner
+  -post : Post
+  -comment : Comment
+  -group : Group
+  -reportCase : ReportCase
+  -appeal : Appeal
+  -topic : Topic
+  -tag : Tag
+}
+class ModerationLog {
+  -id : long
+  -actionType : ModerationActionType
+  -reason : String
+  -createdAt : Instant
+  -isByAi : boolean
+  -actor : User
+  -targetUser : User
+  -post : Post
+  -comment : Comment
+  -group : Group
+  -tag : Tag
+  -reportCase : ReportCase
+}
+class ConfigSwitch {
+  -id : long
+  -name : ConfigSwitchName
+  -status : SwitchStatus
+}
+class Banner {
+  -id : long
+  -content : String
+  -status : BannerStatus
+  -dismissals : List<BannerDismissal>
+}
+class BannerDismissal {
+  -id : long
+  -user : User
+}
+class Proposal {
+  -id : long
+  -type : ProposalType
+  -sentAt : Instant
+  -status : ProposalStatus
+  -sender : User
+  -nominee : User
+}
+class AppealStat <<statistics>> {
+}
+class BanStat <<statistics>> {
+}
+class Comment <<post>> {
+}
+class Group <<group>> {
+}
+class Notification <<notification>> {
+}
+class Post <<post>> {
+}
+class ReportStat <<statistics>> {
+}
+class Tag <<topic>> {
+}
+class Topic <<topic>> {
+}
+class User <<user>> {
+}
+class WarningStat <<statistics>> {
+}
+
+Notification "0..*" o-- "0..1" Report : R-M07-08
+Notification "0..1" o-- "0..1" Warning : R-M07-09
+Notification "0..2" o-- "0..1" Ban : R-M07-10
+Notification "0..1" o-- "0..1" Appeal : R-M07-11
+Notification "1" o-- "0..1" Proposal : R-M07-12
+ReportCase "1" o-- "1..*" Report : R-M08-01
+Report "1" o-- "0..3" ReportEvidence : R-M08-02
+Report "0..*" o-- "0..1" User : R-M08-03
+ReportCase "0..*" o-- "0..1" Post : R-M08-04
+ReportCase "0..*" o-- "0..1" Comment : R-M08-05
+ReportCase "0..*" o-- "0..1" User : R-M08-06
+ReportCase "0..*" o-- "0..1" Group : R-M08-07
+ReportCase "0..*" o-- "0..1" User : R-M08-08
+ReportCase "0..*" o-- "0..1" User : R-M08-09
+Warning "0..*" o-- "0..1" ReportCase : R-M08-10
+Ban "0..*" o-- "1" ReportCase : R-M08-11
+Warning "0..*" o-- "1" User : R-M08-12
+Warning "0..*" o-- "0..1" User : R-M08-13
+Warning "0..*" o-- "0..1" Post : R-M08-14
+Warning "0..*" o-- "0..1" Comment : R-M08-15
+Ban "0..*" o-- "1" User : R-M08-17
+Ban "0..*" o-- "1" User : R-M08-18
+ModerationLog "0..*" o-- "0..1" User : R-M08-19
+ModerationLog "0..*" o-- "0..1" User : R-M08-20
+ModerationLog "0..*" o-- "0..1" Post : R-M08-21
+ModerationLog "0..*" o-- "0..1" Comment : R-M08-22
+ModerationLog "0..*" o-- "0..1" Group : R-M08-23
+ModerationLog "0..*" o-- "0..1" Tag : R-M08-24
+ModerationLog "0..*" o-- "0..1" ReportCase : R-M08-25
+Appeal "1" o-- "0..3" AppealEvidence : R-M09-01
+Appeal "0..*" o-- "1" User : R-M09-02
+Appeal "0..*" o-- "0..1" User : R-M09-03
+Appeal "0..*" o-- "0..1" User : R-M09-04
+Appeal "0..1" o-- "0..1" Warning : R-M09-05
+Appeal "0..1" o-- "0..1" Ban : R-M09-06
+Appeal "0..1" o-- "0..1" ReportCase : R-M09-07
+Appeal "0..*" o-- "0..1" Post : R-M09-08
+Proposal "0..*" o-- "1" User : R-M10-01
+Proposal "0..*" o-- "1" User : R-M10-02
+AdminLog "0..*" o-- "0..1" User : R-M10-03
+AdminLog "0..*" o-- "0..1" User : R-M10-04
+AdminLog "0..*" o-- "0..1" ConfigSwitch : R-M10-05
+AdminLog "0..*" o-- "0..1" Banner : R-M10-06
+AdminLog "0..*" o-- "0..1" Post : R-M10-07
+AdminLog "0..*" o-- "0..1" Comment : R-M10-08
+AdminLog "0..*" o-- "0..1" Group : R-M10-09
+AdminLog "0..*" o-- "0..1" ReportCase : R-M10-10
+AdminLog "0..*" o-- "0..1" Appeal : R-M10-11
+AdminLog "0..*" o-- "0..1" Topic : R-M10-12
+AdminLog "0..*" o-- "0..1" Tag : R-M10-13
+Banner "1" o-- "0..*" BannerDismissal : R-M10-14
+BannerDismissal "0..*" o-- "1" User : R-M10-15
+ReportStat ..> Report : R-M15-04
+WarningStat ..> Warning : R-M15-05
+BanStat ..> Ban : R-M15-06
+AppealStat ..> Appeal : R-M15-07
+
+@enduml

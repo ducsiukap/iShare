@@ -1,0 +1,35 @@
+@startuml
+title CD - interaction
+skinparam classFontSize 13
+skinparam classAttributeFontSize 12
+skinparam linetype ortho
+hide circle
+hide methods
+skinparam classAttributeIconSize 0
+
+class Bookmark {
+  -id : long
+  -savedAt : Instant
+  -post : Post
+}
+class Follow {
+  -id : long
+  -followedAt : Instant
+  -follower : User
+  -followedUser : User
+  -topic : Topic
+}
+class Post <<post>> {
+}
+class Topic <<topic>> {
+}
+class User <<user>> {
+}
+
+User "1" o-- "0..*" Bookmark : R-M02-02
+Bookmark "0..*" o-- "1" Post : R-M02-03
+Follow "0..*" o-- "1" User : R-M07-15
+Follow "0..*" o-- "0..1" User : R-M07-16
+Follow "0..*" o-- "0..1" Topic : R-M07-17
+
+@enduml

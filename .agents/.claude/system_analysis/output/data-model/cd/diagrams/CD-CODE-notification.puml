@@ -1,0 +1,104 @@
+@startuml
+title CD - notification
+skinparam classFontSize 13
+skinparam classAttributeFontSize 12
+skinparam linetype ortho
+hide circle
+hide methods
+skinparam classAttributeIconSize 0
+
+class Notification {
+  -id : long
+  -eventType : NotificationEventType
+  -isRead : boolean
+  -occurredAt : Instant
+  -lastUpdatedAt : Instant
+  -appealLink : String
+  -/isUpvoteWindowOpen : boolean
+  -/otherUpvoterCount : int
+  -recipient : User
+  -actor : User
+  -countedUpvoters : List<CountedUpvoter>
+  -post : Post
+  -comment : Comment
+  -group : Group
+  -report : Report
+  -warning : Warning
+  -ban : Ban
+  -appeal : Appeal
+  -proposal : Proposal
+  -badge : Badge
+  -earnedTitle : EarnedTitle
+}
+class NotificationEmail {
+  -id : long
+  -eventType : EmailEventType
+  -queuedAt : Instant
+  -status : EmailStatus
+  -retryCount : int
+  -appealLink : String
+  -recipient : User
+}
+class NotificationSetting {
+  -id : long
+  -isAllChatMuted : boolean
+}
+class CountedUpvoter {
+  -id : long
+  -upvoter : User
+}
+class MutedPost {
+  -id : long
+  -post : Post
+}
+class MutedConversation {
+  -id : long
+  -conversation : Conversation
+}
+class Appeal <<administration>> {
+}
+class Badge <<statistics>> {
+}
+class Ban <<administration>> {
+}
+class Comment <<post>> {
+}
+class Conversation <<chat>> {
+}
+class EarnedTitle <<statistics>> {
+}
+class Group <<group>> {
+}
+class Post <<post>> {
+}
+class Proposal <<administration>> {
+}
+class Report <<administration>> {
+}
+class User <<user>> {
+}
+class Warning <<administration>> {
+}
+
+Notification "0..*" o-- "1" User : R-M07-01
+Notification "0..*" o-- "0..1" User : R-M07-02
+Notification "1" o-- "0..*" CountedUpvoter : R-M07-03
+CountedUpvoter "0..*" o-- "1" User : R-M07-04
+Notification "0..*" o-- "0..1" Post : R-M07-05
+Notification "0..*" o-- "0..1" Comment : R-M07-06
+Notification "0..*" o-- "0..1" Group : R-M07-07
+Notification "0..*" o-- "0..1" Report : R-M07-08
+Notification "0..1" o-- "0..1" Warning : R-M07-09
+Notification "0..2" o-- "0..1" Ban : R-M07-10
+Notification "0..1" o-- "0..1" Appeal : R-M07-11
+Notification "1" o-- "0..1" Proposal : R-M07-12
+Notification "0..*" o-- "0..1" Badge : R-M07-13
+Notification "0..*" o-- "0..1" EarnedTitle : R-M07-14
+NotificationEmail "0..*" o-- "1" User : R-M07-18
+User "1" o-- "0..1" NotificationSetting : R-M07-19
+User "1" o-- "0..*" MutedPost : R-M07-20
+MutedPost "0..*" o-- "1" Post : R-M07-21
+User "1" o-- "0..*" MutedConversation : R-M07-22
+MutedConversation "0..*" o-- "1" Conversation : R-M07-23
+
+@enduml
