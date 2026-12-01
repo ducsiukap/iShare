@@ -1,8 +1,8 @@
 ---
 ma_tai_lieu: ARCH-001
-phien_ban: 0.3
+phien_ban: 0.4
 ngon_ngu: Tiếng Việt, tiếp nối ARCH-001 v0.1
-trang_thai: Bản thiết kế v0.3 — chờ duyệt triển khai
+trang_thai: Bản thiết kế v0.4 — chờ duyệt triển khai
 ngay: 2026-12-01
 tac_gia: Phạm Văn Đức
 nguon: ADR-001 (chia module); ADR-002 (bốn layer backend); DEC-134..DEC-137 (tech stack); DB-SYS v1.0; CD-SYS v1.0; module-registry; routes.md v1.0; UI-KIT.md v1.1
@@ -13,12 +13,12 @@ nguon: ADR-001 (chia module); ADR-002 (bốn layer backend); DEC-134..DEC-137 (t
 |---|---|
 | Dự án | iShare — Nền tảng chia sẻ tri thức dạng forum hỏi đáp, có AI hỗ trợ |
 | Phạm vi | Toàn hệ thống: kiến trúc Client–Server qua HTTP, backend modular monolith (11 module nghiệp vụ + common), frontend SPA |
-| Trạng thái | Bản thiết kế v0.3 — chờ duyệt triển khai |
-| Phiên bản | 0.3 |
+| Trạng thái | Bản thiết kế v0.4 — chờ duyệt triển khai |
+| Phiên bản | 0.4 |
 | Ngày | 2026-12-01 |
 | Tác giả | Phạm Văn Đức |
 
-> v0.3 chốt gọi trực tiếp cho backend và áp dụng [ADR-001](../adr/ADR-001-chia-module-he-thong.md) và [ADR-002](../adr/ADR-002-four-layer-backend-modules.md). Xem [review và kế hoạch](ARCH-001-review-and-update-plan.md) để truy vết thay đổi.
+> v0.4 (2026-12-02): repository chỉ là interface Spring Data JPA, không có lớp impl; giữ cặp interface/impl cho service; luồng liên module gọi trực tiếp, không dùng event; viết lại §7 Frontend theo hướng tối giản và chi tiết từng feature. v0.3 chốt gọi trực tiếp cho backend và áp dụng [ADR-001](../adr/ADR-001-chia-module-he-thong.md) và [ADR-002](../adr/ADR-002-four-layer-backend-modules.md). Xem [review và kế hoạch](ARCH-001-review-and-update-plan.md) để truy vết thay đổi.
 >
 > **Cách đọc.** Mục 1–4: bức tranh tổng thể và công nghệ. Mục 5: backend (quy ước chung → module `common` →
 > từng module nghiệp vụ, mỗi module có cây lớp theo phạm vi nghiệp vụ và các hành vi cần hỗ trợ). Mục 6: hợp đồng HTTP giữa
@@ -139,7 +139,7 @@ nhất vì MS1 chỉ còn khoảng 3 tuần.
 |---|---|---|
 | Java | 21 (LTS) | Virtual threads (nhiều kết nối SSE không tốn thread nền tảng). Java 25 LTS cũng chạy được với Boot 4 nếu nhóm muốn |
 | Spring Boot | **4.1.x** (bản vá mới nhất khi khởi tạo) | 4.1 phát hành 10/06/2026, hỗ trợ OSS tới 31/07/2027. 4.2.0 vừa ra 19/11/2026 — mới quá, thư viện đi kèm (springdoc...) chưa kịp kiểm chứng |
-| Spring Modulith | 2.1.x | Đi cặp với Boot 4.1. Đề xuất chỉ dùng để kiểm ranh giới module |
+| Kiểm kiến trúc | ArchUnit (test scope) | Một lớp test kiểm 4 layer và ranh giới module (§5.23). Không dùng Spring Modulith/event |
 | Spring Security | 7.x (theo Boot) | Resource server JWT; tự phát hành access token (HS256) |
 | Hibernate ORM | 7.x (theo Boot) + `hibernate-vector` | Map cột `vector(1536)` |
 | PostgreSQL | 17 + pgvector | Image `pgvector/pgvector:pg17` khi chạy bằng Docker |
@@ -166,8 +166,8 @@ Security đã có Nimbus).
 | React Router | 8.x | Định tuyến phía client, lazy load từng trang |
 | TanStack Query | 5.x | Cache dữ liệu từ server, phân trang vô hạn, làm mới khi có sự kiện SSE |
 | i18next + react-i18next | 27.x / 18.x | DEC-128: một locale `vi`, mọi chữ giao diện theo khóa |
-| openapi-typescript (+ openapi-fetch tùy chọn) | 7.x / 0.17 | Sinh kiểu TypeScript từ `/v3/api-docs` của backend |
-| oxlint | theo template | Lint nhanh; thêm luật chặn import chéo feature (7.9) |
+| openapi-typescript | 7.x | **Tùy chọn** (§6.11): sinh kiểu TypeScript từ `/v3/api-docs`; bắt đầu bằng `types.ts` viết tay |
+| oxlint | theo template | Lint nhanh |
 | Thư viện headless cho Dialog/Menu/Combobox... | **Chưa chốt (OPEN-007)**: Base UI 1.x hoặc React Aria Components 1.x | UI-KIT mục 2 đề xuất dạng headless, giữ nguyên class `is-*` |
 | Tiptap, KaTeX | thêm khi làm feature `post` | Theo FR (DEC-029, DEC-039) |
 
@@ -185,7 +185,7 @@ Backend chạy một ứng dụng Spring Boot với PostgreSQL. Mỗi package ng
 
 - Dùng constructor injection theo interface của service trực tiếp xử lý thao tác, ví dụ `topic.service.interfaces.ClassificationService`. `ClassificationServiceImpl` là class Spring triển khai ở `topic.service.impl`. Mỗi service có interface riêng trong layer. Luồng gọi thẳng service theo phương thức cần dùng, bỏ lớp bọc tổng cấp module.
 - Chỉ cho phép phụ thuộc từ tầng trên xuống service cần dùng của tầng thấp. `repository` và kiểu JPA do module chủ quản lý. Chia sẻ ID, enum hoặc record kết quả khi cần trao đổi vài trường. Nếu cần dữ liệu bền dùng chung, gán một module sở hữu rồi gọi service của module đó. Ví dụ `ConfigSwitch` thuộc `common.entity`, các module đọc qua `FeatureSwitchService`.
-- Giữ interface nhỏ ở hai điểm đảo chiều đã có: `GroupPostPolicy` và `AccountGate`. Các interface này mô tả truy vấn quyền mà module tầng dưới cần, với implementation ở tầng trên. Kiểm đồ thị và phạm vi import bằng test kiến trúc. Việc chọn công cụ kiểm tra vẫn mở.
+- Giữ interface nhỏ ở hai điểm đảo chiều đã có: `GroupPostPolicy` và `AccountGate`. Các interface này mô tả truy vấn quyền mà module tầng dưới cần, với implementation ở tầng trên. Kiểm đồ thị và phạm vi import bằng một lớp test ArchUnit (§5.23).
 
 ### 5.2 Phân tầng và phụ thuộc được phép
 
@@ -221,7 +221,7 @@ flowchart TB
   ai --> common
 ```
 
-Mũi tên chỉ chiều phụ thuộc mã nguồn, với các cạnh chính được minh họa. Module tầng thấp có thể khai policy interface để tầng cao cài đặt, ví dụ `GroupPostPolicy` do `post` sở hữu. `workflow` là package điều phối kỹ thuật, không sở hữu bảng hay feature frontend. Khi bật kiểm tra bằng Spring Modulith, công cụ có thể nhận diện package này như một node kỹ thuật. Danh sách package nghiệp vụ của ADR-001 vẫn gồm 11 module và `common`.
+Mũi tên chỉ chiều phụ thuộc mã nguồn, với các cạnh chính được minh họa. Module tầng thấp có thể khai policy interface để tầng cao cài đặt, ví dụ `GroupPostPolicy` do `post` sở hữu. `workflow` là package điều phối kỹ thuật, không sở hữu bảng hay feature frontend. Danh sách package nghiệp vụ của ADR-001 vẫn gồm 11 module và `common`.
 
 ### 5.3 Bốn layer trong mỗi module
 
@@ -234,10 +234,7 @@ com.ishare.common/
 │   └── impl/
 │       └── FeatureSwitchServiceImpl.java [class]
 ├── repository/
-│   ├── interfaces/
-│   │   └── ConfigSwitchRepository.java [interface]
-│   └── impl/
-│       └── ConfigSwitchRepositoryImpl.java [class]
+│   └── ConfigSwitchRepository.java [interface — Spring Data JPA]
 └── entity/      ConfigSwitch.java
 ```
 
@@ -245,12 +242,26 @@ com.ishare.common/
 |---|---|---|
 | `controller` | Route HTTP, lấy principal, kiểm tra đầu vào, ánh xạ response. DTO HTTP nằm cạnh controller. | `service` |
 | `service` | Use case, kiểm quyền theo dữ liệu, giao dịch, điều phối, mapping kết quả, lỗi nghiệp vụ, job và client tích hợp. | `repository`, `entity` |
-| `repository` | JPA, truy vấn và projection đọc. | `entity` |
+| `repository` | Interface Spring Data JPA (CRUD có sẵn, truy vấn theo tên hàm hoặc `@Query`); class SQL chỉ đọc cho §5.6. | `entity` |
 | `entity` | JPA entity, enum lưu trữ nội bộ và bất biến trạng thái đơn giản. | Các kiểu dữ liệu cần cho entity |
 
 Dùng constructor injection theo interface của lớp được gọi. Service trả record hoặc giá trị đơn giản cho controller và module khác. Repository và entity độc lập với service và controller. Module khác gọi các service được chọn theo §5.1.
 
-Trong `service` và `repository`, đặt interface ở `interfaces/` và lớp triển khai ở `impl/`. Ví dụ `common.service.interfaces.FeatureSwitchService` và `common.service.impl.FeatureSwitchServiceImpl`. Repository tương tự: `common.repository.interfaces.ConfigSwitchRepository` và `common.repository.impl.ConfigSwitchRepositoryImpl`. Java dành riêng từ `interface`, nên dùng tên package `interfaces`. Class triển khai dùng `@Service` hoặc `@Repository`. Đặt giao dịch ở public method của service implementation chịu trách nhiệm. Quy ước cặp lớp cũng áp dụng cho các workflow service. Repository implementation dùng JPA `EntityManager` hoặc công cụ SQL phù hợp với truy vấn đã duyệt. Controller, job, client, record và hàm tiện ích có thể là class trực tiếp.
+**Service:** đặt interface ở `service/interfaces/` và lớp triển khai ở `service/impl/`, ví dụ `common.service.interfaces.FeatureSwitchService` và `common.service.impl.FeatureSwitchServiceImpl` (`@Service`). Java dành riêng từ `interface`, nên dùng tên package `interfaces`. Đặt `@Transactional` ở public method của lớp impl chịu trách nhiệm. Quy ước cặp lớp cũng áp dụng cho các workflow service.
+
+**Repository:** chỉ là **interface Spring Data JPA**, đặt thẳng trong `repository/`, **không có lớp impl**:
+
+```java
+public interface PostRepository extends JpaRepository<Post, Long> {
+    Optional<Post> findByIdAndPublishState(Long id, PublishState state);   // truy vấn suy ra từ tên hàm
+    @Query("select p from Post p where p.authorId = :authorId and p.publishState = :state")
+    List<Post> findByAuthor(Long authorId, PublishState state);            // truy vấn JPQL khi tên hàm quá dài
+}
+```
+
+Spring sinh lớp triển khai lúc chạy. Không đặt lớp tên `XxxRepositoryImpl` cạnh `XxxRepository` (Spring Data sẽ hiểu nhầm là phần mở rộng). Ngoại lệ duy nhất: truy vấn SQL đọc nhiều bảng của §5.6 (`SearchReadRepository`, `FeedReadRepository`, `TrendingReadRepository`, `LeaderboardReadRepository`, `DashboardReadRepository`) là **một class** `@Repository` dùng `JdbcClient`, không cần interface.
+
+Controller, job, client, record và hàm tiện ích là class trực tiếp.
 
 Bốn layer quy định vị trí và chiều phụ thuộc. DTO HTTP, cookie, cấu hình bảo mật HTTP và filter thuộc `controller`. Job, policy nội bộ và client tích hợp thuộc `service`. Projection SQL thuộc `repository`. Kiểu thể hiện trạng thái lưu trữ thuộc `entity` nếu chỉ dùng nội bộ. Số lớp trong từng layer do các luồng nghiệp vụ quyết định. Tách controller khi nhóm endpoint có vai trò hoặc hợp đồng riêng. Tách service theo ranh giới giao dịch, luật và vòng đời, ví dụ xử lý bài, bình luận, upvote và bình chọn. Giữ quy tắc ngắn và ánh xạ nhỏ ngay tại nơi sử dụng. Dùng repository riêng khi có truy vấn, khóa hoặc vòng đời lưu trữ riêng. Dữ liệu con cùng vòng đời có thể được lưu qua repository của đối tượng chính.
 
@@ -290,6 +301,23 @@ Các cây ở §5.7–5.18 bao phủ phạm vi đã chốt và đánh dấu thà
 
 **Chính sách truy cập.** `post.service.interfaces.GroupPostPolicy` do `post` sở hữu. `group.service.impl.GroupPostPolicyImpl` đọc dữ liệu nhóm. `GroupQueueService` gọi `PostModerationService` khi xử lý hàng chờ, tách khỏi bean chính sách. Khi tính năng nhóm vắng mặt, bài độc lập vẫn dùng được và thao tác vào bài trong nhóm bị từ chối. `common.service.interfaces.AccountGate` và `user.service.impl.AccountGateImpl` cùng áp hướng này cho trạng thái tài khoản/phiên.
 
+**Không dùng event.** Mọi hiệu ứng phụ (điểm, thông báo, email, SSE, quét AI, embedding) được gọi **trực tiếp** bằng tên service, theo thứ tự viết trong code. Không có `ApplicationEventPublisher`, listener hay bảng event. Đổi lại, người đọc code thấy ngay một lệnh làm những gì.
+
+**"Sau commit" làm thế nào.** Phương thức điểm vào của workflow (hoặc service chủ) **không** đặt `@Transactional`. Nó gọi bước ghi qua một bean khác có `@Transactional` (hoặc `TransactionTemplate.execute(...)`), bước ghi trả về thì giao dịch đã commit, sau đó mới gọi phần chạy sau commit:
+
+```java
+public SubmitResult submit(long userId, long postId) {          // ContentWorkflowServiceImpl — không @Transactional
+    SubmitResult r = postService.submit(userId, postId);        // @Transactional trong PostServiceImpl → commit xong
+    if (r.needsScan()) {
+        ScanOutcome o = postScanService.scanPending(postId);    // gọi AI ngoài giao dịch, ghi kết quả trong giao dịch riêng
+        notifyAfterScan(o);                                      // lưu thông báo + đẩy SSE
+    }
+    return r;
+}
+```
+
+Không gọi một method `@Transactional` khác **trong cùng lớp** (Spring bỏ qua giao dịch khi tự gọi chính mình). Quét AI chạy ngay trong request sau commit (đơn giản nhất; tối đa khoảng 12 giây theo DEC-099: 5 giây + chờ 2 giây + thử lại 5 giây — frontend hiện trạng thái "Đang kiểm duyệt"). `PendingScanJob` chạy mỗi 1 phút để quét lại bài còn PENDING chưa vào hàng duyệt nếu request bị ngắt giữa chừng (đề xuất — §9).
+
 **SSE và SMTP.** Gọi đường đẩy SSE sau commit từ workflow hoặc service sở hữu thao tác. SSE là best-effort và client tải lại dữ liệu khi kết nối lại. `EmailQueueJob` trong `notification` gửi SMTP từ `notification_emails` sau khi hàng đợi đã commit, dùng quy tắc thử lại của M07. DEC-135 tiếp tục quy định kênh SSE tới trình duyệt.
 
 ### 5.6 Truy vấn đọc và đề xuất ngoại lệ
@@ -300,9 +328,9 @@ Ba nhóm truy vấn được đề xuất dùng SQL chỉ đọc xuyên bảng �
 
 | Vị trí dự kiến | Mục đích |
 |---|---|
-| `discovery.repository.impl` | Search, feed và trending: lọc, xếp hạng và phân trang keyset trên nguồn post, topic, group, interaction và user. |
-| `statistics.repository.impl.reward` | Tính bảng xếp hạng từ dữ liệu upvote theo chu kỳ của DEC-242/243. |
-| `statistics.repository.impl.dashboard` | Tổng hợp ba trang Admin Stats, gồm tỷ lệ Topic AI được giữ theo DEC-203. |
+| `discovery.repository` | Search, feed và trending: lọc, xếp hạng và phân trang keyset trên nguồn post, topic, group, interaction và user. |
+| `statistics.repository.reward` | Tính bảng xếp hạng từ dữ liệu upvote theo chu kỳ của DEC-242/243. |
+| `statistics.repository.dashboard` | Tổng hợp ba trang Admin Stats, gồm tỷ lệ Topic AI được giữ theo DEC-203. |
 
 Chờ chốt §9 trước khi đưa truy vấn xuyên module vào code. Khi được duyệt, ghi allowlist bảng/cột cho từng repository và dùng JDBC projection chỉ đọc. Repo riêng của module vẫn quản các ghi đích như `*_trending_stats`. Test SQL trên PostgreSQL kể cả Guest và thành viên/không thành viên nhóm Private, bài ẩn danh, thứ tự ổn định khi trùng điểm và con trỏ qua nhiều trang. Dùng `EXPLAIN` với dữ liệu đại diện khi chọn chỉ mục. Kiểm tra từng truy vấn trong review vì kiểm ranh giới import Java chỉ thấy phụ thuộc kiểu.
 
@@ -335,14 +363,9 @@ com.ishare.common/
 │   ├── BusinessTime
 │   └── ClaimRules
 ├── repository/
-│   ├── interfaces/
-│   │   ├── ConfigSwitchRepository.java [interface]
-│   │   ├── ModerationLogRepository.java [interface]
-│   │   └── AdminLogRepository.java [interface]
-│   └── impl/
-│       ├── ConfigSwitchRepositoryImpl.java [class]
-│       ├── ModerationLogRepositoryImpl.java [class]
-│       └── AdminLogRepositoryImpl.java [class]
+│   ├── ConfigSwitchRepository.java [interface — Spring Data JPA]
+│   ├── ModerationLogRepository.java [interface — Spring Data JPA]
+│   └── AdminLogRepository.java [interface — Spring Data JPA]
 └── entity/        ConfigSwitch, ModerationLog, AdminLog
 ```
 
@@ -487,24 +510,14 @@ com.ishare.user/
 │   ├── GoogleIdTokenVerifier
 │   └── UserErrorCode
 ├── repository/
-│   ├── interfaces/
-│   │   ├── UserRepository.java [interface]
-│   │   ├── ProfileRepository.java [interface]
-│   │   ├── LoginSessionRepository.java [interface]
-│   │   ├── MagicLinkRepository.java [interface]
-│   │   ├── ReactivationCodeRepository.java [interface]
-│   │   ├── PolicyVersionRepository.java [interface]
-│   │   ├── PolicyConsentRepository.java [interface]
-│   │   └── UserWarningStatusRepository.java [interface]
-│   └── impl/
-│       ├── UserRepositoryImpl.java [class]
-│       ├── ProfileRepositoryImpl.java [class]
-│       ├── LoginSessionRepositoryImpl.java [class]
-│       ├── MagicLinkRepositoryImpl.java [class]
-│       ├── ReactivationCodeRepositoryImpl.java [class]
-│       ├── PolicyVersionRepositoryImpl.java [class]
-│       ├── PolicyConsentRepositoryImpl.java [class]
-│       └── UserWarningStatusRepositoryImpl.java [class]
+│   ├── UserRepository.java [interface — Spring Data JPA]
+│   ├── ProfileRepository.java [interface — Spring Data JPA]
+│   ├── LoginSessionRepository.java [interface — Spring Data JPA]
+│   ├── MagicLinkRepository.java [interface — Spring Data JPA]
+│   ├── ReactivationCodeRepository.java [interface — Spring Data JPA]
+│   ├── PolicyVersionRepository.java [interface — Spring Data JPA]
+│   ├── PolicyConsentRepository.java [interface — Spring Data JPA]
+│   └── UserWarningStatusRepository.java [interface — Spring Data JPA]
 └── entity/        User, Profile, LoginSession, MagicLink, ReactivationCode, PolicyVersion, PolicyConsent, UserWarningStatus, VerificationLevel, MagicLinkPurpose
 ```
 
@@ -570,12 +583,8 @@ com.ishare.ai/
 │   ├── OpenAiClient
 │   └── OpenAiProperties
 ├── repository/
-│   ├── interfaces/
-│   │   ├── AiDecisionLogRepository.java [interface]
-│   │   └── PostSummaryRepository.java [interface]
-│   └── impl/
-│       ├── AiDecisionLogRepositoryImpl.java [class]
-│       └── PostSummaryRepositoryImpl.java [class]
+│   ├── AiDecisionLogRepository.java [interface — Spring Data JPA]
+│   └── PostSummaryRepository.java [interface — Spring Data JPA]
 └── entity/        AiDecisionLog, PostSummary, AiCallType
 ```
 
@@ -638,20 +647,12 @@ com.ishare.topic/
 │   ├── TopicErrorCode
 │   └── TagNames
 ├── repository/
-│   ├── interfaces/
-│   │   ├── TopicRepository.java [interface]
-│   │   ├── TagRepository.java [interface]
-│   │   ├── PostTopicRepository.java [interface]
-│   │   ├── PostTagRepository.java [interface]
-│   │   ├── TopicSuggestionRepository.java [interface]
-│   │   └── TopicSuggestionFeedbackRepository.java [interface]
-│   └── impl/
-│       ├── TopicRepositoryImpl.java [class]
-│       ├── TagRepositoryImpl.java [class]
-│       ├── PostTopicRepositoryImpl.java [class]
-│       ├── PostTagRepositoryImpl.java [class]
-│       ├── TopicSuggestionRepositoryImpl.java [class]
-│       └── TopicSuggestionFeedbackRepositoryImpl.java [class]
+│   ├── TopicRepository.java [interface — Spring Data JPA]
+│   ├── TagRepository.java [interface — Spring Data JPA]
+│   ├── PostTopicRepository.java [interface — Spring Data JPA]
+│   ├── PostTagRepository.java [interface — Spring Data JPA]
+│   ├── TopicSuggestionRepository.java [interface — Spring Data JPA]
+│   └── TopicSuggestionFeedbackRepository.java [interface — Spring Data JPA]
 └── entity/        Topic, Tag, PostTopic, PostTag, TopicSuggestion, SuggestedTopic, TopicSuggestionFeedback, ChosenTopic, TagStatus, TopicSuggestionStatus
 ```
 
@@ -734,24 +735,14 @@ com.ishare.post/
 │   ├── PostErrorCode
 │   └── EmbeddingRetryJob
 ├── repository/
-│   ├── interfaces/
-│   │   ├── PostRepository.java [interface]
-│   │   ├── CommentRepository.java [interface]
-│   │   ├── PollRepository.java [interface]
-│   │   ├── PollSelectionRepository.java [interface]
-│   │   ├── PostAttachmentRepository.java [interface]
-│   │   ├── PostRevisionRepository.java [interface]
-│   │   ├── UpvoteRepository.java [interface]
-│   │   └── MentionRepository.java [interface]
-│   └── impl/
-│       ├── PostRepositoryImpl.java [class]
-│       ├── CommentRepositoryImpl.java [class]
-│       ├── PollRepositoryImpl.java [class]
-│       ├── PollSelectionRepositoryImpl.java [class]
-│       ├── PostAttachmentRepositoryImpl.java [class]
-│       ├── PostRevisionRepositoryImpl.java [class]
-│       ├── UpvoteRepositoryImpl.java [class]
-│       └── MentionRepositoryImpl.java [class]
+│   ├── PostRepository.java [interface — Spring Data JPA]
+│   ├── CommentRepository.java [interface — Spring Data JPA]
+│   ├── PollRepository.java [interface — Spring Data JPA]
+│   ├── PollSelectionRepository.java [interface — Spring Data JPA]
+│   ├── PostAttachmentRepository.java [interface — Spring Data JPA]
+│   ├── PostRevisionRepository.java [interface — Spring Data JPA]
+│   ├── UpvoteRepository.java [interface — Spring Data JPA]
+│   └── MentionRepository.java [interface — Spring Data JPA]
 └── entity/        Post, Comment, Poll, PollOption, PollSelection, PostAttachment, PostRevision, Upvote, Mention, LockLevel, LockedBy, AttachmentKind, FileFormat, CommentModState
 ```
 
@@ -856,16 +847,10 @@ com.ishare.group/
 │   ├── GroupPermissions
 │   └── GroupErrorCode
 ├── repository/
-│   ├── interfaces/
-│   │   ├── GroupRepository.java [interface]
-│   │   ├── GroupMemberRepository.java [interface]
-│   │   ├── GroupJoinRequestRepository.java [interface]
-│   │   └── GroupJoinBlockRepository.java [interface]
-│   └── impl/
-│       ├── GroupRepositoryImpl.java [class]
-│       ├── GroupMemberRepositoryImpl.java [class]
-│       ├── GroupJoinRequestRepositoryImpl.java [class]
-│       └── GroupJoinBlockRepositoryImpl.java [class]
+│   ├── GroupRepository.java [interface — Spring Data JPA]
+│   ├── GroupMemberRepository.java [interface — Spring Data JPA]
+│   ├── GroupJoinRequestRepository.java [interface — Spring Data JPA]
+│   └── GroupJoinBlockRepository.java [interface — Spring Data JPA]
 └── entity/        Group, GroupMember, GroupJoinRequest, GroupJoinBlock, GroupRole, GroupJoinRequestStatus
 ```
 
@@ -925,12 +910,8 @@ com.ishare.interaction/
 │   │   └── InteractionQueryServiceImpl.java [class]
 │   └── InteractionErrorCode
 ├── repository/
-│   ├── interfaces/
-│   │   ├── FollowRepository.java [interface]
-│   │   └── BookmarkRepository.java [interface]
-│   └── impl/
-│       ├── FollowRepositoryImpl.java [class]
-│       └── BookmarkRepositoryImpl.java [class]
+│   ├── FollowRepository.java [interface — Spring Data JPA]
+│   └── BookmarkRepository.java [interface — Spring Data JPA]
 └── entity/        Follow, Bookmark
 ```
 
@@ -974,18 +955,11 @@ com.ishare.chat/
 │   ├── ChatRealtime
 │   └── ChatErrorCode
 ├── repository/
-│   ├── interfaces/
-│   │   ├── ConversationRepository.java [interface]
-│   │   ├── ConversationMemberRepository.java [interface]
-│   │   ├── MessageRepository.java [interface]
-│   │   ├── ChatJoinRequestRepository.java [interface]
-│   │   └── ChatMemberProposalRepository.java [interface]
-│   └── impl/
-│       ├── ConversationRepositoryImpl.java [class]
-│       ├── ConversationMemberRepositoryImpl.java [class]
-│       ├── MessageRepositoryImpl.java [class]
-│       ├── ChatJoinRequestRepositoryImpl.java [class]
-│       └── ChatMemberProposalRepositoryImpl.java [class]
+│   ├── ConversationRepository.java [interface — Spring Data JPA]
+│   ├── ConversationMemberRepository.java [interface — Spring Data JPA]
+│   ├── MessageRepository.java [interface — Spring Data JPA]
+│   ├── ChatJoinRequestRepository.java [interface — Spring Data JPA]
+│   └── ChatMemberProposalRepository.java [interface — Spring Data JPA]
 └── entity/        Conversation, ConversationMember, Message, ChatJoinRequest, ChatMemberProposal, ConversationType, ChatRole, ConversationMemberStatus, ChatRequestStatus
 ```
 
@@ -1067,32 +1041,18 @@ com.ishare.administration/
 │   │   └── RootAdminInitializer
 │   └── AdministrationErrorCode
 ├── repository/
-│   ├── interfaces/
-│   │   ├── report/
-│   │   │   ├── ReportRepository.java [interface]
-│   │   │   └── ReportCaseRepository.java [interface]
-│   │   ├── sanction/
-│   │   │   ├── WarningRepository.java [interface]
-│   │   │   └── BanRepository.java [interface]
-│   │   ├── appeal/
-│   │   │   └── AppealRepository.java [interface]
-│   │   └── system/
-│   │       ├── ProposalRepository.java [interface]
-│   │       ├── BannerRepository.java [interface]
-│   │       └── BannerDismissalRepository.java [interface]
-│   └── impl/
-│       ├── report/
-│       │   ├── ReportRepositoryImpl.java [class]
-│       │   └── ReportCaseRepositoryImpl.java [class]
-│       ├── sanction/
-│       │   ├── WarningRepositoryImpl.java [class]
-│       │   └── BanRepositoryImpl.java [class]
-│       ├── appeal/
-│       │   └── AppealRepositoryImpl.java [class]
-│       └── system/
-│           ├── ProposalRepositoryImpl.java [class]
-│           ├── BannerRepositoryImpl.java [class]
-│           └── BannerDismissalRepositoryImpl.java [class]
+│   ├── report/
+│   │   ├── ReportRepository.java [interface — Spring Data JPA]
+│   │   └── ReportCaseRepository.java [interface — Spring Data JPA]
+│   ├── sanction/
+│   │   ├── WarningRepository.java [interface — Spring Data JPA]
+│   │   └── BanRepository.java [interface — Spring Data JPA]
+│   ├── appeal/
+│   │   └── AppealRepository.java [interface — Spring Data JPA]
+│   └── system/
+│       ├── ProposalRepository.java [interface — Spring Data JPA]
+│       ├── BannerRepository.java [interface — Spring Data JPA]
+│       └── BannerDismissalRepository.java [interface — Spring Data JPA]
 └── entity/
     ├── report/ Report, ReportCase, ReportEvidence, ReportReason, ReportTargetType, ReportStatus
     ├── sanction/ Warning, Ban, WarningStatus, BanStatus
@@ -1190,20 +1150,12 @@ com.ishare.discovery/
 │   ├── DiscoveryLimits
 │   └── TrendingJob
 ├── repository/
-│   ├── interfaces/
-│   │   ├── PostTrendingStatRepository.java [interface]
-│   │   ├── TopicTrendingStatRepository.java [interface]
-│   │   ├── TagTrendingStatRepository.java [interface]
-│   │   ├── SearchReadRepository.java [interface] (đề xuất §5.6)
-│   │   ├── FeedReadRepository.java [interface] (đề xuất §5.6)
-│   │   └── TrendingReadRepository.java [interface] (đề xuất §5.6)
-│   ├── impl/
-│   │   ├── PostTrendingStatRepositoryImpl.java [class]
-│   │   ├── TopicTrendingStatRepositoryImpl.java [class]
-│   │   ├── TagTrendingStatRepositoryImpl.java [class]
-│   │   ├── SearchReadRepositoryImpl.java [class] (đề xuất §5.6)
-│   │   ├── FeedReadRepositoryImpl.java [class] (đề xuất §5.6)
-│   │   └── TrendingReadRepositoryImpl.java [class] (đề xuất §5.6)
+│   ├── PostTrendingStatRepository.java [interface — Spring Data JPA]
+│   ├── TopicTrendingStatRepository.java [interface — Spring Data JPA]
+│   ├── TagTrendingStatRepository.java [interface — Spring Data JPA]
+│   ├── SearchReadRepository.java [class — SQL chỉ đọc, JdbcClient] (đề xuất §5.6)
+│   ├── FeedReadRepository.java [class — SQL chỉ đọc, JdbcClient] (đề xuất §5.6)
+│   ├── TrendingReadRepository.java [class — SQL chỉ đọc, JdbcClient] (đề xuất §5.6)
 │   └── PostSearchStat
 └── entity/        PostTrendingStat, TopicTrendingStat, TagTrendingStat
 ```
@@ -1267,25 +1219,14 @@ com.ishare.statistics/
 │       ├── ContentStats
 │       └── ModerationStats
 ├── repository/
-│   ├── interfaces/
-│   │   ├── reward/
-│   │   │   ├── BadgeRepository.java [interface]
-│   │   │   ├── EarnedBadgeRepository.java [interface]
-│   │   │   ├── EarnedTitleRepository.java [interface]
-│   │   │   ├── LeaderboardRepository.java [interface]
-│   │   │   └── LeaderboardReadRepository.java [interface] (đề xuất §5.6)
-│   │   └── dashboard/
-│   │       └── DashboardReadRepository.java [interface] (đề xuất §5.6)
-│   ├── impl/
-│   │   ├── reward/
-│   │   │   ├── BadgeRepositoryImpl.java [class]
-│   │   │   ├── EarnedBadgeRepositoryImpl.java [class]
-│   │   │   ├── EarnedTitleRepositoryImpl.java [class]
-│   │   │   ├── LeaderboardRepositoryImpl.java [class]
-│   │   │   └── LeaderboardReadRepositoryImpl.java [class] (đề xuất §5.6)
-│   │   └── dashboard/
-│   │       └── DashboardReadRepositoryImpl.java [class] (đề xuất §5.6)
+│   ├── reward/
+│   │   ├── BadgeRepository.java [interface — Spring Data JPA]
+│   │   ├── EarnedBadgeRepository.java [interface — Spring Data JPA]
+│   │   ├── EarnedTitleRepository.java [interface — Spring Data JPA]
+│   │   ├── LeaderboardRepository.java [interface — Spring Data JPA]
+│   │   └── LeaderboardReadRepository.java [class — SQL chỉ đọc, JdbcClient] (đề xuất §5.6)
 │   └── dashboard/
+│       ├── DashboardReadRepository.java [class — SQL chỉ đọc, JdbcClient] (đề xuất §5.6)
 │       └── Projection theo Phụ lục A
 └── entity/
     ├── reward/ Badge, EarnedBadge, EarnedTitle, Leaderboard, LeaderboardEntry, LeaderboardPeriod
@@ -1341,20 +1282,12 @@ com.ishare.notification/
 │   ├── EmailTemplates
 │   └── EmailQueueJob
 ├── repository/
-│   ├── interfaces/
-│   │   ├── NotificationRepository.java [interface]
-│   │   ├── NotificationEmailRepository.java [interface]
-│   │   ├── NotificationSettingRepository.java [interface]
-│   │   ├── MutedPostRepository.java [interface]
-│   │   ├── MutedConversationRepository.java [interface]
-│   │   └── CountedUpvoterRepository.java [interface]
-│   └── impl/
-│       ├── NotificationRepositoryImpl.java [class]
-│       ├── NotificationEmailRepositoryImpl.java [class]
-│       ├── NotificationSettingRepositoryImpl.java [class]
-│       ├── MutedPostRepositoryImpl.java [class]
-│       ├── MutedConversationRepositoryImpl.java [class]
-│       └── CountedUpvoterRepositoryImpl.java [class]
+│   ├── NotificationRepository.java [interface — Spring Data JPA]
+│   ├── NotificationEmailRepository.java [interface — Spring Data JPA]
+│   ├── NotificationSettingRepository.java [interface — Spring Data JPA]
+│   ├── MutedPostRepository.java [interface — Spring Data JPA]
+│   ├── MutedConversationRepository.java [interface — Spring Data JPA]
+│   └── CountedUpvoterRepository.java [interface — Spring Data JPA]
 └── entity/        Notification, NotificationEmail, NotificationSetting, MutedPost, MutedConversation, CountedUpvoter, NotificationEventType, EmailEventType, EmailStatus
 ```
 
@@ -1444,7 +1377,7 @@ Một instance nên không cần khóa phân tán. Mốc giờ trong cron tính 
 | `AccountLifecycleJob` | workflow | hằng ngày 02:00 | DEACTIVATED quá 14 ngày → DELETED; cảnh báo sắp xóa |
 | `PostPurgeJob` | workflow | hằng ngày 02:30 | Xóa hẳn bài xóa mềm quá 7 ngày |
 | `PollCloseJob` | workflow | 1 phút | Đóng bình chọn hết hạn |
-| `PendingScanJob` | workflow | Theo nhịp xử lý nội bộ | Gọi `PostScanService` với bài PENDING chưa vào hàng duyệt để khôi phục luồng quét bị gián đoạn. |
+| `PendingScanJob` | workflow | 1 phút | Gọi `PostScanService` với bài PENDING chưa vào hàng duyệt để khôi phục luồng quét bị gián đoạn. |
 | `EmbeddingRetryJob` | post | 10 phút | Tính lại embedding còn thiếu |
 | `SanctionExpiryJob` | workflow | 1 giờ | Hết thử thách cảnh cáo; hết ban tạm |
 | `TrendingJob` | discovery | 15 phút | Tính lại Trending Bài/Chủ đề/Tag |
@@ -1488,7 +1421,7 @@ Chạy: `docker compose up -d` → `mvn spring-boot:run -Dspring-boot.run.profil
 
 | Kiểm tra | Tiêu chí đạt |
 |---|---|
-| Kiến trúc module | Kiểm import liên module chỉ vào service được phép và kiểu dữ liệu dùng chung. Kiểm không có vòng phụ thuộc, không truy cập repository/entity của module khác. |
+| Kiến trúc module (ArchUnit, một lớp `ArchitectureTest`) | Kiểm import liên module chỉ vào `service.interfaces` và kiểu ở package gốc của module tầng thấp hơn. Kiểm không có vòng phụ thuộc giữa các package module, không truy cập repository/entity của module khác, không module nào import `workflow`. |
 | Bốn layer | Chỉ bốn package layer trực tiếp dưới mỗi module. Controller không truy cập repository hoặc entity. Repository và entity không phụ thuộc controller hoặc service. Hợp đồng HTTP và liên module không trả entity. |
 | Smoke test PostgreSQL | DB trống chạy Flyway, Hibernate validate, ứng dụng start, `GET /api/v1/config/public` đọc được seed qua bốn layer. |
 | Đường đi liên module | Submit bài gọi `UserQueryService` và `ClassificationService`; lỗi đồng bộ rollback; kiểm quyền nhóm có cờ bật và tắt. Kiểm trạng thái tài khoản, phiên hết hạn/đã thu hồi và lối vào khiếu nại. |
@@ -1633,8 +1566,9 @@ Luồng chính:
    (backend kiểm chữ ký, `aud`, email đã xác minh; tự liên kết nếu email trùng — DEC-010).
 3. **Mở lại trang / access token hết hạn**: `POST /auth/refresh` (chỉ cookie) → token mới + cookie mới; cookie cũ hết
    hiệu lực. Dùng lại cookie cũ → thu hồi cả phiên (phát hiện token bị đánh cắp).
-4. **Nhiều tab**: tab nào refresh thì phát `BroadcastChannel("ishare-auth")` để tab khác nhận token mới, tránh hai tab
-   cùng xoay vòng một cookie.
+4. **Nhiều tab**: cookie dùng chung giữa các tab, nên tab nào refresh sau sẽ tự gửi cookie mới nhất. Để hai tab không
+   refresh **cùng lúc** bằng một cookie (backend sẽ hiểu là dùng lại token và thu hồi phiên), frontend bọc lời gọi
+   refresh trong `navigator.locks.request("ishare-refresh", …)` — các tab xếp hàng gọi lần lượt, không cần backend đổi gì.
 5. **Đăng xuất** `POST /auth/logout` → thu hồi phiên, xóa cookie.
 6. **Quên mật khẩu**: `POST /auth/password/forgot` → email magic link 15 phút → trang `/reset-password?token=` →
    `POST /auth/password/reset {token, newPassword}` → thu hồi phiên khác, tự đăng nhập (DEC-016).
@@ -1688,10 +1622,10 @@ gửi lại email xác minh 60 giây (DEC-016). Các giới hạn khác (gửi t
 
 - Backend: springdoc sinh `/v3/api-docs` (OpenAPI 3.1) từ controller + record DTO; Swagger UI ở `/swagger-ui.html`.
   Mỗi controller gắn `@Tag(name = "<module>")` để nhóm theo module.
-- Frontend: `npm run gen:api` chạy openapi-typescript đọc `http://localhost:8080/v3/api-docs` → ghi
-  `src/shared/api/schema.d.ts`. Hàm gọi API của feature dùng kiểu từ tệp này, nên đổi DTO ở backend sẽ báo lỗi biên
-  dịch ở frontend ngay.
-- Quy trình: đổi DTO backend → chạy backend → `gen:api` → sửa lỗi kiểu ở frontend → commit cả hai trong cùng nhánh.
+- Frontend: mặc định viết tay kiểu trong `features/<feature>/types.ts`, bám theo record DTO và Swagger UI. Khi số
+  endpoint nhiều lên, **có thể** thêm `npm run gen:api` (openapi-typescript) ghi `src/shared/schema.d.ts` để đổi DTO
+  backend báo lỗi biên dịch ngay ở frontend — không bắt buộc.
+- Quy trình: đổi DTO backend → sửa `types.ts` tương ứng → commit cả hai trong cùng nhánh.
 
 ### 6.12 CORS và môi trường
 
@@ -1706,296 +1640,424 @@ CORS chỉ bật cho danh sách `ishare.cors.allowed-origins` khi buộc phải 
 
 ## 7. Frontend
 
-### 7.1 Nguyên tắc tổ chức
+> v0.4 viết lại mục này theo hai yêu cầu: **tối giản** để dễ nắm, và **chi tiết theo feature** giống phần backend.
+> Mỗi feature liệt kê đủ trang, thành phần, hàm gọi API và hook — bao phủ đủ 75 màn hình của routes.md.
 
-- **SPA** React + TypeScript, build bằng Vite; chỉ chạy ở trình duyệt; mọi dữ liệu qua HTTP (mục 6).
-- **Chia theo feature, trùng tên module backend** (ADR-001): mỗi người nhận trọn FE + BE của module mình.
-- **Ba lớp**, phụ thuộc một chiều `app → features → shared`:
+### 7.1 Nguyên tắc
 
-| Lớp | Chứa | Được import | Không được |
-|---|---|---|---|
-| `app/` | Khởi động, provider, router, khung trang (layout), cổng trạng thái toàn cục, trang lỗi chung | `features/*` (qua `index.ts`), `shared/*` | — |
-| `features/<tên>/` | Trang, thành phần nghiệp vụ, hàm gọi API, hook dữ liệu của **một** module | `shared/*`; feature khác **chỉ qua `index.ts`** của nó | Import sâu vào file nội bộ của feature khác; import `app/` |
-| `shared/` | Hạ tầng không có nghiệp vụ: gọi API, phiên đăng nhập, SSE, i18n, giờ, theme, CSS, **UI Kit** (68 component trình bày của UI-KIT) | chỉ `shared/*` | Import `features/` hoặc `app/` |
+- SPA React + TypeScript build bằng Vite; mọi dữ liệu đi qua HTTP theo mục 6.
+- **Ba thư mục chính, đọc từ trên xuống:** `app/` (khung ứng dụng) → `features/` (nghiệp vụ, mỗi module backend
+  một thư mục) → `shared/` (công cụ dùng chung, không có nghiệp vụ).
+- **Trong một feature chỉ có 5 loại tệp**, tương ứng với 4 layer backend:
 
-- Trang ghép dữ liệu nhiều module (ví dụ hồ sơ: thông tin `user` + điểm/huy hiệu `statistics` + follower
-  `interaction` + bài `post`) do **frontend** gọi nhiều API rồi ghép (ADR-001): trang nằm ở feature chính (`user`),
-  các khối con lấy từ `index.ts` của feature khác.
+| Frontend | Giống backend | Chứa gì |
+|---|---|---|
+| `pages/` | `controller` | Một tệp = một màn hình có đường dẫn. Lấy tham số URL, gọi hook, ghép thành phần |
+| `components/` | — | Hộp thoại, ngăn, khối giao diện dùng trong trang. Nhận props, có thể gọi hook của feature mình |
+| `api.ts` | `service` | Hàm gọi HTTP + hook React Query (`useXxx` để đọc, `useXxxMutation` để ghi). **Nơi duy nhất gọi API** |
+| `types.ts` | DTO / record | Kiểu dữ liệu nhận/gửi với backend |
+| `routes.tsx` | — | Khai báo đường dẫn của feature |
+
+- **Luật import (chỉ 3 luật):** (1) `shared/` không import `features/` hay `app/`; (2) không gọi `fetch` ngoài
+  `shared/api.ts` và các `api.ts`; (3) feature được import `components/` và hook trong `api.ts` của feature khác khi
+  cần ghép trang (ví dụ trang hồ sơ của `user` dùng `FollowButton` của `interaction`), không import `pages/`.
+- **10 feature**, trùng tên module backend: `user`, `topic`, `post`, `interaction`, `group`, `chat`,
+  `administration`, `discovery`, `statistics`, `notification`. Module `ai` không có endpoint HTTP riêng (tóm tắt đi
+  qua `post`) nên **không có feature riêng** — `PostSummaryDrawer` nằm trong `post`.
+
+**Thư viện dùng — và lý do giữ:**
+
+| Thư viện | Vì sao cần | Không dùng thì phải tự viết |
+|---|---|---|
+| React Router | Định tuyến 52 đường dẫn, lazy load trang | Tự xử lý URL |
+| TanStack Query | Trạng thái tải/lỗi, cache, cuộn vô hạn theo cursor, làm mới sau khi ghi | `useState` + `useEffect` lặp lại ở mọi trang, tự viết cache |
+| i18next | DEC-128 bắt buộc chữ giao diện theo khóa | — |
+| Tiptap + KaTeX | Trình soạn bài/bình luận và công thức (DEC-029, DEC-039) | — |
+| Thư viện headless (OPEN-007) | Dialog/Menu/Combobox đạt a11y | Tự xử lý focus, phím, ARIA |
+
+**Không dùng:** Redux/Zustand (trạng thái server đã có React Query, phiên đăng nhập chỉ là một biến), thư viện form
+(form ít trường, dùng state thường), thư viện ngày giờ (dùng `Intl`), Tailwind (DD-UI-45). Sinh kiểu TypeScript từ
+OpenAPI là **tùy chọn** (§6.11); bắt đầu bằng `types.ts` viết tay.
 
 ### 7.2 Cây thư mục
 
-```
+```text
 source/frontend/
-├── index.html                 <html lang="vi" data-theme="light">
-├── vite.config.ts             alias "@" → src; proxy "/api" → http://localhost:8080
-├── tsconfig.json, tsconfig.app.json, tsconfig.node.json
-├── .oxlintrc.json             lint + luật chặn import chéo feature (7.11)
-├── package.json               scripts: dev, build, preview, lint, typecheck, gen:api, sync:design
+├── index.html                <html lang="vi" data-theme="light">
+├── vite.config.ts            alias "@" → src; proxy "/api" → http://localhost:8080
+├── package.json              scripts: dev, build, lint, sync:design
 └── src/
-    ├── main.tsx               nạp CSS gốc, khởi tạo i18n, render <App/>
+    ├── main.tsx              nạp CSS, i18n; render <App/>
     ├── app/
-    │   ├── App.tsx            <AppProviders><RouterProvider/></AppProviders>
-    │   ├── providers/AppProviders.tsx   QueryClientProvider, ThemeProvider, I18nextProvider, RealtimeProvider, ToastHost
-    │   ├── router/router.tsx            gom routes của mọi feature + trang chung
-    │   ├── router/guards.tsx            RequireGuest, RequireAuth, RequireRole, RequireOnboardingStep
-    │   ├── gate/AppGate.tsx             trạng thái toàn cục: bảo trì, bị ban, chính sách mới, cờ tính năng
-    │   ├── layouts/UserLayout.tsx       AppHeader + NavBar + PageLayout (SCR-SHARED-01)
-    │   ├── layouts/ConsoleLayout.tsx    AdminShell cho /mod/* và /admin/* (SCR-SHARED-06)
-    │   ├── layouts/CenterLayout.tsx     PageLayout --center (đăng nhập, đăng ký…)
-    │   ├── components/SiteBanner.tsx    banner toàn trang (SCR-SHARED-02)
-    │   └── pages/ ErrorPage.tsx, MaintenancePage.tsx, BannedPage.tsx
+    │   ├── App.tsx           QueryClientProvider + RouterProvider + SseProvider + ToastHost
+    │   ├── router.tsx        gom routes của 10 feature + trang chung
+    │   ├── RequireAuth.tsx   chặn trang cần đăng nhập/vai trò
+    │   ├── AppGate.tsx       bảo trì, bị ban, chưa xong đăng ký, chính sách mới
+    │   ├── layouts/          UserLayout.tsx, ConsoleLayout.tsx, CenterLayout.tsx
+    │   ├── SiteBanner.tsx
+    │   └── pages/            ErrorPage.tsx, MaintenancePage.tsx, BannedPage.tsx
     ├── shared/
-    │   ├── api/      client.ts, problem.ts, queryClient.ts, pagination.ts, upload.ts, schema.d.ts (sinh tự động)
-    │   ├── auth/     tokenStore.ts, session.ts, authChannel.ts, useSession.ts
-    │   ├── realtime/ sseClient.ts, RealtimeProvider.tsx, useRealtimeEvent.ts, eventNames.ts
-    │   ├── config/   env.ts, usePublicConfig.ts
-    │   ├── i18n/     index.ts, vi/common.json, vi/errors.json, vi/enums.json
-    │   ├── lib/      datetime.ts, cx.ts, text.ts, storage.ts
-    │   ├── hooks/    useDebounce.ts, useInfiniteCursor.ts, useDocumentTitle.ts
-    │   ├── theme/    ThemeProvider.tsx, useTheme.ts
-    │   ├── styles/   tokens.vars.css, components.css, fonts/ (chép từ docs/specs/design/handoff/css), app.css
-    │   └── ui/       Avatar/, Button/, PostCard/, … (68 component — UI-KIT mục 4), index.ts
+    │   ├── api.ts            apiFetch, ApiError, refresh tự động
+    │   ├── auth.ts           phiên đăng nhập (token trong bộ nhớ)
+    │   ├── sse.ts            luồng SSE + hook nghe sự kiện
+    │   ├── i18n.ts, vi.json  chữ giao diện, mã lỗi, nhãn kiểu liệt kê
+    │   ├── format.ts         ngày giờ VN, ghép class
+    │   ├── ui/               68 component UI-KIT (Button, PostCard, Dialog, ...) + index.ts
+    │   └── styles/           tokens.vars.css, components.css, fonts/, app.css
     └── features/
-        ├── user/  topic/  post/  interaction/  group/  chat/  ai/
-        ├── administration/  discovery/  statistics/  notification/
-        └── <feature>/
-            ├── index.ts        PUBLIC: export routes + component/hook cho feature khác dùng
-            ├── routes.tsx      khai route của feature (lazy load trang)
-            ├── api.ts          hàm gọi HTTP thuần (không React)
-            ├── queries.ts      hook TanStack Query: useXxx (đọc), useXxxMutation (ghi) + query key
-            ├── types.ts        kiểu riêng (bổ sung cho schema.d.ts)
-            ├── pages/          trang (mỗi màn hình có đường dẫn = 1 file)
-            ├── components/     hộp thoại, ngăn, khối dùng trong feature
-            └── hooks/          hook nghiệp vụ khác (nếu cần)
+        └── <feature>/        api.ts, types.ts, routes.tsx, pages/, components/
 ```
 
-### 7.3 Lớp `shared` — các tệp nền và hàm chính
+### 7.3 `shared/` — hàm nền
 
-| Tệp | Ý nghĩa | Hàm/thành phần chính |
+| Tệp | Ý nghĩa | Hàm chính |
 |---|---|---|
-| `shared/api/client.ts` | Một cửa gọi API duy nhất: tiền tố `/api/v1`, gắn Bearer, `credentials: "include"` cho `/auth/*`, đổi lỗi thành `ApiError`, tự refresh khi `TOKEN_EXPIRED` (một lần, dùng chung một lời refresh cho mọi request đang chờ), phát sự kiện toàn cục cho mã đặc biệt | `apiFetch<T>(path: string, opts?: { method?, query?, body?, signal? }): Promise<T>`<br>`apiGet/apiPost/apiPut/apiPatch/apiDelete<T>(…)` |
-| `shared/api/problem.ts` | Kiểu lỗi chuẩn | `class ApiError extends Error { status; code; detail; errors?; props }`<br>`isApiError(e): e is ApiError`<br>`onGlobalProblem(handler)` — AppGate đăng ký nghe `ACCOUNT_BANNED`, `MAINTENANCE`, `POLICY_CONSENT_REQUIRED`, `ONBOARDING_REQUIRED`, `UNAUTHENTICATED` |
-| `shared/api/queryClient.ts` | Cấu hình TanStack Query: không thử lại lỗi 4xx, thử lại 1 lần lỗi mạng, `staleTime` mặc định 30 giây | `queryClient` |
-| `shared/api/pagination.ts` | Kiểu và tiện ích phân trang | `type CursorPage<T> = { items: T[]; nextCursor: string \| null }`, `type PageResponse<T>`, `flattenPages(data)` |
-| `shared/api/upload.ts` | Upload một tệp, kiểm trước loại/dung lượng | `uploadFile<T>(path, file, { maxBytes, accept }): Promise<T>` |
-| `shared/api/schema.d.ts` | **Sinh tự động** từ OpenAPI (`npm run gen:api`) — không sửa tay | kiểu `components["schemas"]["PostDetailResponse"]`… |
-| `shared/auth/tokenStore.ts` | Giữ access token **trong bộ nhớ** | `getAccessToken()`, `setSession(token, expiresAt, user)`, `clearSession()`, `subscribe(listener)` |
-| `shared/auth/session.ts` | Vòng đời phiên | `bootstrap()` — khi mở app gọi `/auth/refresh` để lấy lại phiên từ cookie<br>`login(email, password)`, `loginWithGoogle(idToken)`, `logout()`<br>`refreshOnce()` — single-flight, dùng bởi `client.ts` |
-| `shared/auth/authChannel.ts` | Đồng bộ nhiều tab bằng `BroadcastChannel("ishare-auth")` | `broadcastSession(…)`, `onSessionChanged(cb)` |
-| `shared/auth/useSession.ts` | Hook cho React | `useSession(): { user, status: "loading"\|"guest"\|"authenticated", role }` |
-| `shared/realtime/sseClient.ts` | Đọc SSE bằng `fetch` + `ReadableStream` (gửi được Authorization), tự phân tích dòng `event:`/`data:`, bỏ qua `: ping`, nối lại lùi dần 1→30 giây, mở lại khi token đổi | `connectStream({ getToken, onEvent, onOpen, onError }): () => void` (hàm trả về để đóng) |
-| `shared/realtime/RealtimeProvider.tsx` | Mở một luồng khi đã đăng nhập; phát sự kiện tới nơi đăng ký; khi nối lại thì làm mới các truy vấn đang mở | `<RealtimeProvider>` |
-| `shared/realtime/useRealtimeEvent.ts` | Feature đăng ký nghe một tên sự kiện | `useRealtimeEvent<T>(name: RealtimeEventName, handler: (data: T) => void)` |
-| `shared/realtime/eventNames.ts` | Danh sách tên sự kiện (khớp 6.9) | `type RealtimeEventName = "notification.created" \| "chat.message" \| …` |
-| `shared/config/usePublicConfig.ts` | Nạp `/config/public` một lần | `usePublicConfig()`, `useFeatureEnabled("GROUP_ENABLED")` |
-| `shared/i18n/index.ts` | i18next một locale `vi` (DEC-128); namespace `common`, `errors` (theo mã lỗi), `enums` (chữ hiển thị của kiểu liệt kê) | `t("errors.POST_LOCKED")`, `tEnum("PublishState", "PENDING")` |
-| `shared/lib/datetime.ts` | Hiển thị giờ theo Asia/Ho_Chi_Minh bằng `Intl.DateTimeFormat` (DEC-127) | `formatDateTime(iso)`, `formatDate(iso)`, `formatRelative(iso)` ("3 phút trước"), `BUSINESS_TZ` |
-| `shared/lib/cx.ts` | Ghép class `is-*` theo điều kiện | `cx(...parts)`, `variantClass("is-btn", variant)` |
-| `shared/hooks/useInfiniteCursor.ts` | Bọc `useInfiniteQuery` cho `CursorPage` | `useInfiniteCursor(key, fetchPage)` |
-| `shared/theme/ThemeProvider.tsx` | Đặt `data-theme` trên `<html>`; mặc định theo hệ điều hành, người dùng đổi được và nhớ trong localStorage (UI-KIT để phase Coding quyết — **đề xuất**) | `useTheme(): { theme, setTheme }` |
-| `shared/ui/*` | 68 component trình bày theo UI-KIT: tên PascalCase không tiền tố, render đúng class `is-*` của `components.css`, props tiếng Anh camelCase, biến thể là chuỗi trùng hậu tố class (`variant="primary"` → `is-btn--primary`). **Không gọi API**, chỉ nhận props | `Button`, `IconButton`, `TextField`, `Dialog`, `PostCard`, `Comment`, `UpvoteButton`, `DataTable`, `PageLayout`, `AppHeader`… |
+| `api.ts` | Một cửa gọi backend: tiền tố `/api/v1`, gắn `Authorization: Bearer`, đổi lỗi `problem+json` thành `ApiError`. Gặp `TOKEN_EXPIRED` thì gọi refresh **một lần** rồi gửi lại. Gặp mã toàn cục (§6.5) thì báo cho `AppGate` | `apiFetch<T>(path, { method?, query?, body? }): Promise<T>`<br>`apiUpload<T>(path, file): Promise<T>` (multipart, kiểm loại/dung lượng trước)<br>`class ApiError { status; code; detail; errors? }`<br>`onGlobalError(cb)` |
+| `auth.ts` | Phiên đăng nhập: access token **trong biến bộ nhớ**, refresh token nằm trong cookie (backend đặt) | `bootstrapSession()` — mở app gọi `/auth/refresh`<br>`login(email, password)`, `loginWithGoogle(idToken)`, `logout()`<br>`refreshOnce()` — dùng bởi `api.ts`, bọc trong `navigator.locks` để các tab không refresh cùng lúc (§6)<br>`getToken()`<br>`useSession(): { user, role, status }` |
+| `sse.ts` | Luồng `GET /api/v1/stream` đọc bằng `fetch` (gửi được header), tự nối lại 1→30 giây; nối lại xong thì làm mới dữ liệu đang xem | `SseProvider` (bọc app, mở luồng khi đã đăng nhập)<br>`useSseEvent<T>(name, handler)` |
+| `i18n.ts` + `vi.json` | i18next một locale; khóa `common.*`, `errors.<MÃ_LỖI>`, `enums.<Kiểu>.<GIÁ_TRỊ>` | `t(key)`, `tEnum(type, value)` |
+| `format.ts` | Hiển thị giờ theo Asia/Ho_Chi_Minh (DEC-127) | `formatDateTime(iso)`, `formatDate(iso)`, `formatRelative(iso)`, `cx(...classes)` |
+| `ui/` | 68 component trình bày theo UI-KIT mục 4: tên PascalCase, render đúng class `is-*`, chỉ nhận props, **không gọi API** | `Button`, `IconButton`, `TextField`, `Dialog`, `Drawer`, `Tabs`, `PostCard`, `Comment`, `UpvoteButton`, `DataTable`, `Pagination`, `PageLayout`, `AppHeader`, `NavBar`, `AdminShell`, `Toast`, `EmptyState`, `Skeleton`… |
+| `styles/` | Chép nguyên từ `docs/specs/design/handoff/css/` (`npm run sync:design`); `app.css` chỉ dùng `var(--…)` | — |
 
-### 7.4 Feature — ánh xạ với module backend
+### 7.4 `app/` — khung ứng dụng
 
-| Feature | Module BE | Trang (pages/) | Thành phần xuất qua `index.ts` cho feature khác |
+| Tệp | Màn hình | Ý nghĩa |
+|---|---|---|
+| `router.tsx` | — | Gom `routes` từ 10 feature; mỗi trang lazy load. Trang người dùng trong `UserLayout`, `/mod/*` và `/admin/*` trong `ConsoleLayout`, trang đăng nhập/đăng ký trong `CenterLayout` |
+| `RequireAuth.tsx` | — | `<RequireAuth role?="MODERATOR"\|"ADMIN">`: chưa đăng nhập → `/login?next=…`; thiếu vai trò → `ErrorPage`. Trang chỉ dành cho khách (đăng nhập, đăng ký) tự chuyển về `/` nếu đã có phiên |
+| `AppGate.tsx` | — | Nghe `onGlobalError`: `MAINTENANCE` → `MaintenancePage`; `ACCOUNT_BANNED` → `/banned`; `ONBOARDING_REQUIRED` → `/register/verify` hoặc `/register/setup`; `POLICY_CONSENT_REQUIRED` → `PolicyConsentGate`; `UNAUTHENTICATED` → xóa phiên, về `/login` |
+| `layouts/UserLayout.tsx` | SCR-SHARED-01 | AppHeader (ô tìm kiếm, chuông, biểu tượng Tin nhắn, menu tài khoản) + NavBar + nội dung |
+| `layouts/ConsoleLayout.tsx` | SCR-SHARED-06 | AdminShell cho khu Mod/Admin |
+| `layouts/CenterLayout.tsx` | — | PageLayout `--center` |
+| `SiteBanner.tsx` | SCR-SHARED-02 | Banner toàn trang; nghe SSE `banner.changed` |
+| `pages/MaintenancePage.tsx` | SCR-SHARED-03 | Trang bảo trì |
+| `pages/ErrorPage.tsx` | SCR-SHARED-04 | 404 / không có quyền / lỗi tải |
+| `pages/BannedPage.tsx` | SCR-SHARED-05 | Màn hình tài khoản bị khóa, nút gửi khiếu nại |
+
+### 7.5 Chi tiết từng feature
+
+Ký hiệu cột "Hook": `use…` đọc dữ liệu (React Query), `use…Mutation` ghi dữ liệu. Query key dạng
+`["<feature>", "<loại>", ...tham số]`; mutation xong làm mới đúng key liên quan.
+
+- **Đường dẫn trang và guard** lấy từ `docs/specs/design/handoff/routes.md`. Guard `MODERATOR` nghĩa là Mod **hoặc**
+  Admin; `ADMIN` chỉ Admin.
+- **Đường dẫn API** (cột HTTP, bỏ tiền tố `/api/v1`) là **đề xuất** theo bảng tiền tố của §6.1 — FR và routes.md chưa
+  đặt đường dẫn cụ thể. Controller backend dùng đúng các đường dẫn này; đổi ở đâu thì sửa cả hai bên.
+
+#### 7.5.1 `user` — Tài khoản & Hồ sơ
+
+| Trang (`pages/`) | Đường dẫn | Màn hình | Guard |
 |---|---|---|---|
-| `user` | user | Register, VerifyEmail, AccountSetup, Login, ForgotPassword, ResetPassword, Reactivate, Settings, Policy, Profile, EditProfile | `PolicyConsentGate`, `UserLink`, `useCurrentUser` |
-| `topic` | topic | Topics, AdminTopics, ModTags | `TopicPicker` (kèm nút Gợi ý chủ đề), `TagInputField`, `ChangeClassificationDialog`, `MergeTopicDialog` |
-| `post` | post | PostEditor, PostDetail, PostHistory, CommentReview | `PostCardItem` (PostCard có hành động), `CommentSection`, `UpvoteToggle`, `PollManager`, `UserPostsTab`, `DeletedPostsTab` |
-| `interaction` | interaction | — | `FollowButton`, `FollowListDialog`, `BookmarkToggle`, `BookmarksTab`, `TopicFollowButton` |
-| `group` | group | Groups, CreateGroup, Group, GroupMembers, GroupJoinRequests, GroupSettings, GroupQueue, GroupBlocks | `JoinRequestDialog`, `InviteDialog`, `LeaveGroupDialog`, `GroupBadge` |
-| `chat` | chat | Messages, Conversation, ChatInvite | `CreateGroupChatDialog`, `GroupChatInfoDrawer`, `AddChatMemberDialog`, `StartChatButton` |
-| `ai` | ai (qua post) | — | `PostSummaryDrawer` |
-| `administration` | administration | ModReviewQueue, ModReports, ModReportCase, ModerationLog, NewAppeal, MyAppeals, ModAppeals, ModAppealDetail, AdminUsers, AdminSettings, AdminBanner, AdminLog | `ReportDialog`, `MyWarningSection`, `ResignRoleDialog`, `ProposalResponse`, `useCurrentBanner` |
-| `discovery` | discovery | HomeFeed, Search | `SearchBox`, `MentionSuggestionSource` (nguồn gợi ý @ cho trình soạn Tiptap) |
-| `statistics` | statistics | Leaderboard, UserStats, ContentStats, ModerationStats | `RewardSummary` (điểm + huy hiệu trên hồ sơ) |
-| `notification` | notification | Notifications | `NotificationBell` (chuông + ngăn SCR-M07-01), `MessageIconBadge`, `NewMessagePopupHost`, `MutePostToggle`, `MuteConversationToggle` |
+| `RegisterPage` | `/register` | SCR-M01-01 | Chỉ khách |
+| `VerifyEmailPage` | `/register/verify`, `/verify-email?token=` | SCR-M01-02 | Đang đăng ký |
+| `AccountSetupPage` | `/register/setup` | SCR-M01-03 | Đã xác minh email |
+| `LoginPage` | `/login` | SCR-M01-04 | Chỉ khách |
+| `ForgotPasswordPage` | `/forgot-password` | SCR-M01-05 | Chỉ khách |
+| `ResetPasswordPage` | `/reset-password?token=` | SCR-M01-06 | Chỉ khách |
+| `SettingsPage` | `/settings` | SCR-M01-07 (gồm SCR-M08-05, SCR-M10-03 từ `administration`) | Đăng nhập |
+| `ReactivatePage` | `/reactivate` | SCR-M01-08 | Chỉ khách |
+| `PolicyPage` | `/policy` | SCR-M01-09 | Công khai |
+| `ProfilePage` | `/u/:username` (`?tab=bookmark\|deleted`) | SCR-M02-01 | Công khai |
+| `EditProfilePage` | `/profile/edit` | SCR-M02-03 | Đăng nhập |
 
-**Mẫu `api.ts` + `queries.ts` của một feature** (ví dụ `post`):
+| Thành phần (`components/`) | Dùng ở | Ý nghĩa |
+|---|---|---|
+| `PolicyConsentGate` | AppGate (SCR-M01-10) | Chặn mọi trang tới khi đồng ý chính sách mới |
+| `GoogleLoginButton` | Login, Register | Lấy ID token từ Google rồi gọi `loginWithGoogle` |
+| `ProfileHeader` | ProfilePage | Avatar, tên, bio, khối lớp, số theo dõi (từ `interaction`), điểm/huy hiệu (`statistics.RewardSummary`) |
 
-| Hàm `api.ts` | HTTP | Hook `queries.ts` | Query key |
+| Hàm `api.ts` | HTTP | Hook |
+|---|---|---|
+| `register(input)` | `POST /auth/register` | `useRegisterMutation` |
+| `resendVerification()` | `POST /auth/register/resend` | `useResendVerificationMutation` |
+| `verifyEmail(token)` | `POST /auth/verify-email` | `useVerifyEmailMutation` |
+| `forgotPassword(email)` / `resetPassword(token, password)` | `POST /auth/password/forgot` / `.../reset` | `useForgotPasswordMutation`, `useResetPasswordMutation` |
+| `requestReactivation(email)` / `reactivate(email, code)` | `POST /auth/reactivate/request` / `POST /auth/reactivate` | `useReactivateMutation` |
+| `getMe()` | `GET /me` | `useMe()` |
+| `completeSetup(input)` | `PUT /me/setup` | `useCompleteSetupMutation` |
+| `updateProfile(input)` / `uploadAvatar(file)` | `PATCH /me/profile` / `PUT /me/avatar` | `useUpdateProfileMutation`, `useUploadAvatarMutation` |
+| `changePassword(old, new)` | `PUT /me/password` | `useChangePasswordMutation` |
+| `deactivate()` | `POST /me/deactivate` | `useDeactivateMutation` |
+| `getCurrentPolicy()` / `consentPolicy(versionId)` | `GET /policies/current` / `POST /me/policy-consent` | `useCurrentPolicy()`, `useConsentPolicyMutation` |
+| `getProfile(username)` | `GET /users/{username}` | `useProfile(username)` |
+
+`login`, `loginWithGoogle`, `logout` nằm ở `shared/auth.ts` vì cả app cần.
+
+#### 7.5.2 `topic` — Chủ đề & Tag
+
+| Trang | Đường dẫn | Màn hình | Guard |
 |---|---|---|---|
-| `getPost(id)` | `GET /posts/{id}` | `usePost(id)` | `["post", "detail", id]` |
-| `createDraft(input)` | `POST /posts` | `useCreateDraft()` | làm mới `["post","mine"]` |
-| `updatePost(id, input)` | `PUT /posts/{id}` | `useUpdatePost(id)` | làm mới `["post","detail",id]` |
-| `submitPost(id)` | `POST /posts/{id}/submit` | `useSubmitPost()` | — |
-| `listComments(postId, sort, cursor)` | `GET /posts/{id}/comments` | `useComments(postId, sort)` (infinite) | `["post", "comments", postId, sort]` |
-| `toggleUpvote(kind, id)` | `POST /posts/{id}/upvote` hoặc `/comments/{id}/upvote` | `useToggleUpvote()` — cập nhật lạc quan (optimistic) rồi khớp với kết quả | sửa cache tại chỗ |
-| `uploadAttachment(postId, file)` | `POST /posts/{id}/attachments` | `useUploadAttachment(postId)` | — |
+| `TopicsPage` | `/topics` (`?tab=tag`) | SCR-M05-01 | Công khai |
+| `AdminTopicsPage` | `/admin/topics` | SCR-M05-02 | ADMIN |
+| `ModTagsPage` | `/mod/tags` | SCR-M05-04 | MODERATOR |
 
-Quy ước query key: `[feature, loại, ...tham số]`. Mutation xong thì `invalidateQueries` đúng key; sự kiện SSE cũng
-chỉ làm mới key (không tự sửa dữ liệu phức tạp).
+| Thành phần | Dùng ở | Ý nghĩa |
+|---|---|---|
+| `TopicPicker` | PostEditor | Chọn 1–3 Chủ đề, nút "Gợi ý chủ đề" (ẩn khi AI tắt), cảnh báo gợi ý lỗi thời |
+| `TagField` | PostEditor | Nhập tối đa 5 Tag, gợi ý khi gõ |
+| `MergeTopicDialog` | AdminTopicsPage | SCR-M05-03 |
+| `ChangeClassificationDialog` | PostDetailPage (Mod/Admin) | SCR-M05-05 |
 
-### 7.5 Định tuyến, guard và cổng trạng thái
+| Hàm `api.ts` | HTTP | Hook |
+|---|---|---|
+| `getTopics()` | `GET /topics` | `useTopics()` |
+| `getTags(query, cursor)` | `GET /tags` | `useTags(query)` (cuộn vô hạn) |
+| `suggestTopics(postId)` | `POST /posts/{id}/topic-suggestions` | `useSuggestTopicsMutation` |
+| `addTopic(name)` / `mergeTopic(id, targetId)` / `deleteTopic(id)` | `POST /admin/topics` / `POST /admin/topics/{id}/merge` / `DELETE /admin/topics/{id}` | `use…Mutation` |
+| `getModTags(filter, page)` / `disableTag(id, reason)` / `enableTag(id)` | `GET /mod/tags` / `POST …/{id}/disable` / `POST …/{id}/enable` | `useModTags()`, `use…Mutation` |
+| `changeClassification(postId, topicIds, tags)` | `PUT /mod/posts/{id}/classification` | `useChangeClassificationMutation` |
 
-- `app/router/router.tsx` gom `routes` từ `index.ts` của từng feature; mỗi trang **lazy load** (`lazy: () =>
-  import("./pages/PostDetailPage")`) để tải nhanh lần đầu.
-- Khung: trang người dùng nằm trong `UserLayout`; `/mod/*`, `/admin/*` trong `ConsoleLayout` (AdminShell —
-  DD-UI-42); trang đăng nhập/đăng ký trong `CenterLayout` (PageLayout `--center`).
-- Guard (thành phần bọc route trong `app/router/guards.tsx`):
+#### 7.5.3 `post` — Bài viết & Bình luận (kèm tóm tắt AI)
 
-| Guard | Ý nghĩa |
-|---|---|
-| `RequireGuest` | Đã đăng nhập thì chuyển về `/` (trang đăng nhập, đăng ký, quên mật khẩu) |
-| `RequireAuth` | Chưa đăng nhập → `/login?next=<đường dẫn hiện tại>` |
-| `RequireRole role="MODERATOR" \| "ADMIN"` | Thiếu vai trò → trang lỗi "không có quyền" (SCR-SHARED-04) |
-| `RequireOnboardingStep step="VERIFY_EMAIL" \| "SETUP"` | Chỉ vào được đúng bước đăng ký đang dở |
-| `RequireFeature flag="GROUP_ENABLED" …` | Cờ tính năng tắt → trang "tính năng đang tạm tắt" |
+| Trang | Đường dẫn | Màn hình | Guard |
+|---|---|---|---|
+| `PostEditorPage` | `/write` (`?group={id}`), `/p/:id/edit` | SCR-M03-01 | Đăng nhập |
+| `PostDetailPage` | `/p/:id` (`#c-{id}`) | SCR-M03-02 (gồm SCR-M03-04, SCR-M04-01, SCR-M13-01) | Công khai |
+| `PostHistoryPage` | `/p/:id/history` | SCR-M03-03 | Công khai (kiểm ở trang) |
+| `CommentReviewPage` | `/c/:id` | SCR-M04-02 | Đăng nhập |
 
-- `AppGate` (bọc toàn app) nghe mã lỗi toàn cục từ `client.ts`: `MAINTENANCE` → `MaintenancePage` (trừ ADMIN);
-  `ACCOUNT_BANNED` → `/banned` (chỉ còn trang khiếu nại); `POLICY_CONSENT_REQUIRED` → `PolicyConsentGate`;
-  `ONBOARDING_REQUIRED` → bước đăng ký còn thiếu.
+| Thành phần | Dùng ở | Ý nghĩa |
+|---|---|---|
+| `PostEditor` | PostEditorPage | Tiptap đủ định dạng DEC-029, @mention lấy gợi ý từ `discovery`; dùng `TopicPicker`, `TagField` |
+| `AttachmentUploader` | PostEditor | Ảnh ≤ 5MB ×10, tài liệu ≤ 20MB ×3 |
+| `PollEditor` / `PollBlock` / `PollManager` | Editor / Detail | Tạo, bỏ phiếu, đóng/gia hạn (SCR-M03-04) |
+| `PostView` | PostDetailPage | Tiêu đề, `PostBody` (render JSON Tiptap an toàn), đính kèm, bình chọn, trạng thái |
+| `PostActions` | PostDetailPage | Upvote, Lưu (`interaction.BookmarkToggle`), Báo cáo (`administration.ReportDialog`), menu tác giả (sửa, ẩn, xóa, khôi phục, khóa bình luận), tắt thông báo (`notification.MutePostToggle`) |
+| `CommentSection` | PostDetailPage | SCR-M04-01: sắp xếp Top/Mới/Cũ, 2 cấp, trả lời kèm trích dẫn |
+| `CommentComposer` | CommentSection | Tiptap rút gọn DEC-039 |
+| `UpvoteToggle` | PostActions, CommentSection | Bật/tắt lạc quan; ẩn với nội dung của chính mình |
+| `PostSummaryDrawer` | PostDetailPage | SCR-M13-01 — tóm tắt AI |
+| `UserPostsTab` / `DeletedPostsTab` | `user.ProfilePage` | Tab Bài viết / Đã xóa (chủ hồ sơ) |
 
-**Bảng 75 màn hình → feature → thành phần → guard** (đường dẫn theo routes.md; màn hình không có đường dẫn riêng
-là hộp thoại/ngăn/khối trong trang chứa):
+| Hàm `api.ts` | HTTP | Hook |
+|---|---|---|
+| `getPost(id)` | `GET /posts/{id}` | `usePost(id)` |
+| `createDraft(input)` / `updatePost(id, input)` | `POST /posts` / `PUT /posts/{id}` | `useCreateDraftMutation`, `useUpdatePostMutation` |
+| `submitPost(id)` | `POST /posts/{id}/submit` | `useSubmitPostMutation` (hiện "Đang kiểm duyệt" tới khi có kết quả) |
+| `deletePost(id)` / `restorePost(id)` | `DELETE /posts/{id}` / `POST /posts/{id}/restore` | `use…Mutation` |
+| `hidePost(id)` / `unhidePost(id)` | `POST /posts/{id}/hide` / `…/unhide` | `use…Mutation` |
+| `setCommentLock(id, locked)` | `PUT /posts/{id}/comment-lock` | `useSetCommentLockMutation` |
+| `getRevisions(id)` | `GET /posts/{id}/revisions` | `useRevisions(id)` |
+| `uploadAttachment(postId, file)` / `removeAttachment(postId, attId)` | `POST /posts/{id}/attachments` / `DELETE …/{attId}` | `use…Mutation` |
+| `toggleUpvote(kind, id)` | `POST /posts/{id}/upvote` hoặc `POST /comments/{id}/upvote` | `useToggleUpvoteMutation` |
+| `getComments(postId, sort, cursor)` | `GET /posts/{id}/comments` | `useComments(postId, sort)` (cuộn vô hạn) |
+| `createComment(postId, input)` / `editComment(id, content)` / `deleteComment(id)` | `POST /posts/{id}/comments` / `PATCH /comments/{id}` / `DELETE /comments/{id}` | `use…Mutation` |
+| `getComment(id)` | `GET /comments/{id}` | `useComment(id)` |
+| `votePoll(pollId, optionIds)` / `closePoll(id)` / `extendPoll(id, expiresAt)` | `POST /polls/{id}/votes` / `…/close` / `PATCH /polls/{id}` | `use…Mutation` |
+| `getSummary(postId)` | `GET /posts/{id}/summary` | `usePostSummary(postId)` (chỉ gọi khi mở ngăn) |
+| `getUserPosts(username, cursor)` / `getMyDeletedPosts(cursor)` | `GET /users/{username}/posts` / `GET /me/posts?state=deleted` | `useUserPosts(username)`, `useMyDeletedPosts()` |
 
-| Màn hình | Đường dẫn | Feature | Thành phần | Guard |
-|---|---|---|---|---|
-| SCR-SHARED-01 Khung ứng dụng (thanh trên cùng, điều hướng trái, menu tài khoản) | — (khung của mọi trang phía người dùng) | `app` | `UserLayout` | — |
-| SCR-SHARED-02 Banner thông báo toàn trang | — (dưới thanh trên cùng, mọi trang) | `app` | `SiteBanner` | theo trang chứa |
-| SCR-SHARED-03 Trang bảo trì | — (thay mọi trang khi bật bảo trì (trừ tài khoản ADMIN)) | `app` | `MaintenancePage` | theo trang chứa |
-| SCR-SHARED-04 Trang lỗi chung | — (mọi đường dẫn không tìm thấy, không có quyền hoặc lỗi tải) | `app` | `ErrorPage` | theo trang chứa |
-| SCR-SHARED-05 Màn hình tài khoản bị khóa (ban) | `/banned` | `app` | `BannedPage` | Tài khoản BANNED |
-| SCR-SHARED-06 Khung quản trị (Admin Panel, công cụ Mod) | — (khung của `/mod/*` và `/admin/*`) | `app` | `ConsoleLayout` | MODERATOR |
-| SCR-M01-01 Đăng ký (bước 1: email, mật khẩu, đồng ý chính sách) | `/register` | `user` | `RegisterPage` | Chỉ khách |
-| SCR-M01-02 Chờ xác minh email (bước 2) | `/register/verify`; magic link `/verify-email?token=…` | `user` | `VerifyEmailPage` | Đang đăng ký (bước 2) |
-| SCR-M01-03 Thiết lập tài khoản (bước 3) | `/register/setup` | `user` | `AccountSetupPage` | Đã xác minh email |
-| SCR-M01-04 Đăng nhập | `/login` | `user` | `LoginPage` | Chỉ khách |
-| SCR-M01-05 Quên mật khẩu | `/forgot-password` | `user` | `ForgotPasswordPage` | Chỉ khách |
-| SCR-M01-06 Đặt mật khẩu mới qua liên kết | `/reset-password?token=…` | `user` | `ResetPasswordPage` | Chỉ khách |
-| SCR-M01-07 Cài đặt tài khoản | `/settings` | `user` | `SettingsPage` | Đăng nhập |
-| SCR-M01-08 Kích hoạt lại tài khoản (trang riêng, nhập mã email) | `/reactivate` | `user` | `ReactivatePage` | Chỉ khách |
-| SCR-M01-09 Trang Privacy Policy/ToS | `/policy` | `user` | `PolicyPage` | Công khai |
-| SCR-M01-10 Đồng ý lại chính sách mới | — (chặn mọi trang tới khi đồng ý phiên bản mới) | `user` | `PolicyConsentGate` | theo trang chứa |
-| SCR-M02-01 Hồ sơ người dùng (/u/{username}) | `/u/{username}`; tab chủ hồ sơ `?tab=bookmark\|deleted` | `user` | `ProfilePage` | Công khai |
-| SCR-M02-02 Người theo dõi / đang theo dõi (hộp thoại) | — (hộp thoại trong `/u/{username}`) | `interaction` | `FollowListDialog` | theo trang chứa |
-| SCR-M02-03 Sửa hồ sơ (trang sửa) | `/profile/edit` | `user` | `EditProfilePage` | Đăng nhập |
-| SCR-M03-01 Viết bài / sửa bài (trình soạn) | `/write` (trong nhóm `?group={id}`); `/p/{id}/edit` | `post` | `PostEditorPage` | Đăng nhập |
-| SCR-M03-02 Chi tiết bài viết | `/p/{id}` | `post` | `PostDetailPage` | Công khai |
-| SCR-M03-03 Lịch sử sửa bài | `/p/{id}/history` | `post` | `PostHistoryPage` | Công khai (kiểm ở trang) |
-| SCR-M03-04 Quản lý bình chọn (trong khối bình chọn, chỉ tác giả) | — (trong khối bình chọn của `/p/{id}`) | `post` | `PollManager` | theo trang chứa |
-| SCR-M03-05 Hàng chờ duyệt bài (Mod/Admin) | `/mod/review` | `administration` | `ModReviewQueuePage` | MODERATOR |
-| SCR-M04-01 Khu bình luận (trong chi tiết bài) | — (trong `/p/{id}`; bình luận `/p/{id}#c-{id}`) | `post` | `CommentSection` | theo trang chứa |
-| SCR-M04-02 Xem lại bình luận đã bị xử lý (chỉ đọc) | `/c/{id}` | `post` | `CommentReviewPage` | Đăng nhập |
-| SCR-M05-01 Danh sách Chủ đề và Tag | `/topics`; danh sách Tag `?tab=tag` | `topic` | `TopicsPage` | Công khai |
-| SCR-M05-02 Quản lý Chủ đề (Admin) | `/admin/topics` | `topic` | `AdminTopicsPage` | ADMIN |
-| SCR-M05-03 Gộp Chủ đề (hộp thoại) | — (hộp thoại trong `/admin/topics`) | `topic` | `MergeTopicDialog` | theo trang chứa |
-| SCR-M05-04 Quản lý Tag (Mod/Admin) | `/mod/tags` | `topic` | `ModTagsPage` | MODERATOR |
-| SCR-M05-05 Đổi Chủ đề, Tag của bài (hộp thoại Mod/Admin) | — (hộp thoại trong `/p/{id}`) | `topic` | `ChangeClassificationDialog` | theo trang chứa |
-| SCR-M06-01 Gợi ý khi gõ và lịch sử tìm kiếm (ô tìm kiếm) | — (ô tìm kiếm trên thanh trên cùng) | `discovery` | `SearchBox` | theo trang chứa |
-| SCR-M06-02 Kết quả tìm kiếm | `/search?q=&topic=&tag=&time=&following=&sort=`; trang Chủ đề/Tag: `?topic={id}` hoặc `?tag={name}` với `q` rỗng | `discovery` | `SearchPage` | Công khai |
-| SCR-M07-01 Ngăn thông báo (bấm chuông) | — (ngăn mở từ chuông trên thanh trên cùng) | `notification` | `NotificationDrawer` | theo trang chứa |
-| SCR-M07-02 Trang Thông báo | `/notifications` | `notification` | `NotificationsPage` | Đăng nhập |
-| SCR-M07-03 Popup tin nhắn mới và biểu tượng Tin nhắn | — (popup góc dưới phải, mọi trang; số chưa đọc trên thanh trên cùng) | `notification` | `NewMessagePopupHost` | theo trang chứa |
-| SCR-M08-01 Báo cáo vi phạm (hộp thoại) | — (hộp thoại trên bài, bình luận, hồ sơ, trang nhóm) | `administration` | `ReportDialog` | theo trang chứa |
-| SCR-M08-02 Hàng chờ báo cáo (Mod/Admin) | `/mod/reports` | `administration` | `ModReportsPage` | MODERATOR |
-| SCR-M08-03 Chi tiết vụ báo cáo | `/mod/reports/{id}` | `administration` | `ModReportCasePage` | MODERATOR |
-| SCR-M08-04 Lý do cho biện pháp và kết luận vụ (hộp thoại) | — (hộp thoại trong `/mod/reports/{id}`) | `administration` | `CaseDecisionDialog` | theo trang chứa |
-| SCR-M08-05 Mức cảnh cáo của tôi | — (một mục trong `/settings`) | `administration` | `MyWarningSection` | theo trang chứa |
-| SCR-M08-06 Nhật ký kiểm duyệt | `/mod/logs`; `?actor={username}` | `administration` | `ModerationLogPage` | MODERATOR |
-| SCR-M09-01 Gửi khiếu nại | `/appeals/new?ref={mã xử lý}` | `administration` | `NewAppealPage` | Đăng nhập |
-| SCR-M09-02 Khiếu nại của tôi | `/appeals`; chi tiết `/appeals/{id}` | `administration` | `MyAppealsPage` | Đăng nhập |
-| SCR-M09-03 Hàng chờ khiếu nại (Mod/Admin) | `/mod/appeals` | `administration` | `ModAppealsPage` | MODERATOR |
-| SCR-M09-04 Chi tiết khiếu nại | `/mod/appeals/{id}` | `administration` | `ModAppealDetailPage` | MODERATOR |
-| SCR-M10-01 Người dùng (Admin Panel) | `/admin/users` | `administration` | `AdminUsersPage` | ADMIN |
-| SCR-M10-02 Vai trò của một người dùng (đề xuất, giáng, thu hồi) | — (ngăn phải trong `/admin/users`) | `administration` | `UserRoleDrawer` | theo trang chứa |
-| SCR-M10-03 Tự từ chức vai trò (hộp thoại) | — (hộp thoại trong `/settings`) | `administration` | `ResignRoleDialog` | theo trang chứa |
-| SCR-M10-04 Cấu hình hệ thống | `/admin/settings` | `administration` | `AdminSettingsPage` | ADMIN |
-| SCR-M10-05 Banner toàn trang (đặt, sửa, gỡ) | `/admin/banner` | `administration` | `AdminBannerPage` | ADMIN |
-| SCR-M10-06 Nhật ký thao tác Admin | `/admin/logs` | `administration` | `AdminLogPage` | ADMIN |
-| SCR-M11-01 Danh sách nhóm | `/groups` | `group` | `GroupsPage` | Công khai |
-| SCR-M11-02 Tạo nhóm | `/groups/new` | `group` | `CreateGroupPage` | Đăng nhập |
-| SCR-M11-03 Trang nhóm | `/g/{id}`; link mời `?invite={mã}` | `group` | `GroupPage` | Công khai (kiểm ở trang) |
-| SCR-M11-04 Gửi yêu cầu tham gia (hộp thoại câu hỏi tham gia) | — (hộp thoại trong `/g/{id}`) | `group` | `JoinRequestDialog` | theo trang chứa |
-| SCR-M11-05 Thành viên nhóm | `/g/{id}/members` | `group` | `GroupMembersPage` | Công khai (kiểm ở trang) |
-| SCR-M11-06 Yêu cầu tham gia chờ duyệt | `/g/{id}/requests` | `group` | `GroupJoinRequestsPage` | Đăng nhập |
-| SCR-M11-07 Mời vào nhóm (hộp thoại) | — (hộp thoại trong `/g/{id}`) | `group` | `InviteDialog` | theo trang chứa |
-| SCR-M11-08 Cài đặt nhóm | `/g/{id}/settings` | `group` | `GroupSettingsPage` | Đăng nhập |
-| SCR-M11-09 Rời nhóm (hộp thoại) | — (hộp thoại trong `/g/{id}`) | `group` | `LeaveGroupDialog` | theo trang chứa |
-| SCR-M11-10 Hàng chờ duyệt bài của nhóm | `/g/{id}/queue` | `group` | `GroupQueuePage` | Đăng nhập |
-| SCR-M11-11 Danh sách chặn tham gia | `/g/{id}/blocked` | `group` | `GroupBlocksPage` | Đăng nhập |
-| SCR-M12-01 Bảng xếp hạng | `/leaderboard`; `?period=week\|month\|all&grade=10\|11\|12` | `statistics` | `LeaderboardPage` | Công khai |
-| SCR-M13-01 Tóm tắt bài viết (ngăn hiển thị) | — (ngăn phải trong `/p/{id}`) | `ai` | `PostSummaryDrawer` | theo trang chứa |
-| SCR-M14-01 Trang chủ (bảng tin) | `/`; `?tab=following\|group\|newest`, `?sub=topic\|tag` | `discovery` | `HomeFeedPage` | Công khai |
-| SCR-M15-01 Thống kê người dùng | `/admin/stats/users`; `?range=today\|7d\|30d\|all` | `statistics` | `UserStatsPage` | ADMIN |
-| SCR-M15-02 Thống kê nội dung | `/admin/stats/content`; `?range=…` | `statistics` | `ContentStatsPage` | ADMIN |
-| SCR-M15-03 Thống kê kiểm duyệt | `/admin/stats/moderation`; `?range=…` | `statistics` | `ModerationStatsPage` | ADMIN |
-| SCR-M16-01 Hộp thư Chat | `/messages` | `chat` | `MessagesPage` | Đăng nhập |
-| SCR-M16-02 Cuộc trò chuyện (1-1 hoặc nhóm chat) | `/messages/{id}` | `chat` | `ConversationPage` | Đăng nhập |
-| SCR-M16-03 Tạo nhóm chat (hộp thoại) | — (hộp thoại trong `/messages`) | `chat` | `CreateGroupChatDialog` | theo trang chứa |
-| SCR-M16-04 Thông tin nhóm chat | — (ngăn phải trong `/messages/{id}`) | `chat` | `GroupChatInfoDrawer` | theo trang chứa |
-| SCR-M16-05 Xin gia nhập nhóm chat qua link mời | `/chat-invite/{mã}` | `chat` | `ChatInvitePage` | Đăng nhập |
-| SCR-M16-06 Thêm thành viên vào nhóm chat (hộp thoại) | — (hộp thoại trong `/messages/{id}`) | `chat` | `AddChatMemberDialog` | theo trang chứa |
+#### 7.5.4 `interaction` — Tương tác (không có trang riêng)
 
-### 7.6 Giao diện: token, CSS, component, icon
+| Thành phần | Dùng ở | Ý nghĩa |
+|---|---|---|
+| `FollowButton` | ProfilePage | Theo dõi / bỏ theo dõi người dùng |
+| `FollowListDialog` | ProfilePage | SCR-M02-02: người theo dõi / đang theo dõi |
+| `TopicFollowButton` | TopicsPage, SearchPage (trang Chủ đề) | Theo dõi Chủ đề |
+| `BookmarkToggle` | PostActions, PostCard | Lưu / bỏ lưu bài |
+| `BookmarksTab` | ProfilePage (`?tab=bookmark`) | Bài đã lưu, chỉ chủ hồ sơ |
 
-- Thứ tự nạp CSS trong `main.tsx` (UI-KIT mục 1): `tokens.vars.css` → `components.css` → `app.css` (CSS riêng của
-  app, **chỉ dùng `var(--…)`**, không viết mã màu/cỡ cứng). Không Tailwind (DD-UI-45).
-- `tokens.vars.css`, `components.css`, `fonts/` **chép nguyên** từ `docs/specs/design/handoff/css/` bằng
-  `npm run sync:design`; không sửa tay (tệp sinh từ `tokens.json`).
-- Component của `shared/ui` render đúng class BEM `is-*` (`is-postcard`, `is-postcard__title`, `is-btn--primary`),
-  props theo UI-KIT mục 4; `headingLevel` cho PostCard/GroupCard/EmptyState/TrendChart (QF-17).
-- Thành phần cần a11y (Dialog, Drawer, Menu, Popover, Tooltip, Tabs, Select, Combobox, Switch, SegmentedControl) nên
-  dựng trên thư viện headless (Base UI hoặc React Aria — **OPEN-007**), giữ nguyên class `is-*`, bỏ mọi màu/bo góc mặc
-  định của thư viện.
-- Icon: Material Symbols Sharp (`@material-symbols/svg-400@0.48.3`; Upvote chưa bấm dùng bản `svg-600` — DD-UI-11,
-  DD-UI-28), chèn SVG trực tiếp, class `is-ic`, `is-ic--sm`, `is-ic--xs`. Gợi ý: component `Icon name="bookmark"
-  filled` đọc từ một bản đồ SVG được import sẵn.
-- Theme: `data-theme="light" | "dark"` trên `<html>`; mọi màn hình chạy được cả hai theme (DD-UI-15).
-- Chỉ bản máy tính: bố cục rộng 1440, không vỡ ở 1280 (DD-UI-02).
+| Hàm `api.ts` | HTTP | Hook |
+|---|---|---|
+| `followUser(username)` / `unfollowUser(username)` | `POST` / `DELETE /users/{username}/follow` | `useFollowUserMutation` |
+| `getFollowers(username, cursor)` / `getFollowing(username, cursor)` | `GET /users/{username}/followers` / `…/following` | `useFollowers(username)`, `useFollowing(username)` |
+| `followTopic(id)` / `unfollowTopic(id)` | `POST` / `DELETE /topics/{id}/follow` | `useFollowTopicMutation` |
+| `bookmark(postId)` / `unbookmark(postId)` | `POST` / `DELETE /posts/{id}/bookmark` | `useBookmarkMutation` |
+| `getMyBookmarks(cursor)` | `GET /me/bookmarks` | `useMyBookmarks()` |
 
-### 7.7 Trình soạn thảo, công thức, @mention
+#### 7.5.5 `group` — Nhóm
 
-- Trình soạn bài (`post/components/PostEditor`) dùng Tiptap với **đúng** các định dạng của DEC-029; trình soạn bình
-  luận (`CommentComposer`) dùng tập rút gọn DEC-039. Không có ảnh chèn giữa bài.
-- Công thức: KaTeX hiển thị LaTeX nhập thô.
-- @mention: phần mở rộng Mention của Tiptap lấy gợi ý từ `discovery.MentionSuggestionSource` (gọi
-  `/mention-suggestions`, debounce 300ms, tối đa 5 — DEC-020); nút mention lưu **user id**, hiển thị display name.
-- Nội dung gửi lên là JSON Tiptap dạng chuỗi (6.3); hiển thị bằng `PostBody` (render JSON → HTML an toàn, không dùng
-  `dangerouslySetInnerHTML` với dữ liệu thô).
+| Trang | Đường dẫn | Màn hình | Guard |
+|---|---|---|---|
+| `GroupsPage` | `/groups` | SCR-M11-01 | Công khai |
+| `CreateGroupPage` | `/groups/new` | SCR-M11-02 | Đăng nhập |
+| `GroupPage` | `/g/:id` (`?invite={mã}`) | SCR-M11-03 | Công khai (kiểm ở trang) |
+| `GroupMembersPage` | `/g/:id/members` | SCR-M11-05 | Công khai (kiểm ở trang) |
+| `GroupJoinRequestsPage` | `/g/:id/requests` | SCR-M11-06 | Owner/Group Mod |
+| `GroupSettingsPage` | `/g/:id/settings` | SCR-M11-08 | Owner |
+| `GroupQueuePage` | `/g/:id/queue` | SCR-M11-10 | Owner/Group Mod |
+| `GroupBlocksPage` | `/g/:id/blocked` | SCR-M11-11 | Owner/Group Mod |
 
-### 7.8 Xử lý lỗi và trạng thái tải
+| Thành phần | Dùng ở | Ý nghĩa |
+|---|---|---|
+| `GroupHeader` | các trang `/g/:id/*` | Tên, công khai/riêng tư, nút tham gia/rời, tab |
+| `JoinRequestDialog` | GroupPage | SCR-M11-04: trả lời câu hỏi tham gia |
+| `InviteDialog` | GroupPage | SCR-M11-07 |
+| `LeaveGroupDialog` | GroupPage | SCR-M11-09: Owner chọn người kế nhiệm |
 
-| Tình huống | Cách làm |
-|---|---|
-| Lỗi ô nhập (`VALIDATION_FAILED`) | Map `errors[].field` → thông báo dưới ô (TextField `error`) |
-| Lỗi nghiệp vụ của feature | `t("errors.<code>")` hiện bằng `InlineAlert` hoặc `Toast` |
-| Lỗi toàn cục | `AppGate` (7.5) |
-| Tài nguyên chính của trang không có (404) | `ErrorPage` (SCR-SHARED-04) |
-| Lỗi render bất ngờ | Error boundary theo route → `ErrorState` có nút thử lại |
-| Đang tải | `Skeleton` của UI Kit; nút đang xử lý đặt `aria-busy` |
-| Danh sách rỗng | `EmptyState` |
+| Hàm `api.ts` | HTTP | Hook |
+|---|---|---|
+| `getGroups(filter, cursor)` / `getGroup(id)` | `GET /groups` / `GET /groups/{id}` | `useGroups()`, `useGroup(id)` |
+| `createGroup(input)` / `updateSettings(id, input)` / `deleteGroup(id)` | `POST /groups` / `PATCH /groups/{id}/settings` / `DELETE /groups/{id}` | `use…Mutation` |
+| `getMembers(id, cursor)` / `kick(id, userId)` / `setRole(id, userId, role)` / `transferOwner(id, userId)` / `leave(id, successorId?)` | `GET /groups/{id}/members` / `DELETE …/members/{userId}` / `PUT …/members/{userId}/role` / `POST …/owner` / `POST …/leave` | `useMembers(id)`, `use…Mutation` |
+| `join(id)` / `requestJoin(id, answer)` / `withdrawRequest(id)` | `POST /groups/{id}/join` / `POST …/join-requests` / `DELETE …/join-requests/mine` | `use…Mutation` |
+| `getJoinRequests(id)` / `decideJoinRequest(id, reqId, approve)` | `GET /groups/{id}/join-requests` / `POST …/{reqId}/approve\|reject` | `useJoinRequests(id)`, `use…Mutation` |
+| `invite(id, userId)` / `acceptInvite(code)` | `POST /groups/{id}/invites` / `POST /group-invites/{code}/accept` | `use…Mutation` |
+| `getBlocks(id)` / `block(id, userId)` / `unblock(id, userId)` | `GET\|POST\|DELETE /groups/{id}/blocks` | `useBlocks(id)`, `use…Mutation` |
+| `getQueue(id, cursor)` / `claim(id, postId)` / `decideQueue(id, postId, approve, reason)` | `GET /groups/{id}/queue` / `POST …/{postId}/claim` / `POST …/{postId}/approve\|reject` | `useGroupQueue(id)`, `use…Mutation` |
+| `removePost(id, postId)` / `removeComment(id, commentId)` | `DELETE /groups/{id}/posts/{postId}` / `DELETE …/comments/{commentId}` | `use…Mutation` |
 
-### 7.9 i18n, giờ, văn bản
+#### 7.5.6 `chat` — Nhắn tin
 
-- Mọi chữ giao diện qua `t(...)` (DEC-128), tệp `vi/common.json`, `vi/errors.json` (khóa = mã lỗi backend),
-  `vi/enums.json` (chữ hiển thị của 54 kiểu liệt kê, ví dụ `PublishState.PENDING` → "Chờ duyệt"). Thuật ngữ đúng FR và
-  glossary (Chủ đề, Tag, Lớp/Khối, Upvote, Ẩn danh…).
-- Giờ: backend trả UTC, frontend hiển thị theo Asia/Ho_Chi_Minh (`shared/lib/datetime.ts`); bộ lọc "Hôm nay/7 ngày"
-  gửi mã (`range=today`) để backend tự tính mốc, frontend không tự tính.
+| Trang | Đường dẫn | Màn hình | Guard |
+|---|---|---|---|
+| `MessagesPage` | `/messages` | SCR-M16-01 | Đăng nhập |
+| `ConversationPage` | `/messages/:id` | SCR-M16-02 | Đăng nhập |
+| `ChatInvitePage` | `/chat-invite/:code` | SCR-M16-05 | Đăng nhập |
 
-### 7.10 Biến môi trường và script
+| Thành phần | Dùng ở | Ý nghĩa |
+|---|---|---|
+| `ConversationList` | MessagesPage, ConversationPage | Hộp thư, số chưa đọc |
+| `MessageList` / `MessageComposer` | ConversationPage | Tin nhắn (cuộn ngược), ô gửi, thu hồi, đã đọc |
+| `CreateGroupChatDialog` | MessagesPage | SCR-M16-03 |
+| `GroupChatInfoDrawer` | ConversationPage | SCR-M16-04: thành viên, duyệt tham gia, đề nghị thêm người |
+| `AddChatMemberDialog` | GroupChatInfoDrawer | SCR-M16-06 |
+| `StartChatButton` | `user.ProfilePage` | Mở/tìm cuộc 1-1 |
+
+| Hàm `api.ts` | HTTP | Hook |
+|---|---|---|
+| `getInbox(cursor)` / `getConversation(id)` | `GET /conversations` / `GET /conversations/{id}` | `useInbox()`, `useConversation(id)` |
+| `openDirect(userId)` / `createGroupChat(name, memberIds)` | `POST /conversations/direct` / `POST /conversations/group` | `use…Mutation` |
+| `updateConversation(id, input)` / `leave(id)` / `removeMember(id, userId)` | `PATCH /conversations/{id}` / `POST …/leave` / `DELETE …/members/{userId}` | `use…Mutation` |
+| `proposeMember(id, userId)` / `decideProposal(id, pid, approve)` | `POST /conversations/{id}/member-proposals` / `…/{pid}/approve\|reject` | `use…Mutation` |
+| `getJoinRequests(id)` / `decideJoinRequest(id, rid, approve)` | `GET /conversations/{id}/join-requests` / `…/{rid}/approve\|reject` | `useChatJoinRequests(id)`, `use…Mutation` |
+| `getMessages(id, cursor)` / `sendMessage(id, content)` / `recall(messageId)` / `markRead(id, lastMessageId)` | `GET` / `POST /conversations/{id}/messages` / `POST /messages/{id}/recall` / `POST /conversations/{id}/read` | `useMessages(id)`, `use…Mutation` |
+| `getChatInvite(code)` / `requestJoin(code)` | `GET /chat-invites/{code}` / `POST /chat-invites/{code}/requests` | `useChatInvite(code)`, `use…Mutation` |
+
+SSE: `chat.message`, `chat.recalled`, `chat.read` → làm mới `["chat","messages",id]` và `["chat","inbox"]`.
+
+#### 7.5.7 `administration` — Quản trị
+
+| Trang | Đường dẫn | Màn hình | Guard |
+|---|---|---|---|
+| `ModReviewQueuePage` | `/mod/review` | SCR-M03-05 | MODERATOR |
+| `ModReportsPage` | `/mod/reports` | SCR-M08-02 | MODERATOR |
+| `ModReportCasePage` | `/mod/reports/:id` | SCR-M08-03 | MODERATOR |
+| `ModerationLogPage` | `/mod/logs` (`?actor=`) | SCR-M08-06 | MODERATOR (Mod chỉ xem của mình) |
+| `NewAppealPage` | `/appeals/new?ref=` | SCR-M09-01 | Đăng nhập (kể cả BANNED) |
+| `MyAppealsPage` | `/appeals`, `/appeals/:id` | SCR-M09-02 | Đăng nhập (kể cả BANNED) |
+| `ModAppealsPage` | `/mod/appeals` | SCR-M09-03 | MODERATOR |
+| `ModAppealDetailPage` | `/mod/appeals/:id` | SCR-M09-04 | MODERATOR |
+| `AdminUsersPage` | `/admin/users` | SCR-M10-01 | ADMIN |
+| `AdminSettingsPage` | `/admin/settings` | SCR-M10-04 | ADMIN |
+| `AdminBannerPage` | `/admin/banner` | SCR-M10-05 | ADMIN |
+| `AdminLogPage` | `/admin/logs` | SCR-M10-06 | ADMIN |
+
+| Thành phần | Dùng ở | Ý nghĩa |
+|---|---|---|
+| `ReportDialog` | bài, bình luận, hồ sơ, nhóm | SCR-M08-01 |
+| `CaseDecisionDialog` | ModReportCasePage | SCR-M08-04: lý do, biện pháp, kết luận |
+| `MyWarningSection` | `user.SettingsPage` | SCR-M08-05 |
+| `UserRoleDrawer` | AdminUsersPage | SCR-M10-02: đề xuất, giáng, thu hồi |
+| `ResignRoleDialog` | `user.SettingsPage` | SCR-M10-03 |
+| `ProposalNotice` | `notification` (thông báo đề xuất vai trò) | Nút chấp nhận/từ chối đề xuất |
+
+| Hàm `api.ts` | HTTP | Hook |
+|---|---|---|
+| `createReport(input, evidences)` | `POST /reports` (multipart) | `useCreateReportMutation` |
+| `getReviewQueue(cursor)` / `claimReview(postId)` / `approveReview(postId)` / `rejectReview(postId, reason, warning?)` | `GET /mod/review` / `POST …/{postId}/claim\|approve\|reject` | `useReviewQueue()`, `use…Mutation` |
+| `getReportCases(filter, cursor)` / `getReportCase(id)` / `claimCase(id)` / `concludeCase(id, decision)` | `GET /mod/reports` / `GET …/{id}` / `POST …/{id}/claim` / `POST …/{id}/conclude` | `useReportCases()`, `useReportCase(id)`, `use…Mutation` |
+| `getMyWarningStatus()` | `GET /me/warning-status` | `useMyWarningStatus()` |
+| `submitAppeal(input, evidences)` / `getMyAppeals()` / `getAppeal(id)` | `POST /appeals` / `GET /appeals` / `GET /appeals/{id}` | `useMyAppeals()`, `useAppeal(id)`, `useSubmitAppealMutation` |
+| `getModAppeals(cursor)` / `getModAppeal(id)` / `claimAppeal(id)` / `concludeAppeal(id, accept, reason)` | `GET /mod/appeals` / `GET …/{id}` / `POST …/{id}/claim\|conclude` | `useModAppeals()`, `useModAppeal(id)`, `use…Mutation` |
+| `getUsers(filter, page)` / `getUser(id)` / `proposeRole(id, type)` / `demote(id)` / `revokeAdmin(id)` | `GET /admin/users` / `GET …/{id}` / `POST …/{id}/proposals\|demote\|revoke-admin` | `useAdminUsers()`, `useAdminUser(id)`, `use…Mutation` |
+| `respondProposal(id, accept)` / `resign()` | `POST /me/proposals/{id}/accept\|decline` / `POST /me/resign` | `use…Mutation` |
+| `getSettings()` / `setSwitch(name, status)` | `GET /admin/settings` / `PUT /admin/settings/{name}` | `useAdminSettings()`, `useSetSwitchMutation` |
+| `getCurrentBanner()` / `dismissBanner(id)` / `saveBanner(content)` / `removeBanner()` | `GET /banners/current` / `POST /banners/{id}/dismiss` / `PUT\|DELETE /admin/banner` | `useCurrentBanner()`, `use…Mutation` |
+| `getModerationLogs(filter, page)` / `getAdminLogs(page)` | `GET /mod/logs` / `GET /admin/logs` | `useModerationLogs()`, `useAdminLogs()` |
+
+#### 7.5.8 `discovery` — Khám phá
+
+| Trang | Đường dẫn | Màn hình | Guard |
+|---|---|---|---|
+| `HomeFeedPage` | `/` (`?tab=following\|group\|newest`, `?sub=topic\|tag`) | SCR-M14-01 | Công khai (Following, Group cần đăng nhập — DEC-126) |
+| `SearchPage` | `/search?q=&topic=&tag=&time=&following=&sort=` (trang Chủ đề/Tag: `?topic={id}` hoặc `?tag={name}`, `q` rỗng) | SCR-M06-02 | Công khai |
+
+| Thành phần | Dùng ở | Ý nghĩa |
+|---|---|---|
+| `SearchBox` | `app` UserLayout | SCR-M06-01: gợi ý khi gõ (debounce 300ms), lịch sử 10 mục trong localStorage |
+| `FeedList` | HomeFeedPage, SearchPage | Danh sách `PostCard` cuộn vô hạn |
+| `NewPostsBanner` | HomeFeedPage | Hỏi `new-count` định kỳ, bấm để tải bài mới |
+| `TrendingTabs` | HomeFeedPage | Trending Bài / Chủ đề / Tag |
+| `mentionSource` (hàm) | `post.PostEditor`, `post.CommentComposer` | Nguồn gợi ý @mention cho Tiptap |
+
+| Hàm `api.ts` | HTTP | Hook |
+|---|---|---|
+| `getFeed(tab, cursor)` / `getNewCount(tab, since)` | `GET /feed` / `GET /feed/new-count` | `useFeed(tab)`, `useNewCount(tab, since)` |
+| `getTrendingPosts(cursor)` / `getTrendingTopics()` / `getTrendingTags()` | `GET /trending/posts\|topics\|tags` | `useTrendingPosts()`, `useTrendingTopics()`, `useTrendingTags()` |
+| `searchPosts(params, cursor)` / `searchEntities(q)` | `GET /search/posts` / `GET /search/entities` | `useSearchPosts(params)`, `useSearchEntities(q)` |
+| `suggest(q)` | `GET /search/suggest` | `useSuggest(q)` |
+| `getMentionSuggestions(q, groupId?, postId?)` | `GET /mention-suggestions` | dùng trực tiếp trong `mentionSource` |
+
+#### 7.5.9 `statistics` — Thống kê
+
+| Trang | Đường dẫn | Màn hình | Guard |
+|---|---|---|---|
+| `LeaderboardPage` | `/leaderboard` (`?period=week\|month\|all&grade=`) | SCR-M12-01 | Công khai |
+| `UserStatsPage` | `/admin/stats/users?range=` | SCR-M15-01 | ADMIN |
+| `ContentStatsPage` | `/admin/stats/content?range=` | SCR-M15-02 | ADMIN |
+| `ModerationStatsPage` | `/admin/stats/moderation?range=` | SCR-M15-03 | ADMIN |
+
+| Thành phần | Dùng ở | Ý nghĩa |
+|---|---|---|
+| `RewardSummary` | `user.ProfileHeader` | Điểm, huy hiệu (kèm ngày đạt), Ngôi sao tuần |
+| `RangeFilter` | 3 trang thống kê | Hôm nay / 7 ngày / 30 ngày / Toàn thời gian |
+
+| Hàm `api.ts` | HTTP | Hook |
+|---|---|---|
+| `getLeaderboard(period, grade?)` | `GET /leaderboards` | `useLeaderboard(period, grade)` |
+| `getUserRewards(username)` | `GET /users/{username}/rewards` | `useUserRewards(username)` |
+| `getAdminStats(kind, range)` | `GET /admin/stats/{users\|content\|moderation}` | `useAdminStats(kind, range)` |
+
+#### 7.5.10 `notification` — Thông báo
+
+| Trang | Đường dẫn | Màn hình | Guard |
+|---|---|---|---|
+| `NotificationsPage` | `/notifications` | SCR-M07-02 | Đăng nhập |
+
+| Thành phần | Dùng ở | Ý nghĩa |
+|---|---|---|
+| `NotificationBell` | `app` UserLayout | Chuông + số chưa đọc + ngăn 5–10 thông báo mới (SCR-M07-01) |
+| `MessageIconBadge` | `app` UserLayout | Biểu tượng Tin nhắn + số chưa đọc |
+| `NewMessagePopupHost` | `app` UserLayout | Popup tin nhắn mới góc dưới phải (SCR-M07-03) |
+| `MutePostToggle` | `post.PostActions` | Tắt thông báo bài |
+| `MuteConversationToggle` | `chat.GroupChatInfoDrawer`, `chat.ConversationPage` | Tắt thông báo cuộc trò chuyện |
+
+| Hàm `api.ts` | HTTP | Hook |
+|---|---|---|
+| `getNotifications(cursor)` / `getUnreadCount()` | `GET /notifications` / `GET /notifications/unread-count` | `useNotifications()`, `useUnreadCount()` |
+| `markRead(id)` / `markAllRead()` | `POST /notifications/{id}/read` / `POST /notifications/read-all` | `use…Mutation` |
+| `mutePost(id)` / `unmutePost(id)` | `PUT\|DELETE /posts/{id}/mute` | `useMutePostMutation` |
+| `muteConversation(id)` / `unmuteConversation(id)` | `PUT\|DELETE /conversations/{id}/mute` | `useMuteConversationMutation` |
+| `setAllChatMuted(muted)` | `PUT /me/notification-settings` | `useSetAllChatMutedMutation` |
+
+SSE: `notification.created`, `notification.unread-count`, `notification.chat` → làm mới chuông, danh sách, hiện popup.
+
+### 7.6 Giao diện, trình soạn, lỗi
+
+- **CSS:** nạp `tokens.vars.css` → `components.css` → `app.css`. Component render đúng class `is-*` của UI-KIT; biến
+  thể là chuỗi trùng hậu tố class (`variant="primary"` → `is-btn--primary`). Hai theme qua `data-theme` trên `<html>`,
+  mặc định theo hệ điều hành và đổi được trong menu tài khoản. Icon Material Symbols Sharp (DD-UI-11, DD-UI-28). Chỉ
+  bản máy tính (DD-UI-02).
+- **Trình soạn:** Tiptap — bài đủ định dạng DEC-029, bình luận rút gọn DEC-039; @mention lưu user id (DEC-020);
+  công thức bằng KaTeX. Nội dung gửi là chuỗi JSON Tiptap (§6.3).
+- **Lỗi và trạng thái tải:** lỗi ô nhập lấy từ `errors[].field`; lỗi nghiệp vụ hiện `t("errors.<code>")` bằng
+  `InlineAlert` hoặc `Toast`; lỗi toàn cục do `AppGate` xử lý; đang tải dùng `Skeleton`; danh sách rỗng dùng
+  `EmptyState`.
+- **Quy ước tên:** component PascalCase không tiền tố; trang `<Tên>Page`, hộp thoại `<Tên>Dialog`, ngăn
+  `<Tên>Drawer`; hook `useXxx`. Không lưu token vào localStorage; localStorage chỉ dùng cho theme và lịch sử tìm kiếm
+  (tối đa 10 — DEC-059).
+
+### 7.7 Biến môi trường và script
 
 | Mục | Giá trị |
 |---|---|
 | `VITE_GOOGLE_CLIENT_ID` | Client id Google cho nút đăng nhập Google |
-| `VITE_API_BASE` | Mặc định `/api/v1` (qua proxy) |
-| `npm run dev` | Vite dev server cổng 5173, proxy `/api` |
+| `npm run dev` | Vite dev server cổng 5173, proxy `/api` sang 8080 |
 | `npm run build` | `tsc -b && vite build` → `dist/` |
-| `npm run lint` | oxlint (gồm luật ranh giới 7.11) |
-| `npm run gen:api` | Sinh `src/shared/api/schema.d.ts` từ `http://localhost:8080/v3/api-docs` |
+| `npm run lint` | oxlint |
 | `npm run sync:design` | Chép CSS, font từ `docs/specs/design/handoff/css/` vào `src/shared/styles/` |
-
-### 7.11 Quy ước code và luật ranh giới
-
-- Component PascalCase không tiền tố (Q9-02), một component một thư mục trong `shared/ui` (`Button/Button.tsx`,
-  `Button/index.ts`); trang tên `<Tên>Page`, hộp thoại `<Tên>Dialog`, ngăn `<Tên>Drawer`; hook `useXxx`.
-- Alias `@/` trỏ `src/`. Feature chỉ import feature khác qua `@/features/<tên>` (tức `index.ts`). Luật oxlint
-  `no-restricted-imports` chặn mẫu `@/features/*/*` (import sâu) và chặn `shared` import `features`/`app`.
-- Không gọi `fetch` trực tiếp trong component: luôn qua `api.ts` của feature → `shared/api/client.ts`.
-- Không lưu token vào localStorage; localStorage chỉ dùng cho theme và lịch sử tìm kiếm (tối đa 10 — DEC-059).
-
----
 
 ## 8. Luồng mẫu xuyên module
 
@@ -2004,13 +2066,13 @@ Các luồng dưới đây kiểm lại rằng skeleton đủ lớp/hàm và đ�
 
 ### 8.1 Đăng ký và đăng nhập
 
-1. [FE `user/RegisterPage`] `api.register(email, password, policyVersionId)` → `POST /auth/register`.
+1. [FE `user/pages/RegisterPage`] `register(input)` trong `user/api.ts` → `POST /auth/register`.
 2. [BE:user] `AuthService.register` kiểm REGISTRATION_PAUSED, email trùng, bắt đồng ý chính sách → lưu `users`
    (NONE) → `EmailVerificationService.sendVerification` → `TokenHasher` + `SmtpMailGateway` (magic link 1 giờ).
 3. [FE] chuyển `/register/verify`. Người dùng bấm link → `/verify-email?token=` → `POST /auth/verify-email` →
    `EMAIL_VERIFIED`, mở phiên (`SessionService.open`) → trả access token + cookie refresh.
-4. [FE] `RequireOnboardingStep("SETUP")` → `/register/setup` → `PUT /me/setup` → `SETUP_COMPLETED`.
-5. Lần sau mở trang: `session.bootstrap()` → `POST /auth/refresh` → token mới (xoay vòng cookie).
+4. [FE] `AppGate` nhận `ONBOARDING_REQUIRED` → `/register/setup` → `completeSetup` → `PUT /me/setup` → `SETUP_COMPLETED`.
+5. Lần sau mở trang: `bootstrapSession()` (`shared/auth.ts`) → `POST /auth/refresh` → token mới (xoay vòng cookie).
 
 ### 8.2 Đăng bài viết
 
@@ -2054,13 +2116,13 @@ Nguồn: FR-M03, FR-M08, FR-M11 (BR-M11-18/19/40), FR-M13. Kiểm quyền duyệ
 
 1. `ModerationWorkflowService` gọi `SanctionService`. `SanctionService` cập nhật BANNED qua `AccountService`; `AccountService` gọi `SessionService` để thu hồi phiên. Workflow gọi `OwnerSuccessionService` chuyển quyền nếu cần và `NotificationService` lưu thông báo/xếp email ban.
 2. Sau commit, đẩy `session.revoked` và thông báo SSE phù hợp. Request tiếp theo đi qua `RequestGateFilter` và `AccountGate`.
-3. Frontend hiển thị màn hình khóa. Tài khoản có thể đăng nhập vào màn hình này và gửi khiếu nại lệnh ban đang hiệu lực khi còn hạn (FR-M01/M09).
+3. Frontend (`AppGate` nhận `ACCOUNT_BANNED`) chuyển `/banned` (`BannedPage`). Tài khoản có thể đăng nhập vào màn hình này và gửi khiếu nại lệnh ban đang hiệu lực khi còn hạn (FR-M01/M09).
 
 ---
 
 ## 9. Quyết định kiến trúc và đề xuất còn mở
 
-Mục 2 đã áp dụng. Các mục 3–5, 7–8 là đề xuất chờ chốt khi triển khai. Mục 1 và 6 đã được giải quyết bằng hướng gọi trực tiếp ở §5.19.
+Mục 2 đã áp dụng. Các mục 3–5, 7–9 là đề xuất chờ chốt khi triển khai. Mục 1 và 6 đã được giải quyết bằng hướng gọi trực tiếp ở §5.19.
 
 | # | Nội dung | So với | Lý do |
 |---|---|---|---|
@@ -2070,6 +2132,7 @@ Mục 2 đã áp dụng. Các mục 3–5, 7–8 là đề xuất chờ chốt k
 | 5 | Đề xuất cho hàng chờ hệ thống: `administration` sở hữu nghiệp vụ duyệt và đọc hàng chờ, dữ liệu ở `posts`. Lệnh duyệt tích hợp đi qua `workflow`. | routes.md xếp màn hình vào M03 | Mod duyệt bài có thể kèm cảnh cáo — cả hai việc trong một giao dịch ở `administration`, `post` không phải gọi lên trên |
 | 7 | Đăng nhập Google bằng **ID token** (frontend lấy từ Google, backend kiểm) thay vì luồng chuyển hướng OAuth phía máy chủ | — (chưa có quyết định) | Hợp với SPA + JWT stateless, không cần session phía máy chủ |
 | 8 | Access token giữ trong bộ nhớ, refresh token trong cookie HttpOnly SameSite=Strict | DEC-017 chưa nói nơi lưu | An toàn trước XSS đánh cắp token dài hạn |
+| 9 | Quét AI bài mới chạy đồng bộ ngay trong request gửi bài, sau commit; `PendingScanJob` 1 phút làm lưới an toàn | DEC-034/099 chưa nói cơ chế chạy | Đơn giản nhất khi không dùng event/`@Async`; đổi lại người gửi có thể chờ tới ~12 giây khi AI chậm |
 
 ---
 
@@ -2088,7 +2151,7 @@ Mục 2 đã áp dụng. Các mục 3–5, 7–8 là đề xuất chờ chốt k
 | A-08 | Phiên bản: Spring Boot 4.1 (ổn định) hay 4.2 (mới ra 19/11/2026); TypeScript 7 của template Vite | Giữ 4.1 cho MS1; TS hạ về 6.x nếu công cụ nào chưa hỗ trợ |
 | A-09 | SSE hub, rate limiter, cache công tắc đều trong bộ nhớ → chỉ đúng với **một** instance | Đã chấp nhận ở DEC-135; nhiều instance thì thay bằng Redis/Postgres LISTEN-NOTIFY, không đổi ranh giới module |
 | OPEN-003/004/005/006/008 | Chặn/báo cáo chat; xuất CSV; theo dõi sự kiện; SSR; chính sách riêng tư chi tiết | Giữ nguyên trạng thái OPEN, skeleton không chặn việc thêm sau |
-| R-01 | Tài liệu này là **thiết kế**, chưa có code chạy thử | Khi khởi tạo dự án, test `ModularityTests` là chốt kiểm đầu tiên |
+| R-01 | Tài liệu này là **thiết kế**, chưa có code chạy thử | Khi khởi tạo dự án, test kiến trúc ArchUnit (§5.23) và smoke test `GET /api/v1/config/public` là chốt kiểm đầu tiên |
 
 ---
 
