@@ -1,0 +1,36 @@
+@startuml
+title CD - ai
+skinparam classFontSize 13
+skinparam classAttributeFontSize 12
+skinparam linetype ortho
+hide circle
+hide methods
+skinparam classAttributeIconSize 0
+
+class AiDecisionLog {
+  -id : long
+  -callType : AiCallType
+  -isSuccess : boolean
+  -rawOutput : String
+  -createdAt : Instant
+  -/scanScore : double
+  -/violationCategory : ViolationCategory
+  -/scoreBand : ScoreBand
+  -post : Post
+  -comment : Comment
+}
+class PostSummary {
+  -id : long
+  -content : String
+  -createdAt : Instant
+}
+class Comment <<post>> {
+}
+class Post <<post>> {
+}
+
+AiDecisionLog "0..*" o-- "0..1" Post : R-M13-01
+AiDecisionLog "0..*" o-- "0..1" Comment : R-M13-02
+Post "1" o-- "0..1" PostSummary : R-M13-03
+
+@enduml

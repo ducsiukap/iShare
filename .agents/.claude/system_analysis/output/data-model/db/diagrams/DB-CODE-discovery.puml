@@ -1,0 +1,37 @@
+@startuml
+title DB - discovery
+hide circle
+skinparam linetype ortho
+
+entity post_trending_stats {
+  * post_id : bigint <<PK>> <<FK>>
+  --
+  * score : double precision
+  * computed_at : timestamptz
+}
+entity tag_trending_stats {
+  * tag_id : bigint <<PK>> <<FK>>
+  --
+  * score : integer
+  * new_post_count : integer
+  * computed_at : timestamptz
+}
+entity topic_trending_stats {
+  * topic_id : bigint <<PK>> <<FK>>
+  --
+  * score : integer
+  * new_post_count : integer
+  * computed_at : timestamptz
+}
+entity posts <<post>> {
+}
+entity tags <<topic>> {
+}
+entity topics <<topic>> {
+}
+
+posts ||--o| post_trending_stats : post_id
+tags ||--o| tag_trending_stats : tag_id
+topics ||--o| topic_trending_stats : topic_id
+
+@enduml
