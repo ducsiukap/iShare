@@ -131,6 +131,156 @@
         "text": "Trong lúc bảo trì chỉ tài khoản ADMIN dùng được hệ thống. Bạn quay lại sau nhé.",
         "adminLogin": "Đăng nhập với tài khoản ADMIN"
       }
+    },
+    "user": {
+      "deleted": "[Người dùng đã xóa]"
+    },
+    "group": {
+      "members": "{{count}} thành viên",
+      "public": "Public",
+      "private": "Private",
+      "locked": "Bị khóa"
+    },
+    "leaderboard": {
+      "points": "{{count}} điểm"
+    },
+    "notification": {
+      "unread": "Chưa đọc",
+      "expired": "Đã hết hạn"
+    },
+    "chat": {
+      "unread": "{{count}} tin chưa đọc",
+      "muted": "Đã tắt popup",
+      "recalled": "Tin nhắn đã được thu hồi",
+      "seen": "Đã xem",
+      "jump": "Tin mới",
+      "closePopup": "Đóng popup tin nhắn"
+    },
+    "filter": {
+      "clear": "Xóa bộ lọc",
+      "active": "Đang lọc:",
+      "remove": "Gỡ bộ lọc {{name}}"
+    },
+    "chart": {
+      "table": "Xem bảng số liệu"
+    },
+    "tagInput": {
+      "maxTags": "(tối đa {{max}})",
+      "topicRange": "(1–{{max}})",
+      "addTag": "Thêm Tag",
+      "addTopic": "Thêm Chủ đề",
+      "aiSuggest": "Gợi ý chủ đề:"
+    },
+    "fileDrop": {
+      "prompt": "Kéo tệp vào đây hoặc",
+      "choose": "Chọn tệp",
+      "release": "Thả để thêm tệp"
+    },
+    "avatarUpload": {
+      "label": "Ảnh đại diện",
+      "choose": "Chọn ảnh",
+      "remove": "Gỡ ảnh",
+      "hint": "JPEG, PNG hoặc WebP, tối đa 5 MB"
+    },
+    "attachment": {
+      "remove": "Gỡ {{name}}",
+      "cancel": "Hủy",
+      "download": "Tải về {{name}}",
+      "uploading": "Đang tải {{name}}",
+      "progress": "Đang tải lên · {{percent}}%"
+    },
+    "upvote": {
+      "text": "Upvote · {{count}}",
+      "label": "Upvote, {{count}}",
+      "labelOn": "Đã upvote, {{count}}",
+      "own": "Bạn không upvote được bài của chính mình",
+      "ownComment": "Bạn không upvote được bình luận của chính mình"
+    },
+    "actions": {
+      "label": "Thao tác với bài viết",
+      "comments": "{{count}} bình luận",
+      "locked": "đã khóa",
+      "summarize": "Tóm tắt",
+      "save": "Lưu",
+      "saved": "Đã lưu",
+      "report": "Báo cáo"
+    },
+    "post": {
+      "inGroup": "trong",
+      "upvotesSr": "upvote",
+      "commentsSr": "bình luận",
+      "edited": "(đã chỉnh sửa)",
+      "history": "Xem lịch sử"
+    },
+    "comment": {
+      "postAuthor": "Tác giả",
+      "reply": "Trả lời",
+      "removed": "Bình luận này đã bị gỡ vì vi phạm quy định cộng đồng."
+    },
+    "poll": {
+      "legendMultiple": "Bình chọn · Chọn một hoặc nhiều lựa chọn",
+      "legendSingle": "Bình chọn · Chọn một lựa chọn",
+      "titleVotes": "Bình chọn · {{count}} phiếu",
+      "closed": "Đã kết thúc",
+      "mine": "Bạn đã chọn",
+      "result": "{{percent}}% · {{count}} phiếu",
+      "endsAt": "Kết thúc lúc {{time}}",
+      "endedAt": "Đã kết thúc lúc {{time}}",
+      "vote": "Bình chọn",
+      "resultsAfterVote": "Kết quả hiện sau khi bạn bình chọn"
+    },
+    "pollEditor": {
+      "title": "Bình chọn",
+      "remove": "Bỏ bình chọn",
+      "option": "Lựa chọn {{n}}",
+      "removeOption": "Gỡ lựa chọn {{n}}",
+      "addOption": "Thêm lựa chọn",
+      "mode": "Cách chọn",
+      "single": "Chọn một",
+      "multiple": "Chọn nhiều",
+      "showResults": "Hiện kết quả trước khi bình chọn",
+      "endsAt": "Hạn kết thúc",
+      "endsAtHint": "Giờ Việt Nam · ví dụ 09/11/2026, 10:00",
+      "note": "2–10 lựa chọn · mỗi bài một bình chọn"
+    },
+    "toolbar": {
+      "post": "Định dạng bài viết",
+      "comment": "Định dạng bình luận",
+      "bold": "In đậm",
+      "italic": "In nghiêng",
+      "underline": "Gạch chân",
+      "strike": "Gạch ngang",
+      "highlight": "Tô sáng",
+      "h1": "Tiêu đề mục 1",
+      "h2": "Tiêu đề mục 2",
+      "h3": "Tiêu đề mục 3",
+      "bulletList": "Danh sách chấm",
+      "orderedList": "Danh sách số",
+      "taskList": "Danh sách việc cần làm",
+      "code": "Code trong dòng",
+      "codeBlock": "Khối code",
+      "math": "Công thức LaTeX",
+      "table": "Bảng",
+      "blockquote": "Trích dẫn",
+      "hr": "Đường kẻ ngang",
+      "link": "Liên kết",
+      "image": "Thêm ảnh",
+      "attach": "Đính kèm tài liệu",
+      "poll": "Thêm bình chọn",
+      "mention": "Nhắc tên"
+    },
+    "composer": {
+      "commentLabel": "Viết bình luận",
+      "replyLabel": "Viết trả lời",
+      "replyTo": "Trả lời {{name}}: {{excerpt}}",
+      "cancel": "Hủy",
+      "send": "Gửi",
+      "chatLabel": "Nhập tin nhắn",
+      "sendMessage": "Gửi tin nhắn"
+    },
+    "google": {
+      "label": "Tiếp tục với Google",
+      "busy": "Đang mở Google…"
     }
   },
   "errors": {

@@ -79,3 +79,53 @@ body,
   .app-backdrop,
   .app-drawer { transition: none; }
 }
+
+/* ---------- tiện ích (tiếp) ---------- */
+.app-gap-2 { gap: var(--space-2); }
+.app-mt-2 { margin-top: var(--space-2); }
+.app-mb-6 { margin-bottom: var(--space-6); }
+.app-minw-0 { min-width: 0; }
+.app-flip { transform: rotate(180deg); }
+.app-combo { position: relative; }
+.app-blocked { display: flex; align-items: center; gap: var(--space-2); margin: 0; }
+
+/* ---------- ảnh đính kèm đã tải lên ---------- */
+.app-attimg { position: relative; margin: 0; }
+.app-attimg img { display: block; max-width: 100%; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.app-attimg .is-iconbtn { position: absolute; top: var(--space-2); right: var(--space-2); background: var(--surface); }
+
+/* ---------- popup tin nhắn mới: góc dưới phải (SCR-M07-03) ---------- */
+.app-popup { position: fixed; right: var(--space-6); bottom: var(--space-6); z-index: 60; }
+
+/* ---------- nút gửi chat (nền chủ đạo như artboard) ---------- */
+.app-send { background: var(--primary); color: var(--on-primary); }
+.app-send:hover { background: var(--primary-hover); }
+
+/* ---------- trình soạn Tiptap ---------- */
+.ProseMirror { outline: none; }
+.is-composer__text p,
+.is-composer__doc p { margin: 0 0 var(--space-2); }
+.ProseMirror p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  color: var(--ink-muted);
+  pointer-events: none;
+}
+.is-prose .tableWrapper { margin: 0 0 var(--space-4); overflow-x: auto; }
+.is-prose ul[data-type="taskList"] { list-style: none; padding-left: 0; }
+.is-prose ul[data-type="taskList"] li { display: flex; align-items: flex-start; gap: var(--space-2); }
+.is-prose ul[data-type="taskList"] li > label input { width: 18px; height: 18px; margin: var(--space-1) 0 0; accent-color: var(--primary); }
+.is-prose [data-type="block-math"] { margin: 0 0 var(--space-4); overflow-x: auto; }
+
+/* tô màu khối code (lowlight / highlight.js) theo token syntax-* */
+.is-prose .hljs-keyword,
+.is-prose .hljs-built_in,
+.is-prose .hljs-literal,
+.is-prose .hljs-type { color: var(--syntax-keyword); }
+.is-prose .hljs-string,
+.is-prose .hljs-regexp { color: var(--syntax-string); }
+.is-prose .hljs-number { color: var(--syntax-number); }
+.is-prose .hljs-title,
+.is-prose .hljs-function { color: var(--syntax-function); }
+.is-prose .hljs-comment { color: var(--syntax-comment); font-style: italic; }

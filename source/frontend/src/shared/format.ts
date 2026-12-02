@@ -61,3 +61,16 @@ export function formatRelative(iso: string, now: Date = new Date()): string {
 export function cx(...classes: Array<string | false | null | undefined>): string {
   return classes.filter(Boolean).join(' ')
 }
+
+/** Dung lượng tệp: "1,2 MB", "340 KB" (UI-KIT Attachment). */
+export function formatFileSize(bytes: number): string {
+  if (bytes >= 1024 * 1024) {
+    return `${(bytes / 1024 / 1024).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} MB`
+  }
+  return `${Math.max(1, Math.round(bytes / 1024)).toLocaleString('vi-VN')} KB`
+}
+
+/** Số đếm theo kiểu Việt Nam: 1.284 (StatTile, số bài, số thành viên). */
+export function formatNumber(value: number): string {
+  return value.toLocaleString('vi-VN')
+}
