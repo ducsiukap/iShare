@@ -1,0 +1,9 @@
+/* CSS riêng của app — nạp sau tokens.vars.css và components.css (UI-KIT §1).
+   Chỉ dùng var(--…): không viết mã màu, cỡ chữ, khoảng cách cứng. Không sửa tokens.vars.css / components.css
+   (sinh từ docs/specs/design/handoff/css/ bằng `npm run sync:design`). */
+
+html,
+body,
+#root {
+  min-height: 100%;
+}

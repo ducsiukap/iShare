@@ -1,0 +1,16 @@
+{
+  "common": {
+    "appName": "iShare",
+    "time": {
+      "yesterday": "Hôm qua"
+    }
+  },
+  "errors": {},
+  "enums": {},
+  "dev": {
+    "baseCheck": {
+      "text": "Khung frontend đã chạy. Chữ tiếng Việt có dấu: Ạ Ặ Ẫ Ệ Ộ Ợ Ự ỷ ữ đ.",
+      "toggleTheme": "Đổi theme (đang: {{theme}})"
+    }
+  }
+}
