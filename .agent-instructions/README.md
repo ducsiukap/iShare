@@ -15,7 +15,7 @@ The single entry point for any agent working on iShare. This directory tells an 
 |---|---|---|---|
 | System Analysis | [phases/system-analysis.md](./phases/system-analysis.md) | Interviews, registers, Functional Requirement documents, architecture, data model, API, ADR | **Active** |
 | Design | [phases/design.md](./phases/design.md) | UI/UX: mockups, flows, design system, prototypes | **Done** — approved design in [docs/specs/design/](../docs/specs/design/) (handoff: `handoff/UI-KIT.md`, `handoff/routes.md`); canvas copies in [docs/resources/design/canvas/](../docs/resources/design/canvas/) |
-| Coding | [phases/coding.md](./phases/coding.md) | Features, bug fixes, tests, refactoring, deployment | Draft — not yet aligned with the current workflow |
+| Coding | [phases/coding.md](./phases/coding.md) | Features, bug fixes, tests, refactoring, deployment | **Active** (frontend) — base in `source/frontend`, skill `building-frontend`; `phases/coding.md` is still a draft |
 
 Not sure which phase? Writing or fixing code → Coding. Producing visual designs → Design. Anything about requirements, data, architecture or APIs → System Analysis.
 
@@ -29,6 +29,7 @@ Not sure which phase? Writing or fixing code → Coding. Producing visual design
 | Write or revise one module's FR document (7 gated steps) | [analyzing-functional-requirements](./skills/analyzing-functional-requirements/SKILL.md) · [user guide](./skills/analyzing-functional-requirements/README.md) | System Analysis |
 | Architecture, database, API, ADR, performance | [technical-design](./skills/technical-design/SKILL.md) | System Analysis (Phase 7, 8) |
 | Design the UI from FR/US/SC: brief, references, aesthetic direction, screen inventory, flows and wireframes, design system, hi-fi batches, QA, handoff (9 gated steps; Claude Design + Figma; blocks "AI-generated" look) | [designing-ui](./skills/designing-ui/SKILL.md) · [user guide](./skills/designing-ui/README.md) | Design |
+| Build frontend screens on the `source/frontend` base, one feature slice at a time: scope, build (types, api, pages, components), verify and hand off (3 gated steps; UI Kit and tokens only; `check_frontend.py`) | [building-frontend](./skills/building-frontend/SKILL.md) · [user guide](./skills/building-frontend/README.md) | Coding |
 
 Planned: `analyzing-dependencies`, `assessing-tech-feasibility`.
 
@@ -47,7 +48,9 @@ Planned: `analyzing-dependencies`, `assessing-tech-feasibility`.
 ├── skills/              ← one folder per skill: SKILL.md, README.md, input/, steps/, output/, tools/
 │   ├── ba-interview/
 │   ├── analyzing-functional-requirements/
-│   └── technical-design/
+│   ├── technical-design/
+│   ├── designing-ui/
+│   └── building-frontend/
 ```
 
 ## How other tools find this directory
