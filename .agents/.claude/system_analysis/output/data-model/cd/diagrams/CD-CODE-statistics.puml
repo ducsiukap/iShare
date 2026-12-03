@@ -1,0 +1,119 @@
+@startuml
+title CD - statistics
+skinparam classFontSize 13
+skinparam classAttributeFontSize 12
+skinparam linetype ortho
+hide circle
+hide methods
+skinparam classAttributeIconSize 0
+
+class Badge {
+  -id : long
+  -name : String
+  -threshold : int
+}
+class EarnedBadge {
+  -id : long
+  -achievedAt : Instant
+  -badge : Badge
+}
+class EarnedTitle {
+  -id : long
+  -week : Instant
+  -user : User
+}
+class Leaderboard {
+  -id : long
+  -period : LeaderboardPeriod
+  -periodStart : Instant
+  -computedAt : Instant
+  -entries : List<LeaderboardEntry>
+}
+class LeaderboardEntry {
+  -id : long
+  -periodPoints : int
+  -rank : int
+  -gradeLevel : GradeLevel
+  -/isWeeklyStar : boolean
+  -user : User
+}
+class UserStat <<stat>> {
+  -period : StatPeriod
+  -/countByStatus : Map<UserStatGroup, Integer>
+  -/registrationTrend : Map<Instant, Integer>
+  -/countByRole : Map<UserRole, Integer>
+  -/countByGradeLevel : Map<GradeLevelGroup, Integer>
+  -/countByWarningLevel : Map<WarningLevelGroup, Integer>
+}
+class PostStat <<stat>> {
+  -period : StatPeriod
+  -/countByPublishState : Map<PostStateGroup, Integer>
+  -/countByModState : Map<ModState, Integer>
+  -/newPostTrend : Map<Instant, Integer>
+  -/countByTopic : Map<String, Integer>
+}
+class CommentStat <<stat>> {
+  -period : StatPeriod
+  -/newCommentTrend : Map<Instant, Integer>
+}
+class ReportStat <<stat>> {
+  -period : StatPeriod
+  -/countByStatus : Map<ReportStatGroup, Integer>
+  -/countByReason : Map<ReportTargetType, Map<ReportReason, Integer>>
+}
+class WarningStat <<stat>> {
+  -period : StatPeriod
+  -/levelTrend : Map<Instant, Map<WarningLevel, Integer>>
+}
+class BanStat <<stat>> {
+  -period : StatPeriod
+  -/banTrend : Map<Instant, Map<BanKind, Integer>>
+  -/unbanTrend : Map<Instant, Integer>
+}
+class AppealStat <<stat>> {
+  -period : StatPeriod
+  -/countByType : Map<AppealType, Integer>
+  -/countByResult : Map<AppealResultGroup, Integer>
+}
+class TopicSuggestionStat <<stat>> {
+  -period : StatPeriod
+  -/suggestedCount : int
+  -/keptCount : int
+  -/retentionRate : double
+}
+class Appeal <<administration>> {
+}
+class Ban <<administration>> {
+}
+class Comment <<post>> {
+}
+class Notification <<notification>> {
+}
+class Post <<post>> {
+}
+class Report <<administration>> {
+}
+class TopicSuggestionFeedback <<topic>> {
+}
+class User <<user>> {
+}
+class Warning <<administration>> {
+}
+
+Notification "0..*" o-- "0..1" Badge : R-M07-13
+Notification "0..*" o-- "0..1" EarnedTitle : R-M07-14
+User "1" o-- "0..5" EarnedBadge : R-M12-04
+EarnedBadge "0..*" o-- "1" Badge : R-M12-05
+EarnedTitle "0..*" o-- "1" User : R-M12-06
+Leaderboard "1" o-- "0..*" LeaderboardEntry : R-M12-07
+LeaderboardEntry "0..3" o-- "1" User : R-M12-08
+TopicSuggestionStat ..> TopicSuggestionFeedback : R-M13-04
+UserStat ..> User : R-M15-01
+PostStat ..> Post : R-M15-02
+CommentStat ..> Comment : R-M15-03
+ReportStat ..> Report : R-M15-04
+WarningStat ..> Warning : R-M15-05
+BanStat ..> Ban : R-M15-06
+AppealStat ..> Appeal : R-M15-07
+
+@enduml

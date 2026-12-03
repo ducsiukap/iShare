@@ -1,0 +1,46 @@
+@startuml
+title CD - discovery
+skinparam classFontSize 13
+skinparam classAttributeFontSize 12
+skinparam linetype ortho
+hide circle
+hide methods
+skinparam classAttributeIconSize 0
+
+class PostSearchStat <<stat>> {
+  -/relevanceScore : double
+  -/engagementRaw : double
+  -/engagementScore : double
+  -/finalScore : double
+  -/snippet : String
+}
+class PostTrendingStat <<stat>> {
+  -/score : double
+  -/age : double
+  -/computedAt : Instant
+}
+class TopicTrendingStat <<stat>> {
+  -/score : int
+  -/newPostCount : int
+  -/rank : int
+  -/computedAt : Instant
+}
+class TagTrendingStat <<stat>> {
+  -/score : int
+  -/newPostCount : int
+  -/rank : int
+  -/computedAt : Instant
+}
+class Post <<post>> {
+}
+class Tag <<topic>> {
+}
+class Topic <<topic>> {
+}
+
+Topic <|-- TopicTrendingStat : R-M05-15
+Tag <|-- TagTrendingStat : R-M05-16
+Post <|-- PostSearchStat : R-M06-01
+Post <|-- PostTrendingStat : R-M14-01
+
+@enduml

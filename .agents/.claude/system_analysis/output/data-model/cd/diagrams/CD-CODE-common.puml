@@ -1,0 +1,4 @@
+@startuml
+title CD - common
+rectangle "common: technical ports and utilities\n0 domain entities" as Scope
+@enduml
