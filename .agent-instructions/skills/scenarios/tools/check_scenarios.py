@@ -15,6 +15,13 @@ MARK = re.compile(r"<!-- ((?:sc|uc):[^\n>]+?) -->")
 TERMINALS = {"SUCCESS", "REJECTED", "CANCELLED", "HANDED_OFF"}
 STEP_COLUMNS = {"step", "subject", "action", "data", "next", "sources"}
 EXCEPTION_COLUMNS = {"id", "kind", "at", "condition", "entry", "sources"}
+GAP_COLUMNS = {"id", "sources", "unknown", "location", "blocking", "status", "decision"}
+SECTION_TITLES = (
+    "Tên kịch bản chuẩn", "Actor thực hiện", "Tiền điều kiện",
+    "Hậu điều kiện", "Các sự kiện chính", "Các ngoại lệ",
+)
+SCOPED_MARKERS = {"scenario", "end", "post", "main", "exceptions", "branch"}
+DOCUMENT_MARKERS = {"document", "actors", "decomposition", "ucs", "flows", "gaps"}
 
 
 def cells(line: str) -> list[str]:
@@ -75,11 +82,13 @@ def reachable(roots: set[str], graph: dict[str, set[str]]) -> set[str]:
     return seen
 
 
-def check_graph(sid: str, block: str, data: dict, actors: set[str], errors: list[str]) -> int:
+def check_graph(sid: str, block: str, data: dict, actors: set[str], errors: list[str], strict: bool = False) -> int:
     """Check replacement branches, re-entry alternation, reachability and termination."""
     headings = list(re.finditer(r"^#### ([1-6])\. (.+)$", block, re.M))
     if [h[1] for h in headings] != list("123456"):
         errors.append(f"{sid}: expected six ordered sections 1..6")
+    if strict and tuple(h[2].strip() for h in headings) != SECTION_TITLES:
+        errors.append(f"{sid}: section titles must match the template")
     for i, heading in enumerate(headings):
         end = headings[i + 1].start() if i + 1 < len(headings) else len(block)
         content = re.sub(r"<!--.*?-->", "", block[heading.end():end], flags=re.S).strip()
@@ -89,10 +98,11 @@ def check_graph(sid: str, block: str, data: dict, actors: set[str], errors: list
     for marker in required:
         if marker not in data:
             errors.append(f"{sid}: missing table {marker}")
-    post = keyed(data.get(required[0], []), "result", sid, errors)
-    for result, row in post.items():
+    post = keyed(data.get(required[0], []), "step" if strict else "result", sid, errors)
+    for key, row in post.items():
+        result = row.get("result")
         if result not in TERMINALS or not row.get("condition", "").strip(" -"):
-            errors.append(f"{sid}: invalid/empty postcondition {result}")
+            errors.append(f"{sid}: invalid/empty postcondition {key}")
     main = data.get(required[1], [])
     subjects = {row.get("subject") for row in main}
     if "SYSTEM" not in subjects or not subjects.intersection(actors):
@@ -130,7 +140,8 @@ def check_graph(sid: str, block: str, data: dict, actors: set[str], errors: list
         target = row.get("next", "")
         if target.startswith("END:"):
             result = target[4:]
-            if result not in post or result not in TERMINALS:
+            declared = post.get(step, {}).get("result") == result if strict else result in post
+            if not declared or result not in TERMINALS:
                 errors.append(f"{sid}/{step}: terminal without postcondition {target}")
             terminal_nodes.add(step)
             if row.get("subject") != "SYSTEM":
@@ -141,6 +152,8 @@ def check_graph(sid: str, block: str, data: dict, actors: set[str], errors: list
             graph[step].add(target)
             if row.get("subject") == nodes[target].get("subject"):
                 errors.append(f"{sid}: same subject on edge {step} -> {target}")
+    if strict and set(post) - terminal_nodes:
+        errors.append(f"{sid}: postconditions on non-terminal steps {sorted(set(post) - terminal_nodes)}")
     # The main path must end, not hide an undeclared loop at its last step.
     if not main[-1].get("next", "").startswith("END:"):
         errors.append(f"{sid}: main path must end with an explicit outcome")
@@ -184,17 +197,76 @@ def check_graph(sid: str, block: str, data: dict, actors: set[str], errors: list
     return len(exceptions)
 
 
+def check_markers(text: str, data: dict, errors: list[str]) -> None:
+    current = None
+    seen = set()
+    for match in MARK.finditer(text):
+        name, *args = match[1].split()
+        if not name.startswith("sc:"):
+            continue
+        kind = name[3:]
+        marker = match[1]
+        if marker in seen:
+            errors.append(f"Duplicate scenario marker: {marker}")
+        seen.add(marker)
+        if kind in DOCUMENT_MARKERS:
+            if args or current or marker not in data:
+                errors.append(f"Invalid document table marker: {marker}")
+            continue
+        if kind not in SCOPED_MARKERS:
+            errors.append(f"Unsupported scenario marker: {marker}; register alternatives as exceptions/branch")
+            continue
+        if len(args) != (2 if kind == "branch" else 1) or not re.fullmatch(r"SC-M\d{2}-\d{3}", args[0]):
+            errors.append(f"Malformed scenario marker: {marker}")
+            continue
+        if kind == "scenario":
+            if current:
+                errors.append(f"Scenario {current} must end before {marker}")
+            current = args[0]
+        elif args[0] != current:
+            errors.append(f"Scenario marker outside its scenario: {marker}")
+        elif kind == "end":
+            current = None
+        elif marker not in data:
+            errors.append(f"Scenario marker without table: {marker}")
+
+
+def check_gaps(text: str, data: dict, meta: dict, strict: bool, ready: bool, errors: list[str]) -> None:
+    if "sc:gaps" not in data:
+        if strict:
+            errors.append("Missing sc:gaps table")
+        return
+    header = re.search(r"(?m)^<!-- sc:gaps -->\s*\n(\|[^\n]+)", text)
+    if not header or set(cells(header[1])) != GAP_COLUMNS:
+        errors.append("Invalid sc:gaps columns")
+    for gap, row in keyed(data["sc:gaps"], "id", "GAP inventory", errors).items():
+        module = re.escape(meta.get("module", ""))
+        if not re.fullmatch(rf"GAP-SC-{module}-[0-9]{{3}}", gap):
+            errors.append(f"Invalid GAP ID: {gap}")
+        if any(not row.get(c, "").strip(" -") for c in GAP_COLUMNS - {"decision"}):
+            errors.append(f"{gap}: missing GAP field")
+        status, blocking = row.get("status"), row.get("blocking")
+        if blocking not in {"yes", "no"} or status not in {"open", "resolved", "deferred"}:
+            errors.append(f"{gap}: invalid GAP blocking/status")
+        if status in {"resolved", "deferred"} and not row.get("decision", "").strip(" -"):
+            errors.append(f"{gap}: missing decision evidence")
+        if status == "deferred" and blocking == "yes":
+            errors.append(f"{gap}: deferred GAP must be outside the blocking scope")
+        if ready and status == "open" and blocking == "yes":
+            errors.append(f"Readiness blocked by open blocking {gap}")
+
+
 def validate(text: str, fr_texts: list[str], us_text: str, final: bool = False) -> tuple[list[str], dict]:
     """Validate an authored document against supplied FR and US snapshots."""
     errors = []
     data = tables(text, errors)
-    allowed_markers = {"document", "actors", "decomposition", "ucs", "flows", "scenario", "post", "main", "exceptions", "branch", "end"}
-    for marker in MARK.finditer(text):
-        name = marker[1].split()[0]
-        if name.startswith("sc:") and name[3:] not in allowed_markers:
-            errors.append(f"Unsupported scenario marker: {marker[1]}; register alternatives as exceptions/branch")
+    check_markers(text, data, errors)
     upstream = tables(us_text, errors)
     meta = {r.get("key"): r.get("value", "") for r in data.get("sc:document", [])}
+    version = re.fullmatch(r"(\d+)\.(\d+)(?:\.\d+)?", meta.get("skill_version", ""))
+    strict = bool(version and tuple(map(int, version.groups())) >= (1, 5))
+    ready = final or meta.get("status") in {"Chờ duyệt", "Đã duyệt"}
+    check_gaps(text, data, meta, strict, ready, errors)
     if not re.fullmatch(r"M\d{2}", meta.get("module", "")):
         errors.append("Missing/invalid module metadata")
     catalog = keyed(data.get("sc:ucs", []), "id", "UC inventory", errors)
@@ -251,28 +323,28 @@ def validate(text: str, fr_texts: list[str], us_text: str, final: bool = False) 
     for uc, row in catalog.items():
         treatment = row.get("treatment")
         refs = ids(row.get("scenarios", ""), "SC")
-        if treatment not in {"scenario", "embedded", "aggregate", "abstract", "background", "gap"}:
+        if treatment not in {"scenario", "embedded", "specialization", "aggregate", "abstract", "background", "gap"}:
             errors.append(f"{uc}: invalid treatment")
         if treatment not in {"gap", "background"} and (not refs or refs - set(scenario_ids)):
             errors.append(f"{uc}: missing/unknown scenario coverage")
         if treatment != "scenario" and not row.get("rationale", "").strip(" -"):
             errors.append(f"{uc}: missing disposition rationale")
         participating = {r.get("scenario") for r in flows.values() if uc in ids(r.get("covered_ucs", ""), "UC")}
-        if treatment in {"scenario", "embedded"} and refs != participating:
+        if treatment in {"scenario", "embedded", "specialization"} and refs != participating:
             errors.append(f"{uc}: scenario coverage does not match participating flows")
         if treatment == "scenario" and not any(r.get("uc") == uc for r in flows.values()):
             errors.append(f"{uc}: scenario treatment requires an owned actor goal")
-        if treatment == "embedded":
+        if treatment in {"embedded", "specialization"}:
             locations = re.findall(r"\b(SC-M\d{2}-\d{3})/((?:M[1-9]\d*|E[1-9]\d*\.[1-9]\d*))\b", row.get("coverage", ""))
             if not locations or {sid for sid, _ in locations} != refs:
-                errors.append(f"{uc}: embedded coverage needs SC/step locations for every scenario")
+                errors.append(f"{uc}: {treatment} coverage needs SC/step locations for every scenario")
             for sid, step in locations:
                 marker = f"sc:main {sid}" if step.startswith("M") else f"sc:branch {sid} {step.split('.')[0]}"
                 if not any(r.get("step") == step for r in data.get(marker, [])):
-                    errors.append(f"{uc}: unknown embedded coverage step {sid}/{step}")
+                    errors.append(f"{uc}: unknown {treatment} coverage step {sid}/{step}")
         if treatment == "background" and (refs or not row.get("coverage", "").strip(" -")):
             errors.append(f"{uc}: background needs a rule reference and must not own scenarios")
-        if final and treatment == "gap":
+        if (final or (strict and ready)) and treatment == "gap":
             errors.append(f"{uc}: unresolved gap in final scope")
     defined = set()
     for source in fr_texts:
@@ -296,7 +368,7 @@ def validate(text: str, fr_texts: list[str], us_text: str, final: bool = False) 
         if f"<!-- sc:end {sid} -->" not in block:
             errors.append(f"{sid}: missing end marker")
         block = block.split(f"<!-- sc:end {sid} -->")[0]
-        branch_count += check_graph(sid, block, data, set(actors), errors)
+        branch_count += check_graph(sid, block, data, set(actors), errors, strict)
     if re.search(r"\{\{[^}]+\}\}", text):
         errors.append("Unfilled template placeholders")
     if meta.get("status") == "Đã duyệt" and not meta.get("approval_evidence", "").strip(" -"):
@@ -310,7 +382,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("document", type=Path)
     parser.add_argument("--fr", type=Path, action="append", required=True, help="Repeat for related FR documents")
     parser.add_argument("--us", type=Path, required=True)
-    parser.add_argument("--final", action="store_true", help="Also reject UC inventory entries marked gap")
+    parser.add_argument("--final", action="store_true", help="Reject UC inventory gaps and structured open blocking GAPs")
     args = parser.parse_args(argv)
     try:
         read = lambda path: path.read_text(encoding="utf-8-sig")

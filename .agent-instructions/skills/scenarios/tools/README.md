@@ -12,14 +12,19 @@ python -X utf8 .agent-instructions/skills/scenarios/tools/check_scenarios.py doc
 ```
 
 Thêm `--fr <path>` cho mỗi FR liên module thực sự dùng. Không đưa toàn bộ FR
-vào chỉ để che một nguồn sai module. `--final` kiểm thêm không còn UC có
-treatment=gap; **không** phải lệnh tự phê duyệt hoặc chứng minh hết mọi GAP.
+vào chỉ để che một nguồn sai module. `--final` kiểm thêm UC có
+treatment=gap và GAP mở chặn phạm vi trong bảng `sc:gaps`. Bản từ v1.5
+bắt buộc có bảng này và áp dụng cùng kiểm tra GAP khi ghi trạng thái
+`Chờ duyệt` hoặc `Đã duyệt`. Bản trước v1.5 giữ schema hậu điều kiện
+cũ. Khi review mức sẵn sàng của bản cũ, đối chiếu thủ công các bảng GAP
+chưa có marker. Phê duyệt và bao phủ nghiệp vụ vẫn cần review nguồn.
 
 Ví dụ tự chứa:
 
 ```powershell
 python -X utf8 .agent-instructions/skills/scenarios/tools/check_scenarios.py .agent-instructions/skills/scenarios/references/worked-example.md --fr .agent-instructions/skills/scenarios/references/example-inputs.md --us .agent-instructions/skills/scenarios/references/example-inputs.md
 python -X utf8 -m unittest discover -s .agent-instructions/skills/scenarios/tools -p test_check_scenarios.py
+python -X utf8 .agent-instructions/skills/scenarios/tools/check_scenarios.py .agent-instructions/skills/scenarios/references/relationship-example.md --fr .agent-instructions/skills/scenarios/references/relationship-example.md --us .agent-instructions/skills/scenarios/references/relationship-example.md
 ```
 
 Mã thoát: 0 = qua kiểm cấu trúc; 1 = lỗi tài liệu; 2 = đầu vào không đọc được
@@ -42,7 +47,8 @@ Từ v1.4, biến thể actor khởi tạo dùng E với `at=M1`. Actor đầu n
 khác actor đầu luồng chính, phải có trong US và được ghi rõ trong điều kiện.
 Các bước sau, điểm nhập lại và kết thúc được kiểm bằng cùng đồ thị main/E.
 Nhánh từ các bước khác M1 giữ quy tắc chủ thể đầu bằng chủ thể bị thay thế.
-Công cụ báo lỗi marker scenario ngoài hợp đồng, nhánh thiếu cột/dữ liệu
+Công cụ báo lỗi marker scenario ngoài hợp đồng, marker bên ngoài khối SC
+sở hữu, nhánh thiếu cột/dữ liệu
 đăng ký hoặc kết thúc thiếu phản hồi SYSTEM. ID V lịch sử được tra qua bảng
 chuyển đổi trong SC sau khi di chuyển thành E.
 
@@ -64,6 +70,8 @@ lại skill; cập nhật validator không tự cập nhật đầu ra các modu
 | Có kiểm | Cần người/agent review |
 |---|---|
 | Sáu mục theo thứ tự, bước có chủ thể/hành động/dữ liệu/đích/nguồn | Nội dung sáu mục đúng nghiệp vụ và đủ chi tiết |
+| Tên sáu mục và hậu điều kiện theo từng bước END từ v1.5 | Phản hồi và trạng thái trước/sau đúng từng nhánh |
+| GAP đã khai báo, trường trạng thái, bằng chứng quyết định và GAP chặn khi kiểm sẵn sàng | Xác định đủ GAP và chọn mức chặn theo phạm vi |
 | Actor/UC/mapping tồn tại trong US; full scope đối chiếu catalog | Phân tích UC nguồn đúng, source baseline còn hiệu lực |
 | Mỗi BF có một SC riêng, UC owner và mapping SC không đứt | Danh mục BF có bỏ sót luồng trong FR/US hay không |
 | Actor chính khởi đầu, có cả actor/SYSTEM, SYSTEM kết thúc SUCCESS | BF hoàn tất toàn bộ chức năng, không chỉ là một bước/guard hoặc nhánh trạng thái |

@@ -1,17 +1,11 @@
 ---
 name: scenarios
-description: >
-  Tổng hợp FR và phân tích use case (US) của một module thành các scenario
-  sáu phần cho chức năng actor thực hiện hoàn chỉnh với hệ thống, có dữ liệu
-  và nhánh ngoại lệ đến kết quả.
-  Dùng khi viết, tiếp tục, sửa hoặc review kịch bản chuẩn/ngoại lệ cho các
-  luồng nghiệp vụ trong từng UC chi tiết; giữ truy vết UC chính–UC con–FR.
-  Không thay thế việc xác định yêu cầu, mô hình UML hoặc viết test case.
+description: Use when writing, revising, or reviewing use case scenarios (kịch bản chuẩn và ngoại lệ) from functional requirements (FR) and a use case specification (US).
 ---
 
 # Xây dựng scenario từ FR + US
 
-[Vietnamese Doc] — Skill v1.4. Hướng dẫn và scenario viết bằng tiếng Việt;
+[Vietnamese Doc] — Skill v1.5. Hướng dẫn và scenario viết bằng tiếng Việt;
 giữ ID và thuật ngữ nguồn. Thuộc pha System Analysis, đầu ra Markdown.
 
 Đọc [quy tắc chung](../../COMMON-RULES.md) và
@@ -51,7 +45,8 @@ Không chạy lại các cổng sản xuất FR/US chỉ vì đang đọc chúng
    actor có thể làm gì tiếp và hệ thống đáp lại thế nào theo nguồn. Nhánh có
    thể kết thúc hợp lệ bằng thành công, từ chối, hủy hoặc chuyển giao đã xác
    định; không biến hủy/từ chối thành thành công giả. Không dùng chuyển giao
-   để cắt ngắn chức năng còn dang dở. Thiếu cách tiếp tục là GAP.
+   để cắt ngắn chức năng còn dang dở. Dùng bảng GAP trong template để định
+   vị phần chưa xác định theo quy tắc ở mục 3 của scenario-rules.
 6. Có dữ liệu nghiệp vụ cụ thể, nhất quán trước/sau. Phân biệt **ràng buộc từ
    FR/BR** với **giá trị giả lập minh họa**. Không tự đặt trường bắt buộc, số
    lần thử, thời hạn, thông báo, nút xác nhận hoặc chính sách dữ liệu.
@@ -113,9 +108,10 @@ nguồn hoặc đầu ra đã được phê duyệt.
   luân phiên chủ thể, nhập lại, include/extend, dữ liệu và kiểm đủ.
 - [Mẫu PDF và đánh giá dự án](references/context-assessment.md): nguồn của
   sáu phần, khác biệt với skill hiện có, giới hạn của mẫu.
-- [Ví dụ đầu vào](references/example-inputs.md) và
-  [scenario hoàn chỉnh](references/worked-example.md): dữ liệu giả lập độc
-  lập với iShare để minh họa lỗi–sửa–thử lại, hủy và nhiều luồng cùng UC.
+- [Ví dụ v1.5](references/relationship-example.md): đầu vào FR/US và scenario
+  đặt đơn có include, extend, chuyên biệt hóa và kết quả còn GAP.
+- [Ví dụ v1.1](references/worked-example.md): mẫu hồi quy cho sửa–thử lại và hủy
+  theo [đầu vào giả lập](references/example-inputs.md).
 - [Công cụ kiểm tra](tools/README.md): validator chỉ kiểm cấu trúc, chủ thể,
   liên kết luồng và khả năng đi tới kết thúc; luôn review ngữ nghĩa với FR/US.
 

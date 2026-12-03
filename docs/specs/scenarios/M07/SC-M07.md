@@ -1,6 +1,6 @@
 # Kịch bản nghiệp vụ — M07 Notification
 
-[Vietnamese Doc] — Tái kiểm 11/11/2026 — Skill scenarios v1.4.
+[Vietnamese Doc] — Tái phân tích 29/11/2026 theo scenarios v1.5.
 
 Mục đích: triển khai mô tả chức năng và phân tích UC thành các hành trình actor hoàn thành cùng iShare. Boundary là toàn iShare; các module nội bộ vẫn là SYSTEM. ACT-005 gửi email là dịch vụ ngoài hỗ trợ tác vụ nền, không tạo BF chỉ SYSTEM–dịch vụ.
 
@@ -18,19 +18,19 @@ Mục đích: triển khai mô tả chức năng và phân tích UC thành các 
 |---|---|
 | module | M07 |
 | scope | ALL |
-| skill_version | 1.4 |
+| skill_version | 1.5 |
 | output_dir | docs/specs/scenarios/M07 |
 | status | Đang soạn |
 | completed_steps | 1, 2, 3, 4 |
-| date | 2026-11-11 |
+| date | 2026-11-29 |
 | approval_evidence | - |
 
 
 | Nguồn | Version | Ngày | Trạng thái | SHA-256 |
 |---|---|---|---|---|
 | [docs/specs/fr/FR-M07.md](../../fr/FR-M07.md) | 1.5 | 2026-10-24 | Đã chốt | 05fb18237e049e3742d06c49b824e76e238c7587e7099b8dc4a84a2e1daf4f5b |
-| [docs/specs/us/US-M07.md](../../us/US-M07.md) | Không có version tài liệu; skill 2.2 | 2026-10-30 | Chờ duyệt | 67025d9d0968654539e53663c2b9fe4f2439bcc23afe16ccc4eb8b0829202345 |
-| [docs/specs/us/US-overview.md](../../us/US-overview.md) | 1.1 | 2026-11-02 | Chờ duyệt | c1d624b7036ea2c7a9968eaa46c482c04fa1a15e2554d536cdfc12f177e26e33 |
+| [docs/specs/us/US-M07.md](../../us/US-M07.md) | — (skill 2.3) | 2026-11-24 | Chờ duyệt | a92bb6ef6814b185ae2d26884977b7703a2a064e269aebfff2eaf7575bd2d3a9 |
+| [docs/specs/us/US-overview.md](../../us/US-overview.md) | 1.3 | 2026-11-24 | Chờ duyệt | 91c1ddc07d8068177db50c787a06afc157425b8150d0a04130294b6bddc07884 |
 | [docs/specs/fr/FR-M01.md](../../fr/FR-M01.md) | 1.10 | 2026-10-24 | Đã chốt | d53a66dded755b787687ff8b96de3c0e7e89d7a9d671145e63d44f33cb29178a |
 | [docs/specs/fr/FR-M03.md](../../fr/FR-M03.md) | 1.10 | 2026-10-24 | Đã chốt | fc996ec5520b6485277fca6a3dbae018bfce02263aba8e15ea87871f35865980 |
 | [docs/specs/fr/FR-M04.md](../../fr/FR-M04.md) | 1.4 | 2026-10-24 | Đã chốt | c2fe0e4f6c4bc6835af27585cb711ac03f9fed516d435e759d20ddd58bfd1039 |
@@ -167,10 +167,18 @@ ACT-002 là actor chính, chủ động yêu cầu và nhận kết quả. ACT-0
 
 <!-- sc:post SC-M07-001 -->
 
-| result | condition |
-|---|---|
-| SUCCESS | Quan hệ người dùng–người dùng/Topic đã được tạo với thời điểm bắt đầu. Follow người dùng chỉ phát sự kiện người theo dõi mới một lần cho mỗi cặp; Topic không sinh thông báo. Không khẳng định đẩy tới mọi thiết bị chắc chắn thành công. |
-| REJECTED | Yêu cầu hiện tại bị từ chối theo guard; không cấp quyền, không ghi nhận thao tác thành công hoặc sửa dữ liệu ngoài phạm vi của người thao tác. Những hiệu ứng riêng được nêu trong nhánh và hậu điều kiện tương ứng vẫn được giữ. |
+| step | result | condition |
+| --- | --- | --- |
+| M2 | SUCCESS | Hệ thống kiểm đăng nhập, target là người dùng khác mình và không BANNED; tạo quan hệ Lan–Bình kèm thời điểm bắt đầu. Ghi nhận sự kiện người theo dõi mới lần đầu của cặp, lưu thông báo chưa đọc cho Bình theo AUT001 trước khi đẩy theo AUT003; trả quan hệ đã theo dõi cho Lan. Dữ liệu kết quả theo bước: Quan hệ U-LAN→U-BINH, bắt đầu09/11 10:00+07; count Bình10→11; thông báo của Bình có causer Lan, không phải thông báo cho Lan; không email |
+| E1.2 | SUCCESS | Hệ thống kiểm phiên và loại Topic, tạo quan hệ cùng mốc bắt đầu rồi trả đã theo dõi. Không tạo thông báo follow Topic hoặc thông báo khi Topic có bài mới; quan hệ phục vụ Following/lọc theo owner. Dữ liệu kết quả theo bước: U-LAN→T71, 09/11 10:00+07; count 20→21; không thông báo và không email |
+| E2.1 | SUCCESS | Hệ thống kiểm điều kiện hiện tại, tạo lại quan hệ Lan–Bình với mốc bắt đầu của lần này và trả đã theo dõi; không tạo lại sự kiện/thông báo người theo dõi mới. Dữ liệu kết quả theo bước: Quan hệ trước lần này không tồn tại; dấu đã từng báo cặp được giữ; count 10→11; mốc mới09/11 10:00+07 |
+| E3.1 | REJECTED | Hệ thống từ chối tạo quan hệ theo dõi cho yêu cầu bị cấm; không tăng số theo dõi hoặc tạo sự kiện follow. Dữ liệu kết quả theo bước: target=#bayes |
+| E4.1 | REJECTED | Hệ thống từ chối tạo quan hệ theo dõi cho yêu cầu bị cấm; không tăng số theo dõi hoặc tạo sự kiện follow. Dữ liệu kết quả theo bước: target=G71 |
+| E5.1 | REJECTED | Hệ thống từ chối tạo quan hệ theo dõi cho yêu cầu bị cấm; không tăng số theo dõi hoặc tạo sự kiện follow. Dữ liệu kết quả theo bước: target=P701 |
+| E6.1 | REJECTED | Hệ thống từ chối tạo quan hệ theo dõi cho yêu cầu bị cấm; không tăng số theo dõi hoặc tạo sự kiện follow. Dữ liệu kết quả theo bước: target=U-LAN |
+| E7.1 | REJECTED | Hệ thống từ chối tạo quan hệ theo dõi cho yêu cầu bị cấm; không tăng số theo dõi hoặc tạo sự kiện follow. Dữ liệu kết quả theo bước: target=U-BINH BANNED |
+| E8.2 | REJECTED | Hệ thống từ chối thao tác cần phiên và yêu cầu đăng nhập; không tự đăng nhập hoặc sửa dữ liệu. Dữ liệu kết quả theo bước: Không có kết quả cá nhân hoặc thay đổi từ yêu cầu Guest |
+| E9.2 | SUCCESS | Hệ thống kiểm đăng nhập, target là người dùng khác mình và không BANNED; tạo quan hệ Mod Mai–Bình kèm thời điểm bắt đầu. Ghi nhận sự kiện người theo dõi mới lần đầu của cặp, lưu thông báo chưa đọc cho Bình theo AUT001 trước khi đẩy theo AUT003; trả quan hệ đã theo dõi cho Mod Mai. Dữ liệu kết quả theo bước: Quan hệ U-MAI→U-BINH, bắt đầu09/11 10:00+07; count Bình10→11; thông báo của Bình có causer Mod Mai, không phải thông báo cho Mod Mai; không email |
 
 
 #### 5. Các sự kiện chính
@@ -296,10 +304,14 @@ Có quan hệ đang theo dõi của chính người thao tác; kiểm phiên tro
 
 <!-- sc:post SC-M07-002 -->
 
-| result | condition |
-|---|---|
-| SUCCESS | Quan hệ đang theo dõi của mình đã bị xóa, số theo dõi target giảm1; không thông báo unfollow và không xóa dấu từng báo follow hoặc thông báo cũ. |
-| REJECTED | Yêu cầu hiện tại bị từ chối theo guard; không cấp quyền, không ghi nhận thao tác thành công hoặc sửa dữ liệu ngoài phạm vi của người thao tác. Những hiệu ứng riêng được nêu trong nhánh và hậu điều kiện tương ứng vẫn được giữ. |
+| step | result | condition |
+| --- | --- | --- |
+| M2 | SUCCESS | Hệ thống kiểm phiên và quan hệ của Lan, xóa quan hệ này, giảm số người theo dõi Bình một đơn vị và trả đã bỏ theo dõi. Không tạo thông báo cho ai; giữ dấu đã từng báo follow để lần theo dõi lại không phát lặp. Dữ liệu kết quả theo bước: U-LAN→U-BINH không còn; count 11→10; không xóa thông báo follow đã lưu trước đây |
+| E1.2 | SUCCESS | Hệ thống kiểm phiên/quyền quan hệ, xóa U-LAN→T71 và trả đã bỏ theo dõi; không tạo thông báo. Dữ liệu kết quả theo bước: Topic count 21→20; không thay quan hệ của người khác |
+| E2.1 | SUCCESS | Hệ thống không coi trạng thái target là đã tự xóa follow; kiểm quan hệ hiện có của Lan rồi thực hiện yêu cầu bỏ theo dõi và giảm count. Không phát thông báo. Dữ liệu kết quả theo bước: U-BINH=BANNED; quan hệ cũ có thật, count 11→10; không thêm lệnh cấm unfollow như lệnh cấm bắt đầu follow BANNED |
+| E3.1 | SUCCESS | Hệ thống không coi trạng thái target là đã tự xóa follow; kiểm quan hệ hiện có của Lan rồi thực hiện yêu cầu bỏ theo dõi và giảm count. Không phát thông báo. Dữ liệu kết quả theo bước: U-BINH=DEACTIVATED; quan hệ cũ có thật, count 11→10; không thêm lệnh cấm unfollow như lệnh cấm bắt đầu follow BANNED |
+| E4.2 | REJECTED | Hệ thống từ chối thao tác cần phiên và yêu cầu đăng nhập; không tự đăng nhập hoặc sửa dữ liệu. Dữ liệu kết quả theo bước: Không có kết quả cá nhân hoặc thay đổi từ yêu cầu Guest |
+| E5.2 | SUCCESS | Hệ thống kiểm phiên và quan hệ của Mod Mai, xóa quan hệ này, giảm số người theo dõi Bình một đơn vị và trả đã bỏ theo dõi. Không tạo thông báo cho ai; giữ dấu đã từng báo follow để lần theo dõi lại không phát lặp. Dữ liệu kết quả theo bước: U-MAI→U-BINH không còn; count 11→10; không xóa thông báo follow đã lưu trước đây |
 
 
 #### 5. Các sự kiện chính
@@ -393,10 +405,19 @@ Có yêu cầu đọc danh sách; phiên/trạng thái tài khoản được ki�
 
 <!-- sc:post SC-M07-003 -->
 
-| result | condition |
-|---|---|
-| SUCCESS | Danh sách/số chưa đọc chỉ của mình được trả đúng số lượng, thứ tự cập nhật cuối, read/unread và UTC+7. Chỉ xem không đánh dấu đọc; các thông báo đã lưu không bị xóa hay mất chỉ vì đẩy lỗi. |
-| REJECTED | Yêu cầu hiện tại bị từ chối theo guard; không cấp quyền, không ghi nhận thao tác thành công hoặc sửa dữ liệu ngoài phạm vi của người thao tác. Những hiệu ứng riêng được nêu trong nhánh và hậu điều kiện tương ứng vẫn được giữ. |
+| step | result | condition |
+| --- | --- | --- |
+| M2 | SUCCESS | Hệ thống kiểm phiên và tài khoản không BANNED, tải thông báo của Lan từ nguồn đã lưu dù đẩy trước đó có lỗi. Trả10 mục gần nhất theo lần cập nhật cuối, nhãn read/unread, giờ Việt Nam và số chưa đọc của toàn tập; chỉ mở chuông nên không đánh dấu đọc. Dữ liệu kết quả theo bước: Hiện N001…N010; chuông=3 (gồm N011 ngoài 10 mục); N001/N003/N011 vẫn chưa đọc; Chat=3 cuộc, không cộng vào chuông |
+| E1.6 | SUCCESS | Hệ thống tiếp tục trả tối đa20 thông báo kế tiếp của Lan tới mục cũ nhất; giữ toàn bộ bản ghi và trạng thái đọc. Dữ liệu kết quả theo bước: N041…N055; tổng 55/55; chưa đọc3; lô cuối15 |
+| E2.1 | SUCCESS | Hệ thống trả danh sách rỗng và số chưa đọc0, không tạo thông báo giả hoặc đưa tin Chat vào để lấp. Dữ liệu kết quả theo bước: notifications=[]; chuông 0; Chat vẫn3 theo D-CHAT |
+| E3.1 | SUCCESS | Hệ thống tải từ bản ghi đã lưu và trả10 mục D-NOT gần nhất cùng số chưa đọc; không đẩy lại như retry email và không coi push lỗi là mất thông báo. Dữ liệu kết quả theo bước: N001…N010; chưa đọc3; bản ghi nguồn vẫn55; thiết bị khác không có bản ghi riêng cho cùng người nhận |
+| E4.1 | SUCCESS | Hệ thống trả danh sách của Lan, thay tên causer theo trạng thái hiện tại, không xóa thông báo hoặc đồng nhất causer với người nhận. Dữ liệu kết quả theo bước: N001 hiện tên “Tài khoản tạm thời vô hiệu hoá”; giữ 55 bản và unread 3; Lan vẫn ACTIVE |
+| E5.1 | SUCCESS | Hệ thống trả danh sách của Lan, thay tên causer theo trạng thái hiện tại, không xóa thông báo hoặc đồng nhất causer với người nhận. Dữ liệu kết quả theo bước: N001 hiện tên “[Người dùng đã xóa]”; giữ 55 bản và unread 3; Lan vẫn ACTIVE |
+| E6.1 | SUCCESS | Hệ thống đọc trạng thái mới đã lưu sau AUT002: đưa thông báo gộp lên đầu theo cập nhật cuối, hiện causer mới nhất và số người khác nhau, unread lại. Không khẳng định có đẩy lại mọi cập nhật gộp. Dữ liệu kết quả theo bước: Snapshot riêng: N900 tạo10:00, đã đọc; 10:02 thêm người mới→N900 unread, lên đầu; trước unread 3, sau4; cửa sổ vẫn hết10:05 |
+| E7.1 | SUCCESS | Hệ thống kiểm trạng thái ACTIVE hiện tại rồi trả những thông báo của Lan đã được lưu cả trong thời gian bị hạn chế; không tạo lại bản sao chỉ vì tài khoản hoạt động trở lại. Dữ liệu kết quả theo bước: N901 phát khi Lan DEACTIVATED, N902 phát khi BANNED, đều đã lưu; hiện lại theo thứ tự cập nhật thực tế và trạng thái đã lưu |
+| E8.1 | REJECTED | Hệ thống không cho xem chuông/trang Thông báo; các bản ghi được tạo và giữ theo quy tắc người nhận, không xóa do bị từ chối xem. Dữ liệu kết quả theo bước: Lan BANNED; D-NOT vẫn lưu |
+| E9.2 | REJECTED | Hệ thống từ chối thao tác cần phiên và yêu cầu đăng nhập; không tự đăng nhập hoặc sửa dữ liệu. Dữ liệu kết quả theo bước: Không có kết quả cá nhân hoặc thay đổi từ yêu cầu Guest |
+| E10.2 | SUCCESS | Hệ thống kiểm phiên và tài khoản không BANNED, tải thông báo của Mod Mai từ nguồn đã lưu dù đẩy trước đó có lỗi. Trả10 mục gần nhất theo lần cập nhật cuối, nhãn read/unread, giờ Việt Nam và số chưa đọc của toàn tập; chỉ mở chuông nên không đánh dấu đọc. Dữ liệu kết quả theo bước: Hiện N001…N010; chuông=3 (gồm N011 ngoài 10 mục); N001/N003/N011 vẫn chưa đọc; Chat=3 cuộc, không cộng vào chuông |
 
 
 #### 5. Các sự kiện chính
@@ -534,10 +555,19 @@ Lan có ngữ cảnh một thông báo; kiểm quyền sở hữu/phiên trướ
 
 <!-- sc:post SC-M07-004 -->
 
-| result | condition |
-|---|---|
-| SUCCESS | Thông báo đã đọc được giữ; nội dung hợp lệ hoặc đường xem lại chỉ đọc của chủ nội dung được mở đúng quyền. Không thay mốc đọc Chat hoặc thông báo khác. |
-| REJECTED | Nếu phiên/quyền thông báo không hợp lệ: không sửa bản ghi. Nếu đã kiểm đúng thông báo của mình nhưng đích xóa/ẩn/mất quyền: thông báo vẫn chuyển/giữ đã đọc và được giữ, hiện “Nội dung không tồn tại”; chỉ việc mở đích bị từ chối, không rollback trạng thái đọc. Không cấp quyền xem nội dung. |
+| step | result | condition |
+| --- | --- | --- |
+| M2 | SUCCESS | Hệ thống kiểm phiên/quyền thông báo của Lan, chuyển N003 thành đã đọc rồi kiểm đích/quyền hiện tại và đưa Lan tới C701/P701 được phép xem. Giữ bản ghi thông báo và trạng thái đọc của Chat. Dữ liệu kết quả theo bước: N003 read; chuông 3→2; bản ghi vẫn55; Chat vẫn3 cuộc; không tự đánh dấu thông báo khác |
+| E1.1 | SUCCESS | Hệ thống giữ N003 đã đọc, kiểm đích/quyền và mở C701/P701 hợp lệ; không giảm số chưa đọc thêm một lần. Dữ liệu kết quả theo bước: N003 read trước/sau; snapshot unread 2→2; Chat 3 |
+| E2.1 | REJECTED | Hệ thống xác nhận N003 của Lan, đánh dấu đã đọc trước; đích không được mở nên hiện “Nội dung không tồn tại”. Giữ thông báo và không sửa read marker Chat. Dữ liệu kết quả theo bước: N003 unread→read; chuông 3→2; bản ghi vẫn55; nguyên nhân=nội dung đã bị xóa |
+| E3.1 | REJECTED | Hệ thống xác nhận N003 của Lan, đánh dấu đã đọc trước; đích không được mở nên hiện “Nội dung không tồn tại”. Giữ thông báo và không sửa read marker Chat. Dữ liệu kết quả theo bước: N003 unread→read; chuông 3→2; bản ghi vẫn55; nguyên nhân=nội dung bị ẩn, người mở không thuộc ngoại lệ chủ nội dung |
+| E4.1 | REJECTED | Hệ thống xác nhận N003 của Lan, đánh dấu đã đọc trước; đích không được mở nên hiện “Nội dung không tồn tại”. Giữ thông báo và không sửa read marker Chat. Dữ liệu kết quả theo bước: N003 unread→read; chuông 3→2; bản ghi vẫn55; nguyên nhân=Lan rời nhóm Private nên không còn quyền xem đích |
+| E5.2 | SUCCESS | Hệ thống đánh dấu N910 đã đọc, thực hiện đường xem lại M03: trả nội dung P702 ở chế độ chỉ đọc, không cho khôi phục/sửa qua đường này và không lộ người báo cáo. Không dùng thông báo để công khai bài cho người khác. Dữ liệu kết quả theo bước: N910 read; P702 chỉ đọc; không khẳng định bài được phục hồi |
+| E6.2 | SUCCESS | Hệ thống đánh dấu N911 đã đọc, trả nội dung C702 chỉ đọc kèm nhãn cho biết bình luận đang bị ẩn theo M04; không gỡ ẩn/sửa/xóa hoặc tạo khiếu nại bình luận riêng. Dữ liệu kết quả theo bước: N911 read; C702 vẫn Bị ẩn; không tiết lộ thông tin người báo cáo |
+| E7.1 | REJECTED | Hệ thống từ chối đọc/cập nhật/chuyển đích từ bản ghi không thuộc Lan; không dùng ID trực tiếp để vượt quyền. Dữ liệu kết quả theo bước: N003 trong snapshot nhánh thuộc Bình; trạng thái của Bình không đổi |
+| E8.1 | REJECTED | Hệ thống từ chối truy cập thông báo, không cập nhật read bằng đường trực tiếp khi tài khoản không được xem. Dữ liệu kết quả theo bước: Lan BANNED; N003 của Lan chưa đọc vẫn giữ |
+| E9.2 | REJECTED | Hệ thống từ chối thao tác cần phiên và yêu cầu đăng nhập; không tự đăng nhập hoặc sửa dữ liệu. Dữ liệu kết quả theo bước: Không có kết quả cá nhân hoặc thay đổi từ yêu cầu Guest |
+| E10.2 | SUCCESS | Hệ thống kiểm phiên/quyền thông báo của Mod Mai, chuyển N003 thành đã đọc rồi kiểm đích/quyền hiện tại và đưa Mod Mai tới C701/P701 được phép xem. Giữ bản ghi thông báo và trạng thái đọc của Chat. Dữ liệu kết quả theo bước: N003 read; chuông 3→2; bản ghi vẫn55; Chat vẫn3 cuộc; không tự đánh dấu thông báo khác |
 
 
 #### 5. Các sự kiện chính
@@ -672,10 +702,14 @@ Có ngữ cảnh người thao tác; không yêu cầu đã tải toàn bộ b�
 
 <!-- sc:post SC-M07-005 -->
 
-| result | condition |
-|---|---|
-| SUCCESS | Mọi thông báo chưa đọc của chính người thao tác tại phạm vi xử lý đã thành đã đọc, số unread 0 theo dữ liệu đó; Chat và dữ liệu người khác không đổi. Không cam kết đồng bộ read tức thời trên mọi thiết bị hoặc chặn sự kiện mới sau thao tác. |
-| REJECTED | Yêu cầu hiện tại bị từ chối theo guard; không cấp quyền, không ghi nhận thao tác thành công hoặc sửa dữ liệu ngoài phạm vi của người thao tác. Những hiệu ứng riêng được nêu trong nhánh và hậu điều kiện tương ứng vẫn được giữ. |
+| step | result | condition |
+| --- | --- | --- |
+| M2 | SUCCESS | Hệ thống kiểm phiên và phạm vi dữ liệu của Lan; chuyển mọi thông báo chưa đọc của Lan thành đã đọc kể cả ngoài phần đang hiển thị, giữ các bản vốn đã đọc. Trả chuông 0 và giữ mốc đọc/số cuộc Chat, không xóa thông báo. Dữ liệu kết quả theo bước: N001, N003, N011 đều read; unread 3→0; vẫn55 bản; thông báo Bình không đổi; Chat 3 cuộc/8 tin được thấy chưa đọc giữ nguyên |
+| E1.1 | SUCCESS | Hệ thống xác nhận người thao tác, giữ tập read/rỗng và trả unread 0, không phát sinh thay đổi Chat hoặc bản ghi thông báo mới. Dữ liệu kết quả theo bước: notifications=[] hoặc55 bản đều read; unread 0→0; Chat 3 |
+| E2.1 | REJECTED | Hệ thống chỉ cho thao tác phạm vi của chính Lan, từ chối yêu cầu chỉ định toàn bộ thông báo của Bình. Dữ liệu kết quả theo bước: target recipient=U-BINH; read/unread của Bình không đổi |
+| E3.1 | REJECTED | Hệ thống áp quyền truy cập trước cập nhật, từ chối đường đánh dấu từ trang thông báo không được phép xem. Dữ liệu kết quả theo bước: Lan BANNED; không thay unread từ yêu cầu này |
+| E4.2 | REJECTED | Hệ thống từ chối thao tác cần phiên và yêu cầu đăng nhập; không tự đăng nhập hoặc sửa dữ liệu. Dữ liệu kết quả theo bước: Không có kết quả cá nhân hoặc thay đổi từ yêu cầu Guest |
+| E5.2 | SUCCESS | Hệ thống kiểm phiên và phạm vi dữ liệu của Mod Mai; chuyển mọi thông báo chưa đọc của Mod Mai thành đã đọc kể cả ngoài phần đang hiển thị, giữ các bản vốn đã đọc. Trả chuông 0 và giữ mốc đọc/số cuộc Chat, không xóa thông báo. Dữ liệu kết quả theo bước: N001, N003, N011 đều read; unread 3→0; vẫn55 bản; thông báo Bình không đổi; Chat 3 cuộc/8 tin được thấy chưa đọc giữ nguyên |
 
 
 #### 5. Các sự kiện chính
@@ -768,10 +802,23 @@ ACT-002 là actor chính, chủ động yêu cầu và nhận kết quả. ACT-0
 
 <!-- sc:post SC-M07-006 -->
 
-| result | condition |
-|---|---|
-| SUCCESS | Một quyết định được ghi nhận cho đề xuất còn hiệu lực: Chấp nhận đổi vai trò ngay theo loại; Từ chối giữ vai trò. Thông báo hiện lựa chọn và không cho trả lời lại; không kết thúc ở việc chỉ chuyển yêu cầu cho M10. |
-| REJECTED | Yêu cầu hiện tại bị từ chối theo guard; không cấp quyền, không ghi nhận thao tác thành công hoặc sửa dữ liệu ngoài phạm vi của người thao tác. Những hiệu ứng riêng được nêu trong nhánh và hậu điều kiện tương ứng vẫn được giữ. |
+| step | result | condition |
+| --- | --- | --- |
+| M4 | SUCCESS | Hệ thống kiểm lại đúng người nhận, hiệu lực/chưa trả lời và vai trò/tài khoản M10 hiện tại; chuyển lựa chọn cho M10 và hoàn tất đổi vai trò MODERATOR ngay. Ghi đề xuất Đã chấp nhận, hiện lựa chọn trên N841, khóa chọn lại và trả kết quả trong danh sách thông báo. Dữ liệu kết quả theo bước: Lan USER→MODERATOR; R841 Đã chấp nhận; N841 hiện lựa chọn đã chấp nhận, không còn lựa chọn mới; không xóa N841 |
+| E1.2 | SUCCESS | Hệ thống kiểm đúng người nhận/hiệu lực, ghi R841 Đã từ chối, giữ vai trò USER; hiện lựa chọn đã từ chối trên N841, khóa chọn lại và trả kết quả. Đây là hoàn thành phản hồi của actor. Dữ liệu kết quả theo bước: Lan USER→USER; R841 Đã từ chối; N841 được giữ |
+| E2.4 | SUCCESS | Hệ thống kiểm lại điều kiện M10, đổi vai trò ADMIN ngay; ghi Đã chấp nhận, hiện lựa chọn và khóa chọn lại, giữ thông báo. Dữ liệu kết quả theo bước: Lan USER→ADMIN; R842 Đã chấp nhận |
+| E3.1 | REJECTED | Hệ thống từ chối nhận lựa chọn mới, giữ quyết định và vai trò đã có, hiện lựa chọn đã chọn trên thông báo. Dữ liệu kết quả theo bước: R841 còn hiệu lực lúc M2; trước xử lý M4 đã Đã từ chối; người nhận vẫn USER |
+| E4.1 | REJECTED | Hệ thống dùng trạng thái M10, hiện “Đã hết hạn”, không cho Chấp nhận/Từ chối, giữ nguyên vai trò. Dữ liệu kết quả theo bước: R841 gửi 03/11 09:00; M2 lúc09/11 10:00 còn hạn; lựa chọn xử lý10/11 09:00:01 đã quá hạn, chưa trả lời |
+| E5.1 | REJECTED | Hệ thống từ chối lựa chọn trên đề xuất cũ, giữ thông báo mới riêng; không tự gán nhãn hết hạn cho nguyên nhân thay thế. Dữ liệu kết quả theo bước: R841 còn hiệu lực lúc M2; trước M4 có R843 mới cùng loại/cùng người nên R841 Hết hiệu lực; N843 khác N841 |
+| E6.1 | REJECTED | Hệ thống từ chối chấp nhận theo M10, không đổi vai trò hoặc ghi một lần chấp nhận thành công giả. Nhận kết quả từ chối của M10. Trạng thái đề xuất sau lần xử lý và khả năng thử lại thuộc GAP-SC-M07-003. Dữ liệu kết quả theo bước: R841 đề xuất Mod nhưng Lan đã là ADMIN ở lúc chọn |
+| E7.1 | REJECTED | Hệ thống từ chối chấp nhận theo M10, giữ vai trò; không dùng điều kiện ACTIVE lúc mở danh sách thay điều kiện khi chọn. Nhận kết quả từ chối của M10. Trạng thái đề xuất sau lần xử lý và khả năng thử lại thuộc GAP-SC-M07-003. Dữ liệu kết quả theo bước: Lan chuyển DEACTIVATED/BANNED trước xử lý lựa chọn |
+| E8.2 | REJECTED | Hệ thống trả thông báo của Lan với lựa chọn đã từ chối, không hiện hai lựa chọn còn dùng được và không nhận quyết định mới. Dữ liệu kết quả theo bước: R841 đã Đã từ chối; vai trò USER |
+| E9.2 | REJECTED | Hệ thống trả thông báo hiện Đã hết hạn theo M10, không cho chọn Chấp nhận/Từ chối, không đổi vai trò. Dữ liệu kết quả theo bước: R841 gửi 01/11 09:00; lúc mở09/11 10:00 đã quá7×24 giờ, chưa trả lời |
+| E10.2 | REJECTED | Hệ thống trả thông báo cũ không còn lựa chọn có hiệu lực và giữ thông báo mới riêng; không gán nhãn hết hạn cho nguyên nhân thay thế. Dữ liệu kết quả theo bước: R841 cũ Hết hiệu lực; R843 mới cùng loại/cùng Lan còn hiệu lực, N843 mới khác N841 |
+| E11.1 | REJECTED | Hệ thống không hiển thị thông báo đề xuất của Bình qua danh sách/ID cho Lan và không cho phản hồi hộ. Dữ liệu kết quả theo bước: N841 trong snapshot nhánh thuộc U-BINH |
+| E12.1 | REJECTED | Hệ thống từ chối phản hồi, không đổi vai trò hoặc quyết định của người nhận thật. Dữ liệu kết quả theo bước: Lan gửi lựa chọn cho R841 của Bình |
+| E13.2 | REJECTED | Hệ thống từ chối thao tác cần phiên và yêu cầu đăng nhập; không tự đăng nhập hoặc sửa dữ liệu. Dữ liệu kết quả theo bước: Không có kết quả cá nhân hoặc thay đổi từ yêu cầu Guest |
+| E14.4 | SUCCESS | Hệ thống kiểm điều kiện M10 và đổi vai trò ADMIN ngay, ghi Đã chấp nhận, hiện lựa chọn/khóa chọn lại và giữ N844. Dữ liệu kết quả theo bước: Mai MODERATOR→ADMIN; R844 Đã chấp nhận |
 
 
 #### 5. Các sự kiện chính
@@ -853,14 +900,14 @@ E thay đúng bước at, không chạy sau khi bước đó đã hoàn tất. G
 
 | step | subject | action | data | next | sources |
 |---|---|---|---|---|---|
-| E6.1 | SYSTEM | Hệ thống từ chối chấp nhận theo M10, không đổi vai trò hoặc ghi một lần chấp nhận thành công giả. | R841 đề xuất Mod nhưng Lan đã là ADMIN ở lúc chọn | END:REJECTED | FR-M10-03.10 |
+| E6.1 | SYSTEM | Hệ thống từ chối chấp nhận theo M10, không đổi vai trò hoặc ghi một lần chấp nhận thành công giả. Nhận kết quả từ chối của M10. Trạng thái đề xuất sau lần xử lý và khả năng thử lại thuộc GAP-SC-M07-003. | R841 đề xuất Mod nhưng Lan đã là ADMIN ở lúc chọn | END:REJECTED | FR-M10-03.10, BR-M10-27 |
 
 
 <!-- sc:branch SC-M07-006 E7 -->
 
 | step | subject | action | data | next | sources |
 |---|---|---|---|---|---|
-| E7.1 | SYSTEM | Hệ thống từ chối chấp nhận theo M10, giữ vai trò; không dùng điều kiện ACTIVE lúc mở danh sách thay điều kiện khi chọn. | Lan chuyển DEACTIVATED/BANNED trước xử lý lựa chọn | END:REJECTED | FR-M10-03.11 |
+| E7.1 | SYSTEM | Hệ thống từ chối chấp nhận theo M10, giữ vai trò; không dùng điều kiện ACTIVE lúc mở danh sách thay điều kiện khi chọn. Nhận kết quả từ chối của M10. Trạng thái đề xuất sau lần xử lý và khả năng thử lại thuộc GAP-SC-M07-003. | Lan chuyển DEACTIVATED/BANNED trước xử lý lựa chọn | END:REJECTED | FR-M10-03.11, BR-M10-27 |
 
 
 <!-- sc:branch SC-M07-006 E8 -->
@@ -947,10 +994,16 @@ Có ngữ cảnh yêu cầu kiểm tra tin mới; phiên và dữ liệu tin đ�
 
 <!-- sc:post SC-M07-007 -->
 
-| result | condition |
-|---|---|
-| SUCCESS | Chỉ báo đúng số cuộc có tin chưa đọc được thấy được trả, không loại cuộc mute hoặc đếm tin sau lúc rời không được thấy. Khi actor chọn mở hộp thư, điều hướng M16 đúng quyền, không tự đọc mọi cuộc hay ảnh hưởng chuông. |
-| REJECTED | Yêu cầu hiện tại bị từ chối theo guard; không cấp quyền, không ghi nhận thao tác thành công hoặc sửa dữ liệu ngoài phạm vi của người thao tác. Những hiệu ứng riêng được nêu trong nhánh và hậu điều kiện tương ứng vẫn được giữ. |
+| step | result | condition |
+| --- | --- | --- |
+| M2 | SUCCESS | Hệ thống xác định Lan có phiên, lấy mốc đọc và tin được thấy từ M16; đếm mỗi cuộc có ít nhất một tin chưa đọc được thấy một lần, kể cả cuộc mute. Hiện biểu tượng Tin nhắn riêng với số3, tách chuông; không tự đánh dấu tin hay thông báo đã đọc. Dữ liệu kết quả theo bước: C71, C72, C73 đóng góp3; C74/C75 không góp; 8 tin được thấy không biến thành badge 8; chuông 3 giữ riêng |
+| E1.3 | SUCCESS | Hệ thống chuyển tới hộp thư Chat M16, hiển thị các cuộc Lan là thành viên hoặc thành viên cũ theo quyền. Không coi mở hộp thư là đọc hết mọi cuộc; thao tác mở/đọc từng cuộc thuộc M16. Dữ liệu kết quả theo bước: Hộp thư của Lan; chỉ báo vẫn theo read marker M16, không tự ghi badge 0 hoặc thay chuông |
+| E2.1 | SUCCESS | Hệ thống vẫn đếm đủ C71, C72, C73 theo dữ liệu được thấy, trả số3; mute chỉ chặn popup, không làm badge 0 hoặc đưa tin vào chuông/email. Dữ liệu kết quả theo bước: global mute=true hoặc per-conversation mute=true; Chat 3, chuông 3 |
+| E3.1 | SUCCESS | Hệ thống vẫn trả biểu tượng và số cuộc chưa đọc theo dữ liệu M16; không tự coi cờ tắt là hết tin hoặc xóa lịch sử. Hành vi thao tác bên trong Chat khi mở do M16 sở hữu. Dữ liệu kết quả theo bước: D-CHAT cho badge 3; chưa yêu cầu mở hộp thư trong đường này |
+| E4.1 | SUCCESS | Hệ thống dùng quyền tin/mốc đọc của M16, không đếm tin gửi sau lúc rời. Trả số0 nếu không cuộc nào còn tin chưa đọc được thấy; không đổi mốc để tạo kết quả này. Dữ liệu kết quả theo bước: C73 trước rời đã đọc hết; chỉ tin09:10 sau lúc rời09:00 chưa đọc nhưng không được thấy; C71/C72 không unread |
+| E5.1 | SUCCESS | Hệ thống đếm cuộc có tin chưa đọc, không đếm số tin; trả1 và giữ số chuông độc lập. Dữ liệu kết quả theo bước: C71 có 5 tin được thấy chưa đọc; mọi cuộc khác không unread; badge 1, không5 |
+| E6.2 | REJECTED | Hệ thống không hiện biểu tượng Tin nhắn cho Guest; không trả dữ liệu cuộc trò chuyện. Dữ liệu kết quả theo bước: Không có kết quả cá nhân hoặc thay đổi từ yêu cầu Guest |
+| E7.2 | SUCCESS | Hệ thống xác định Mod Mai có phiên, lấy mốc đọc và tin được thấy từ M16; đếm mỗi cuộc có ít nhất một tin chưa đọc được thấy một lần, kể cả cuộc mute. Hiện biểu tượng Tin nhắn riêng với số3, tách chuông; không tự đánh dấu tin hay thông báo đã đọc. Dữ liệu kết quả theo bước: C71, C72, C73 đóng góp3; C74/C75 không góp; 8 tin được thấy không biến thành badge 8; chuông 3 giữ riêng |
 
 
 #### 5. Các sự kiện chính
@@ -1061,10 +1114,12 @@ Có bài và người thao tác; không cần là tác giả hoặc đã từng 
 
 <!-- sc:post SC-M07-008 -->
 
-| result | condition |
-|---|---|
-| SUCCESS | Cài đặt theo bài của mình đã được lưu/bỏ đúng lựa chọn, chỉ tác động các loại tương tác được quy định. Bật lại nhận từ lúc đó; nhắc tên/xử lý khác vẫn theo quy tắc chung, người khác và bản ghi cũ không bị thay đổi. |
-| REJECTED | Yêu cầu hiện tại bị từ chối theo guard; không cấp quyền, không ghi nhận thao tác thành công hoặc sửa dữ liệu ngoài phạm vi của người thao tác. Những hiệu ứng riêng được nêu trong nhánh và hậu điều kiện tương ứng vẫn được giữ. |
+| step | result | condition |
+| --- | --- | --- |
+| M4 | SUCCESS | Hệ thống lưu mute cho cặp Lan–P701, trả cài đặt đã tắt. Từ hiệu lực cài đặt chặn bình luận mới, trả lời, upvote bài và upvote bình luận của Lan trong bài; nhắc tên/thông báo xử lý khác vẫn theo quyền/người nhận chung. Người khác và thông báo đã lưu không bị đổi. Dữ liệu kết quả theo bước: mute(U-LAN, P701)=true; Bình vẫn nhận theo cài đặt của Bình; D-NOT55 vẫn giữ, unread 3 không tự về0 |
+| E1.3 | SUCCESS | Hệ thống bỏ ghi nhận mute Lan–P701, trả đang nhận; các sự kiện đủ điều kiện từ thời điểm này được nhận bình thường. Không tự phát lại các sự kiện đã bị chặn trước đó vì nguồn chưa có chính sách đó. Dữ liệu kết quả theo bước: mute=false từ09/11 10:00; thông báo cũ/read-unread giữ theo dữ liệu đang có |
+| E2.2 | REJECTED | Hệ thống từ chối thao tác cần phiên và yêu cầu đăng nhập; không tự đăng nhập hoặc sửa dữ liệu. Dữ liệu kết quả theo bước: Không có kết quả cá nhân hoặc thay đổi từ yêu cầu Guest |
+| E3.4 | SUCCESS | Hệ thống lưu mute cho cặp Mod Mai–P701, trả cài đặt đã tắt. Từ hiệu lực cài đặt chặn bình luận mới, trả lời, upvote bài và upvote bình luận của Mod Mai trong bài; nhắc tên/thông báo xử lý khác vẫn theo quyền/người nhận chung. Người khác và thông báo đã lưu không bị đổi. Dữ liệu kết quả theo bước: mute(U-MAI, P701)=true; Bình vẫn nhận theo cài đặt của Bình; D-NOT55 vẫn giữ, unread 3 không tự về0 |
 
 
 #### 5. Các sự kiện chính
@@ -1147,10 +1202,15 @@ Có cuộc C71 và người thao tác; đăng nhập/thành viên được kiể
 
 <!-- sc:post SC-M07-009 -->
 
-| result | condition |
-|---|---|
-| SUCCESS | Mute riêng của thành viên–cuộc được lưu/bỏ theo lựa chọn. Popup còn phụ thuộc global mute và đang xem đúng cuộc; số cuộc unread/read marker và cài đặt người khác không đổi do mute. |
-| REJECTED | Yêu cầu hiện tại bị từ chối theo guard; không cấp quyền, không ghi nhận thao tác thành công hoặc sửa dữ liệu ngoài phạm vi của người thao tác. Những hiệu ứng riêng được nêu trong nhánh và hậu điều kiện tương ứng vẫn được giữ. |
+| step | result | condition |
+| --- | --- | --- |
+| M2 | SUCCESS | Hệ thống kiểm phiên và thành viên hiện tại, ghi mute riêng cho Lan–C71, trả cài đặt đã tắt. Tin mới C71 không popup cho Lan; badge vẫn đếm C71 nếu có tin chưa đọc được thấy, không đổi người khác hoặc mốc đọc. Dữ liệu kết quả theo bước: per mute(U-LAN, C71)=true; global=false; badge 3→3; không thêm tin Chat vào chuông/email |
+| E1.2 | SUCCESS | Hệ thống kiểm quyền, bỏ mute riêng và trả cài đặt cấp cuộc đang nhận. Popup tin mới từ lúc này còn cần đang mở ứng dụng và không xem đúng cuộc. Dữ liệu kết quả theo bước: per mute=false; global=false; badge 3 giữ nguyên; không phát lại popup cũ |
+| E2.2 | SUCCESS | Hệ thống kiểm quyền, bỏ mute riêng và trả cài đặt cấp cuộc đang nhận. Global mute vẫn chặn mọi popup, không có ngoại lệ riêng. Dữ liệu kết quả theo bước: per mute=false; global=true; badge 3 giữ nguyên; không phát lại popup cũ |
+| E3.2 | SUCCESS | Hệ thống kiểm tư cách thành viên và lưu mute cho Lan–C72, trả cài đặt đã tắt; không tắt popup của các thành viên khác hay thay badge/read marker. Dữ liệu kết quả theo bước: per mute(U-LAN, C72)=true; badge 3 giữ nguyên |
+| E4.1 | REJECTED | Hệ thống từ chối tắt thông báo cuộc đó; không coi quyền xem tin cũ của thành viên cũ là quyền đổi cài đặt cuộc đang tham gia. Dữ liệu kết quả theo bước: Lan đã rời C72 hoặc không thuộc C71 tại lúc xử lý |
+| E5.2 | REJECTED | Hệ thống từ chối thao tác cần phiên và yêu cầu đăng nhập; không tự đăng nhập hoặc sửa dữ liệu. Dữ liệu kết quả theo bước: Không có kết quả cá nhân hoặc thay đổi từ yêu cầu Guest |
+| E6.2 | SUCCESS | Hệ thống kiểm phiên và thành viên hiện tại, ghi mute riêng cho Mod Mai–C71, trả cài đặt đã tắt. Tin mới C71 không popup cho Mod Mai; badge vẫn đếm C71 nếu có tin chưa đọc được thấy, không đổi người khác hoặc mốc đọc. Dữ liệu kết quả theo bước: per mute(U-MAI, C71)=true; global=false; badge 3→3; không thêm tin Chat vào chuông/email |
 
 
 #### 5. Các sự kiện chính
@@ -1254,10 +1314,12 @@ Có người thao tác và cài đặt cá nhân; kiểm phiên. Đường chu�
 
 <!-- sc:post SC-M07-010 -->
 
-| result | condition |
-|---|---|
-| SUCCESS | Global mute được lưu theo lựa chọn. Khi bật, mọi popup Chat của mình bị chặn; khi bỏ, popup tuân cài đặt riêng đã giữ và điều kiện đang xem/đang mở. Không xóa mute riêng hoặc unread. |
-| REJECTED | Yêu cầu hiện tại bị từ chối theo guard; không cấp quyền, không ghi nhận thao tác thành công hoặc sửa dữ liệu ngoài phạm vi của người thao tác. Những hiệu ứng riêng được nêu trong nhánh và hậu điều kiện tương ứng vẫn được giữ. |
+| step | result | condition |
+| --- | --- | --- |
+| M2 | SUCCESS | Hệ thống ghi global mute cho Lan, trả đã tắt popup mọi cuộc1-1/nhóm chat, không có ngoại lệ. Giữ mute riêng từng cuộc, badge/read marker, chuông và cài đặt người khác. Dữ liệu kết quả theo bước: global=true; per C71=true, C72=false giữ; Chat badge 3→3; chuông 3 giữ |
+| E1.2 | SUCCESS | Hệ thống bỏ global mute, giữ nguyên từng cài đặt riêng; trả global=false. Tin mới C71 vẫn không popup vì mute riêng; C72 có thể popup nếu đủ điều kiện, badge vẫn3. Dữ liệu kết quả theo bước: global=false; per C71=true, C72=false; không tự bật nhận mọi cuộc |
+| E2.2 | REJECTED | Hệ thống từ chối thao tác cần phiên và yêu cầu đăng nhập; không tự đăng nhập hoặc sửa dữ liệu. Dữ liệu kết quả theo bước: Không có kết quả cá nhân hoặc thay đổi từ yêu cầu Guest |
+| E3.2 | SUCCESS | Hệ thống ghi global mute cho Mod Mai, trả đã tắt popup mọi cuộc1-1/nhóm chat, không có ngoại lệ. Giữ mute riêng từng cuộc, badge/read marker, chuông và cài đặt người khác. Dữ liệu kết quả theo bước: global=true; per C71=true, C72=false giữ; Chat badge 3→3; chuông 3 giữ |
 
 
 #### 5. Các sự kiện chính
@@ -1575,8 +1637,6 @@ Các lớp tương đương độc lập không nhân mọi giá trị: target n
 
 | ID | Nguồn/phần ảnh hưởng | Điều chưa rõ và cách giữ phạm vi |
 |---|---|---|
-| GAP-SC-M07-001 | NOTE-M07-05; FR-M07-02.25/BR-M07-24 với FR-M01-04.05/08.05/09.12 | M01 yêu cầu thông báo cho chính chủ khi bảo mật thay đổi, nhưng chưa định nghĩa causer để áp lọc self. Cần M01/M07 đối chiếu trước triển khai nhánh tạo bảo mật; giữ kênh/email đã chốt, không gán causer tự động hoặc ngoại lệ self mới. Chặn kết luận đầy đủ phần lọc/tạo bảo mật, không chặn các SC cá nhân độc lập |
-| GAP-SC-M07-002 | NOTE-M07-01; FR-M07-01.12/13 và BR-M07-15 so với Q-06 cũ | Chưa chốt rõ bắt đầu follow DEACTIVATED. Không thêm lệnh cấm mọi target không ACTIVE; chuẩn dùng target ACTIVE, BANNED bị cấm rõ, quan hệ cũ DEACTIVATED vẫn giữ. Chờ đối chiếu quyết định cho riêng lần bắt đầu follow DEACTIVATED |
 | NOTE-M07-02 | Upvote cập nhật cùng bản và push chỉ trigger tạo mới | Bảo đảm dữ liệu gộp/unread/thứ tự; không khẳng định có hoặc không push lại mọi cập nhật gộp |
 | NOTE-M07-03 | Quy tắc không hết hạn cũ đã bỏ | Dùng đủ 7×24 giờ theo M10; thay thế cùng loại không tự mang nhãn hết hạn |
 | NOTE-M07-04 | Phân trang/nhiều thiết bị/read đồng thời | Giữ tải đủ và phạm vi mark-all theo người nhận; chưa chọn cursor/giao thức/biên concurrent events hoặc đồng bộ read tức thì |
@@ -1612,3 +1672,103 @@ Ngày 11/11/2026, các biến thể vai trò được đăng ký thành E tại 
 | SC-M07-009/V2 | SC-M07-009/E6 | M1 | 2 | FR-M07-09.01, FR-M07-09.02, FR-M07-09.05, FR-M07-09.07, FR-M07-07.05, FR-M07-07.06, FR-M07-07.07, BR-M07-08, BR-M07-28 |
 | SC-M07-010/V1 | SC-M07-010/E2 | M1 | 2 | FR-M07-09.06 |
 | SC-M07-010/V2 | SC-M07-010/E3 | M1 | 2 | FR-M07-09.03, FR-M07-09.04, FR-M07-09.07, FR-M07-07.05, FR-M07-07.06, FR-M07-07.07, BR-M07-08, BR-M07-28 |
+
+
+## Đối soát điều kiện và kết quả theo v1.5
+
+Bảng dùng vị trí bước để đối chiếu dữ liệu đầy đủ, phản hồi và hậu điều kiện trong từng kịch bản. Mỗi nhánh nhập lại tiếp tục theo guard và dữ liệu vừa xử lý.
+
+| FR/BR và điểm US | Điều kiện/lựa chọn | SC/bước rẽ | Dữ liệu kích hoạt | Phản hồi và trạng thái cuối | Bằng chứng hoặc GAP |
+| --- | --- | --- | --- | --- | --- |
+| FR-M07-01.01, FR-M07-01.04, FR-M07-01.11, FR-M07-01.12, FR-M07-02.01, FR-M07-02.02, FR-M07-02.25, FR-M07-03.01, FR-M07-03.02, BR-M07-15, BR-M07-24, BR-M07-25 | Theo dõi người dùng hoặc Topic | SC-M07-001/M1 | M1 của SC-M07-001. actor=U-LAN; target=U-BINH ACTIVE; Bình có 10 người theo dõi; cặp này chưa từng được báo | M2 → END:SUCCESS | SC-M07-001/M2 và hậu điều kiện |
+| FR-M07-01.01, FR-M07-02.24, BR-M07-15 | Lan chọn theo dõi Topic thay người dùng | SC-M07-001/M1 → E1.1 | E1.1 trong SC-M07-001 | E1.2 → END:SUCCESS | SC-M07-001/E1.2 và hậu điều kiện |
+| FR-M07-01.01, FR-M07-01.10, BR-M07-25 | Theo dõi lại Bình sau khi đã bỏ theo dõi và cặp này đã từng được báo | SC-M07-001/M2 → E2.1 | M1 và E2.1 trong SC-M07-001 | E2.1 → END:SUCCESS | SC-M07-001/E2.1 và hậu điều kiện |
+| FR-M07-01.02, BR-M07-15 | Target là Tag | SC-M07-001/M2 → E3.1 | M1 và E3.1 trong SC-M07-001 | E3.1 → END:REJECTED | SC-M07-001/E3.1 và hậu điều kiện |
+| FR-M07-01.02, BR-M07-15 | Target là Group | SC-M07-001/M2 → E4.1 | M1 và E4.1 trong SC-M07-001 | E4.1 → END:REJECTED | SC-M07-001/E4.1 và hậu điều kiện |
+| FR-M07-01.02, BR-M07-15 | Target là bài viết | SC-M07-001/M2 → E5.1 | M1 và E5.1 trong SC-M07-001 | E5.1 → END:REJECTED | SC-M07-001/E5.1 và hậu điều kiện |
+| FR-M07-01.11, BR-M07-15 | Theo dõi chính mình | SC-M07-001/M2 → E6.1 | M1 và E6.1 trong SC-M07-001 | E6.1 → END:REJECTED | SC-M07-001/E6.1 và hậu điều kiện |
+| FR-M07-01.12, BR-M07-15 | Bắt đầu theo dõi tài khoản BANNED | SC-M07-001/M2 → E7.1 | M1 và E7.1 trong SC-M07-001 | E7.1 → END:REJECTED | SC-M07-001/E7.1 và hậu điều kiện |
+| FR-M07-01.03 | ACT-001 — Guest chưa có phiên yêu cầu chức năng này. Actor khởi tạo ACT-001; END:REJECTED; dùng hậu điều kiện tương ứng mục 4. | SC-M07-001/M1 → E8.1 | E8.1 trong SC-M07-001 | E8.2 → END:REJECTED | SC-M07-001/E8.2 và hậu điều kiện |
+| FR-M07-01.01, FR-M07-01.04, FR-M07-01.11, FR-M07-01.12, FR-M07-02.01, FR-M07-02.02, FR-M07-02.25, FR-M07-03.01, FR-M07-03.02, BR-M07-15, BR-M07-24, BR-M07-25 | ACT-003 — Mod/Admin thực hiện chức năng cá nhân như User; snapshot dữ liệu/cài đặt thuộc Mod Mai thay Lan, không cấp quyền với dữ liệu người khác. Actor khởi tạo ACT-003; END:SUCCESS; dùng hậu điều kiện tương ứng mục 4. | SC-M07-001/M1 → E9.1 | E9.1 trong SC-M07-001 | E9.2 → END:SUCCESS | SC-M07-001/E9.2 và hậu điều kiện |
+| FR-M07-01.08, FR-M07-01.09, FR-M07-01.10, BR-M07-25 | Bỏ theo dõi người dùng hoặc Topic | SC-M07-002/M1 | M1 của SC-M07-002. Quan hệ U-LAN→U-BINH đang tồn tại; Bình ACTIVE | M2 → END:SUCCESS | SC-M07-002/M2 và hậu điều kiện |
+| FR-M07-01.08, FR-M07-01.09, BR-M07-25 | Lan bỏ theo dõi Topic đang theo dõi | SC-M07-002/M1 → E1.1 | E1.1 trong SC-M07-002 | E1.2 → END:SUCCESS | SC-M07-002/E1.2 và hậu điều kiện |
+| FR-M07-01.08, FR-M07-01.09, FR-M07-01.13, BR-M07-15, BR-M07-25 | Target đã chuyển BANNED nhưng quan hệ cũ vẫn còn | SC-M07-002/M2 → E2.1 | M1 và E2.1 trong SC-M07-002 | E2.1 → END:SUCCESS | SC-M07-002/E2.1 và hậu điều kiện |
+| FR-M07-01.08, FR-M07-01.09, FR-M07-01.13, BR-M07-15, BR-M07-25 | Target đã chuyển DEACTIVATED nhưng quan hệ cũ vẫn còn | SC-M07-002/M2 → E3.1 | M1 và E3.1 trong SC-M07-002 | E3.1 → END:SUCCESS | SC-M07-002/E3.1 và hậu điều kiện |
+| FR-M07-01.03 | ACT-001 — Guest chưa có phiên yêu cầu chức năng này. Actor khởi tạo ACT-001; END:REJECTED; dùng hậu điều kiện tương ứng mục 4. | SC-M07-002/M1 → E4.1 | E4.1 trong SC-M07-002 | E4.2 → END:REJECTED | SC-M07-002/E4.2 và hậu điều kiện |
+| FR-M07-01.08, FR-M07-01.09, FR-M07-01.10, BR-M07-25 | ACT-003 — Mod/Admin thực hiện chức năng cá nhân như User; snapshot dữ liệu/cài đặt thuộc Mod Mai thay Lan, không cấp quyền với dữ liệu người khác. Actor khởi tạo ACT-003; END:SUCCESS; dùng hậu điều kiện tương ứng mục 4. | SC-M07-002/M1 → E5.1 | E5.1 trong SC-M07-002 | E5.2 → END:SUCCESS | SC-M07-002/E5.2 và hậu điều kiện |
+| FR-M07-03.04, FR-M07-05.01, FR-M07-05.02, FR-M07-05.03, FR-M07-05.04, FR-M07-05.05, FR-M07-05.07, FR-M07-05.10, FR-M07-05.11, FR-M07-05.12, BR-M07-09, BR-M07-12, BR-M07-13, BR-M07-22, BR-M07-24 | Xem chuông và danh sách thông báo của mình | SC-M07-003/M1 | M1 của SC-M07-003. D-NOT: N001…N055 đều thuộc Lan/U-LAN, cập nhật cuối của N thứ i là T−i phút, T=09/11/2026 10:00+07. N001, N003, N011 chưa đọc; 52 bản còn lại đã đọc. N001: upvote bài P701; N003: trả lời bình luận C701 trong P701; N011: nhắc tên. Các đích chuẩn còn tồn tại và Lan được xem; không có bản ghi Chat trong tập này. | M2 → END:SUCCESS | SC-M07-003/M2 và hậu điều kiện |
+| FR-M07-05.02, FR-M07-03.04, FR-M07-05.01, FR-M07-05.03, FR-M07-05.04, FR-M07-05.05, FR-M07-05.07, FR-M07-05.10, FR-M07-05.11, FR-M07-05.12, BR-M07-09, BR-M07-12, BR-M07-13, BR-M07-22, BR-M07-24 | Xem trang Thông báo và tải tới thông báo cũ nhất | SC-M07-003/M1 → E1.1 | E1.1 trong SC-M07-003 | E1.6 → END:SUCCESS | SC-M07-003/E1.6 và hậu điều kiện |
+| FR-M07-05.01, FR-M07-05.02, FR-M07-05.05, FR-M07-05.10, BR-M07-02, BR-M07-12 | Chưa có thông báo được lưu | SC-M07-003/M2 → E2.1 | M1 và E2.1 trong SC-M07-003 | E2.1 → END:SUCCESS | SC-M07-003/E2.1 và hậu điều kiện |
+| FR-M07-03.03, FR-M07-03.04, FR-M07-05.01, FR-M07-05.02, FR-M07-05.03, FR-M07-05.04, FR-M07-05.05, FR-M07-05.07, FR-M07-05.10, FR-M07-05.11, FR-M07-05.12, BR-M07-09, BR-M07-12, BR-M07-13, BR-M07-22, BR-M07-24 | Đẩy trước đó tới thiết bị hiện tại đã thất bại | SC-M07-003/M2 → E3.1 | M1 và E3.1 trong SC-M07-003 | E3.1 → END:SUCCESS | SC-M07-003/E3.1 và hậu điều kiện |
+| FR-M07-05.12, BR-M07-24, FR-M07-03.04, FR-M07-05.01, FR-M07-05.02, FR-M07-05.03, FR-M07-05.04, FR-M07-05.05, FR-M07-05.07, FR-M07-05.10, FR-M07-05.11, BR-M07-09, BR-M07-12, BR-M07-13, BR-M07-22 | Người gây N001 chuyển DEACTIVATED | SC-M07-003/M2 → E4.1 | M1 và E4.1 trong SC-M07-003 | E4.1 → END:SUCCESS | SC-M07-003/E4.1 và hậu điều kiện |
+| FR-M07-05.12, BR-M07-24, FR-M07-03.04, FR-M07-05.01, FR-M07-05.02, FR-M07-05.03, FR-M07-05.04, FR-M07-05.05, FR-M07-05.07, FR-M07-05.10, FR-M07-05.11, BR-M07-09, BR-M07-12, BR-M07-13, BR-M07-22 | Người gây N001 chuyển DELETED | SC-M07-003/M2 → E5.1 | M1 và E5.1 trong SC-M07-003 | E5.1 → END:SUCCESS | SC-M07-003/E5.1 và hậu điều kiện |
+| FR-M07-02.03, FR-M07-02.04, FR-M07-02.18, FR-M07-02.20, FR-M07-03.04, FR-M07-05.01, FR-M07-05.02, FR-M07-05.03, FR-M07-05.04, FR-M07-05.05, FR-M07-05.07, FR-M07-05.10, FR-M07-05.11, FR-M07-05.12, BR-M07-09, BR-M07-12, BR-M07-13, BR-M07-22, BR-M07-24, BR-M07-05 | Thông báo upvote đã đọc được gộp thêm trong cửa sổ5 phút | SC-M07-003/M2 → E6.1 | M1 và E6.1 trong SC-M07-003 | E6.1 → END:SUCCESS | SC-M07-003/E6.1 và hậu điều kiện |
+| FR-M07-02.26, FR-M07-05.05, FR-M07-05.09, FR-M07-03.04, FR-M07-05.01, FR-M07-05.02, FR-M07-05.03, FR-M07-05.04, FR-M07-05.07, FR-M07-05.10, FR-M07-05.11, FR-M07-05.12, BR-M07-09, BR-M07-12, BR-M07-13, BR-M07-22, BR-M07-24 | Lan ACTIVE trở lại sau thời gian DEACTIVATED hoặc BANNED | SC-M07-003/M2 → E7.1 | M1 và E7.1 trong SC-M07-003 | E7.1 → END:SUCCESS | SC-M07-003/E7.1 và hậu điều kiện |
+| FR-M07-05.09, FR-M07-02.26, BR-M07-24 | Người yêu cầu đang BANNED | SC-M07-003/M2 → E8.1 | M1 và E8.1 trong SC-M07-003 | E8.1 → END:REJECTED | SC-M07-003/E8.1 và hậu điều kiện |
+| FR-M07-05.06 | ACT-001 — Guest chưa có phiên yêu cầu chức năng này. Actor khởi tạo ACT-001; END:REJECTED; dùng hậu điều kiện tương ứng mục 4. | SC-M07-003/M1 → E9.1 | E9.1 trong SC-M07-003 | E9.2 → END:REJECTED | SC-M07-003/E9.2 và hậu điều kiện |
+| FR-M07-05.01, FR-M07-03.04, FR-M07-05.02, FR-M07-05.03, FR-M07-05.04, FR-M07-05.05, FR-M07-05.07, FR-M07-05.10, FR-M07-05.11, FR-M07-05.12, BR-M07-09, BR-M07-12, BR-M07-13, BR-M07-22, BR-M07-24 | ACT-003 — Mod/Admin thực hiện chức năng cá nhân như User; snapshot dữ liệu/cài đặt thuộc Mod Mai thay Lan, không cấp quyền với dữ liệu người khác. Actor khởi tạo ACT-003; END:SUCCESS; dùng hậu điều kiện tương ứng mục 4. | SC-M07-003/M1 → E10.1 | E10.1 trong SC-M07-003 | E10.2 → END:SUCCESS | SC-M07-003/E10.2 và hậu điều kiện |
+| FR-M07-05.05, FR-M07-05.13, FR-M07-06.01, FR-M07-06.02, FR-M07-06.04, BR-M07-14, BR-M07-27 | Đọc một thông báo và mở nội dung liên quan | SC-M07-004/M1 | M1 của SC-M07-004. N003 unread; target=C701 trong P701; unread tổng 3 | M2 → END:SUCCESS | SC-M07-004/M2 và hậu điều kiện |
+| FR-M07-06.02, FR-M07-06.04, FR-M07-05.05, BR-M07-14 | N003 vốn đã đọc | SC-M07-004/M2 → E1.1 | M1 và E1.1 trong SC-M07-004 | E1.1 → END:SUCCESS | SC-M07-004/E1.1 và hậu điều kiện |
+| FR-M07-05.13, FR-M07-06.01, BR-M07-27 | Đích không khả dụng: nội dung đã bị xóa | SC-M07-004/M2 → E2.1 | M1 và E2.1 trong SC-M07-004 | E2.1 → END:REJECTED | SC-M07-004/E2.1 và hậu điều kiện |
+| FR-M07-05.13, FR-M07-06.01, BR-M07-27 | Đích không khả dụng: nội dung bị ẩn, người mở không thuộc ngoại lệ chủ nội dung | SC-M07-004/M2 → E3.1 | M1 và E3.1 trong SC-M07-004 | E3.1 → END:REJECTED | SC-M07-004/E3.1 và hậu điều kiện |
+| FR-M07-05.13, FR-M07-06.01, BR-M07-27 | Đích không khả dụng: Lan rời nhóm Private nên không còn quyền xem đích | SC-M07-004/M2 → E4.1 | M1 và E4.1 trong SC-M07-004 | E4.1 → END:REJECTED | SC-M07-004/E4.1 và hậu điều kiện |
+| FR-M07-06.01, FR-M07-06.02, FR-M07-05.13, FR-M07-05.05, FR-M07-06.04, BR-M07-14, BR-M07-27, FR-M03-07.08, FR-M03-07.09 | Chủ bài mở thông báo kết quả xử lý về bài đã xóa hẳn của mình | SC-M07-004/M1 → E5.1 | E5.1 trong SC-M07-004 | E5.2 → END:SUCCESS | SC-M07-004/E5.2 và hậu điều kiện |
+| FR-M07-05.13, FR-M07-06.01, FR-M07-06.02, FR-M07-05.05, FR-M07-06.04, BR-M07-14, BR-M07-27, FR-M04-06.01, FR-M04-06.04 | Tác giả mở thông báo bình luận của mình bị ẩn | SC-M07-004/M1 → E6.1 | E6.1 trong SC-M07-004 | E6.2 → END:SUCCESS | SC-M07-004/E6.2 và hậu điều kiện |
+| FR-M07-05.05 | Yêu cầu trỏ thông báo của người khác | SC-M07-004/M2 → E7.1 | M1 và E7.1 trong SC-M07-004 | E7.1 → END:REJECTED | SC-M07-004/E7.1 và hậu điều kiện |
+| FR-M07-05.09 | Lan đang BANNED | SC-M07-004/M2 → E8.1 | M1 và E8.1 trong SC-M07-004 | E8.1 → END:REJECTED | SC-M07-004/E8.1 và hậu điều kiện |
+| FR-M07-05.06, FR-M07-06.06 | ACT-001 — Guest chưa có phiên yêu cầu chức năng này. Actor khởi tạo ACT-001; END:REJECTED; dùng hậu điều kiện tương ứng mục 4. | SC-M07-004/M1 → E9.1 | E9.1 trong SC-M07-004 | E9.2 → END:REJECTED | SC-M07-004/E9.2 và hậu điều kiện |
+| FR-M07-06.01, FR-M07-06.02, FR-M07-05.05, FR-M07-05.13, FR-M07-06.04, BR-M07-14, BR-M07-27 | ACT-003 — Mod/Admin thực hiện chức năng cá nhân như User; snapshot dữ liệu/cài đặt thuộc Mod Mai thay Lan, không cấp quyền với dữ liệu người khác. Actor khởi tạo ACT-003; END:SUCCESS; dùng hậu điều kiện tương ứng mục 4. | SC-M07-004/M1 → E10.1 | E10.1 trong SC-M07-004 | E10.2 → END:SUCCESS | SC-M07-004/E10.2 và hậu điều kiện |
+| FR-M07-05.05, FR-M07-06.03, FR-M07-06.05, FR-M07-06.06, BR-M07-14 | Đánh dấu tất cả thông báo của mình đã đọc | SC-M07-005/M1 | M1 của SC-M07-005. Người thao tác U-LAN; D-NOT55; chỉ đang thấy10 mục chuông | M2 → END:SUCCESS | SC-M07-005/M2 và hậu điều kiện |
+| FR-M07-06.03, FR-M07-06.05, FR-M07-05.05, BR-M07-14 | Tập thông báo đã đọc hết hoặc rỗng | SC-M07-005/M2 → E1.1 | M1 và E1.1 trong SC-M07-005 | E1.1 → END:SUCCESS | SC-M07-005/E1.1 và hậu điều kiện |
+| FR-M07-05.05 | Yêu cầu muốn đánh dấu dữ liệu của người khác | SC-M07-005/M2 → E2.1 | M1 và E2.1 trong SC-M07-005 | E2.1 → END:REJECTED | SC-M07-005/E2.1 và hậu điều kiện |
+| FR-M07-05.09, FR-M07-06.06 | Tài khoản không được truy cập thông báo vì BANNED | SC-M07-005/M2 → E3.1 | M1 và E3.1 trong SC-M07-005 | E3.1 → END:REJECTED | SC-M07-005/E3.1 và hậu điều kiện |
+| FR-M07-06.06 | ACT-001 — Guest chưa có phiên yêu cầu chức năng này. Actor khởi tạo ACT-001; END:REJECTED; dùng hậu điều kiện tương ứng mục 4. | SC-M07-005/M1 → E4.1 | E4.1 trong SC-M07-005 | E4.2 → END:REJECTED | SC-M07-005/E4.2 và hậu điều kiện |
+| FR-M07-06.03, FR-M07-05.05, FR-M07-06.05, FR-M07-06.06, BR-M07-14 | ACT-003 — Mod/Admin thực hiện chức năng cá nhân như User; snapshot dữ liệu/cài đặt thuộc Mod Mai thay Lan, không cấp quyền với dữ liệu người khác. Actor khởi tạo ACT-003; END:SUCCESS; dùng hậu điều kiện tương ứng mục 4. | SC-M07-005/M1 → E5.1 | E5.1 trong SC-M07-005 | E5.2 → END:SUCCESS | SC-M07-005/E5.2 và hậu điều kiện |
+| FR-M07-02.15, FR-M07-02.28, BR-M07-20, FR-M10-03.01, FR-M10-03.02, FR-M10-03.04, FR-M10-03.10, FR-M10-03.11 | Phản hồi đề xuất làm Mod hoặc Admin | SC-M07-006/M1 | M1 của SC-M07-006. D-PROP: N841 của Lan, gắn đề xuất R841 làm Mod do Admin gửi 03/11/2026 09:00+07, Chưa trả lời; hết hạn 10/11 09:00. Lúc thao tác09/11 10:00, Lan ACTIVE/USER, xong Bước 3. N841 là snapshot riêng, không cộng vào D-NOT55. | M4 → END:SUCCESS | SC-M07-006/M4 và hậu điều kiện |
+| FR-M07-02.16, FR-M07-02.28, BR-M07-20, FR-M10-03.03, FR-M10-03.04 | Người nhận chọn Từ chối đề xuất còn hiệu lực | SC-M07-006/M3 → E1.1 | M2 và E1.1 trong SC-M07-006 | E1.2 → END:SUCCESS | SC-M07-006/E1.2 và hậu điều kiện |
+| FR-M07-05.02, FR-M07-02.14, FR-M07-03.04, FR-M07-05.01, FR-M07-05.03, FR-M07-05.04, FR-M07-05.05, FR-M07-05.07, FR-M07-05.10, FR-M07-05.11, FR-M07-05.12, BR-M07-09, BR-M07-12, BR-M07-13, BR-M07-22, BR-M07-24, FR-M07-02.15, FR-M07-02.16, FR-M07-02.28, FR-M07-02.30, FR-M07-02.31, FR-M07-02.32, BR-M07-20, FR-M10-07.05, FR-M10-07.06, FR-M10-03.02, FR-M10-03.09, FR-M10-03.10, FR-M10-03.11 | Người dùng USER chấp nhận đề xuất làm Admin do ADMIN gốc gửi | SC-M07-006/M1 → E2.1 | E2.1 trong SC-M07-006 | E2.4 → END:SUCCESS | SC-M07-006/E2.4 và hậu điều kiện |
+| FR-M07-02.28, FR-M10-03.06 | Đề xuất đã được trả lời sau lúc hiển thị, trước xử lý lựa chọn mới | SC-M07-006/M4 → E3.1 | M3 và E3.1 trong SC-M07-006 | E3.1 → END:REJECTED | SC-M07-006/E3.1 và hậu điều kiện |
+| FR-M07-02.31, BR-M07-20, FR-M10-02.10, FR-M10-03.08 | Đề xuất hết hạn sau lúc hiển thị, trước xử lý lựa chọn | SC-M07-006/M4 → E4.1 | M3 và E4.1 trong SC-M07-006 | E4.1 → END:REJECTED | SC-M07-006/E4.1 và hậu điều kiện |
+| FR-M07-02.30, FR-M07-02.32, BR-M07-20, FR-M10-02.08, FR-M10-03.08 | Đề xuất cũ bị thay sau lúc hiển thị, trước xử lý lựa chọn | SC-M07-006/M4 → E5.1 | M3 và E5.1 trong SC-M07-006 | E5.1 → END:REJECTED | SC-M07-006/E5.1 và hậu điều kiện |
+| FR-M10-03.10 | Vai trò không còn hợp lệ ở lúc chấp nhận | SC-M07-006/M4 → E6.1 | M3 và E6.1 trong SC-M07-006 | E6.1 → END:REJECTED | SC-M07-006/E6.1 và hậu điều kiện |
+| FR-M10-03.11 | Tài khoản không còn ACTIVE tại lúc chấp nhận | SC-M07-006/M4 → E7.1 | M3 và E7.1 trong SC-M07-006 | E7.1 → END:REJECTED | SC-M07-006/E7.1 và hậu điều kiện |
+| FR-M07-05.02, FR-M07-02.28, FR-M10-03.06, FR-M07-05.05 | Đề xuất đã trả lời trước khi mở danh sách | SC-M07-006/M1 → E8.1 | E8.1 trong SC-M07-006 | E8.2 → END:REJECTED | SC-M07-006/E8.2 và hậu điều kiện |
+| FR-M07-05.02, FR-M07-02.31, BR-M07-20, FR-M10-02.10, FR-M07-05.05 | Đề xuất đã hết hạn trước khi mở danh sách | SC-M07-006/M1 → E9.1 | E9.1 trong SC-M07-006 | E9.2 → END:REJECTED | SC-M07-006/E9.2 và hậu điều kiện |
+| FR-M07-05.02, FR-M07-02.30, FR-M07-02.32, BR-M07-20, FR-M10-02.08, FR-M07-05.05 | Đề xuất đã bị thay thế trước khi mở danh sách | SC-M07-006/M1 → E10.1 | E10.1 trong SC-M07-006 | E10.2 → END:REJECTED | SC-M07-006/E10.2 và hậu điều kiện |
+| FR-M07-05.05, FR-M10-03.07 | Thông báo đề xuất không thuộc người đang xem | SC-M07-006/M2 → E11.1 | M1 và E11.1 trong SC-M07-006 | E11.1 → END:REJECTED | SC-M07-006/E11.1 và hậu điều kiện |
+| FR-M10-03.07 | Người gửi lựa chọn khác người được đề xuất | SC-M07-006/M4 → E12.1 | M3 và E12.1 trong SC-M07-006 | E12.1 → END:REJECTED | SC-M07-006/E12.1 và hậu điều kiện |
+| FR-M07-05.06 | ACT-001 — Guest chưa có phiên yêu cầu chức năng này. Actor khởi tạo ACT-001; END:REJECTED; dùng hậu điều kiện tương ứng mục 4. | SC-M07-006/M1 → E13.1 | E13.1 trong SC-M07-006 | E13.2 → END:REJECTED | SC-M07-006/E13.2 và hậu điều kiện |
+| FR-M07-05.02, FR-M07-02.14, FR-M07-03.04, FR-M07-05.01, FR-M07-05.03, FR-M07-05.04, FR-M07-05.05, FR-M07-05.07, FR-M07-05.10, FR-M07-05.11, FR-M07-05.12, BR-M07-09, BR-M07-12, BR-M07-13, BR-M07-22, BR-M07-24, FR-M07-02.15, FR-M07-02.16, FR-M07-02.28, FR-M07-02.30, FR-M07-02.31, FR-M07-02.32, BR-M07-20, FR-M10-07.05, FR-M10-03.02, FR-M10-03.09, FR-M10-03.10, FR-M10-03.11 | ACT-003 — Người đang MODERATOR chấp nhận đề xuất làm Admin của ADMIN gốc. Actor khởi tạo ACT-003; END:SUCCESS; dùng hậu điều kiện tương ứng mục 4. | SC-M07-006/M1 → E14.1 | E14.1 trong SC-M07-006 | E14.4 → END:SUCCESS | SC-M07-006/E14.4 và hậu điều kiện |
+| FR-M07-07.01, FR-M07-07.02, FR-M07-07.03, FR-M07-07.04, FR-M07-09.07, BR-M07-02, BR-M07-08, FR-M16-07.10 | Kiểm tra số cuộc trò chuyện chưa đọc và mở hộp thư | SC-M07-007/M1 | M1 của SC-M07-007. D-CHAT: C71 (1-1 với Bình) có 5 tin chưa đọc được thấy; C72 (nhóm đang là thành viên) có 2; C73 (nhóm đã rời09:00) có 1 tin08:50 chưa đọc, 1 tin09:10 không được thấy, mốc đọc08:30. C74 không có quyền nên không tính; C75 là nhóm cũ chỉ có tin sau lúc rời nên không tính. Số cuộc chưa đọc=3, số tin chưa đọc được thấy=8. C71 mute riêng, C72 Đang nhận, global mute=false. | M2 → END:SUCCESS | SC-M07-007/M2 và hậu điều kiện |
+| FR-M07-07.01, FR-M07-07.02, FR-M07-07.03, FR-M07-07.04, FR-M07-09.07, BR-M07-02, BR-M07-08, FR-M16-07.10, FR-M16-03.01, FR-M16-07.01 | Lan chọn mở hộp thư từ biểu tượng sau khi kiểm tra số tin | SC-M07-007/M2 → E1.1 | M1 và E1.1 trong SC-M07-007 | E1.3 → END:SUCCESS | SC-M07-007/E1.3 và hậu điều kiện |
+| FR-M07-07.01, FR-M07-07.02, FR-M07-07.03, FR-M07-07.04, FR-M07-09.07, BR-M07-02, BR-M07-08, FR-M16-07.10, FR-M07-09.03 | Toàn bộ Chat bị mute hoặc các cuộc có tin đều mute riêng | SC-M07-007/M2 → E2.1 | M1 và E2.1 trong SC-M07-007 | E2.1 → END:SUCCESS | SC-M07-007/E2.1 và hậu điều kiện |
+| FR-M07-07.01, FR-M07-07.02, FR-M07-07.03, FR-M07-07.04, FR-M07-09.07, BR-M07-02, BR-M07-08, FR-M16-07.10 | Cờ Chat tắt | SC-M07-007/M2 → E3.1 | M1 và E3.1 trong SC-M07-007 | E3.1 → END:SUCCESS | SC-M07-007/E3.1 và hậu điều kiện |
+| FR-M07-07.02, BR-M07-02, FR-M16-07.10 | Chỉ nhóm cũ có tin mới sau lúc rời, không còn tin chưa đọc được thấy | SC-M07-007/M2 → E4.1 | M1 và E4.1 trong SC-M07-007 | E4.1 → END:SUCCESS | SC-M07-007/E4.1 và hậu điều kiện |
+| FR-M07-07.01, FR-M07-07.02, FR-M07-07.03, FR-M07-07.04, FR-M07-09.07, BR-M07-02, BR-M07-08, FR-M16-07.10 | Chỉ một cuộc nhận nhiều tin chưa đọc | SC-M07-007/M2 → E5.1 | M1 và E5.1 trong SC-M07-007 | E5.1 → END:SUCCESS | SC-M07-007/E5.1 và hậu điều kiện |
+| FR-M07-07.04 | ACT-001 — Guest chưa có phiên yêu cầu chức năng này. Actor khởi tạo ACT-001; END:REJECTED; dùng hậu điều kiện tương ứng mục 4. | SC-M07-007/M1 → E6.1 | E6.1 trong SC-M07-007 | E6.2 → END:REJECTED | SC-M07-007/E6.2 và hậu điều kiện |
+| FR-M07-07.01, FR-M07-07.02, FR-M07-07.03, FR-M07-07.04, FR-M07-09.07, BR-M07-02, BR-M07-08, FR-M16-07.10 | ACT-003 — Mod/Admin thực hiện chức năng cá nhân như User; snapshot dữ liệu/cài đặt thuộc Mod Mai thay Lan, không cấp quyền với dữ liệu người khác. Actor khởi tạo ACT-003; END:SUCCESS; dùng hậu điều kiện tương ứng mục 4. | SC-M07-007/M1 → E7.1 | E7.1 trong SC-M07-007 | E7.2 → END:SUCCESS | SC-M07-007/E7.2 và hậu điều kiện |
+| FR-M07-08.01, FR-M07-08.02, FR-M07-08.03, FR-M07-08.04, FR-M07-02.07, FR-M07-02.08, FR-M07-02.09, BR-M07-06, BR-M07-07 | Bật hoặc tắt nhận thông báo tương tác theo bài | SC-M07-008/M1 | M1 của SC-M07-008. D-POST: P701 của Bình, Đã đăng/Bình thường, ngoài nhóm, Lan được xem; Lan chưa từng tương tác và đang nhận thông báo bài. Bình và các người dùng khác có cài đặt riêng, không đổi theo Lan. | M4 → END:SUCCESS | SC-M07-008/M4 và hậu điều kiện |
+| FR-M07-08.01, FR-M07-08.03, FR-M07-08.04, BR-M07-07 | Bài đang mute, Lan chọn nhận lại | SC-M07-008/M2 → E1.1 | M1 và E1.1 trong SC-M07-008 | E1.3 → END:SUCCESS | SC-M07-008/E1.3 và hậu điều kiện |
+| FR-M07-08.05 | ACT-001 — Guest chưa có phiên yêu cầu chức năng này. Actor khởi tạo ACT-001; END:REJECTED; dùng hậu điều kiện tương ứng mục 4. | SC-M07-008/M1 → E2.1 | E2.1 trong SC-M07-008 | E2.2 → END:REJECTED | SC-M07-008/E2.2 và hậu điều kiện |
+| FR-M07-08.01, FR-M07-08.02, FR-M07-08.03, FR-M07-08.04, FR-M07-02.07, FR-M07-02.08, FR-M07-02.09, BR-M07-06, BR-M07-07 | ACT-003 — Mod/Admin thực hiện chức năng cá nhân như User; snapshot dữ liệu/cài đặt thuộc Mod Mai thay Lan, không cấp quyền với dữ liệu người khác. Actor khởi tạo ACT-003; END:SUCCESS; dùng hậu điều kiện tương ứng mục 4. | SC-M07-008/M1 → E3.1 | E3.1 trong SC-M07-008 | E3.4 → END:SUCCESS | SC-M07-008/E3.4 và hậu điều kiện |
+| FR-M07-09.01, FR-M07-09.02, FR-M07-09.05, FR-M07-09.07, FR-M07-07.05, FR-M07-07.06, FR-M07-07.07, BR-M07-08, BR-M07-28 | Bật hoặc tắt popup riêng của một cuộc trò chuyện | SC-M07-009/M1 | M1 của SC-M07-009. C71 1-1; per mute=false; global mute=false; badge 3 | M2 → END:SUCCESS | SC-M07-009/M2 và hậu điều kiện |
+| FR-M07-09.02, FR-M07-09.03, FR-M07-09.07, FR-M07-07.05, FR-M07-07.06, FR-M07-07.07, BR-M07-08, BR-M07-28 | Lan bật lại riêng C71; global mute=false | SC-M07-009/M1 → E1.1 | E1.1 trong SC-M07-009 | E1.2 → END:SUCCESS | SC-M07-009/E1.2 và hậu điều kiện |
+| FR-M07-09.02, FR-M07-09.03, FR-M07-09.07, FR-M07-07.05, FR-M07-07.06, FR-M07-07.07, BR-M07-08, BR-M07-28 | Lan bật lại riêng C71; global mute=true | SC-M07-009/M1 → E2.1 | E2.1 trong SC-M07-009 | E2.2 → END:SUCCESS | SC-M07-009/E2.2 và hậu điều kiện |
+| FR-M07-09.01, FR-M07-09.02, FR-M07-09.05, FR-M07-09.07, FR-M07-07.05, FR-M07-07.06, FR-M07-07.07, BR-M07-08, BR-M07-28 | Thành viên tắt popup cho nhóm chat thay cuộc1-1 | SC-M07-009/M1 → E3.1 | E3.1 trong SC-M07-009 | E3.2 → END:SUCCESS | SC-M07-009/E3.2 và hậu điều kiện |
+| FR-M07-09.05 | Lan không còn là thành viên cuộc | SC-M07-009/M2 → E4.1 | M1 và E4.1 trong SC-M07-009 | E4.1 → END:REJECTED | SC-M07-009/E4.1 và hậu điều kiện |
+| FR-M07-09.06 | ACT-001 — Guest chưa có phiên yêu cầu chức năng này. Actor khởi tạo ACT-001; END:REJECTED; dùng hậu điều kiện tương ứng mục 4. | SC-M07-009/M1 → E5.1 | E5.1 trong SC-M07-009 | E5.2 → END:REJECTED | SC-M07-009/E5.2 và hậu điều kiện |
+| FR-M07-09.01, FR-M07-09.02, FR-M07-09.05, FR-M07-09.07, FR-M07-07.05, FR-M07-07.06, FR-M07-07.07, BR-M07-08, BR-M07-28 | ACT-003 — Mod/Admin thực hiện chức năng cá nhân như User; snapshot dữ liệu/cài đặt thuộc Mod Mai thay Lan, không cấp quyền với dữ liệu người khác. Actor khởi tạo ACT-003; END:SUCCESS; dùng hậu điều kiện tương ứng mục 4. | SC-M07-009/M1 → E6.1 | E6.1 trong SC-M07-009 | E6.2 → END:SUCCESS | SC-M07-009/E6.2 và hậu điều kiện |
+| FR-M07-09.03, FR-M07-09.04, FR-M07-09.07, FR-M07-07.05, FR-M07-07.06, FR-M07-07.07, BR-M07-08, BR-M07-28 | Bật hoặc tắt popup toàn bộ Chat | SC-M07-010/M1 | M1 của SC-M07-010. Global false→true; C71 mute riêng=true, C72=false | M2 → END:SUCCESS | SC-M07-010/M2 và hậu điều kiện |
+| FR-M07-09.04, FR-M07-09.07, FR-M07-07.05, FR-M07-07.06, FR-M07-07.07, BR-M07-08, BR-M07-28 | Lan bỏ Tắt toàn bộ Chat để nhận lại theo từng cuộc | SC-M07-010/M1 → E1.1 | E1.1 trong SC-M07-010 | E1.2 → END:SUCCESS | SC-M07-010/E1.2 và hậu điều kiện |
+| FR-M07-09.06 | ACT-001 — Guest chưa có phiên yêu cầu chức năng này. Actor khởi tạo ACT-001; END:REJECTED; dùng hậu điều kiện tương ứng mục 4. | SC-M07-010/M1 → E2.1 | E2.1 trong SC-M07-010 | E2.2 → END:REJECTED | SC-M07-010/E2.2 và hậu điều kiện |
+| FR-M07-09.03, FR-M07-09.04, FR-M07-09.07, FR-M07-07.05, FR-M07-07.06, FR-M07-07.07, BR-M07-08, BR-M07-28 | ACT-003 — Mod/Admin thực hiện chức năng cá nhân như User; snapshot dữ liệu/cài đặt thuộc Mod Mai thay Lan, không cấp quyền với dữ liệu người khác. Actor khởi tạo ACT-003; END:SUCCESS; dùng hậu điều kiện tương ứng mục 4. | SC-M07-010/M1 → E3.1 | E3.1 trong SC-M07-010 | E3.2 → END:SUCCESS | SC-M07-010/E3.2 và hậu điều kiện |
+
+## GAP có cấu trúc
+
+<!-- sc:gaps -->
+
+| id | sources | unknown | location | blocking | status | decision |
+| --- | --- | --- | --- | --- | --- | --- |
+| GAP-SC-M07-001 | NOTE-M07-05; FR-M07-02.25/BR-M07-24 với FR-M01-04.05/08.05/09.12 | M01 yêu cầu thông báo cho chính chủ khi bảo mật thay đổi, nhưng chưa định nghĩa causer để áp lọc self. Cần M01/M07 đối chiếu trước triển khai nhánh tạo bảo mật; giữ kênh/email đã chốt, không gán causer tự động hoặc ngoại lệ self mới. Chặn kết luận đầy đủ phần lọc/tạo bảo mật, không chặn các SC cá nhân độc lập | UC-M07-009 / thông báo bảo mật M01 | yes | open | - |
+| GAP-SC-M07-002 | NOTE-M07-01; FR-M07-01.12/13 và BR-M07-15 so với Q-06 cũ | Chưa chốt rõ bắt đầu follow DEACTIVATED. Không thêm lệnh cấm mọi target không ACTIVE; chuẩn dùng target ACTIVE, BANNED bị cấm rõ, quan hệ cũ DEACTIVATED vẫn giữ. Chờ đối chiếu quyết định cho riêng lần bắt đầu follow DEACTIVATED | SC-M07-001 / tài khoản DEACTIVATED | yes | open | - |
+| GAP-SC-M07-003 | UC-M07-006/A4, UC-M10-005, UC-M10-009, FR-M10-03.10, FR-M10-03.11, BR-M10-27 | M10 đã trả từ chối và vai trò không đổi. Trạng thái đề xuất sau lần xử lý và khả năng thử lại chưa xác định tại owner M10. | SC-M07-006/E6.1, SC-M07-006/E7.1, GAP-SC-M10-001 | yes | open | - |
