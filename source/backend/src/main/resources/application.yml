@@ -1,0 +1,137 @@
+spring:
+  config:
+    # Relative to the working directory; run Gradle/the JAR from source/backend.
+    import: "optional:file:${APP_ENV_FILE:./.env}[.properties]"
+  application:
+    name: ${APP_NAME:iShare}
+  profiles:
+    active: ${APP_PROFILES_ACTIVE:local}
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:ishare}
+    username: ${DB_USERNAME:ishare}
+    password: ${DB_PASSWORD}
+    hikari:
+      maximum-pool-size: ${DB_POOL_MAX_SIZE:10}
+      minimum-idle: ${DB_POOL_MIN_IDLE:2}
+  jpa:
+    open-in-view: false
+    show-sql: ${JPA_SHOW_SQL:false}
+    hibernate:
+      ddl-auto: ${JPA_DDL_AUTO:update}
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME:ishare}
+    password: ${RABBITMQ_PASSWORD}
+    virtual-host: ${RABBITMQ_VIRTUAL_HOST:/}
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      mandatory: true
+    listener:
+      simple:
+        prefetch: ${RABBITMQ_PREFETCH:10}
+        concurrency: ${RABBITMQ_CONCURRENCY:1}
+        max-concurrency: ${RABBITMQ_MAX_CONCURRENCY:4}
+  mail:
+    host: ${SMTP_HOST:localhost}
+    port: ${SMTP_PORT:1025}
+    username: ${SMTP_USERNAME:}
+    password: ${SMTP_PASSWORD:}
+    default-encoding: UTF-8
+    test-connection: false
+    ssl:
+      enabled: ${SMTP_SSL_ENABLED:false}
+    properties:
+      "[mail.smtp.auth]": ${SMTP_AUTH_ENABLED:false}
+      "[mail.smtp.starttls.enable]": ${SMTP_STARTTLS_ENABLED:false}
+      "[mail.smtp.connectiontimeout]": 5000
+      "[mail.smtp.timeout]": 5000
+      "[mail.smtp.writetimeout]": 5000
+  servlet:
+    multipart:
+      # Transport ceilings; module-specific file types/counts/sizes still need validation.
+      max-file-size: ${UPLOAD_MAX_FILE_SIZE:20MB}
+      max-request-size: ${UPLOAD_MAX_REQUEST_SIZE:128MB}
+
+server:
+  port: ${SERVER_PORT:8080}
+  servlet:
+    session:
+      cookie:
+        http-only: true
+        same-site: lax
+        secure: ${SESSION_COOKIE_SECURE:false}
+
+springdoc:
+  api-docs:
+    enabled: ${OPENAPI_ENABLED:true}
+  swagger-ui:
+    enabled: ${SWAGGER_UI_ENABLED:true}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: ${ACTUATOR_EXPOSURE:health,info,metrics}
+
+logging:
+  level:
+    vn.ishare: ${APP_LOG_LEVEL:INFO}
+
+# Reserved application properties: consumers/binding classes are not implemented yet.
+app:
+  frontend:
+    base-url: ${FRONTEND_BASE_URL:http://localhost:5173}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+  security:
+    jwt:
+      issuer: ${JWT_ISSUER:iShare}
+      # Base64-encoded random key material; no signing/decoder bean exists yet.
+      secret: ${JWT_SECRET:}
+  mail:
+    from-address: ${MAIL_FROM_ADDRESS:no-reply@ishare.local}
+    from-name: ${MAIL_FROM_NAME:iShare}
+  integrations:
+    cloudinary:
+      cloud-name: ${CLOUDINARY_CLOUD_NAME:}
+      api-key: ${CLOUDINARY_API_KEY:}
+      api-secret: ${CLOUDINARY_API_SECRET:}
+      folder: ${CLOUDINARY_FOLDER:ishare/local}
+    openai:
+      api-key: ${OPENAI_API_KEY:}
+      base-url: ${OPENAI_BASE_URL:https://api.openai.com/v1}
+      moderation-model: ${OPENAI_MODERATION_MODEL:omni-moderation-latest}
+      embedding-model: ${OPENAI_EMBEDDING_MODEL:text-embedding-3-small}
+      topic-model: ${OPENAI_TOPIC_MODEL:gpt-4o-mini}
+      summary-model: ${OPENAI_SUMMARY_MODEL:gpt-4o-mini}
+  outbox:
+    poll-interval: ${OUTBOX_POLL_INTERVAL:1s}
+    batch-size: ${OUTBOX_BATCH_SIZE:100}
+    publish-retry:
+      max-retries: ${OUTBOX_PUBLISH_MAX_RETRIES:3}
+      interval: ${OUTBOX_PUBLISH_RETRY_INTERVAL:5s}
+  messaging:
+    consumer-retry:
+      # A future consumer must apply this together with idempotency and a DLQ.
+      max-retries: ${MESSAGE_MAX_RETRIES:3}
+      initial-interval: ${MESSAGE_RETRY_INITIAL_INTERVAL:1s}
+      multiplier: ${MESSAGE_RETRY_MULTIPLIER:2}
+      max-interval: ${MESSAGE_RETRY_MAX_INTERVAL:10s}
+
+---
+# Enable with APP_PROFILES_ACTIVE=local,google-oauth after filling Google credentials.
+spring:
+  config:
+    activate:
+      on-profile: google-oauth
+  security:
+    oauth2:
+      client:
+        registration:
+          google:
+            client-id: ${GOOGLE_CLIENT_ID}
+            client-secret: ${GOOGLE_CLIENT_SECRET}
+            scope: openid,profile,email
+            redirect-uri: ${GOOGLE_REDIRECT_URI:http://localhost:8080/login/oauth2/code/google}
