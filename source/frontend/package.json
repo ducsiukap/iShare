@@ -1,0 +1,52 @@
+{
+  "name": "ishare-frontend",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "sideEffects": [
+    "**/*.css",
+    "./src/main.tsx",
+    "./src/shared/i18n.ts"
+  ],
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "lint": "oxlint",
+    "preview": "vite preview",
+    "sync:design": "node scripts/sync-design.mjs",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@base-ui/react": "^1.9.0",
+    "@tanstack/react-query": "^5.108.4",
+    "@tiptap/extension-code-block-lowlight": "^3.35.1",
+    "@tiptap/extension-heading": "^3.35.1",
+    "@tiptap/extension-highlight": "^3.35.1",
+    "@tiptap/extension-list": "^3.35.1",
+    "@tiptap/extension-mathematics": "^3.35.1",
+    "@tiptap/extension-mention": "^3.35.1",
+    "@tiptap/extension-table": "^3.35.1",
+    "@tiptap/pm": "^3.35.1",
+    "@tiptap/react": "^3.35.1",
+    "@tiptap/starter-kit": "^3.35.1",
+    "i18next": "^27.2.10",
+    "katex": "^0.18.10",
+    "lowlight": "^3.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-i18next": "^18.0.3",
+    "react-router": "^8.5.3"
+  },
+  "devDependencies": {
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^26.6.6",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "jsdom": "^31.0.1",
+    "oxlint": "^1.94.0",
+    "typescript": "~7.0.2",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
+  }
+}
