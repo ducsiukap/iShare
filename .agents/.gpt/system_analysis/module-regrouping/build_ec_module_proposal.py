@@ -20,11 +20,11 @@ import mdtab
 
 BASE = ROOT / '.agents/.claude/system_analysis/output/data-model'
 OUT = BASE / 'ec/EC-CODE-MODULES.md'
-ADR = ROOT.parent / 'Report/ADR-001-chia-module-he-thong.md'
+ADR = ROOT / '.agents/.claude/system_analysis/output/adr/ADR-001-chia-module-he-thong.md'
 MANIFEST = Path(__file__).with_name('verification.json')
 
 GROUPS = {
-    'common': [],
+    'common': ['AdminLog', 'ModerationLog', 'ConfigSwitch'],
     'user': ['User', 'Profile', 'LoginSession', 'MagicLink', 'ReactivationCode',
              'PolicyVersion', 'PolicyConsent', 'UserWarningStatus'],
     'topic': ['Topic', 'Tag', 'PostTopic', 'PostTag', 'TopicSuggestion',
@@ -39,8 +39,7 @@ GROUPS = {
     'chat': ['Conversation', 'ConversationMember', 'Message', 'ChatMemberProposal', 'ChatJoinRequest'],
     'ai': ['AiDecisionLog', 'PostSummary'],
     'administration': ['Report', 'ReportCase', 'ReportEvidence', 'Warning', 'Ban',
-                       'Appeal', 'AppealEvidence', 'AdminLog', 'ModerationLog',
-                       'ConfigSwitch', 'Banner', 'BannerDismissal', 'Proposal'],
+                       'Appeal', 'AppealEvidence', 'Banner', 'BannerDismissal', 'Proposal'],
     'statistics': ['Badge', 'EarnedBadge', 'EarnedTitle', 'Leaderboard', 'LeaderboardEntry',
                    'UserStat', 'PostStat', 'CommentStat', 'ReportStat', 'WarningStat',
                    'BanStat', 'AppealStat', 'TopicSuggestionStat'],
@@ -55,7 +54,7 @@ NAMES = {
     'administration': 'Quản trị và kiểm duyệt', 'statistics': 'Khen thưởng và thống kê',
 }
 RATIONALE = {
-    'common': 'Cung cấp upload, SSE, SMTP/cron, rate limit, tiện ích thời gian và các cổng kỹ thuật ghi audit, đọc cấu hình, claim. Đề xuất không gán lớp nghiệp vụ hiện có cho common; không tạo lớp mới cho từng tiện ích.',
+    'common': 'Sở hữu AdminLog, ModerationLog, ConfigSwitch theo ADR-003; cung cấp upload/SSE/SMTP/rate limit/claim. Quyền chỉnh cấu hình và xem log thuộc administration; không tạo thực thể mới cho tiện ích.',
     'user': 'Gộp M01 với hồ sơ M02; chuyển UserWarningStatus từ M08 sang nơi lưu trạng thái tài khoản. User.status vẫn là thuộc tính cũ; lịch sử Warning/Ban thuộc administration. Các module ghi trạng thái qua API của user.',
     'topic': 'Giữ danh mục, liên kết phân loại bài và dữ liệu vòng đời gợi ý Topic của M05. Chỉ chuyển hai lớp Trending sang discovery. AI trả kết quả gợi ý, còn topic quản lý việc gán và phản hồi.',
     'post': 'Gộp bài và bình luận; nhận Upvote từ M12 vì quy tắc vote phụ thuộc nội dung. Nhận Mention từ M01 vì lớp này lưu một lần nhắc trong Post/Comment; discovery chỉ cung cấp tìm người được gợi ý.',
@@ -65,7 +64,7 @@ RATIONALE = {
     'notification': 'Giữ thông báo, gộp upvote và cấu hình mute của M07; chuyển Follow ra interaction. NotificationEmail vẫn là bản ghi thông báo có quy tắc nghiệp vụ, dù bộ gửi SMTP/cron được cung cấp bởi common.',
     'chat': 'Giữ năm lớp M16, gồm Conversation cho DM và nhóm chat. Không thêm liên kết Group–Conversation; quy tắc M16 đã tách hai loại nhóm.',
     'ai': 'Giữ AiDecisionLog và PostSummary từ M13. Post.embedding, needsEmbedding và scanScore vẫn thuộc Post; không chuyển từng thuộc tính sang ai. Đề xuất chuyển lớp đo chất lượng TopicSuggestionStat sang statistics.dashboard.',
-    'administration': 'Gộp M08, M09, M10 thành bốn sub-package của ADR. Chuyển riêng UserWarningStatus sang user. Đề xuất giữ hai lớp nhật ký nghiệp vụ tại administration.system, để common chỉ cung cấp cổng append; đây là diễn giải cần làm rõ khi hoàn thiện ADR, chưa phải quyết định đã chốt.',
+    'administration': 'Gộp M08, M09, M10 thành bốn sub-package của ADR. Chuyển riêng UserWarningStatus sang user. Chuyển AdminLog, ModerationLog và ConfigSwitch sang common theo ADR-003; administration vẫn kiểm quyền chỉnh cấu hình/xem log.',
     'statistics': 'reward giữ các lớp huy hiệu, danh hiệu và bảng xếp hạng M12; dashboard giữ bảy lớp M15 và nhận TopicSuggestionStat từ M13. Các thuộc tính điểm sẵn có của User/Post/Comment không di chuyển theo chức năng tính điểm.',
 }
 
@@ -129,13 +128,13 @@ def build():
     cross = [r for r in rels if OWNER[r['Lớp A']] != OWNER[r['Lớp B']]]
     parts = ['''---
 ma_tai_lieu: EC-CODE-MODULES
-phien_ban: 0.1
-trang_thai: Bản đề xuất — chưa chốt
-ngay: 2026-12-01
-nguon: ADR-001 (Proposed, 2026-12-01); EC-SYS v1.0; CD-SYS v1.0; DB-SYS v1.0
+phien_ban: 0.2
+trang_thai: Ownership đã chốt theo ADR-003; góc nhìn phân tích, chưa phải code
+ngay: 2026-12-03
+nguon: ADR-001 và ADR-003 (Q&A, 2026-12-03); EC-SYS v1.0; CD-SYS v1.0; DB-SYS v1.0
 pham_vi: Phân nhóm EC theo module code; đối chiếu CD và DB; không sửa mô hình gốc
 ---
-# Đề xuất phân chia lớp thực thể theo module code của iShare
+# Phân chia lớp thực thể theo module code của iShare
 
 <!-- [Vietnamese Doc] Tài liệu theo yêu cầu của người dùng; các bảng dữ liệu được lấy từ mô hình đã chốt. -->
 
@@ -143,11 +142,11 @@ pham_vi: Phân nhóm EC theo module code; đối chiếu CD và DB; không sửa
 
 Tài liệu này tạo một góc nhìn EC theo module code của modular monolith, để dùng khi tổ chức package và trình bày báo cáo. Chỉ thay cách nhóm và nhãn sở hữu code. Tên lớp, nhóm lớp, thuộc tính, thuộc tính dẫn xuất, ràng buộc, các đầu quan hệ, bội số, loại quan hệ và mã truy vết đều lấy nguyên từ EC đã chốt. Không trích danh từ lại, không gộp hoặc tách thực thể và không thêm lớp kỹ thuật.
 
-Phần thực hiện lần này là **bản đề xuất EC**. CD và DB được đọc để kiểm tra tính liên tục và lập bảng ánh xạ; chưa viết lại các tài liệu CD/DB hay sửa EC-Mxx/EC-SYS. Các trạng thái đã chốt và quyết định cũ được giữ nguyên.
+Góc nhìn CODE-MODULES đồng bộ ownership với CD/DB và ADR-003. Giữ nguyên dữ liệu phân tích EC/CD/DB-SYS và Mxx; chỉ đổi nhãn owner code.
 
 ''']
     parts.append(table(['Nguồn', 'Vai trò'], [
-        {'Nguồn': f'[ADR-001]({link(ADR)})', 'Vai trò': 'Đầu vào kiến trúc mới, trạng thái Proposed; không coi là bằng chứng code đã thực thi'},
+        {'Nguồn': f'[ADR-001]({link(ADR)})', 'Vai trò': 'Đầu vào kiến trúc đã chốt, cập nhật ADR-003; không là bằng chứng code đã thực thi'},
         {'Nguồn': '[EC-SYS v1.0](EC-SYS.md)', 'Vai trò': 'Nguồn chính của 74 lớp, 280 thuộc tính, 16 lớp liên kết và 146 quan hệ sau hợp nhất'},
         {'Nguồn': '[CD-SYS v1.0](../cd/CD-SYS.md)', 'Vai trò': '74 lớp; 342 dòng thuộc tính có kiểu, 54 enum, 134 thuộc tính đối tượng; 134 quan hệ thành phần–toàn thể và 12 quan hệ giữ nguyên'},
         {'Nguồn': '[DB-SYS v1.0](../db/DB-SYS.md)', 'Vai trò': '74 bảng ứng viên; loại 9, còn 65 bảng và 405 dòng cột trong lược đồ cuối'},
@@ -156,29 +155,17 @@ Phần thực hiện lần này là **bản đề xuất EC**. CD và DB đượ
     ]))
     parts.append('''Các bảng EC-M01…EC-M16 v1.1 đã được hợp nhất ở EC-SYS. Chọn bản hệ thống làm tập dữ liệu chuẩn để không đưa trở lại các lớp/quan hệ trùng trước hợp nhất. Các mã `FR-Mxx`, `BR-Mxx`, `R-Mxx-nn` vẫn mang mã BA; không đổi chúng sang tên package code.
 
-**Giới hạn xác minh code:** tại thời điểm đọc workspace, `source/backend/src` và `source/frontend` đều có 0 file nguồn. Các tệp build/bin hiện có không chứng minh ranh giới module trong source. Vì vậy, tài liệu chỉ kết luận về mô hình và đề xuất phân chia; chưa khẳng định implementation tuân thủ ADR.
+**Giới hạn xác minh code:** đây là góc nhìn phân tích và ownership; scaffold đã có nhưng chưa chứng minh các module tuân thủ thiết kế này. Không dùng số file nguồn của lần khảo sát cũ làm trạng thái workspace hiện tại.
 
 ## 2. Nhận xét kiến trúc và các phương án
 
-### 2.1 Những điểm chưa thể suy ra chỉ từ việc đổi module
+### 2.1 Quyết định Q&A cập nhật 2026-12-03
 
-- ADR §2.2 liệt kê **12 package tổng cộng: 11 module nghiệp vụ và common**. Cụm “12 module + common” ở §3 không khớp danh sách; tài liệu này dùng đúng 12 tên thực sự được liệt kê.
-- Quan hệ dữ liệu xuyên module vẫn tồn tại trong modular monolith. Không xóa quan hệ hoặc FK để làm sơ đồ trông như không có phụ thuộc vòng. Quan hệ EC/CD không phải mũi tên gọi service.
-- Giữ nguyên mọi thuộc tính CD rồi chuyển nguyên các lớp sang Java package **không tự bảo đảm** phân tầng ADR. Ví dụ User.bookmarks → interaction, User.notificationSetting → notification và User.earnedBadges → statistics đều đi lên tầng; AiDecisionLog.post → post cũng đi lên tầng. Đây là xung đột với cách hiện thực trực tiếp mô hình, không phải lý do sửa EC.
-- ADR chưa quy định đủ chiều phối hợp: post → topic khi gán phân loại nhưng topic cũng cần dữ liệu Post; ai lưu liên kết nội dung nhưng post gọi ai; notification nhận event từ statistics/chat nhưng có quan hệ tới chúng. Quy tắc DIP hiện nêu riêng post–group chưa bao phủ hết các trường hợp.
-- Không có căn cứ “mọi quan hệ 1–1 sau khi cùng module thì phải gộp”: User–Profile và các cặp khác đã được chốt tách riêng ở MD-14. Giữ nguyên kể cả sau khi cùng chủ sở hữu code.
+11 module nghiệp vụ + common, workflow kỹ thuật. Common sở hữu ba lớp AdminLog/ModerationLog/ConfigSwitch; không đổi thuộc tính/quan hệ gốc. Entity được tham chiếu xuyên module để Hibernate update tạo FK, chỉ hai chiều khi cần; cascade hạn chế trong module, không xuyên module. Đồ thị entity khác đồ thị gọi service, service vẫn chỉ truy cập dữ liệu owner khác qua service. Không event/outbox/broker và không SQL xuyên module. Xem [ADR-003](../../adr/ADR-003-backend-implementation-decisions.md).
 
-### 2.2 Các cách phân chia đã cân nhắc
+### 2.2 Phương án đã cân nhắc
 
-''')
-    parts.append(table(['Phương án', 'Hiệu năng', 'Độ phức tạp / bảo trì', 'Phân quyền và ranh giới', 'Kết luận'], [
-        {'Phương án': 'A. Giữ nhóm 16 BA; thêm mapping ở ngoài', 'Hiệu năng': 'Không đổi truy vấn hay lưu trữ', 'Độ phức tạp / bảo trì': 'Ít thay tài liệu nhưng sơ đồ báo cáo và package khó đối chiếu; vote/follow vẫn tản mạn', 'Phân quyền và ranh giới': 'Cần kiểm soát truy cập chéo như hiện tại; chưa giải quyết ownership code', 'Kết luận': 'Giữ làm lịch sử/truy vết, không chọn làm góc nhìn code mới'},
-        {'Phương án': 'B. Một bản phân nhóm EC theo ownership code, bảo toàn dữ liệu; common chỉ có cổng kỹ thuật', 'Hiệu năng': 'Không đổi schema hoặc thuật toán; chưa có phép đo để kết luận nhanh/chậm hơn', 'Độ phức tạp / bảo trì': 'Có thêm mapping và adapter/port, nhưng mỗi lớp một owner; không nhân bản mô hình', 'Phân quyền và ranh giới': 'Luật audit, email, config nằm ở chủ nghiệp vụ; cổng common không cho caller vượt quyền', 'Kết luận': 'Đề xuất dùng trong tài liệu này'},
-        {'Phương án': 'C. Chuyển cả lớp audit/config/email vào common theo tiện ích dùng chung', 'Hiệu năng': 'Không có lợi ích hiệu năng được chứng minh từ đổi package', 'Độ phức tạp / bảo trì': 'Ít cổng trung gian ban đầu; common chứa nhiều quan hệ tới module tầng trên và trở thành điểm kết dính', 'Phân quyền và ranh giới': 'Dễ trộn luật xem audit, quyền chỉnh config và quy tắc email với hạ tầng; trái nguyên tắc common chỉ kỹ thuật nếu bê nguyên nghiệp vụ vào', 'Kết luận': 'Không chọn trong bản đề xuất; ADR cần làm rõ writer và data owner'},
-    ]))
-    parts.append('''**Quy tắc đọc đề xuất:** module sở hữu dữ liệu chịu trách nhiệm repository và thay đổi trạng thái; module phát sinh nghiệp vụ có thể đề nghị thay đổi qua API/port. Không suy ra rằng statistics được ghi trực tiếp users.total_points hoặc administration được ghi trực tiếp user_warning_statuses. common cung cấp hợp đồng kỹ thuật không có import lớp nghiệp vụ tầng trên; adapter của module sở hữu thực thi hợp đồng. Đây là hướng phối hợp được đề xuất, chưa phải adapter đã triển khai.
-
-**Giới hạn của yêu cầu bảo toàn:** báo cáo EC/CD/DB có thể giữ nguyên toàn bộ mô hình và chỉ đổi nhóm. Chưa thể đồng thời tuyên bố chuyển nguyên mọi object field CD vào entity Java và bảo đảm đồ thị import không vòng theo ADR. Cách biểu diễn runtime qua API, port, ID/DTO hay mapping persistence cần một thiết kế triển khai riêng; bản này không tự thay thế các thuộc tính CD bằng ID/DTO.
+Owner audit/config ở administration giúp tập trung quản trị nhưng cần cổng đảo chiều; Q&A chọn common để giữ truy cập tầng dưới trực tiếp. Đổi owner không chứng minh hiệu năng tăng. Giữ nguyên mô hình BA SYS/Mxx, chỉ cập nhật góc nhìn CODE-MODULES; không gộp User/Profile hay tái tạo bảng dẫn xuất đã loại.
 
 ## 3. Danh sách module code và truy vết BA
 
@@ -195,7 +182,7 @@ Các số quan hệ ngoài dưới đây đếm số quan hệ chạm module, v�
                         'Bảng DB cuối': sum(table_by_class[c] in final for c in names),
                         'Các lớp sở hữu': ', '.join(names) if names else 'Không có lớp nghiệp vụ'})
     parts.append(table(['Module', 'Tên', 'Lớp', 'Thuộc tính EC', 'Quan hệ nội bộ', 'Quan hệ ngoài', 'Bảng DB cuối', 'Các lớp sở hữu'], summary))
-    parts.append('**Tổng:** 74 lớp, 280 thuộc tính EC; 51 quan hệ nội bộ + 95 quan hệ xuyên module = 146 quan hệ; 65 bảng DB cuối. Phân nhóm lại không nhằm làm số lớp của mọi module bằng nhau: số lớp không đo được đầy đủ khối lượng code, kiểm thử hoặc độ khó nghiệp vụ.\n\n')
+    parts.append('**Tổng:** 74 lớp, 280 thuộc tính EC; 47 quan hệ nội bộ + 99 quan hệ xuyên module = 146 quan hệ; 65 bảng DB cuối. Phân nhóm lại không nhằm làm số lớp của mọi module bằng nhau: số lớp không đo được đầy đủ khối lượng code, kiểm thử hoặc độ khó nghiệp vụ.\n\n')
     mapping = []
     for n in range(1, 17):
         old = f'M{n:02d}'
@@ -206,7 +193,7 @@ Các số quan hệ ngoài dưới đây đếm số quan hệ chạm module, v�
     parts.append(table(['Module BA', 'Lớp sở hữu cũ', 'Đích theo lớp'], mapping))
     parts.append('''## 4. Các quyết định phân nhóm cần đọc trước
 
-Đây là đề xuất của tài liệu, không ghi đè các MD/DD đã chốt và không tự sửa ADR.
+Ownership áp dụng quyết định Q&A/ADR-003, không ghi đè dữ liệu nghiệp vụ MD/DD.
 
 ''')
     decisions = [
@@ -216,8 +203,8 @@ Các số quan hệ ngoài dưới đây đếm số quan hệ chạm module, v�
         ('P-04', 'Mention → post; gợi ý @mention → discovery', 'Giữ Mention.notifiedAt và R-M01-06/07/08: người được nhắc và vị trí trong bài/bình luận. Không tạo lớp MentionSuggestion, không xóa quan hệ tới User.'),
         ('P-05', 'TopicSuggestion/Feedback/SuggestedTopic/ChosenTopic → topic', 'AI cung cấp kết quả; dữ liệu gợi ý đã được dùng, trạng thái stale và phản hồi lựa chọn gắn với phân loại. Không chuyển các liên kết này sang ai chỉ vì có AI tham gia.'),
         ('P-06', 'TopicTrendingStat/TagTrendingStat/PostTrendingStat/PostSearchStat → discovery', 'Giữ kế thừa R-M05-15/16, R-M14-01, R-M06-01 và thuộc tính dẫn xuất. PostSearchStat vẫn có ở EC/CD nhưng bảng đã bị loại ở DB.'),
-        ('P-07', 'AdminLog/ModerationLog → administration.system; common cung cấp cổng append', 'ADR định vị thao tác ghi audit ở common, chưa chỉ rõ chủ sở hữu hai lớp hiện có. Đề xuất phân biệt writer kỹ thuật với data owner để giữ common không chứa mô hình nghiệp vụ. Giữ riêng hai lớp, mọi quan hệ đích và quyền xem theo FR; không gộp thành AuditLog mới.'),
-        ('P-08', 'ConfigSwitch/Banner/BannerDismissal/Proposal → administration.system', 'common chỉ có cổng đọc config; không sở hữu quyền chỉnh, lời mời vai trò hoặc lượt đóng banner. User và các module tầng dưới không gọi trực tiếp administration để đọc config.'),
+        ('P-07', 'AdminLog/ModerationLog → common theo ADR-003', 'Q&A đã chốt common là owner; administration giữ quyền đọc log và nghiệp vụ quản trị. Giữ riêng hai lớp, mọi quan hệ đích và quyền xem theo FR; không gộp thành AuditLog mới.'),
+        ('P-08', 'ConfigSwitch → common; Banner/BannerDismissal/Proposal → administration.system', 'common sở hữu config và cung cấp service; administration kiểm quyền chỉnh. Lời mời vai trò và lượt đóng banner vẫn ở administration. User và các module tầng dưới không gọi trực tiếp administration để đọc config.'),
         ('P-09', 'NotificationEmail và NotificationSetting → notification', 'SMTP/cron ở common là cơ chế gửi, không đổi owner của bản ghi hàng đợi hay cài đặt. Không thêm EmailQueue thay NotificationEmail, không chuyển mute sang interaction/chat.'),
         ('P-10', 'TopicSuggestionStat → statistics.dashboard', 'Lớp tổng hợp đo tỷ lệ được giữ lại phục vụ thống kê; quan hệ phụ thuộc R-M13-04 tới TopicSuggestionFeedback giữ nguyên. Đây là lựa chọn bổ sung chi tiết cho ADR; không phải đổi cách tính hoặc sinh bảng mới.'),
         ('P-11', 'PostSummary/AiDecisionLog → ai; embedding vẫn ở Post', 'Giữ R-M13-01/02/03. Liên kết dữ liệu ai–post không có nghĩa ai service phải gọi trực tiếp post tầng trên. Cần port/adapter hoặc thiết kế mapping khi hiện thực; không đổi mô hình ở bản này.'),
@@ -270,7 +257,7 @@ Mỗi thuộc tính được định nghĩa đầy đủ đúng một lần tạ
         else:
             parts.append('Không có quan hệ EC chạm một lớp thuộc module khác. Điều này không kết luận common không có phụ thuộc kỹ thuật từ các module khác.\n\n')
     parts.append('<a id="cross-module-relations"></a>\n\n## 6. Quan hệ xuyên module — danh mục đầy đủ\n\n')
-    parts.append('95 quan hệ dưới đây cộng với 51 quan hệ nội bộ ở §5 tạo đúng tập 146 quan hệ của EC-SYS. Mỗi ID xuất hiện một lần trong hai tập chuẩn này; bảng “Mã tra” chỉ là chỉ mục. Cột Module A/B được suy ra từ chủ sở hữu lớp; toàn bộ cột quan hệ gốc được giữ nguyên. Với Kế thừa/Phụ thuộc, dấu “—” ở bội số vẫn được giữ, không đổi thành 1–n. Các quan hệ cùng một cặp lớp nhưng khác vai trò không bị khử trùng.\n\n')
+    parts.append('99 quan hệ dưới đây cộng với 47 quan hệ nội bộ ở §5 tạo đúng tập 146 quan hệ của EC-SYS. Mỗi ID xuất hiện một lần trong hai tập chuẩn này; bảng “Mã tra” chỉ là chỉ mục. Cột Module A/B được suy ra từ chủ sở hữu lớp; toàn bộ cột quan hệ gốc được giữ nguyên. Với Kế thừa/Phụ thuộc, dấu “—” ở bội số vẫn được giữ, không đổi thành 1–n. Các quan hệ cùng một cặp lớp nhưng khác vai trò không bị khử trùng.\n\n')
     parts.append(table(rh + ['Module A', 'Module B', 'Ý nghĩa'], [
         {**r, 'Module A': OWNER[r['Lớp A']], 'Module B': OWNER[r['Lớp B']], 'Ý nghĩa': meanings[r['ID']]} for r in cross]))
     pairs = Counter(tuple(sorted([OWNER[r['Lớp A']], OWNER[r['Lớp B']]])) for r in cross)
@@ -285,7 +272,7 @@ Mỗi thuộc tính được định nghĩa đầy đủ đúng một lần tạ
 
 ''')
     parts.append(table(['Phần', 'Giữ nguyên', 'Chỉ thay ở góc nhìn module mới'], [
-        {'Phần': 'EC', 'Giữ nguyên': '74 lớp, 280 thuộc tính, 16 lớp liên kết, 146 quan hệ; mô tả, nguồn và ràng buộc', 'Chỉ thay ở góc nhìn module mới': 'Nhóm lớp và nhãn owner code; phân loại 51 nội bộ/95 ngoài'},
+        {'Phần': 'EC', 'Giữ nguyên': '74 lớp, 280 thuộc tính, 16 lớp liên kết, 146 quan hệ; mô tả, nguồn và ràng buộc', 'Chỉ thay ở góc nhìn module mới': 'Nhóm lớp và nhãn owner code; phân loại 47 nội bộ/99 ngoài'},
         {'Phần': 'CD', 'Giữ nguyên': '74 lớp, id, kiểu và null/bắt buộc, 342 dòng thuộc tính, 54 enum, 134 thuộc tính đối tượng, loại/chiều của 146 quan hệ CD', 'Chỉ thay ở góc nhìn module mới': 'Áp cùng owner theo lớp; không dùng lại loại Liên kết ở EC để ghi đè quan hệ đã chuyển ở CD'},
         {'Phần': 'DB', 'Giữ nguyên': '65 bảng cuối, 405 dòng cột, PK/FK, kiểu, null, duy nhất và quyết định loại/giữ dẫn xuất', 'Chỉ thay ở góc nhìn module mới': 'Owner của bảng theo lớp sinh ra; giữ FK xuyên owner, không đổi tên bảng hay chuyển cột giữa bảng'},
     ]))
@@ -322,16 +309,7 @@ Khi dựng lại sơ đồ phân tích theo code, tạo package theo §3, đặt
 
 Ví dụ: `Upvote` chuyển nhãn owner M12 → post, giữ `upvotedAt` và ba quan hệ R-M12-01/02/03. Hai quan hệ tới Post/Comment trở thành nội bộ post; quan hệ tới User vẫn xuyên module. Đến DB, bảng vẫn là `upvotes` với các cột/khóa hiện có; không tạo bảng điểm thay cho lượt vote.
 
-Các điểm kiến trúc còn cần chốt trước hiện thực ranh giới code:
-
-1. Thống nhất số module ở ADR: danh sách hiện có là 11 nghiệp vụ + common.
-2. Làm rõ audit writer trong common và owner của `AdminLog`/`ModerationLog`. Bản này đề xuất owner administration.system; không coi cách diễn giải đó là ADR đã sửa.
-3. Giải quyết câu “follow post” của ADR so với Follow chỉ có User/Topic trong EC đã chốt. Bản này bảo toàn EC; không lén bổ sung quan hệ.
-4. Làm rõ vị trí tính `TopicSuggestionStat` và vòng đời `Mention`, hai lớp ADR chưa phân owner trực tiếp. Đề xuất lần lượt statistics.dashboard và post.
-5. Bổ sung cách phối hợp post–topic, post–ai, user–interaction/notification/statistics, các event cùng tầng và các tham chiếu audit. Kiểm tra quyền và khả năng đọc nội dung private vẫn ở module nghiệp vụ, không giao cho common.
-6. Event sau giao dịch, độ bền sự kiện, retry/idempotency và việc dùng Spring Modulith còn mở trong ADR. Không thêm Outbox/Inbox/EventRecord vào EC/DB của bản này. Chưa có bằng chứng kiểm thử cho cam kết không mất sự kiện.
-
-Các mục trên giới hạn kết luận về architecture; chúng không ngăn lập bản phân nhóm bảo toàn EC này. Không cần thay đổi yêu cầu nghiệp vụ để sử dụng bản đề xuất như một góc nhìn báo cáo.
+Các quyết định kiến trúc tại ADR-003 đã thay thế phần còn mở cũ: common sở hữu ba lớp audit/config, Follow chỉ User/Topic, Mention ở post, TopicSuggestionStat ở statistics.dashboard. Gọi trực tiếp/job, không event/Modulith/outbox và không SQL xuyên module. NFR, batch job và retention chưa có FR vẫn mở; không khẳng định runtime đã được triển khai.
 
 ## 10. Kiểm chứng và trạng thái bàn giao
 
@@ -342,16 +320,16 @@ Các mục trên giới hạn kết luận về architecture; chúng không ngă
         {'Kiểm tra': 'Quan hệ', 'Kết quả mong đợi và đã đối chiếu khi sinh tài liệu': '146/146 dòng quan hệ gốc bằng nhau theo mọi cột, gồm ID, hai đầu, bội số, dạng, loại, bên chính, căn cứ và nguồn'},
         {'Kiểm tra': 'Lớp liên kết', 'Kết quả mong đợi và đã đối chiếu khi sinh tài liệu': '16/16 dòng lớp liên kết giữ nguyên'},
         {'Kiểm tra': 'Truy vết CD/DB', 'Kết quả mong đợi và đã đối chiếu khi sinh tài liệu': 'Tập lớp CD trùng EC; 74 ánh xạ bảng ứng viên, 65 bảng cuối; 9 bảng loại không phục hồi'},
-        {'Kiểm tra': 'Bảo toàn đầu vào', 'Kết quả mong đợi và đã đối chiếu khi sinh tài liệu': 'SHA-256 của 51 EC/CD/DB gốc, conventions và ADR trước/sau không đổi'},
+        {'Kiểm tra': 'Bảo toàn đầu vào', 'Kết quả mong đợi và đã đối chiếu khi sinh tài liệu': 'SHA-256 của mô hình BA EC/CD/DB gốc và conventions không đổi; ADR được cập nhật trước khi sinh góc nhìn mới'},
         {'Kiểm tra': 'Đường dẫn', 'Kết quả mong đợi và đã đối chiếu khi sinh tài liệu': 'Các liên kết tệp cục bộ tồn tại; anchor module có đích'},
     ]))
     parts.append(f'''Tài liệu do công cụ [build_ec_module_proposal.py]({link(Path(__file__))}) sinh từ các bảng đã chốt, không phải tool check_ec.py thông thường cho một EC-Mxx. Có thể tái kiểm chứng bằng `python .agents/.gpt/system_analysis/module-regrouping/build_ec_module_proposal.py --check` từ gốc repository. Báo cáo đối chiếu và fingerprint đầu vào lưu ở [verification.json]({link(MANIFEST)}).
 
-**Trạng thái:** bản đề xuất 0.1 để người dùng xem xét; kiểm tra cơ học không thay thế việc người dùng chốt phương án. Không đổi module registry, FR, conventions, các bản EC/CD/DB cũ hay ADR gốc. Không sửa code hoặc tạo migration trong lượt này.
+**Trạng thái:** ownership code 0.2 theo Q&A/ADR-003. Kiểm tra bảo toàn không phải kiểm chứng runtime. Không sửa FR, mô hình BA SYS/Mxx hoặc mã nguồn sản phẩm.
 ''')
     OUT.write_text(''.join(parts), encoding='utf-8', newline='\n')
     assert source_hashes() == before, 'Source model changed while generating'
-    MANIFEST.write_text(json.dumps({'date': '2026-12-01', 'source_sha256': before,
+    MANIFEST.write_text(json.dumps({'date': '2026-12-03', 'source_sha256': before,
         'output': str(OUT.relative_to(ROOT)), 'counts': {
             'classes': len(classes), 'attributes': len(attrs), 'relationships': len(rels),
             'internal_relationships': len(rels) - len(cross), 'cross_relationships': len(cross),

@@ -120,7 +120,7 @@ class Mention {
   -notifiedAt : Instant
   -mentionedUser : User
 }
-class AdminLog <<administration>> {
+class AdminLog <<common>> {
 }
 class AiDecisionLog <<ai>> {
 }
@@ -134,7 +134,7 @@ class Group <<group>> {
 }
 class GroupMember <<group>> {
 }
-class ModerationLog <<administration>> {
+class ModerationLog <<common>> {
 }
 class MutedPost <<notification>> {
 }

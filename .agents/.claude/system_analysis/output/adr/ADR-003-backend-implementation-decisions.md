@@ -1,0 +1,63 @@
+# ADR-003 — Quyết định triển khai backend sau Q&A
+
+**Trạng thái:** Accepted — tổng hợp lựa chọn trực tiếp của người dùng trong Q&A, cập nhật 2026-12-03.
+**Ngôn ngữ:** Tiếng Việt theo cuộc trao đổi.
+
+## 1. Phạm vi và thứ tự áp dụng
+
+ADR này cập nhật các lựa chọn triển khai của [ARCH-001](../architecture/ARCH-001-kien-truc-va-skeleton.md), [ADR-001](ADR-001-chia-module-he-thong.md) và [ADR-002](ADR-002-four-layer-backend-modules.md). Các lựa chọn dưới đây thay thế mô tả khác biệt của ARCH-001 v0.4. Không sửa yêu cầu nghiệp vụ FR, không tuyên bố scaffold đã triển khai các chức năng.
+
+## 2. Các quyết định đã chốt
+
+| Mã | Nội dung | Quyết định |
+|---|---|---|
+| Q-01 | Đơn vị chạy/build | Một main Spring Boot, một Gradle project; Java 25, Spring Boot 4.2.0; một instance backend |
+| Q-02 | Cấu trúc | Modular monolith: 11 module nghiệp vụ + common, bốn layer; workflow chỉ điều phối |
+| Q-03 | Phối hợp | Gọi service trực tiếp và job; không RabbitMQ, outbox hay event nội bộ |
+| Q-04 | Giao dịch | Gom các ghi bắt buộc trong cùng transaction; gọi AI ngoài transaction ghi; SSE sau commit |
+| Q-05 | Đọc/ghi liên module | Chỉ qua service; không SQL/JDBC/repository đọc hay ghi trực tiếp bảng module khác, kể cả discovery/statistics |
+| Q-06 | Schema | Hibernate ddl-auto=update; không Flyway, không script FK riêng làm phương án mặc định |
+| Q-07 | Quan hệ persistence | Có FK tại DB, tạo từ association annotation JPA/Hibernate; cho phép entity xuyên module; chỉ hai chiều khi cần |
+| Q-08 | Cascade | Mặc định không dùng; hạn chế cho cha–con chung vòng đời trong cùng module; không cascade/orphanRemoval xuyên module |
+| Q-09 | Mapping | Giữ MapStruct và Lombok; không dùng @Data máy móc trên entity JPA |
+| Q-10 | API | JSON envelope {code, message, data}; code số HTTP, HTTP status thực tế khớp code; không ProblemDetail/mã lỗi chuỗi trên wire |
+| Q-11 | Ownership | common sở hữu ConfigSwitch, ModerationLog, AdminLog; administration kiểm quyền chỉnh config/xem audit |
+| Q-12 | AI | OpenAI Java SDK; gửi bài lưu trạng thái chờ để job quét; tối đa hai lần gọi AI cho mỗi phiên bản nội dung, sau đó lỗi thì chuyển duyệt thủ công; không retry chồng SDK/job |
+| Q-13 | Realtime | SSE một kết nối chung mỗi tab, gửi tin bằng HTTP POST; DB là nguồn tải lại khi kết nối gián đoạn |
+| Q-14 | Phiên | Access JWT 1 giờ, refresh token 30 ngày; cả hai lưu localStorage; refresh xoay vòng, DB lưu bản băm/trạng thái phiên |
+| Q-15 | Google | OAuth redirect qua backend trong popup; backend callback xác minh và cấp phiên; postMessage tới đúng origin frontend; frontend kiểm origin/source và chỉ tiếp nhận/lưu token |
+| Q-16 | Local | Hai origin: FE http://localhost:5173, BE http://localhost:8080; CORS allowlist FE; không Vite proxy làm mặc định; cấu hình triển khai để sau |
+| Q-17 | Upvote | Đặt trạng thái thêm/bỏ rõ ràng; gửi lặp không đảo trạng thái; điểm/thông báo chỉ thay đổi theo delta thực tế |
+| Q-18 | Lưu giữ | Theo từng loại dữ liệu và FR; bài hết 7 ngày chỉ đánh dấu không khôi phục, bình luận giữ nội dung, tài khoản xử lý PII theo FR, audit append-only; thời hạn chưa có FR vẫn mở |
+
+## 3. Hệ quả và các phương án đã cân nhắc
+
+| Quyết định chọn | Phương án thay thế | Đánh đổi chấp nhận |
+|---|---|---|
+| Gọi trực tiếp + job | Outbox + RabbitMQ | Ít hạ tầng; phải lưu trạng thái/phiên bản/lần thử để phục hồi và chống ghi trùng |
+| Hibernate update | Flyway + validate | Entity thuận tiện cho local; không có lịch sử migration tái lập, cần kiểm schema thực tế kể cả FK |
+| Entity association xuyên module | ID-only + FK bằng DDL riêng | Hibernate có metadata tạo FK; entity có thể phụ thuộc vòng, cần ngoại lệ persistence trong ArchUnit |
+| Chỉ đọc qua service | SQL đọc xuyên module | Bảo vệ ownership; cần batch API và đo chi phí ghép/lọc/phân trang, không khẳng định đã tối ưu tải |
+| MapStruct/Lombok | Mapping/accessor thủ công | Giảm code lặp; thêm annotation processing và cần kiểm soát equals/hashCode/toString của entity |
+| Envelope code số HTTP | DTO trực tiếp + ProblemDetail code chuỗi | Giữ contract đã chọn; status không phân biệt đủ mọi lỗi nghiệp vụ, chi tiết payload từng endpoint còn thuộc API Contract |
+| localStorage cả hai token | Refresh cookie HttpOnly | Chấp nhận JavaScript/XSS có thể đọc cả token dài hạn; xoay vòng không loại bỏ rủi ro này |
+| OAuth popup + postMessage | FE nhận mã rồi đổi token; hoặc phiên cookie | Backend giữ nghiệp vụ OAuth; phải kiểm origin/source, popup lifecycle và OAuth state; token không đưa vào URL |
+| Upvote đặt trạng thái | Toggle + idempotency key | Gửi lặp cùng trạng thái an toàn; cần unique constraint và cập nhật điểm theo thay đổi thực tế |
+
+## 4. Ranh giới và kiểm chứng
+
+Đồ thị gọi service giữ chiều tầng ở ADR-001. Đồ thị entity có thể hai chiều: không kiểm cấm vòng module trên mọi Java import như trước. Chỉ entity được tham chiếu entity liên module cho persistence; service của caller không được đi qua association để đọc/ghi dữ liệu module khác thay cho gọi service owner. DTO không chứa entity. Cascade xuyên module bị cấm, kiểm N+1 và tải LAZY trong test PostgreSQL.
+
+Hai service ghi có transaction riêng nối tiếp không tạo ra rollback chung. Workflow cần một bước transactional qua bean khác hoặc TransactionTemplate bao toàn bộ ghi bắt buộc. Job nhận việc bằng khóa/cập nhật có điều kiện, lưu phiên bản và số lần thử bền; áp kết quả và điểm/thông báo trong cùng transaction, SSE sau commit. Tối đa hai lần gọi gồm cả lần đầu; không tự cấp lại ngân sách thử sau restart.
+
+## 5. Nội dung còn mở và phạm vi cập nhật
+
+- Trước khi code job, đối chiếu schema hiện có với nhu cầu lưu phiên bản/lần thử/claim bền; nếu thiếu metadata thì thiết kế bổ sung phải được ghi nhận riêng. Đợt mapping vẫn giữ 405 cột, không tuyên bố schema này đã đủ cho mọi cơ chế phục hồi.
+- Tần suất/batch/concurrency job, NFR định lượng và dữ liệu kiểm định tải; không tự suy ra từ một instance.
+- Danh sách association cần chiều ngược/cascade trong module sẽ xác định theo use case, không mặc định mọi quan hệ UML là JPA association hoặc JPA inheritance.
+- Thời hạn dọn token, dữ liệu tạm, audit/provider log chưa được FR quy định; không xóa hash token cũ khi còn cần phát hiện reuse.
+- Các body lỗi chi tiết và đường dẫn OAuth callback sẽ được ghi ở API Contract. Không so sánh message để điều khiển frontend và không tự thêm businessCode vào envelope đã chốt.
+- Namespace Java, tên property/biến môi trường chưa được chọn lại trong Q&A: scaffold hiện dùng vn.ishare/app.*, các ví dụ com.ishare/ishare.* ở ARCH phải được đối chiếu khi code.
+- Chỉ cấu hình local; domain/TLS/reverse proxy/triển khai để sau. Stack frontend và các OPEN ngoài phạm vi Q&A giữ nguyên.
+
+Đợt này cập nhật tài liệu và công cụ sinh góc nhìn ownership EC/CD/DB, không sửa source/backend, FR, EC/CD/DB-SYS hay tạo schema thật. Các mô hình SYS/Mxx vẫn là góc nhìn BA; CODE-MODULES là góc nhìn ownership mới.

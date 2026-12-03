@@ -1,6 +1,7 @@
 {
-  "date": "2026-12-01",
+  "date": "2026-12-03",
   "source_sha256": {
+    ".agents\\.claude\\system_analysis\\output\\adr\\ADR-001-chia-module-he-thong.md": "af706cbf06c7842e2a4562828f7f607a2ff1211ddb253957362edfe3da180dcd",
     ".agents\\.claude\\system_analysis\\output\\data-model\\cd\\CD-M01.md": "9dcb038c59c2044d994ad73323c67f8ee1fc4f0eb995b0b32d14427991ebc4b2",
     ".agents\\.claude\\system_analysis\\output\\data-model\\cd\\CD-M02.md": "761b650ab5b6c2b382ae068a72a0e15bc6c433c186e1f08a49d1e63444f23487",
     ".agents\\.claude\\system_analysis\\output\\data-model\\cd\\CD-M03.md": "2bc160fe76361c03075a1ea3a4d2858b6985a419025e2180f768057b0e0a25d2",
@@ -52,16 +53,15 @@
     ".agents\\.claude\\system_analysis\\output\\data-model\\ec\\EC-M14.md": "4cb38c08e9589e90d87b80d53bbde125818fac1e59c8350901efe219ba9e56ce",
     ".agents\\.claude\\system_analysis\\output\\data-model\\ec\\EC-M15.md": "aca7abedf53a60e2c31bd7063fbe9f1450c6254eaa6d976ffebddfb7e9969ee1",
     ".agents\\.claude\\system_analysis\\output\\data-model\\ec\\EC-M16.md": "c118081b1352086ebd924f85a5a8159f8a6b4c87f661e3b6496d9f800e88a74e",
-    ".agents\\.claude\\system_analysis\\output\\data-model\\ec\\EC-SYS.md": "208e5085ae259fca5f7168794be609b393ca5d7177466da16a1e2035ed2ad2fa",
-    "G:\\documents\\season9\\Report\\ADR-001-chia-module-he-thong.md": "b53cf7a191609f90a5f5e7f93bce92b704c344f09798dd75f42f094c352ab4a7"
+    ".agents\\.claude\\system_analysis\\output\\data-model\\ec\\EC-SYS.md": "208e5085ae259fca5f7168794be609b393ca5d7177466da16a1e2035ed2ad2fa"
   },
   "output": ".agents\\.claude\\system_analysis\\output\\data-model\\ec\\EC-CODE-MODULES.md",
   "counts": {
     "classes": 74,
     "attributes": 280,
     "relationships": 146,
-    "internal_relationships": 51,
-    "cross_relationships": 95,
+    "internal_relationships": 47,
+    "cross_relationships": 99,
     "association_classes": 16,
     "final_tables": 65,
     "removed_tables": 9

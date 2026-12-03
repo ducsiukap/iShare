@@ -1,4 +1,85 @@
 @startuml
 title CD - common
-rectangle "common: technical ports and utilities\n0 domain entities" as Scope
+skinparam classFontSize 13
+skinparam classAttributeFontSize 12
+skinparam linetype ortho
+hide circle
+hide methods
+skinparam classAttributeIconSize 0
+
+class AdminLog {
+  -id : long
+  -actionType : AdminActionType
+  -reason : String
+  -createdAt : Instant
+  -isBySystem : boolean
+  -actor : User
+  -targetUser : User
+  -configSwitch : ConfigSwitch
+  -banner : Banner
+  -post : Post
+  -comment : Comment
+  -group : Group
+  -reportCase : ReportCase
+  -appeal : Appeal
+  -topic : Topic
+  -tag : Tag
+}
+class ModerationLog {
+  -id : long
+  -actionType : ModerationActionType
+  -reason : String
+  -createdAt : Instant
+  -isByAi : boolean
+  -actor : User
+  -targetUser : User
+  -post : Post
+  -comment : Comment
+  -group : Group
+  -tag : Tag
+  -reportCase : ReportCase
+}
+class ConfigSwitch {
+  -id : long
+  -name : ConfigSwitchName
+  -status : SwitchStatus
+}
+class Appeal <<administration>> {
+}
+class Banner <<administration>> {
+}
+class Comment <<post>> {
+}
+class Group <<group>> {
+}
+class Post <<post>> {
+}
+class ReportCase <<administration>> {
+}
+class Tag <<topic>> {
+}
+class Topic <<topic>> {
+}
+class User <<user>> {
+}
+
+ModerationLog "0..*" o-- "0..1" User : R-M08-19
+ModerationLog "0..*" o-- "0..1" User : R-M08-20
+ModerationLog "0..*" o-- "0..1" Post : R-M08-21
+ModerationLog "0..*" o-- "0..1" Comment : R-M08-22
+ModerationLog "0..*" o-- "0..1" Group : R-M08-23
+ModerationLog "0..*" o-- "0..1" Tag : R-M08-24
+ModerationLog "0..*" o-- "0..1" ReportCase : R-M08-25
+AdminLog "0..*" o-- "0..1" User : R-M10-03
+AdminLog "0..*" o-- "0..1" User : R-M10-04
+AdminLog "0..*" o-- "0..1" ConfigSwitch : R-M10-05
+AdminLog "0..*" o-- "0..1" Banner : R-M10-06
+AdminLog "0..*" o-- "0..1" Post : R-M10-07
+AdminLog "0..*" o-- "0..1" Comment : R-M10-08
+AdminLog "0..*" o-- "0..1" Group : R-M10-09
+AdminLog "0..*" o-- "0..1" ReportCase : R-M10-10
+AdminLog "0..*" o-- "0..1" Appeal : R-M10-11
+AdminLog "0..*" o-- "0..1" Topic : R-M10-12
+AdminLog "0..*" o-- "0..1" Tag : R-M10-13
+
 @enduml

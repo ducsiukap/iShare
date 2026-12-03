@@ -1,4 +1,84 @@
 @startuml
 title DB - common
-rectangle "common: technical ports and utilities\n0 domain tables" as Scope
+hide circle
+skinparam linetype ortho
+
+entity admin_logs {
+  * id : bigint <<PK>>
+  --
+  * action_type : varchar(30)
+  reason : text
+  * created_at : timestamptz
+  * is_by_system : boolean
+  actor_id : bigint <<FK>>
+  target_user_id : bigint <<FK>>
+  config_switch_id : bigint <<FK>>
+  banner_id : bigint <<FK>>
+  post_id : bigint <<FK>>
+  comment_id : bigint <<FK>>
+  group_id : bigint <<FK>>
+  report_case_id : bigint <<FK>>
+  appeal_id : bigint <<FK>>
+  topic_id : bigint <<FK>>
+  tag_id : bigint <<FK>>
+}
+entity config_switches {
+  * id : bigint <<PK>>
+  --
+  * name : varchar(30)
+  * status : varchar(30)
+}
+entity moderation_logs {
+  * id : bigint <<PK>>
+  --
+  * action_type : varchar(30)
+  * reason : text
+  * created_at : timestamptz
+  * is_by_ai : boolean
+  actor_id : bigint <<FK>>
+  target_user_id : bigint <<FK>>
+  post_id : bigint <<FK>>
+  comment_id : bigint <<FK>>
+  group_id : bigint <<FK>>
+  tag_id : bigint <<FK>>
+  report_case_id : bigint <<FK>>
+}
+entity appeals <<administration>> {
+}
+entity banners <<administration>> {
+}
+entity comments <<post>> {
+}
+entity groups <<group>> {
+}
+entity posts <<post>> {
+}
+entity report_cases <<administration>> {
+}
+entity tags <<topic>> {
+}
+entity topics <<topic>> {
+}
+entity users <<user>> {
+}
+
+users |o--o{ admin_logs : actor_id
+users |o--o{ admin_logs : target_user_id
+config_switches |o--o{ admin_logs : config_switch_id
+banners |o--o{ admin_logs : banner_id
+posts |o--o{ admin_logs : post_id
+comments |o--o{ admin_logs : comment_id
+groups |o--o{ admin_logs : group_id
+report_cases |o--o{ admin_logs : report_case_id
+appeals |o--o{ admin_logs : appeal_id
+topics |o--o{ admin_logs : topic_id
+tags |o--o{ admin_logs : tag_id
+users |o--o{ moderation_logs : actor_id
+users |o--o{ moderation_logs : target_user_id
+posts |o--o{ moderation_logs : post_id
+comments |o--o{ moderation_logs : comment_id
+groups |o--o{ moderation_logs : group_id
+tags |o--o{ moderation_logs : tag_id
+report_cases |o--o{ moderation_logs : report_case_id
+
 @enduml

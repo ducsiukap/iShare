@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-01",
+  "date": "2026-12-03",
   "source_sha256": {
     ".agents\\.claude\\system_analysis\\output\\data-model\\cd\\CD-M01.md": "9dcb038c59c2044d994ad73323c67f8ee1fc4f0eb995b0b32d14427991ebc4b2",
     ".agents\\.claude\\system_analysis\\output\\data-model\\cd\\CD-M02.md": "761b650ab5b6c2b382ae068a72a0e15bc6c433c186e1f08a49d1e63444f23487",
@@ -140,7 +140,7 @@
     ".agents\\.claude\\system_analysis\\output\\data-model\\ec\\diagrams\\EC-M16.puml": "99d73d003b44075568f492de4b68bd32949d14c7835071f53e3a21c09f41864e",
     ".agents\\.claude\\system_analysis\\output\\data-model\\ec\\diagrams\\EC-SYS.png": "2abcbc61a9abc992ced3727dc912596dc16ada79aac6be613205d476ce49e1e9",
     ".agents\\.claude\\system_analysis\\output\\data-model\\ec\\diagrams\\EC-SYS.puml": "9757aa6234becca012b65380712fdcfc52387e5b16eb9f1d47e654e63f1cdb6f",
-    ".agents\\.claude\\system_analysis\\output\\data-model\\ec\\EC-CODE-MODULES.md": "39e3b7500127c85d72b3d61438b1690bc30d36fc34ce1acfb89bc842d3295184",
+    ".agents\\.claude\\system_analysis\\output\\data-model\\ec\\EC-CODE-MODULES.md": "ee3fcc00db68e5cba01b9cdb7e2fd621d2c15c04fdf8f5bfca88e44c7ed824a6",
     ".agents\\.claude\\system_analysis\\output\\data-model\\ec\\EC-M01.md": "14257ecd2196f75c8531e084b7d8449a76086769905b9d5af444b9ebba1fc159",
     ".agents\\.claude\\system_analysis\\output\\data-model\\ec\\EC-M02.md": "54266fb24f3b7ec7ecdd8a159dae54fec4926cfa34bf64364cf0b672379232ad",
     ".agents\\.claude\\system_analysis\\output\\data-model\\ec\\EC-M03.md": "be07b724162b317f668ba092e152b86417f6057269a2762091f4480a867d0da3",
@@ -166,8 +166,8 @@
     "object_fields": 134,
     "enum_types": 54,
     "relationships": 146,
-    "internal_relationships": 51,
-    "cross_relationships": 95,
+    "internal_relationships": 47,
+    "cross_relationships": 99,
     "composition": 1,
     "aggregation": 133,
     "inheritance": 4,

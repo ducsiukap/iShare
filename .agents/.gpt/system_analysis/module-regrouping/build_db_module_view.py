@@ -111,10 +111,10 @@ def build():
     parts = ['''---
 module: SYS
 ma_tai_lieu: DB-CODE-MODULES
-phien_ban: 0.1
-trang_thai: Bản nháp — mapping bảng theo module EC/CD, chờ duyệt
-ngay: 2026-12-01
-nguon: DB-SYS v1.0; CD-SYS v1.0; CD-CODE-MODULES v0.1; EC-CODE-MODULES v0.1
+phien_ban: 0.2
+trang_thai: Ownership theo Q&A/ADR-003, giữ lược đồ logic đã chốt
+ngay: 2026-12-03
+nguon: DB-SYS v1.0; CD-SYS v1.0; CD-CODE-MODULES v0.2; EC-CODE-MODULES v0.2
 pham_vi: Phân chia chủ sở hữu bảng theo module code, giữ nguyên thiết kế CSDL logic
 ---
 # Thiết kế cơ sở dữ liệu theo module code — iShare
@@ -123,9 +123,9 @@ pham_vi: Phân chia chủ sở hữu bảng theo module code, giữ nguyên thi�
 
 Tài liệu này tiếp nối [EC theo module code](../ec/EC-CODE-MODULES.md) và [CD theo module code](../cd/CD-CODE-MODULES.md). Module của mỗi bảng được xác định từ lớp sinh ra bảng; tập bảng, cột, quan hệ, khóa và quyết định loại dư thừa lấy nguyên từ [DB-SYS v1.0](DB-SYS.md). Mapping được kiểm tra khớp ở cả EC và CD, không suy chủ sở hữu từ mã R-Mxx hoặc nơi một nghiệp vụ phát sự kiện.
 
-**Kết quả:** 74 bảng ứng viên từ 74 lớp; giữ quyết định loại 9 bảng, còn **65 bảng với 405 cột, 65 khóa chính và 137 khóa ngoại**. Trong 137 FK cuối có **51 FK nội bộ và 86 FK xuyên module**. Một bảng chỉ có một owner; mọi cột và khóa đi cùng bảng, không chuyển từng cột sang module khác.
+**Kết quả:** 74 bảng ứng viên từ 74 lớp; giữ quyết định loại 9 bảng, còn **65 bảng với 405 cột, 65 khóa chính và 137 khóa ngoại**. Trong 137 FK cuối có **47 FK nội bộ và 90 FK xuyên module**. Một bảng chỉ có một owner; mọi cột và khóa đi cùng bảng, không chuyển từng cột sang module khác.
 
-Đây là bước mapping tiếp theo theo yêu cầu của người dùng, không thiết kế lại nghiệp vụ. Các nhãn Bản nháp của EC/CD mới được giữ nguyên; đối chiếu cấu trúc dùng CD-SYS đã chốt và kiểm tra riêng mapping theo EC/CD mới. Không tự ghi nhận người dùng đã chốt các tài liệu mới.
+Đây là bước mapping tiếp theo theo yêu cầu của người dùng, không thiết kế lại nghiệp vụ. Ownership được chốt qua Q&A/ADR-003; đối chiếu cấu trúc dùng CD-SYS đã chốt và kiểm riêng mapping EC/CD mới. Không suy ra mọi chi tiết runtime đã được triển khai.
 
 **Đối chiếu phương án:** chỉ gom DB-Mxx sẽ ngắn hơn nhưng có thể mất phần hợp nhất như posts.group_holder_id (MD-15); tách thành schema PostgreSQL hoặc đổi tên bảng theo module đòi hỏi migration và chỉnh truy vấn/quyền, vượt phạm vi mapping này. Phương án dùng DB-SYS và chỉ thêm owner code được chọn: không đổi thuật toán/truy vấn nên chưa có căn cứ kết luận hiệu năng tăng; cần duy trì bảng mapping nhưng bảo toàn dữ liệu đã chốt. Owner code là trách nhiệm quản lý dữ liệu, không tự cấp quyền đọc/ghi hoặc tạo ranh giới bảo mật trong database.
 
@@ -205,7 +205,7 @@ Toàn hệ thống đã bao phủ mọi bảng nên hai bảng mẫu dưới đ�
     parts.append(table(d['head']['7.2'], d['rows']['7.2']))
     parts.append('## 8. Quyết định hợp nhất đã chốt\n\nChép nguyên từ DB-SYS. Giữ cả các quyết định MD-08, MD-13…MD-19; mã module BA trong nội dung là dấu vết nguồn, không bị thay bằng tên package code.\n\n')
     parts.append(table(*mdtab.table(text, '8')))
-    parts.append('## 9. Câu hỏi về thay đổi mô hình\n\nKhông phát sinh lựa chọn mới về bảng, cột, khóa hoặc loại dư thừa trong lần mapping này. Bản trình bày mới chưa tự chuyển sang trạng thái Đã chốt.\n\n')
+    parts.append('## 9. Câu hỏi về thay đổi mô hình\n\nKhông phát sinh lựa chọn mới về bảng, cột, khóa hoặc loại dư thừa trong lần mapping này. Ownership CODE-MODULES được chốt theo Q&A/ADR-003; lược đồ logic BA giữ nguyên, chưa chứng minh schema runtime.\n\n')
     parts.append(table(d['head']['9'], d['rows']['9']))
     parts.append('## 10. Thiết kế cơ sở dữ liệu theo module code\n\nMỗi bảng cuối xuất hiện đúng một lần trong phần cột theo module. FK nội bộ và FK đi ra được đếm ở module chứa cột; cột FK đi vào chỉ là số tham chiếu từ module khác, không phải thêm khóa.\n\n')
     summary = []
@@ -219,7 +219,7 @@ Toàn hệ thống đã bao phủ mọi bảng nên hai bảng mẫu dưới đ�
                         'FK ở bảng sở hữu': len(outgoing), 'FK đi vào từ module khác': len(incoming),
                         'Các bảng cuối': ', '.join(sorted(tables)) or 'Không có bảng'})
     parts.append(table(['Module','Bảng ứng viên','Bảng đã loại','Bảng cuối','Cột cuối','PK','FK ở bảng sở hữu','FK đi vào từ module khác','Các bảng cuối'], summary))
-    parts.append('**Tổng:** 74 ứng viên − 9 đã loại = 65 bảng cuối; 405 cột; 65 PK; 137 FK = 51 nội bộ + 86 xuyên module. common không có bảng nghiệp vụ; statistics.dashboard không có bảng lưu riêng, năm bảng statistics đều thuộc reward.\n\n')
+    parts.append('**Tổng:** 74 ứng viên − 9 đã loại = 65 bảng cuối; 405 cột; 65 PK; 137 FK = 47 nội bộ + 90 xuyên module. common sở hữu ba bảng audit/config; statistics.dashboard không có bảng lưu riêng, năm bảng statistics đều thuộc reward.\n\n')
     for i, m in enumerate(groups, 1):
         owned = [r for r in d['rows']['1'] if table_owner[r['Bảng']] == m]
         owned_final = {r['Bảng'] for r in owned if r['Bảng'] in finals}
@@ -275,13 +275,13 @@ Toàn hệ thống đã bao phủ mọi bảng nên hai bảng mẫu dưới đ�
 - `mentions` thuộc post; chức năng gợi ý @mention của discovery không sinh thêm bảng. Nhóm cộng đồng vẫn độc lập với conversation của chat.
 - `post_topics`, `post_tags` thuộc topic, FK vẫn trỏ posts của post. `posts.group_id` và `posts.group_holder_id` vẫn là cột của posts; group_holder_id là phần bổ sung hợp nhất MD-15, không được mất khi dùng DB-M03 làm tham khảo.
 - `ai_decision_logs` và `post_summaries` thuộc ai, còn embedding/needs_embedding/scan_score vẫn ở posts theo thiết kế đã chốt. Không chuyển từng cột sang bảng ai.
-- `admin_logs`, `moderation_logs` và `config_switches` thuộc administration.system; common cung cấp tiện ích/cổng kỹ thuật theo EC/CD. Không tự đổi chủ bảng chỉ vì mọi module cần ghi log hay đọc cấu hình.
+- `admin_logs`, `moderation_logs`, `config_switches` thuộc common theo Q&A/ADR-003; administration kiểm quyền chỉnh cấu hình/xem log. Không đổi tên/cột/khóa.
 - `notification_emails` thuộc notification dù SMTP/cron dùng common; giữ tên bảng, mọi cột và trạng thái gửi. Không đổi thành email_queue theo thuật ngữ tắt trong ADR.
 - discovery giữ đúng ba bảng Trending đã lưu. post_search_stats vẫn bị loại; các bảng thống kê dashboard và topic_suggestion_stats vẫn bị loại. Không suy ra mọi lớp CD đều có bảng lưu ở DB cuối.
 
 ### 11.3 Phạm vi thực thi
 
-Tên module/sub-package là nhãn ownership code, không phải yêu cầu tạo PostgreSQL schema, đổi tên bảng, tạo database riêng hoặc bỏ FK xuyên module. Lược đồ logic không đổi; chưa tạo DDL/migration, chỉ mục vật lý hay chạy thay đổi lên database thực tế. Việc đo hiệu năng, triển khai API/port và kiểm tra ranh giới repository cần được xử lý ở phần code riêng.
+Tên module/sub-package là nhãn ownership code, không phải yêu cầu tạo PostgreSQL schema, đổi tên bảng, tạo database riêng hoặc bỏ FK xuyên module. Lược đồ logic không đổi. Khi code dùng Hibernate update và association annotation tạo FK, cho phép entity xuyên module, chỉ hai chiều khi cần; không Flyway/script FK riêng mặc định. Không cascade xuyên module; không SQL trực tiếp bảng owner khác. Chính sách xóa theo từng dữ liệu/FR (đặc biệt Post hết 7 ngày chỉ gắn cờ, Comment giữ nội dung). Chưa tạo schema hoặc thay đổi database thực tế. Việc đo hiệu năng, triển khai API/port và kiểm tra ranh giới repository cần được xử lý ở phần code riêng.
 
 ## 12. Kiểm chứng và nguồn
 
@@ -291,7 +291,7 @@ Kiểm tra chỉ mục module đảm bảo 405 cột và 137 FK cuối đều v�
 
 ''')
     parts.append(f'Công cụ: [build_db_module_view.py]({relative(Path(__file__))}), tham số `--check` để đối chiếu chỉ đọc. [Báo cáo fingerprint và số lượng]({relative(MANIFEST)}). Checker của skill chạy với DB-CODE-MODULES và CD-SYS đã chốt; mapping owner mới được kiểm riêng với CD-CODE-MODULES và EC-CODE-MODULES.\n\n')
-    parts.append('Các nguồn liên quan: [DB-SYS](DB-SYS.md), [CD-SYS](../cd/CD-SYS.md), [EC-SYS](../ec/EC-SYS.md), [quy ước đã chốt](../conventions.md), [QA-DB](QA-DB.md).\n\n**Trạng thái:** bản mapping 0.1 để duyệt. Không tự ghi nhận tài liệu đã được người dùng chốt.\n')
+    parts.append('Các nguồn liên quan: [DB-SYS](DB-SYS.md), [CD-SYS](../cd/CD-SYS.md), [EC-SYS](../ec/EC-SYS.md), [quy ước đã chốt](../conventions.md), [QA-DB](QA-DB.md).\n\n**Trạng thái:** mapping ownership 0.2 theo Q&A/ADR-003; không khẳng định persistence runtime đã được kiểm thử.\n')
     OUT.write_text(''.join(parts), encoding='utf-8', newline='\n')
     os.environ.pop('PLANTUML_SERVER', None)
     # Use the repository generator to create section 6 and the system ERD, rather than editing them by hand.
@@ -307,7 +307,7 @@ Kiểm tra chỉ mục module đảm bảo 405 cột và 137 FK cuối đều v�
               'columns': len(rows), 'primary_keys': sum('PK' in c['Khóa'] for t, cs in schema for c in cs),
               'foreign_keys': len(fks), 'internal_foreign_keys': len(fks)-len(cross),
               'cross_module_foreign_keys': len(cross), 'modules': len(groups), 'diagrams': len(groups)+1}
-    MANIFEST.write_text(json.dumps({'date':'2026-12-01','source_sha256':frozen,'counts':counts,
+    MANIFEST.write_text(json.dumps({'date':'2026-12-03','source_sha256':frozen,'counts':counts,
                                     'output':str(OUT.relative_to(ROOT))}, ensure_ascii=False, indent=2)+'\n', encoding='utf-8')
     verify()
 

@@ -1,6 +1,6 @@
 # ADR-001: Chia hệ thống iShare thành các module code
 
-**Trạng thái:** Accepted (cách chia module, xác nhận theo yêu cầu ngày 2026-12-01). Cập nhật giao tiếp nội bộ cho ARCH-001 v0.3 theo yêu cầu gọi trực tiếp. Mục 6 ghi các quyết định triển khai còn mở.
+**Trạng thái:** Accepted (cách chia module, xác nhận theo yêu cầu ngày 2026-12-01). Cập nhật 2026-12-03 theo [ADR-003](ADR-003-backend-implementation-decisions.md): gọi trực tiếp/job, ownership common và ngoại lệ ánh xạ entity xuyên module.
 **Ngôn ngữ:** Tiếng Việt theo bản ADR gốc.
 **Ngày:** 2026-12-01
 **Người quyết định:** Phạm Văn Đức, Nguyễn Đức Đạt
@@ -18,7 +18,7 @@
   - Một số cặp module gọi qua lại chặt chẽ (M08 ↔ M09).
   - Một số hành vi rải ở nhiều module: upvote, follow, bookmark, @mention, audit log, upload.
 
-Vì vậy cần một cách chia riêng cho code, đạt ba yêu cầu: ranh giới rõ, không có phụ thuộc vòng, và chia việc được cho 2 người.
+Vì vậy cần một cách chia riêng cho code, đạt ba yêu cầu: ranh giới nghiệp vụ rõ, không có vòng gọi service, và chia việc được cho 2 người. Phụ thuộc entity persistence có ngoại lệ riêng theo ADR-003.
 
 ---
 
@@ -45,7 +45,7 @@ Vì vậy cần một cách chia riêng cho code, đạt ba yêu cầu: ranh gi�
 | `administration` | Quản trị | M08, M09, M10 | Sub-package: `report`, `sanction` (warning/ban), `appeal`, `system` (phân quyền, màn hình config, xem audit log) |
 | `statistics` | Thống kê | M12, M15 | Sub-package: `reward` (điểm, badge, leaderboard — mọi user xem) và `dashboard` (chỉ ADMIN) |
 
-**Nguyên tắc cho `common`:** chỉ chứa phần kỹ thuật, không chứa luật nghiệp vụ.
+**Nguyên tắc cho `common`:** cung cấp phần kỹ thuật và sở hữu `ConfigSwitch`, `ModerationLog`, `AdminLog`. Quyền chỉnh cấu hình/xem log thuộc `administration`; luật nghiệp vụ chuyên biệt vẫn thuộc module tương ứng.
 
 ### 2.3 Vị trí các hành vi dùng chung
 
@@ -77,7 +77,7 @@ Vì vậy cần một cách chia riêng cho code, đạt ba yêu cầu: ranh gi�
 
 1. Module chỉ gọi trực tiếp module ở **tầng thấp hơn**, qua service public. Không gọi module cùng tầng, không gọi lên tầng trên.
 2. Luồng cần cập nhật nhiều module đi qua `workflow` ở phía trên. Controller hoặc job gọi service điều phối, rồi service gọi trực tiếp interface của service phụ trách thao tác, theo ADR-002. Module thấp không gọi ngược lên. Package kỹ thuật này không sở hữu bảng hay nghiệp vụ, và được tạo khi có luồng cần dùng.
-3. Không truy cập repository hay bảng của module khác. **Mỗi bảng thuộc đúng 1 module.**
+3. Không truy cập repository hay truy vấn SQL trực tiếp bảng module khác, kể cả đọc của discovery/statistics. **Mỗi bảng thuộc đúng 1 module.** Entity được ánh xạ JPA xuyên module để Hibernate tạo FK; đây không phải quyền cho service caller đọc/ghi dữ liệu owner bằng association. Chỉ hai chiều khi cần; không cascade/orphanRemoval xuyên module. Kiểm vòng trên đồ thị service, không áp cấm vòng cho toàn bộ đồ thị entity.
 4. Khi module tầng dưới cần hỏi thông tin của tầng trên, module tầng dưới định nghĩa interface và module tầng trên implement (dependency inversion). Hiện quy tắc này áp dụng cho `post` ↔ `group`: `group` gọi `post` để tạo, duyệt và ẩn bài trong nhóm; còn khi `post` cần hỏi quyền (ví dụ quyền xem bài trong group private) thì đi qua interface do `post` định nghĩa và `group` implement.
 5. Trang ghép dữ liệu từ nhiều module (ví dụ profile gồm hồ sơ, điểm/badge, follower, bookmark) thì **frontend gọi nhiều API rồi ghép lại**. Backend không gọi chéo nhau chỉ để ghép trang.
 
@@ -92,14 +92,14 @@ Các module phối hợp bằng lời gọi service. Ví dụ `workflow` gọi `
 | Tiêu chí | A. Giữ 16 module BA (1:1) | **B. Modular monolith, 11 module nghiệp vụ + common (12 package, chọn)** | C. Microservices |
 |---|---|---|---|
 | Độ phức tạp | Trung bình | Trung bình | Cao |
-| Phụ thuộc vòng | Có (M08 ↔ M09; upvote/follow/@mention rải nhiều module) | Không (có phân tầng và điểm điều phối) | Tùy cách chia |
+| Phụ thuộc vòng | Có (M08 ↔ M09; upvote/follow/@mention rải nhiều module) | Không ở đồ thị service; entity có thể hai chiều | Tùy cách chia |
 | Hợp với SSE in-memory 1 instance (DEC-135) | Có | Có | Không |
 | Phù hợp 2 người, ~3 tháng | Được, nhưng nhiều module vụn | Tốt | Không |
 | Truy vết về BA | Trực tiếp | Qua bảng 2.2 | Qua bảng mapping |
 
 **A — Ưu:** khớp nguyên tài liệu BA. **Nhược:** M02, M15 quá nhỏ; appeal đảo ngược trực tiếp warning/ban (DEC-089) khiến M08 và M09 gọi qua lại; các hành vi dùng chung rải nhiều nơi gây phụ thuộc vòng.
 
-**B — Ưu:** ranh giới rõ, không có vòng, chia việc theo module, vẫn truy vết được về BA. **Nhược:** luồng ghi nhiều module cần phối hợp giao dịch rõ ràng; `administration` và `post` khá lớn.
+**B — Ưu:** ranh giới nghiệp vụ rõ, không có vòng gọi service, chia việc theo module, vẫn truy vết được về BA. **Nhược:** luồng ghi nhiều module cần phối hợp giao dịch rõ ràng; `administration` và `post` khá lớn.
 
 **C — Nhược:** SSE pub/sub in-memory chỉ chạy được 1 instance; MS1 không deploy; chi phí vận hành không xứng với quy mô team.
 
@@ -128,6 +128,7 @@ Các module phối hợp bằng lời gọi service. Ví dụ `workflow` gọi `
 - `administration` và `post` lớn, phải giữ sub-package gọn gàng.
 
 **Cần xem lại sau**
+- Entity có thể phụ thuộc vòng qua association; cần ArchUnit tách ngoại lệ persistence, kiểm LAZY/N+1 và cấm cascade xuyên owner.
 - Nếu sau MS1 cần chạy nhiều instance, phải thay SSE pub/sub in-memory (DEC-135). Ranh giới module không bị ảnh hưởng.
 
 ---
@@ -141,7 +142,4 @@ Các module phối hợp bằng lời gọi service. Ví dụ `workflow` gọi `
 
 ## 6. Điểm chưa chốt
 
-- Có dùng Spring Modulith để kiểm tra ranh giới module hay không.
-- Thứ tự triển khai các module (gợi ý: đi theo tầng, Must làm trước Should/Could).
-- Cách tổ chức package nội bộ theo [ADR-002](ADR-002-four-layer-backend-modules.md).
-- Ngoại lệ đọc SQL tại ARCH-001 mục 5.6. Xem [review và kế hoạch cập nhật](../architecture/ARCH-001-review-and-update-plan.md).
+Các quyết định triển khai đã chốt được ghi ở [ADR-003](ADR-003-backend-implementation-decisions.md). Không dùng Modulith/event, không ngoại lệ SQL xuyên module. Bốn layer theo ADR-002. Thứ tự use case, NFR và cấu hình triển khai vẫn cần cụ thể hóa; hiện chỉ local một instance.

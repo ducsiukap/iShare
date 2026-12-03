@@ -85,7 +85,7 @@ class UserWarningStatus {
   -probationEndsAt : Instant
   -user : User
 }
-class AdminLog <<administration>> {
+class AdminLog <<common>> {
 }
 class Appeal <<administration>> {
 }
@@ -125,7 +125,7 @@ class Mention <<post>> {
 }
 class Message <<chat>> {
 }
-class ModerationLog <<administration>> {
+class ModerationLog <<common>> {
 }
 class MutedConversation <<notification>> {
 }

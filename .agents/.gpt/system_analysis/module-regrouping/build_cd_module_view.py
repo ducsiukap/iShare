@@ -43,7 +43,7 @@ def relpath(p):
 
 def sources():
     paths = [p for p in BASE.rglob('*') if p.is_file() and p.suffix in {'.md', '.puml', '.png'}
-             and p != OUT and not p.name.startswith('CD-CODE-') and '.work' not in p.parts]
+             and p != OUT and not p.name.startswith(('CD-CODE-', 'DB-CODE-')) and '.work' not in p.parts]
     return {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(paths)}
 
 
@@ -135,10 +135,10 @@ def build():
     parts = ['''---
 module: SYS
 ma_tai_lieu: CD-CODE-MODULES
-phien_ban: 0.1
-trang_thai: Bản nháp — phân nhóm theo EC đã audit, chờ duyệt CD
-ngay: 2026-12-01
-nguon: EC-CODE-MODULES v0.1 (người dùng yêu cầu tiếp tục sau audit); EC-SYS v1.0; CD-SYS v1.0
+phien_ban: 0.2
+trang_thai: Ownership theo Q&A/ADR-003, giữ dữ liệu CD phân tích
+ngay: 2026-12-03
+nguon: EC-CODE-MODULES v0.2 (Q&A/ADR-003); EC-SYS v1.0; CD-SYS v1.0
 pham_vi: Giữ nguyên thiết kế đã chốt, phân nhóm theo module code của EC
 ---
 # Thiết kế lớp thực thể theo module code — iShare
@@ -149,11 +149,11 @@ Tài liệu này tiếp nối [bản EC chia theo module code](../ec/EC-CODE-MOD
 
 **Kết quả bảo toàn:** 74 lớp, 342 dòng thuộc tính đơn có kiểu (280 thuộc tính phân tích + 62 id), 134 thuộc tính đối tượng và 54 enum. Tập 146 quan hệ gồm 133 Kết tập, 1 Hợp thành, 4 Kế thừa, 8 Phụ thuộc. Không thêm lớp, không bỏ lớp thống kê/dẫn xuất, không thêm phương thức hay thuộc tính FK.
 
-Yêu cầu “nguyên vẹn” được thực hiện bằng cách chuyển toàn bộ các trường CD hiện có, gồm cả các thuộc tính được bổ sung khi gộp hệ thống. Không quay lại chép riêng CD-Mxx vì sẽ thiếu thuộc tính được đề nghị cho lớp của module khác. EC-CODE-MODULES vẫn giữ nguyên frontmatter hiện có; quyền tiếp tục CD đến từ yêu cầu sau audit của người dùng, không phải công cụ tự sửa EC sang trạng thái Đã chốt.
+Yêu cầu “nguyên vẹn” được thực hiện bằng cách chuyển toàn bộ các trường CD hiện có, gồm cả các thuộc tính được bổ sung khi gộp hệ thống. Không quay lại chép riêng CD-Mxx vì sẽ thiếu thuộc tính được đề nghị cho lớp của module khác. Ownership và frontmatter CODE-MODULES được cập nhật theo Q&A/ADR-003; các bảng phân tích gốc giữ nguyên.
 
 **Cách đọc:** các mục 1–4 là dữ liệu chuẩn toàn hệ thống, mỗi dòng định nghĩa đúng một lần. Mục 5 có ảnh toàn hệ thống; mục 6 chia theo đúng 12 package của EC, kèm toàn bộ trường trực tiếp, lớp cha, quan hệ và ảnh của từng module. Cột Sở hữu giữ mã BA gốc để chạy kiểm tra và truy vết; cột Sở hữu code/Package mới là nơi phân nhóm triển khai.
 
-**Các cách xử lý đã đối chiếu:** (A) chỉ chuyển nội dung CD-Mxx sẽ ngắn hơn nhưng mất phần hợp nhất MD-15 và phân tán enum; (B) chiếu toàn bộ CD-SYS lên mapping EC giữ được thiết kế và kiểm tra từng dòng, được chọn ở đây; (C) đảo chiều object field hoặc gộp lớp để giảm import xuyên module làm thay đổi mô hình, không phù hợp yêu cầu. B không đổi thuật toán hay truy vấn nên chưa có căn cứ nói tăng hiệu năng; đổi lại cần giữ mapping rõ ràng. Các cổng API/port và kiểm tra quyền vẫn thuộc thiết kế triển khai, không được suy ra từ quan hệ UML.
+**Các cách xử lý đã đối chiếu:** (A) chỉ chuyển nội dung CD-Mxx sẽ ngắn hơn nhưng mất phần hợp nhất MD-15 và phân tán enum; (B) chiếu toàn bộ CD-SYS lên mapping EC giữ được thiết kế và kiểm tra từng dòng, được chọn ở đây; (C) đảo chiều object field hoặc gộp lớp để giảm import xuyên module làm thay đổi mô hình, không phù hợp yêu cầu. B không đổi thuật toán hay truy vấn nên chưa có căn cứ nói tăng hiệu năng; đổi lại cần giữ mapping rõ ràng. Các cổng service và kiểm tra quyền theo ADR-003; JPA mapping xuyên module được cho phép, hai chiều chỉ khi cần. Giữ mô hình UML phân tích, không mặc định mọi trường đối tượng vào DTO hay cascade.
 
 ## 1. Lớp, định danh và chủ sở hữu
 
@@ -309,11 +309,11 @@ Không phát sinh lựa chọn mới về lớp, trường, kiểu hoặc chiề
 - User–Profile, User–UserWarningStatus và các cặp 1–1 khác vẫn là hai lớp sau khi chung owner. Không gộp thành User lớn hơn.
 - Follow chỉ tham chiếu User/Topic; không tự thêm Post theo câu còn lệch ở ADR. Mention thuộc post theo EC, còn gợi ý @mention là truy vấn của discovery.
 - Mọi lớp thống kê và mọi trường dẫn xuất còn nguyên ở CD, kể cả khi DB đã quyết định không lưu. Không lấy kết quả loại dư thừa DB để xóa trường ở CD.
-- common vẫn không nhận thực thể; AdminLog/ModerationLog thuộc administration.system đúng mapping EC. Các phần còn mở của ADR không bị tự sửa trong CD.
+- common sở hữu AdminLog, ModerationLog, ConfigSwitch theo Q&A/ADR-003. Entity có thể ánh xạ xuyên module và có chiều ngược khi cần; không mặc định mọi UML object field thành DTO/JPA association. Service không được dùng graph entity để vượt owner; không cascade xuyên module.
 
 ### 9.2 Giới hạn giữa thiết kế lớp và code modular monolith
 
-Giữ nguyên object field làm lộ các tham chiếu dữ liệu lên tầng hoặc cùng tầng (ví dụ User.bookmarks, User.earnedBadges, AiDecisionLog.post). Bản CD này bảo toàn thiết kế đã có; chưa phải bằng chứng rằng chuyển nguyên field thành entity Java sẽ không có import vòng. Thiết kế API/port, mapper và persistence cần xử lý riêng khi viết code. Không xóa quan hệ hoặc thay field bằng ID/DTO trong bản CD để tuyên bố đã giải quyết ranh giới.
+Giữ các object field phân tích. Theo ADR-003, entity có thể ánh xạ xuyên module/hai chiều khi cần; vòng persistence không bị coi là vòng gọi nghiệp vụ. Service vẫn đọc/ghi qua owner service, không trả entity trong DTO, không cascade xuyên module. Danh sách chiều ngược và mapping cụ thể cần chốt theo use case, không tự biến mọi field UML thành JPA association.
 
 Việc phân nhóm không tự cấp quyền đọc trường nhạy cảm hay quyền ghi dữ liệu của module khác. Ràng buộc nội dung private, trạng thái ban/warn, quyền xem nhật ký và quy tắc thay đổi dữ liệu vẫn theo FR. Các bảng thuộc tính không phải DTO công khai cho frontend.
 
@@ -321,7 +321,7 @@ Việc phân nhóm không tự cấp quyền đọc trường nhạy cảm hay q
 
 Các kiểm tra gồm: so sánh đầy đủ từng cột của 74 lớp, 342 trường đơn, 54 enum, 134 quan hệ thành phần–toàn thể, 12 quan hệ giữ nguyên, 134 trường đối tượng với CD-SYS; kiểm tra mapping với EC-CODE-MODULES; đối chiếu 280 thuộc tính và toàn bộ 146 ID, hai đầu, bội số, loại của EC. Mỗi quan hệ thành phần–toàn thể có đúng một field ở bên toàn thể; Kế thừa/Phụ thuộc không sinh field. Hai quan hệ tự thân Comment được đối chiếu theo vai trò gốc.
 
-Sơ đồ do tool sinh từ các bảng, render bằng Java/PlantUML cục bộ; không gửi dữ liệu đến dịch vụ ngoài. Các tệp gốc EC/CD/DB, quy ước và sơ đồ cũ được kiểm tra SHA-256 trước/sau. Chưa sửa DB, mã nguồn sản phẩm hoặc các tài liệu đã chốt.
+Sơ đồ do tool sinh từ các bảng, render bằng Java/PlantUML cục bộ; không gửi dữ liệu đến dịch vụ ngoài. Các tệp gốc EC/CD/DB, quy ước và sơ đồ cũ được kiểm tra SHA-256 trước/sau. Chỉ đồng bộ ownership CODE-MODULES; không sửa DB-SYS, FR hoặc mã nguồn sản phẩm.
 
 ''')
     parts.append(f'Công cụ tái kiểm chứng: [build_cd_module_view.py]({relpath(Path(__file__))}) với tham số `--check`. [Báo cáo fingerprint và số lượng]({relpath(MANIFEST)}). Kiểm tra cơ học của skill: `python .agent-instructions/skills/designing-entity-classes/tools/check_cd.py --cd .agents/.claude/system_analysis/output/data-model/cd/CD-CODE-MODULES.md --system --final --ec .agents/.claude/system_analysis/output/data-model/ec/EC-SYS.md`.\n\n')
@@ -331,10 +331,10 @@ Sơ đồ do tool sinh từ các bảng, render bằng Java/PlantUML cục bộ;
     for m in groups:
         render('CD-CODE-' + m, module_puml(m, groups, owner, d))
     assert sources() == frozen, 'An original artifact changed'
-    MANIFEST.write_text(json.dumps({'date': '2026-12-01', 'source_sha256': frozen,
+    MANIFEST.write_text(json.dumps({'date': '2026-12-03', 'source_sha256': frozen,
         'output': str(OUT.relative_to(ROOT)), 'counts': {'classes': 74, 'scalar_fields': 342,
             'object_fields': 134, 'enum_types': 54, 'relationships': 146,
-            'internal_relationships': 51, 'cross_relationships': 95,
+            'internal_relationships': 47, 'cross_relationships': 99,
             'composition': 1, 'aggregation': 133, 'inheritance': 4, 'dependency': 8, 'diagrams': 13}},
         ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     verify()
