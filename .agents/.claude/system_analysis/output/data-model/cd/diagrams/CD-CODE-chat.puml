@@ -1,0 +1,66 @@
+@startuml
+title CD - chat
+skinparam classFontSize 13
+skinparam classAttributeFontSize 12
+skinparam linetype ortho
+hide circle
+hide methods
+skinparam classAttributeIconSize 0
+
+class Conversation {
+  -id : long
+  -type : ConversationType
+  -name : String
+  -isApprovalOn : boolean
+  -inviteLink : String
+  -members : List<ConversationMember>
+  -messages : List<Message>
+  -memberProposals : List<ChatMemberProposal>
+  -chatJoinRequests : List<ChatJoinRequest>
+}
+class ConversationMember {
+  -id : long
+  -role : ChatRole
+  -status : ConversationMemberStatus
+  -leftAt : Instant
+  -user : User
+  -lastReadMessage : Message
+}
+class Message {
+  -id : long
+  -content : String
+  -sentAt : Instant
+  -isRecalled : boolean
+  -sender : User
+}
+class ChatMemberProposal {
+  -id : long
+  -status : ChatRequestStatus
+  -createdAt : Instant
+  -proposedUser : User
+  -proposer : User
+}
+class ChatJoinRequest {
+  -id : long
+  -status : ChatRequestStatus
+  -createdAt : Instant
+  -requester : User
+}
+class MutedConversation <<notification>> {
+}
+class User <<user>> {
+}
+
+MutedConversation "0..*" o-- "1" Conversation : R-M07-23
+ConversationMember "0..*" o-- "1" User : R-M16-01
+Conversation "1" o-- "1..*" ConversationMember : R-M16-02
+Conversation "1" o-- "0..*" Message : R-M16-03
+Message "0..*" o-- "1" User : R-M16-04
+ConversationMember "0..*" o-- "0..1" Message : R-M16-05
+Conversation "1" o-- "0..*" ChatMemberProposal : R-M16-06
+ChatMemberProposal "0..*" o-- "1" User : R-M16-07
+ChatMemberProposal "0..*" o-- "1" User : R-M16-08
+Conversation "1" o-- "0..*" ChatJoinRequest : R-M16-09
+ChatJoinRequest "0..*" o-- "1" User : R-M16-10
+
+@enduml

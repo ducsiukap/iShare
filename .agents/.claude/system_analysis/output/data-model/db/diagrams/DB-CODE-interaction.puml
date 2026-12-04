@@ -1,0 +1,34 @@
+@startuml
+title DB - interaction
+hide circle
+skinparam linetype ortho
+
+entity bookmarks {
+  * id : bigint <<PK>>
+  --
+  * saved_at : timestamptz
+  * user_id : bigint <<FK>>
+  * post_id : bigint <<FK>>
+}
+entity follows {
+  * id : bigint <<PK>>
+  --
+  * followed_at : timestamptz
+  * follower_id : bigint <<FK>>
+  followed_user_id : bigint <<FK>>
+  topic_id : bigint <<FK>>
+}
+entity posts <<post>> {
+}
+entity topics <<topic>> {
+}
+entity users <<user>> {
+}
+
+users ||--o{ bookmarks : user_id
+posts ||--o{ bookmarks : post_id
+users ||--o{ follows : follower_id
+users |o--o{ follows : followed_user_id
+topics |o--o{ follows : topic_id
+
+@enduml

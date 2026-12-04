@@ -1,0 +1,214 @@
+@startuml
+title CD - user
+skinparam classFontSize 13
+skinparam classAttributeFontSize 12
+skinparam linetype ortho
+hide circle
+hide methods
+skinparam classAttributeIconSize 0
+
+class User {
+  -id : long
+  -email : String
+  -password : String
+  -username : String
+  -displayName : String
+  -role : UserRole
+  -status : AccountStatus
+  -verificationLevel : VerificationLevel
+  -googleLink : String
+  -deactivatedAt : Instant
+  -/deactivationEndsAt : Instant
+  -/isGoogleAccount : boolean
+  -createdAt : Instant
+  -/unreadNotificationCount : int
+  -/banCount : int
+  -isRoot : boolean
+  -totalPoints : int
+  -magicLinks : List<MagicLink>
+  -reactivationCodes : List<ReactivationCode>
+  -loginSessions : List<LoginSession>
+  -policyConsents : List<PolicyConsent>
+  -profile : Profile
+  -bookmarks : List<Bookmark>
+  -notificationSetting : NotificationSetting
+  -mutedPosts : List<MutedPost>
+  -mutedConversations : List<MutedConversation>
+  -earnedBadges : List<EarnedBadge>
+}
+class Profile {
+  -id : long
+  -avatar : String
+  -bio : String
+  -gradeLevel : GradeLevel
+  -/followerCount : int
+  -/followingCount : int
+}
+class LoginSession {
+  -id : long
+  -device : String
+  -accessExpiresAt : Instant
+  -refreshToken : String
+  -refreshExpiresAt : Instant
+}
+class MagicLink {
+  -id : long
+  -purpose : MagicLinkPurpose
+  -token : String
+  -sentAt : Instant
+  -/expiresAt : Instant
+  -isUsed : boolean
+}
+class ReactivationCode {
+  -id : long
+  -code : String
+  -sentAt : Instant
+  -/expiresAt : Instant
+  -failedAttemptCount : int
+}
+class PolicyVersion {
+  -id : long
+  -version : String
+  -content : String
+  -releasedAt : Instant
+  -/isCurrent : boolean
+}
+class PolicyConsent {
+  -id : long
+  -agreedAt : Instant
+  -policyVersion : PolicyVersion
+}
+class UserWarningStatus {
+  -id : long
+  -warningCount : int
+  -/level : WarningLevel
+  -probationEndsAt : Instant
+  -user : User
+}
+class AdminLog <<administration>> {
+}
+class Appeal <<administration>> {
+}
+class Ban <<administration>> {
+}
+class BannerDismissal <<administration>> {
+}
+class Bookmark <<interaction>> {
+}
+class ChatJoinRequest <<chat>> {
+}
+class ChatMemberProposal <<chat>> {
+}
+class Comment <<post>> {
+}
+class ConversationMember <<chat>> {
+}
+class CountedUpvoter <<notification>> {
+}
+class EarnedBadge <<statistics>> {
+}
+class EarnedTitle <<statistics>> {
+}
+class Follow <<interaction>> {
+}
+class Group <<group>> {
+}
+class GroupJoinBlock <<group>> {
+}
+class GroupJoinRequest <<group>> {
+}
+class GroupMember <<group>> {
+}
+class LeaderboardEntry <<statistics>> {
+}
+class Mention <<post>> {
+}
+class Message <<chat>> {
+}
+class ModerationLog <<administration>> {
+}
+class MutedConversation <<notification>> {
+}
+class MutedPost <<notification>> {
+}
+class Notification <<notification>> {
+}
+class NotificationEmail <<notification>> {
+}
+class NotificationSetting <<notification>> {
+}
+class PollSelection <<post>> {
+}
+class Post <<post>> {
+}
+class Proposal <<administration>> {
+}
+class Report <<administration>> {
+}
+class ReportCase <<administration>> {
+}
+class TopicSuggestion <<topic>> {
+}
+class Upvote <<post>> {
+}
+class UserStat <<statistics>> {
+}
+class Warning <<administration>> {
+}
+
+User "1" o-- "0..*" MagicLink : R-M01-01
+User "1" o-- "0..*" ReactivationCode : R-M01-02
+User "1" o-- "0..*" LoginSession : R-M01-03
+User "1" o-- "0..*" PolicyConsent : R-M01-04
+PolicyConsent "0..*" o-- "1" PolicyVersion : R-M01-05
+Mention "0..*" o-- "1" User : R-M01-06
+User "1" o-- "1" Profile : R-M02-01
+User "1" o-- "0..*" Bookmark : R-M02-02
+Post "0..*" o-- "1" User : R-M03-05
+PollSelection "0..*" o-- "1" User : R-M03-08
+Comment "0..*" o-- "1" User : R-M04-02
+TopicSuggestion "0..*" o-- "0..1" User : R-M05-11
+Notification "0..*" o-- "1" User : R-M07-01
+Notification "0..*" o-- "0..1" User : R-M07-02
+CountedUpvoter "0..*" o-- "1" User : R-M07-04
+Follow "0..*" o-- "1" User : R-M07-15
+Follow "0..*" o-- "0..1" User : R-M07-16
+NotificationEmail "0..*" o-- "1" User : R-M07-18
+User "1" o-- "0..1" NotificationSetting : R-M07-19
+User "1" o-- "0..*" MutedPost : R-M07-20
+User "1" o-- "0..*" MutedConversation : R-M07-22
+Report "0..*" o-- "0..1" User : R-M08-03
+ReportCase "0..*" o-- "0..1" User : R-M08-06
+ReportCase "0..*" o-- "0..1" User : R-M08-08
+ReportCase "0..*" o-- "0..1" User : R-M08-09
+Warning "0..*" o-- "1" User : R-M08-12
+Warning "0..*" o-- "0..1" User : R-M08-13
+UserWarningStatus "1" o-- "1" User : R-M08-16
+Ban "0..*" o-- "1" User : R-M08-17
+Ban "0..*" o-- "1" User : R-M08-18
+ModerationLog "0..*" o-- "0..1" User : R-M08-19
+ModerationLog "0..*" o-- "0..1" User : R-M08-20
+Appeal "0..*" o-- "1" User : R-M09-02
+Appeal "0..*" o-- "0..1" User : R-M09-03
+Appeal "0..*" o-- "0..1" User : R-M09-04
+Proposal "0..*" o-- "1" User : R-M10-01
+Proposal "0..*" o-- "1" User : R-M10-02
+AdminLog "0..*" o-- "0..1" User : R-M10-03
+AdminLog "0..*" o-- "0..1" User : R-M10-04
+BannerDismissal "0..*" o-- "1" User : R-M10-15
+Group "0..*" o-- "1" User : R-M11-01
+GroupMember "0..*" o-- "1" User : R-M11-02
+GroupJoinBlock "0..*" o-- "1" User : R-M11-04
+GroupJoinRequest "0..*" o-- "1" User : R-M11-06
+Upvote "0..*" o-- "0..1" User : R-M12-01
+User "1" o-- "0..5" EarnedBadge : R-M12-04
+EarnedTitle "0..*" o-- "1" User : R-M12-06
+LeaderboardEntry "0..3" o-- "1" User : R-M12-08
+ConversationMember "0..*" o-- "1" User : R-M16-01
+Message "0..*" o-- "1" User : R-M16-04
+ChatMemberProposal "0..*" o-- "1" User : R-M16-07
+ChatMemberProposal "0..*" o-- "1" User : R-M16-08
+ChatJoinRequest "0..*" o-- "1" User : R-M16-10
+UserStat ..> User : R-M15-01
+
+@enduml
