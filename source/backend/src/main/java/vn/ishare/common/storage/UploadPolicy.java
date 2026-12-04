@@ -8,6 +8,16 @@ import org.springframework.http.MediaType;
 
 /** Module-owned limits on declared MIME types; not content inspection or antivirus scanning. */
 public record UploadPolicy(long maxBytes, Set<String> contentTypes) {
+	/** Decimal megabyte; multiply by a module-owned limit to obtain bytes. */
+	public static final long MB = 1_000_000L;
+
+	public static final Set<String> IMAGE_TYPES = Set.of("image/jpeg", "image/png", "image/webp");
+	public static final Set<String> DOCUMENT_TYPES = Set.of(
+		"application/pdf",
+		"application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+		"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+		"application/vnd.openxmlformats-officedocument.presentationml.presentation");
+
 	public UploadPolicy {
 		Objects.requireNonNull(contentTypes);
 		if (maxBytes <= 0 || contentTypes.isEmpty()) throw new IllegalArgumentException("Upload limits must be positive and types nonempty");

@@ -30,6 +30,7 @@ ADR này cập nhật các lựa chọn triển khai của [ARCH-001](../archite
 | Q-17 | Upvote | Đặt trạng thái thêm/bỏ rõ ràng; gửi lặp không đảo trạng thái; điểm/thông báo chỉ thay đổi theo delta thực tế |
 | Q-18 | Lưu giữ | Theo từng loại dữ liệu và FR; bài hết 7 ngày chỉ đánh dấu không khôi phục, bình luận giữ nội dung, tài khoản xử lý PII theo FR, audit append-only; thời hạn chưa có FR vẫn mở |
 | Q-19 | Tổ chức package (2026-12-04) | Bốn layer logic không giới hạn bốn thư mục. Controller chỉ chứa controller; service chỉ chứa service/use case. Config/properties, security, exception, dto.response, web helper và util.time tách riêng theo ADR-002 cập nhật; test theo cùng package. |
+| Q-20 | i18n backend (2026-12-04) | Người dùng chọn giữ thông báo tiếng Việt như hiện tại. Không thêm MessageSource/resource bundle/chọn locale trong MS1; không thêm businessCode/khóa i18n vào envelope. DEC-128 về frontend một locale vi theo khóa vẫn giữ nguyên. |
 
 ## 3. Hệ quả và các phương án đã cân nhắc
 
@@ -62,3 +63,9 @@ Hai service ghi có transaction riêng nối tiếp không tạo ra rollback chu
 - Chỉ cấu hình local; domain/TLS/reverse proxy/triển khai để sau. Stack frontend và các OPEN ngoài phạm vi Q&A giữ nguyên.
 
 Đợt này cập nhật tài liệu và công cụ sinh góc nhìn ownership EC/CD/DB, không sửa source/backend, FR, EC/CD/DB-SYS hay tạo schema thật. Các mô hình SYS/Mxx vẫn là góc nhìn BA; CODE-MODULES là góc nhìn ownership mới.
+
+## 6. Đối chiếu trạng thái common, 2026-12-04
+
+Đợt đồng bộ ở mục 6 không thay Q-01–Q-19 hoặc FR. Q-20 bổ sung lựa chọn ngôn ngữ backend được người dùng chốt sau đó. Common đã có ConfigSwitch/seed/cache/API, HTTP/CORS, thời gian/cursor/claim, rate limiter và SMTP/Cloudinary. Hợp đồng hiện dùng `FileStorage.delete(StoredFile)` để giữ publicId/resourceType; StatPeriod nằm trong common.enums, ALL_TIME trả cận dưới null. Xem [ARCH-001 v0.8](../architecture/ARCH-001-kien-truc-va-skeleton.md) và [README backend](../../../../../source/backend/README.md).
+
+JWT, kiểm tài khoản/phiên thật, SSE và audit/FK chưa triển khai. OPEN-AUDIT-READ ghi mâu thuẫn namespace hợp đồng đọc audit; chưa chọn giải pháp mới. Không tạo placeholder. Test/fixture giữ local theo yêu cầu người dùng; kết quả không đồng nghĩa clone mới có test hoặc đã kiểm provider thật/tải. Phạm vi i18n backend đã chốt tại Q-20: giữ message tiếng Việt hiện tại; frontend tiếp tục theo DEC-128.

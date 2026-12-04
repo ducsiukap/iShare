@@ -4,6 +4,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 
 /** Explicit user-safe business errors; never pass raw provider/parser exception text. */
 public final class BusinessException extends RuntimeException {
@@ -29,6 +30,22 @@ public final class BusinessException extends RuntimeException {
 
 	public ErrorCode errorCode() { return errorCode; }
 	public Map<String, Object> details() { return details; }
+
+	/** A 404 for a user-facing resource label, never raw SQL/provider/parser diagnostics. */
+	public static BusinessException notFound(@Nullable String what) {
+		return forLabel(CommonErrorCode.NOT_FOUND, what);
+	}
+
+	/** A 501 for an unimplemented capability; not a feature switch, permission or outage error. */
+	public static BusinessException notImplemented(@Nullable String what) {
+		return forLabel(CommonErrorCode.NOT_IMPLEMENTED, what);
+	}
+
+	private static BusinessException forLabel(CommonErrorCode code, @Nullable String what) {
+		String message = code.defaultMessage();
+		if (what != null && !what.isBlank()) message += ": " + what.strip();
+		return new BusinessException(code, message);
+	}
 
 	public BusinessException with(String key, Object value) {
 		Map<String, Object> copy = new LinkedHashMap<>(details);

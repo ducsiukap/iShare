@@ -18,6 +18,7 @@ import org.springframework.web.cors.DefaultCorsProcessor;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import org.springframework.web.filter.CorsFilter;
 import vn.ishare.common.web.ApiResponseWriter;
+import vn.ishare.common.web.ApiPaths;
 import vn.ishare.common.security.JsonAccessDeniedHandler;
 import vn.ishare.common.security.JsonAuthenticationEntryPoint;
 import vn.ishare.common.exception.CommonErrorCode;
@@ -85,9 +86,9 @@ public class SecurityConfig {
 				.exceptionHandling(
 						errors -> errors.authenticationEntryPoint(entryPoint).accessDeniedHandler(denied))
 				.authorizeHttpRequests(requests -> requests
-						.requestMatchers(HttpMethod.GET, "/api/v1/config/public").permitAll()
-						.requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
-						.requestMatchers("/api/v1/mod/**").hasAnyRole("MODERATOR", "ADMIN")
+						.requestMatchers(HttpMethod.GET, ApiPaths.V1 + "/config/public").permitAll()
+						.requestMatchers(ApiPaths.ADMIN + "/**").hasRole("ADMIN")
+						.requestMatchers(ApiPaths.MOD + "/**").hasAnyRole("MODERATOR", "ADMIN")
 						.anyRequest().authenticated())
 				.build();
 	}

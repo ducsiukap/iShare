@@ -10,9 +10,10 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import vn.ishare.common.dto.response.ApiResponse;
 import vn.ishare.common.enums.ConfigSwitchName;
 import vn.ishare.common.service.interfaces.FeatureSwitchService;
+import vn.ishare.common.web.ApiPaths;
 
 @RestController
-@RequestMapping("/api/v1/config")
+@RequestMapping(ApiPaths.V1 + "/config")
 @Tag(name = "common")
 public class PublicConfigController {
 	private final FeatureSwitchService service;

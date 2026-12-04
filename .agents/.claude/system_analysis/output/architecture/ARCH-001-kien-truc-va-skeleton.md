@@ -1,6 +1,6 @@
 ---
 ma_tai_lieu: ARCH-001
-phien_ban: 0.6
+phien_ban: 0.8
 ngon_ngu: Tiếng Việt, tiếp nối ARCH-001 v0.1
 trang_thai: Định hướng backend đã chốt qua Q&A; chi tiết API/NFR và frontend còn mở
 ngay: 2026-12-04
@@ -14,10 +14,14 @@ nguon: ADR-001 (chia module); ADR-002 (bốn layer backend); DEC-134..DEC-137 (t
 | Dự án | iShare — Nền tảng chia sẻ tri thức dạng forum hỏi đáp, có AI hỗ trợ |
 | Phạm vi | Toàn hệ thống: kiến trúc Client–Server qua HTTP, backend modular monolith (11 module nghiệp vụ + common), frontend SPA |
 | Trạng thái | Định hướng backend đã chốt qua Q&A; chi tiết API/NFR và frontend còn mở |
-| Phiên bản | 0.6 |
+| Phiên bản | 0.8 |
 | Ngày | 2026-12-04 |
 | Tác giả | Phạm Văn Đức |
 
+> v0.8 (2026-12-04): người dùng chốt backend giữ thông báo tiếng Việt như hiện tại, không thêm MessageSource hoặc cơ chế chọn locale; DEC-128 về khóa i18n frontend vẫn giữ nguyên. Xem ADR-003 Q-20 và §5.7.
+>
+> v0.7 (2026-12-04): đồng bộ riêng common với implementation: package provider, upload/delete, thời gian thống kê, biên claim và trạng thái kiểm chứng. Không đổi Q&A/FR, không triển khai JWT/SSE/audit; i18n chờ mục tiếp theo. Xem §5.7 và README backend.
+>
 > v0.6 (2026-12-04): yêu cầu sửa tổ chức package thay thế quy tắc chỉ bốn thư mục. Bốn layer là phân tầng logic; config/security/exception/DTO/web helper/util tách khỏi controller/service. Chi tiết tại ADR-002 và ADR-003 Q-19. Không đổi hành vi API hay triển khai thêm bước 4.
 >
 > v0.5 (2026-12-03): đồng bộ quyết định Q&A tại [ADR-003](../adr/ADR-003-backend-implementation-decisions.md). Bản này mô tả đích triển khai, chưa phải chức năng đã có trong scaffold. Lịch sử v0.4 dưới đây không thay thế lựa chọn mới.
@@ -266,6 +270,8 @@ Owner cung cấp hợp đồng batch/read DTO có kiểm quyền và truy vấn 
 
 ### 5.7 Module `common` — Nền dùng chung (tầng 1)
 
+**Ngôn ngữ phản hồi backend — đã chốt 2026-12-04 (ADR-003 Q-20):** giữ message tiếng Việt như code hiện tại. Không bổ sung MessageSource/resource bundle hoặc cơ chế chọn ngôn ngữ theo request trong MS1. Giữ envelope `{code, message, data}` với code số HTTP, không thêm businessCode/khóa i18n vào response. Module thêm thông báo/validation phải dùng câu chữ tiếng Việt an toàn. Frontend vẫn quản lý chữ giao diện và nhãn enum qua khóa locale vi theo DEC-128; không so sánh chuỗi message để điều khiển nghiệp vụ. Không dịch nội dung người dùng hoặc tự đổi trách nhiệm template email.
+
 **Mục đích.** `common` cung cấp bảo mật, lỗi, phân trang, SSE, vận chuyển mail, lưu tệp, rate limit, công tắc cấu hình, audit log, thời gian và cơ chế claim. Các chính sách nghiệp vụ ở module sở hữu. Ví dụ `common.security.AccountGate` khai hợp đồng, còn `user.service.impl.AccountGateImpl` dùng trạng thái tài khoản để trả kết quả. Các lớp gọi `common` dùng trực tiếp service kỹ thuật tương ứng.
 
 **Bảng sở hữu:** `config_switches` (ConfigSwitch), `moderation_logs` (ModerationLog), `admin_logs` (AdminLog).
@@ -274,7 +280,7 @@ Owner cung cấp hợp đồng batch/read DTO có kiểm quyền và truy vấn 
 
 ```text
 vn.ishare.common/
-├── config/             CommonConfiguration, SecurityConfig, JwtConfig (khi triển khai)
+├── config/             CommonConfiguration, SecurityConfig, CloudinaryConfiguration; JwtConfig khi tích hợp user
 │   └── properties/     FrontendProperties, CorsProperties, MailSenderProperties, CloudinaryProperties
 ├── dto/
 │   ├── response/       ApiResponse, CursorPage, PageResponse
@@ -286,18 +292,25 @@ vn.ishare.common/
 ├── web/                ApiResponseWriter, ApiPaths
 ├── util/
 │   ├── time/           BusinessTime
-│   ├── pagination/     Cursors (khi triển khai)
-│   └── claim/          ClaimRules (khi triển khai)
+│   ├── pagination/     Cursors
+│   └── claim/          ClaimRules
 ├── controller/         PublicConfigController, StreamController khi thực sự có endpoint
 ├── service/
-│   ├── interfaces/     FeatureSwitchService, AuditService, SseService khi triển khai
-│   └── impl/           Các implementation tương ứng
-├── integration/        Adapter SMTP/Cloudinary khi triển khai
-├── repository/         ConfigSwitchRepository, ModerationLogRepository, AdminLogRepository
-└── entity/             ConfigSwitch, ModerationLog, AdminLog
+│   ├── interfaces/     FeatureSwitchService, RateLimiter, MailGateway, FileStorage; AuditService/SseService khi tích hợp
+│   └── impl/           FeatureSwitchServiceImpl, InMemoryRateLimiter
+├── integration/
+│   ├── mail/           SmtpMailGateway
+│   └── storage/        CloudinaryFileStorage
+├── storage/            UploadPolicy, StoredFile
+├── ratelimit/          RateLimitRule
+├── enums/              ConfigSwitchName, SwitchStatus, StatPeriod
+├── repository/         ConfigSwitchRepository; hai repository audit khi đủ entity/FK
+└── entity/             ConfigSwitch; ModerationLog/AdminLog khi đủ entity/FK
 ```
 
-Cây đầy đủ là hướng đặt lớp theo trách nhiệm, không phải tất cả đã có code. Hiện common mới có config/properties, dto.response, exception, security, web và util.time; chưa tạo controller/service/persistence rỗng.
+Cây đánh dấu phần đã có và phần tích hợp còn chờ. Common hiện có nền HTTP/CORS, properties, thời gian, phân trang/cursor, claim rules, lát cắt ConfigSwitch/seed/cache/API, rate limiter và adapter SMTP/Cloudinary. ApiPaths, helper BusinessException, nhóm MIME/MB và StatPeriod/BusinessTime.from đã bổ sung; guard DTO kế thừa nằm trong test local. Chưa có JwtConfig, CurrentUser, AccountGate/RequestGateFilter, SSE hoặc entity/repository/service audit; không tạo placeholder để coi đã hoàn tất.
+
+Bằng chứng và lệnh kiểm tra nằm trong [README backend](../../../../../source/backend/README.md). Test/fixture được giữ local theo gitignore do người dùng yêu cầu; clone repo không nhận được các test này. Kết quả ghi nhận chỉ áp dụng workspace đã chạy, không chứng minh JWT/SSE/audit, provider thật hay hiệu suất tải.
 
 **Các lớp phối hợp theo luồng.** Cấu hình: `PublicConfigController → FeatureSwitchService → ConfigSwitchRepository → ConfigSwitch`. Bảo mật và lỗi đi qua bộ lọc và handler HTTP. Các luồng SSE, SMTP, lưu tệp, rate limit và audit có service/adapter theo tài nguyên kỹ thuật mà chúng quản lý. `AuditService` thực hiện đọc và ghi log.
 
@@ -305,31 +318,37 @@ Cây đầy đủ là hướng đặt lớp theo trách nhiệm, không phải t
 
 | Trách nhiệm | Hành vi và thao tác |
 |---|---|
-| Gom cấu hình riêng của iShare đọc từ `application.yml`/biến môi trường: múi giờ nghiệp vụ, JWT, CORS, mail, OpenAI, Cloudinary. **Hằng số nghiệp vụ không đặt ở đây** (DEC-090: viết cứng ở module sở hữu) | — (record: `security()`, `openai()`…) |
-| Một công tắc: `name` (ConfigSwitchName), `status` (ON/OFF) | getter/setter |
+| Cấu hình từ `application.yml`/biến môi trường; **hằng số nghiệp vụ do module sở hữu** (DEC-090) | Binding đã có: FrontendProperties, CorsProperties, MailSenderProperties, CloudinaryProperties. Clock UTC, BusinessTime theo giờ Việt Nam. JWT/OpenAI có property YAML nhưng chưa đồng nghĩa có JwtConfig/AI implementation; không gom mọi nhóm vào một record lớn. |
+| ConfigSwitch: `id` identity, `name` duy nhất/không null, `status` không null; enum lưu chuỗi | getter, `changeStatus(SwitchStatus)`; không thêm BaseEntity/xóa mềm/cột ngoài bảng đã duyệt |
 | 9 công tắc: AI_ENABLED, AI_SEARCH, AI_MODERATION, AI_TOPIC_SUGGESTION, MAINTENANCE_MODE, REGISTRATION_PAUSED, GROUP_ENABLED, CHAT_ENABLED, GAMIFICATION_ENABLED (CD-M10) | — |
 | Đọc công tắc cho mọi module, có cache trong bộ nhớ (một instance). Chỉ luồng quản trị hệ thống được gọi thao tác đổi công tắc | `boolean isOn(ConfigSwitchName name)`<br>`boolean isAiOn(ConfigSwitchName moduleSwitch)` — công tắc AI hai tầng: tổng AND riêng (DEC-093)<br>`Map<ConfigSwitchName, Boolean> snapshot()`<br>`void set(ConfigSwitchName name, SwitchStatus status)` — cập nhật DB, đồng bộ cache sau commit<br>`void requireOn(ConfigSwitchName name)` — ném `FEATURE_DISABLED` nếu đang tắt (Group/Chat/Gamification) |
 | `GET /api/v1/config/public` — frontend nạp khi khởi động để ẩn/hiện tính năng, nút "Gợi ý chủ đề" | `Map<ConfigSwitchName, Boolean> publicConfig()` |
+
+Seed chỉ thêm switch thiếu, không ghi đè ID/trạng thái đã lưu; inventory sai/thiếu sau khởi tạo báo lỗi. Cache bất biến dùng ngoài transaction; đọc trong transaction đi qua repository. `set` tham gia transaction caller; commit chỉ invalidate, rollback giữ cache cũ. Lần tải chậm không cài lại snapshot đã invalidated. Sửa DB trực tiếp không tự làm mới cache. Chưa mở API đổi switch.
 
 #### 5.7.2 Quy ước HTTP chung
 
 | Trách nhiệm | Hành vi và thao tác |
 |---|---|
-| Hằng số tiền tố: `V1 = "/api/v1"`, `MOD = "/api/v1/mod"`, `ADMIN = "/api/v1/admin"` | — |
+| Hằng số tiền tố: `V1 = "/api/v1"`, `MOD = "/api/v1/mod"`, `ADMIN = "/api/v1/admin"` | `common.web.ApiPaths`; suffix do owner quản lý |
 | Mã lỗi nghiệp vụ; mỗi module có enum riêng cài đặt (`PostErrorCode`…) | `HttpStatus status()`, `String defaultMessage()`; tên lỗi nội bộ không phải code chuỗi trên wire |
 | Mã lỗi dùng chung (bảng ở mục 6.5) | — |
-| Ngoại lệ duy nhất service ném ra khi vi phạm luật | `BusinessException(ErrorCode code)`, `(ErrorCode code, String detail)`<br>`BusinessException with(String key, Object value)` — thêm thuộc tính cho frontend (ví dụ `step`, `retryAfterSeconds`)<br>`static notFound(String what)`, `static notImplemented(String what)` |
-| Bọc mọi JSON response thành `{code, message, data}`; HTTP status khớp code số (6.5) | `handleBusiness(BusinessException)`, `handleAccessDenied(AccessDeniedException)` → 403, `handleMethodArgumentNotValid(...)` → 400 + `errors[]`, `handleUnexpected(Exception)` → 500 (ghi log) |
+| Ngoại lệ duy nhất service ném ra khi vi phạm luật | `BusinessException(ErrorCode code)`, `(ErrorCode code, String detail)`<br>`BusinessException with(String key, Object value)` — thêm thuộc tính cho frontend (ví dụ `step`, `retryAfterSeconds`)<br>`static notFound(@Nullable String what)` → 404; `static notImplemented(@Nullable String what)` → 501. Nhãn an toàn được trim/nối message mặc định; null/trống dùng message mặc định. Không truyền chẩn đoán SQL/provider hoặc dữ liệu nhạy cảm. |
+| Controller trả rõ `{code, message, data}`, status khớp code số (6.5); không tự bọc toàn cục file/SSE/OAuth callback/OpenAPI | `handleBusiness(BusinessException)`, `handleAccessDenied(AccessDeniedException)` → 403, `handleMethodArgumentNotValid(...)` → 400 + `errors[]`, `handleUnexpected(Exception)` → 500 (ghi log) |
 | Trang cuộn vô hạn: `items`, `nextCursor` (null = hết) | `static <T> CursorPage<T> last(List<T> items)` |
 | Trang đánh số cho bảng quản trị: `items, page, size, totalItems, totalPages` | `static <T> PageResponse<T> from(Page<T> page)` |
 | Mã hóa con trỏ keyset `(thời điểm, id)` → chuỗi base64url mờ đục | `String encode(Instant time, long id)`, `Position decode(String cursor)` |
 
+Cursor hiện encode Base64URL không padding của `v1|Instant|id`, kiểm cấu trúc, thời gian, ID dương/tràn số; lỗi business 400. Không dùng cursor thời gian/ID cho sort theo điểm. PageResponse giữ chỉ số trang từ 0 của Spring Data.
+
 #### 5.7.3 Xác thực, phân quyền, cổng chặn
+
+**Trạng thái hiện tại:** có CORS, JSON entry point/access-denied handler và policy bootstrap. Chỉ GET `/api/v1/config/public` mở công khai; `/api/v1/admin/**` cần ADMIN, `/api/v1/mod/**` cần MODERATOR hoặc ADMIN, request khác yêu cầu xác thực. Chưa bật JWT/OAuth/login thay thế, chưa có RoleHierarchy/JWT converter/CurrentUser/AccountGate/RequestGateFilter; CSRF vẫn bật. Bảng sau là đích tích hợp user/session thật, không phải chức năng đã hoàn tất.
 
 | Trách nhiệm | Hành vi và thao tác |
 |---|---|
 | Chuỗi filter: stateless, JWT resource server, quy tắc đường dẫn (Guest đọc công khai; `/mod/**` cần MODERATOR; `/admin/**` cần ADMIN; còn lại cần đăng nhập), CORS, gắn `RequestGateFilter` sau bước xác thực | `SecurityFilterChain apiSecurity(HttpSecurity …)`<br>`RoleHierarchy roleHierarchy()` — ADMIN ⊃ MODERATOR ⊃ USER<br>`JwtAuthenticationConverter jwtAuthenticationConverter()` — claim `roles` → `ROLE_*`<br>`CorsConfigurationSource corsConfigurationSource(...)` |
-| Khóa ký HS256 từ `ISHARE_JWT_SECRET` (≥ 32 byte); bean `JwtEncoder`, `JwtDecoder`, `Clock` | `SecretKey jwtSecretKey(...)`, `JwtDecoder jwtDecoder(...)`, `JwtEncoder jwtEncoder(...)`, `Clock clock()` |
+| Đích HS256 (≥ 32 byte); scaffold hiện dùng `app.security.jwt.secret` từ `JWT_SECRET`, chưa có bean ký/giải mã; `ISHARE_JWT_SECRET` là tên ví dụ cũ; bean `JwtEncoder`, `JwtDecoder`, `Clock` | `SecretKey jwtSecretKey(...)`, `JwtDecoder jwtDecoder(...)`, `JwtEncoder jwtEncoder(...)`, `Clock clock()` |
 | `user.service.interfaces.AccessTokenService` phát access token 1 giờ (DEC-017). Claim: `sub` = userId, `roles` = [vai trò], `sid` = id phiên (`login_sessions.id`) | `IssuedToken issue(long userId, String role, long sessionId)` |
 | `user.service.TokenHasher` băm refresh token/magic link token (SHA-256) trước khi lưu DB — DB không giữ token gốc | `String hash(String raw)`, `String newOpaqueToken()` (32 byte ngẫu nhiên, base64url) |
 | Frontend lưu access/refresh token trong localStorage; backend trả token trong data, không refresh cookie | `TokenPair` trong data; refresh nhận token trong body, backend chỉ lưu hash |
@@ -344,6 +363,8 @@ Cây đầy đủ là hướng đặt lớp theo trách nhiệm, không phải t
 
 #### 5.7.4 Đẩy sự kiện thời gian thực
 
+**Chưa triển khai.** Chỉ nối endpoint khi có principal/kiểm phiên thật; không dùng gate giả hoặc mặc định cho phép. Các thao tác sau là hợp đồng đích.
+
 | Trách nhiệm | Hành vi và thao tác |
 |---|---|
 | Giữ kết nối SSE đang mở theo người dùng (`Map<userId, Set<SseEmitter>>`, đa thiết bị — DEC-017). Gửi là best-effort: nguồn sự thật vẫn là DB (DEC-069) | `SseEmitter open(long userId)`<br>`void send(long userId, SseMessage msg)`<br>`void sendToAll(Iterable<Long> userIds, SseMessage msg)`<br>`void broadcast(SseMessage msg)` — ví dụ banner thay đổi<br>`boolean isOnline(long userId)`<br>`heartbeat()` — `@Scheduled` 25 giây gửi comment `ping` để proxy không cắt luồng |
@@ -355,21 +376,27 @@ Cây đầy đủ là hướng đặt lớp theo trách nhiệm, không phải t
 | Trách nhiệm | Hành vi và thao tác |
 |---|---|
 | Gửi email qua SMTP (DEC-136). Chỉ là đường ống: `user` gửi magic link/mã kích hoạt trực tiếp; email thông báo đi qua hàng đợi của `notification` (DEC-068) | `void send(String to, String subject, String text)` |
-| Lưu tệp lên Cloudinary (DEC-021, DEC-035; không quét virus — DEC-130) | `StoredFile store(MultipartFile file, UploadPolicy policy, String folder)`, `void delete(String publicId)` |
+| Lưu tệp lên Cloudinary (DEC-021, DEC-035; không quét virus — DEC-130) | `StoredFile store(MultipartFile file, UploadPolicy policy, String folder)`, `void delete(StoredFile file)` — dùng publicId cùng resourceType, không suy đoán loại tài nguyên khi xóa |
 | Ràng buộc do **module gọi** truyền vào (luật nghiệp vụ): `maxBytes`, `contentTypes`. Hằng: `IMAGE_TYPES` (JPEG/PNG/WebP), `DOCUMENT_TYPES` (PDF/DOCX/XLSX/PPTX), `MB` | — |
-| `url, publicId, bytes, contentType, originalName` | — |
-| Cài đặt: kiểm `UploadPolicy` (rỗng, quá dung lượng → `PAYLOAD_TOO_LARGE`, sai định dạng) rồi upload | `store(...)`, `delete(...)` |
+| StoredFile: `url, publicId, resourceType, bytes, contentType, originalName` | URL HTTPS; originalName chỉ là metadata đã bỏ đường dẫn/ký tự điều khiển, không chọn đường dẫn hoặc public ID từ tên client |
+| Kiểm UploadPolicy/file trước provider | File rỗng → 400; quá dung lượng → 413; MIME khai báo không được phép → 415; lỗi đọc/provider hoặc thiếu credentials → 503. Không xác minh nội dung MIME/quét virus. Xóa chấp nhận `ok`/`not found`; kết quả khác báo lỗi. |
 | Giới hạn tần suất cửa sổ trượt, trong bộ nhớ (một instance) | `void check(String key, RateLimitRule rule)` → ném `RATE_LIMITED` kèm `retryAfterSeconds`<br>`boolean tryAcquire(String key, RateLimitRule rule)` |
 | `limit`, `window`. Module khai hằng của mình: tìm kiếm Guest 30/10 mỗi phút, User 45/20 (DEC-063); gợi ý chủ đề 10/60 giây (DEC-100, DEC-144); tạo nhóm 5/ngày (DEC-101) | — |
+
+SMTP gửi plain text UTF-8 qua JavaMailSender, không gửi lúc startup/không tự retry; lỗi transport chuẩn hóa 503. Template/token/queue thuộc module gọi. Cloudinary client chỉ tạo từ properties Spring khi đủ credentials; trống toàn bộ vẫn có adapter nhưng thao tác trả 503, cấu hình một phần báo thiếu trường. Chưa có upload/mail controller hay transaction DB bao provider; test chỉ mock provider.
+
+Nhóm MIME của UploadPolicy là tập bất biến; `MB = 1_000_000L` byte. Multipart cap của Spring có phép quy đổi riêng, không tự thay upload policy. Rate limiter tính budget theo `(key, rule)`, chỉ ghi lượt nhận, loại lượt đúng mốc `now - window`, trả 429/Retry-After/data.retryAfterSeconds; quét key hết hạn khi có hoạt động tối đa một lần/phút. Chưa tự gắn limiter vào endpoint hoặc đo benchmark; RAM/chi phí scan tăng theo key/lượt còn hiệu lực.
 
 #### 5.7.6 Mốc thời gian
 
 | Trách nhiệm | Hành vi và thao tác |
 |---|---|
-| Mọi mốc ngày/tuần/tháng theo **Asia/Ho_Chi_Minh** (DEC-127), không DST. Dùng cho bảng xếp hạng tuần/tháng (M12), bộ lọc Hôm nay/7/30 ngày (M15), "tuần" của Ngôi sao tuần | `ZoneId zone()`<br>`LocalDate today()`<br>`Instant startOfDay(Instant t)`<br>`Instant startOfWeek(Instant t)` — thứ Hai 00:00 giờ VN<br>`Instant startOfMonth(Instant t)`<br>`Instant from(StatPeriod period)` — mốc bắt đầu của bộ lọc |
-| TODAY, LAST_7_DAYS, LAST_30_DAYS, ALL_TIME (CD-M13) | — |
+| Mọi mốc ngày/tuần/tháng theo **Asia/Ho_Chi_Minh** (DEC-127), không DST. Dùng cho bảng xếp hạng tuần/tháng (M12), bộ lọc Hôm nay/7/30 ngày (M15), "tuần" của Ngôi sao tuần | `ZoneId zone()`<br>`LocalDate today()`<br>`Instant startOfDay(Instant t)`<br>`Instant startOfWeek(Instant t)` — thứ Hai 00:00 giờ VN<br>`Instant startOfMonth(Instant t)`<br>`@Nullable Instant from(StatPeriod period)` — cận dưới bao gồm; ALL_TIME trả null để query bỏ điều kiện cận dưới |
+| TODAY, LAST_7_DAYS, LAST_30_DAYS, ALL_TIME (CD-M13), code tại `common.enums.StatPeriod` | FR-M15-01.18/BR-M15-04: TODAY từ 00:00 hôm nay; LAST_7_DAYS trừ 6 ngày; LAST_30_DAYS trừ 29 ngày, theo giờ Việt Nam, không phải cửa sổ giờ trượt. Owner xử lý cận trên tới lúc xem và timestamp của chỉ số. Null period là lỗi caller, không mặc định ALL_TIME. |
 
 #### 5.7.7 Nhật ký thao tác (append-only)
+
+**Chưa triển khai.** Chờ entity/FK đích; không tạo entity giả hoặc repository thiếu FK. Bảng/hợp đồng sau là đích thiết kế.
 
 Đặt ở `common` vì nhiều module cùng ghi (DEC-146: `topic` và `post` ghi khi Mod đổi Topic/Tag, vô hiệu hóa Tag).
 Màn hình xem nhật ký (`/mod/logs`, `/admin/logs`) thuộc `administration.system`.
@@ -380,7 +407,7 @@ Màn hình xem nhật ký (`/mod/logs`, `/admin/logs`) thuộc `administration.s
 | Bảng `admin_logs` — thao tác Admin (DEC-094), chỉ xem, không sửa/xóa | getter |
 | 12 và 27 loại thao tác (CD-M08, CD-M10) | — |
 | Dữ liệu một dòng log: actor, loại thao tác, lý do, đối tượng (target user/post/comment/group/tag/case...), `byAi`/`bySystem` | builder tĩnh: `ModerationEntry.of(actorId, type, reason).post(postId)`… |
-| Hợp đồng đọc log cho `administration.service.interfaces.system.AuditQueryService` | Trả projection theo bộ lọc đã kiểm quyền, triển khai trong `common.service` |
+| Luồng đọc log cho administration (ví dụ cũ: `administration.service.interfaces.system.AuditQueryService`) | Trả projection theo bộ lọc đã kiểm quyền. **OPEN-AUDIT-READ:** cần làm rõ owner hợp đồng/implementation trước khi code: interface ở administration nhưng implementation ở common xung đột chiều phụ thuộc đã chốt. Đợt này chưa chọn lại owner hoặc tạo interface. |
 | Ghi log trong **cùng giao dịch** với thao tác (thao tác rollback thì log cũng rollback) | `void moderation(ModerationEntry e)`<br>`void admin(AdminEntry e)`<br>`void both(ModerationEntry m, AdminEntry a)` — thao tác kiểm duyệt do ADMIN làm ghi cả hai log (DEC-146) |
 
 #### 5.7.8 Hàng đợi "nhận xử lý" (claim)
@@ -392,8 +419,8 @@ duyệt bài hệ thống và duyệt bài nhóm (`posts`). Mỗi bảng có s�
 |---|---|
 | Luật chung: tự nhả sau **30 phút** không thao tác | `static final Duration TIMEOUT = 30 phút`<br>`static boolean isHeldByOther(Long holderId, Instant lastActionAt, long me, Instant now)`<br>`static boolean isExpired(Instant lastActionAt, Instant now)` |
 
-Không cần job nhả claim: "hết hạn" được tính lúc đọc hàng đợi (`last_holder_action_at < now − 30 phút` coi như
-không ai giữ).
+Không cần job nhả claim: "hết hạn" được tính lúc đọc hàng đợi (`last_holder_action_at <= now − 30 phút` coi như
+không ai giữ). ClaimRules chỉ tính điều kiện: claim của caller không phải người khác giữ; chưa có holder không chặn; holder hiện hữu thiếu thời điểm thao tác báo dữ liệu sai. Owner phải nhận/cập nhật claim nguyên tử ở DB; tiện ích không tự ghi DB.
 
 ### 5.8 Module `user` — Tài khoản & Hồ sơ (tầng 2)
 

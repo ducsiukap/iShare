@@ -12,10 +12,14 @@ switch cache with invalidation after transaction commit. Step 6 adds pagination
 DTOs, a time/ID cursor codec and pure claim rules. Step 7 adds an opt-in,
 single-instance sliding-window rate limiter. Step 8 adds SMTP and Cloudinary
 transport adapters. Step 9 adds boundary checks and the independent-common handoff.
-Business modules and the other
-shared capabilities remain unimplemented.
+Completion items 1-5 add API prefixes, exception helpers, MIME/MB constants,
+statistics periods and the local inherited-DTO guard. Item 6 reconciles ARCH/ADR.
+JWT/account gates, authenticated SSE, audit and business modules remain
+unimplemented. Backend messages remain Vietnamese; frontend i18n keys remain required.
 
 ## Build and test
+
+Backend test sources and fixtures are intentionally excluded from Git by the stakeholder's decision. Commands and recorded results below refer to the local workspace where they remain. A fresh clone can build production code but does not receive these suites; NO-SOURCE/zero tests does not reproduce verification.
 
 Run from `source/backend` with JDK 25 using the included wrapper:
 
@@ -53,7 +57,7 @@ and startup seed, without those mocks.
 
 ## Dependency audit
 
-Baseline: [ARCH-001 v0.6](../../.agents/.claude/system_analysis/output/architecture/ARCH-001-kien-truc-va-skeleton.md),
+Baseline: [ARCH-001 v0.8](../../.agents/.claude/system_analysis/output/architecture/ARCH-001-kien-truc-va-skeleton.md),
 [ADR-002](../../.agents/.claude/system_analysis/output/adr/ADR-002-four-layer-backend-modules.md),
 [ADR-003](../../.agents/.claude/system_analysis/output/adr/ADR-003-backend-implementation-decisions.md).
 Libraries provide capabilities; they do not implement the business requirements.
@@ -546,18 +550,17 @@ This corrects the placement against ADR-002 without changing transport behavior.
 - Common service classes do not depend on services in higher application modules.
 - Configuration properties, exceptions and provider SDKs stay outside service.
 - Public controller/service-interface/DTO/storage return contracts expose no
-  entity, including nested generics, arrays, wildcard bounds and declared DTO fields.
+  entity, including nested generics, arrays, wildcard bounds and declared/inherited DTO fields.
 
 `CommonArchitectureRuleRegressionTests` imports deliberately invalid test-only
 contracts/dependencies to prove the rules detect nested entity leakage and
 upward service dependencies while accepting DTO-only contracts. These fixtures
 are not Spring beans, production modules or an implemented user service. The
 entity check covers declared static types; it cannot prove what a future raw
-`Object`/raw collection or custom serializer will emit at runtime. It does not
-yet walk inherited DTO fields/generic superclasses. Current response DTOs are
-records, so the independent review found no current entity leak through that
-gap; inherited DTO models would need an expanded guard before adoption. Owners
-must still review DTO mapping and HTTP tests.
+`Object`/raw collection or custom serializer will emit at runtime. Completion
+checklist item 5 expanded the guard to walk project DTO superclasses, generic
+interfaces and generic owners, including multi-level inheritance. Owners must
+still review DTO mapping and HTTP tests.
 
 There is intentionally no blanket acyclic-import rule on entities: ADR-003 allows
 cross-module JPA associations for FK metadata. This does not authorize callers to
@@ -607,9 +610,195 @@ contains the new integration adapters and no obsolete service adapter classes,
 `.env`, test fixture or test dependency. `git diff --check` passed.
 
 Independent read-only final review found no Critical/Important issue in the
-implemented scope. Deferred minor: extend the public-contract guard with inherited
-DTO fields/generic superclass substitution when such DTOs are introduced; current
-DTOs are records. This review did not run live provider calls or a load benchmark.
+implemented scope. Its deferred minor about inherited DTO fields/generic
+superclasses was subsequently addressed in completion checklist item 5. This
+review did not run live provider calls or a load benchmark.
+
+## Common completion checklist - item 1 review checkpoint
+
+`common.web.ApiPaths` defines compile-time constants `V1 = /api/v1`,
+`MOD = /api/v1/mod`, and `ADMIN = /api/v1/admin`. PublicConfigController and
+SecurityConfig reuse these prefixes without changing mappings, authorization
+or HTTP behavior. Endpoint suffixes remain with their owning controller/config;
+this is not a central registry of every business route.
+
+The existing MockMvc tests keep literal request URLs as independent contract
+checks for public config, protected requests and moderator/admin paths. They
+remain local under the existing test ignore rules. No new test simply mirrors
+the constant values. Item 1 stops here for review; exception helper methods and
+the remaining completion-checklist items have not started.
+
+Verification: `./gradlew.bat build --offline` passed with 119 unit/HTTP/architecture
+tests, zero failures/errors/skips; `git diff --check` passed. PostgreSQL integration
+tests were not rerun for this prefix-only refactor; persistence was unchanged.
+
+## Common completion checklist - item 2 review checkpoint
+
+`BusinessException.notFound(String what)` creates a 404 with NOT_FOUND;
+`BusinessException.notImplemented(String what)` creates a 501 with NOT_IMPLEMENTED.
+`what` is an optional, user-facing resource/capability label, appended to the
+existing default message after trimming. Null/blank labels use the default.
+Only pass labels safe for clients, never parser/SQL/provider diagnostics or
+credentials. These helpers do not sanitize or redact arbitrary input.
+
+```java
+throw BusinessException.notFound("Bài viết");
+// 404, message: Không tìm thấy tài nguyên: Bài viết
+throw BusinessException.notImplemented("Xuất báo cáo");
+// 501, message: Chức năng chưa được triển khai: Xuất báo cáo
+```
+
+Both preserve immutable `.with(...)` details and the existing numeric HTTP
+envelope; data remains null without details. A disabled feature still uses
+FEATURE_DISABLED, authorization uses ACCESS_DENIED, and an unavailable provider
+uses SERVICE_UNAVAILABLE. No placeholder production endpoint was added to use
+these helpers. Unit/HTTP regression tests live only in the ignored test tree.
+Item 2 stops here for review; MIME constants and the remaining checklist items
+have not started.
+
+Verification: `./gradlew.bat build --offline` passed with 123 unit/HTTP/architecture
+tests, zero failures/errors/skips. HTTP fixtures verify 404/501 status/body and
+explicit null data; unit tests cover blank labels and immutable added details.
+`git diff --check` passed. PostgreSQL integration tests were not rerun because
+this change does not touch persistence.
+
+## Common completion checklist - item 3 review checkpoint
+
+`UploadPolicy` now supplies immutable MIME groups:
+
+- `IMAGE_TYPES`: JPEG (`image/jpeg`), PNG (`image/png`) and WebP (`image/webp`).
+- `DOCUMENT_TYPES`: PDF plus the explicit OpenXML MIME types for DOCX, XLSX and
+  PPTX. This does not include legacy DOC/XLS/PPT, archives or arbitrary ZIP files.
+- `MB`: decimal megabyte, exactly `1_000_000L` bytes, following the megabyte term
+  in the FR glossary. A binary MiB is a different unit; Spring's multipart `MB`
+  notation uses binary sizing, so transport caps and policy caps are distinct.
+
+```java
+// Illustrative composition; each owning module selects its actual limit/type subset.
+UploadPolicy images = new UploadPolicy(5 * UploadPolicy.MB, UploadPolicy.IMAGE_TYPES);
+UploadPolicy documents = new UploadPolicy(20 * UploadPolicy.MB, UploadPolicy.DOCUMENT_TYPES);
+```
+
+No default policy is applied automatically. Existing callers' explicit byte
+limits and type sets retain their behavior. A module can still provide a narrower
+set for its own use case. These groups validate declared MIME only; they do not
+inspect content or prove that an OpenXML file is safe. The existing Spring
+multipart limits continue to apply before the adapter and were not changed.
+
+Local mocked-adapter tests verify accepted image/document formats, rejected GIF,
+legacy Office and ZIP types, immutable shared sets, and exactly 1,000,000 bytes
+accepted versus 1,000,001 bytes rejected for a one-MB policy. Item 3 stops here
+for review; StatPeriod/BusinessTime.from and later checklist items have not started.
+
+Verification: `./gradlew.bat build --offline` passed with 127 unit/HTTP/architecture
+tests, zero failures/errors/skips; `git diff --check` passed. Tests remain ignored
+by Git and invoke only mocked providers. PostgreSQL integration tests were not
+rerun because no persistence behavior was changed.
+
+## Common completion checklist - item 4 review checkpoint
+
+`common.enums.StatPeriod` defines `TODAY`, `LAST_7_DAYS`, `LAST_30_DAYS` and
+`ALL_TIME`. The enum belongs to common so statistics/AI consumers need no upward
+dependency between business modules. It introduces no persisted field or schema.
+
+`BusinessTime.from(StatPeriod)` returns an inclusive lower-bound Instant using
+the injected Clock and Asia/Ho_Chi_Minh. FR-M15's terminology and
+FR-M15-01.18/BR-M15-04 explicitly define calendar days including today:
+
+| Period | Lower bound |
+| --- | --- |
+| TODAY | Today at 00:00 Vietnam time |
+| LAST_7_DAYS | Today minus 6 calendar days, at 00:00 Vietnam time |
+| LAST_30_DAYS | Today minus 29 calendar days, at 00:00 Vietnam time |
+| ALL_TIME | null: no lower-bound filter |
+
+For example, at 2026-12-04 12:34 Vietnam time, LAST_7_DAYS begins at
+2026-11-28 00:00 Vietnam time (`2026-11-27T17:00:00Z`). This is not a rolling
+168-hour window. The range ends at the viewing time according to FR; this helper
+only computes its start, so the owning query must handle the upper bound and the
+appropriate event timestamp for each metric. No repository query was added.
+
+```java
+Instant from = businessTime.from(period);
+if (from != null) {
+    // Add the owner's timestamp >= from predicate.
+}
+// ALL_TIME: omit that predicate entirely.
+```
+
+The nullable return is explicit with JSpecify. Do not substitute Unix epoch or
+Instant.MIN for ALL_TIME, pass null to a timestamp comparison, or assume a null
+period means ALL_TIME. A null period is a caller programming error; HTTP parsing
+and the default UI selection belong to their eventual endpoint/module.
+
+Local Clock.fixed tests cover midday, both sides of Vietnamese midnight/year
+rollover, leap February, an injected clock with a non-Vietnamese zone, ALL_TIME
+and null input. Item 4 stops here for review; the inherited-DTO ArchUnit guard
+and later checklist items have not started.
+
+Item 4 verification: `./gradlew.bat build --offline` passed with 134
+unit/HTTP/architecture tests, zero failures/errors/skips; `git diff --check`
+passed. Tests remain local/ignored. PostgreSQL integration tests were not rerun:
+this item adds only a shared enum and calendar utility, with no persistence change.
+
+## Common completion checklist - item 5 review checkpoint
+
+The local `CommonArchitectureRules` return-contract guard now traverses generic
+superclasses and interfaces of project DTOs, plus the owner type of parameterized
+inner DTOs. Actual type arguments are inspected along that hierarchy, so a leaf
+DTO inheriting `Base<List<? extends ConfigSwitch[]>>` cannot hide the entity in
+an inherited field. Static/synthetic fields remain excluded, and a visited-type
+set terminates self-referential generic graphs.
+
+Six new regression cases cover inherited entity fields, multiple superclass
+levels, generic interfaces, generic inner owners, safe inherited DTOs and a safe
+recursive hierarchy. Before the fix, the four new leaking-contract cases failed
+to be detected; after the fix all architecture cases pass. No global entity-import
+cycle prohibition was introduced, preserving ADR-003's JPA-association exception.
+
+This is still a conservative static check, not a serializer simulation: entity
+type arguments are prohibited even when a wrapper would not serialize them.
+Raw Object/collections and custom serialization still require owner review and
+HTTP tests. The change affects only local tests/fixtures and this README; no
+production class, endpoint, schema or dependency was changed. Under the approved
+gitignore policy, the rule and regression changes remain local and are not
+included in repository updates. Item 5 stops for review; document reconciliation
+and clarification of i18n scope remain the next checklist items.
+
+Verification: `./gradlew.bat build --offline` passed with 140 unit/HTTP/architecture
+tests, zero failures/errors/skips. The focused suite passed 18 architecture tests;
+the new regression cases reproduced four missed violations before the fix.
+`git diff --check` passed. PostgreSQL integration tests were not rerun because
+only the test guard/fixtures and documentation changed.
+
+## Common completion checklist - item 6 review checkpoint
+
+Documentation only: ARCH-001 v0.7, ADR-002, ADR-003 and this README distinguish implemented common from pending JWT/SSE/audit. Reconciled details:
+
+- Actual packages, ApiPaths, exception helpers and StatPeriod.
+- FileStorage.delete(StoredFile), resourceType, file error statuses and optional provider credentials.
+- Switch-cache transaction behavior and rate-limiter key/rule budgets/cleanup limits.
+- Decimal upload MB, calendar periods and nullable ALL_TIME lower bound.
+- Claim expiry at exactly 30 minutes (`<= now - 30 minutes`), with atomic acquisition owned by modules.
+- Local-only test evidence; fresh clones do not contain ignored suites/fixtures.
+
+OPEN-AUDIT-READ records the old administration interface/common implementation conflict without selecting a new design; resolve it before audit implementation. No production code, schema, environment setting, test or accepted Q&A changes in this item. i18n remains for item 7.
+
+Review ARCH/ADR diffs against source signatures. Item 6 stops for review. This documentation-only item does not rerun build/DB/provider tests; prior results keep their original checkpoint scope.
+
+Verification: UTF-8 decoding, Markdown fence balance, all five newly introduced
+local links, reconciled common signatures and unchanged Q-01–Q-19 table passed.
+`git diff --check` passed. These are documentation checks, not a new runtime test run.
+
+## Common completion checklist - item 7 review checkpoint
+
+The stakeholder selected keeping backend messages in Vietnamese as currently implemented. No MessageSource, resource bundle, locale negotiation or extra language is introduced in MS1. Existing CommonErrorCode messages, exception helpers and HTTP/Security envelopes retain their behavior. New module-owned validation/business messages must remain user-safe Vietnamese.
+
+DEC-128 still requires frontend UI text/enum labels to use i18n keys with the single locale vi. Backend response remains `{code, message, data}` with numeric HTTP code; it gains no businessCode or translation key. Frontend logic must not compare message strings to identify errors. User-generated content is not translated, and email templates remain with their owning module.
+
+ADR-003 Q-20 records the selected option. ARCH-001 v0.8 and ADR-002 reflect the same scope. Earlier checkpoint notes saying i18n was pending describe the state at those checkpoints and are superseded here. This is documentation only: no production code/configuration, dependency or test changed, so no build/DB/provider rerun is claimed.
+
+Completion items 1-6 were reviewed by the stakeholder. Item 7 is ready for review; JWT/account gates, authenticated SSE, audit and OPEN-AUDIT-READ remain separate pending work. No commit/push is performed.
 
 ## Related files
 

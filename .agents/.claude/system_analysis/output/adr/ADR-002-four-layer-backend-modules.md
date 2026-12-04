@@ -55,3 +55,11 @@ Changes at this stage affect design and initial scaffold work. Usage starts with
 The stakeholder explicitly rejected config/security/exception/response under controller and properties/errors/time utilities under service. This correction supersedes the former four-directories-only rule without changing the modular monolith, ownership, HTTP contract or security policy. Common uses vn.ishare as the existing source namespace. Existing classes are relocated, not reimplemented.
 
 Research: [Spring Boot](https://docs.spring.io/spring-boot/reference/using/structuring-your-code.html) does not mandate one layout; [JHipster sample](https://github.com/jhipster/jhipster-sample-app/tree/main/src/main/java/io/github/jhipster/sample) separates config/security/service/web; [start.spring.io](https://github.com/spring-io/start.spring.io/tree/main/start-site/src/main/java/io/spring/start/site) separates web/support. These are reference implementations, not evidence that every deployment uses the same layout.
+
+## Common implementation checkpoint, 2026-12-04
+
+This reconciles implementation without introducing a new architecture decision. Common now has the independent ConfigSwitch/seed/cache/API slice, HTTP/CORS, pagination/cursor/claim/time utilities, rate limiter and SMTP/Cloudinary adapters. ApiPaths and StatPeriod keep vn.ishare. Providers live in integration.mail/integration.storage; interfaces stay in service.interfaces. Owner repositories and four logical layers are unchanged.
+
+JWT/account gates, authenticated SSE and audit/FKs remain pending. OPEN-AUDIT-READ in ARCH-001 records the old administration-owned read interface/common implementation conflict; no replacement owner or interface is selected here.
+
+Backend tests/fixtures are local-only under the stakeholder's gitignore decision. A fresh clone cannot reproduce their reported results from the repository alone. See [ARCH-001 v0.8](../architecture/ARCH-001-kien-truc-va-skeleton.md) and the [backend README](../../../../../source/backend/README.md) for scope/evidence. Backend messages remain Vietnamese as explicitly selected by the stakeholder (ADR-003 Q-20); no MessageSource/resource bundles or locale negotiation are added. DEC-128's frontend i18n-key requirement remains unchanged.
