@@ -6,6 +6,9 @@ spring:
     name: ${APP_NAME:iShare}
   profiles:
     active: ${APP_PROFILES_ACTIVE:local}
+  threads:
+    virtual:
+      enabled: true
   datasource:
     url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:ishare}
     username: ${DB_USERNAME:ishare}
@@ -18,21 +21,12 @@ spring:
     show-sql: ${JPA_SHOW_SQL:false}
     hibernate:
       ddl-auto: ${JPA_DDL_AUTO:update}
-  rabbitmq:
-    host: ${RABBITMQ_HOST:localhost}
-    port: ${RABBITMQ_PORT:5672}
-    username: ${RABBITMQ_USERNAME:ishare}
-    password: ${RABBITMQ_PASSWORD}
-    virtual-host: ${RABBITMQ_VIRTUAL_HOST:/}
-    publisher-confirm-type: correlated
-    publisher-returns: true
-    template:
-      mandatory: true
-    listener:
-      simple:
-        prefetch: ${RABBITMQ_PREFETCH:10}
-        concurrency: ${RABBITMQ_CONCURRENCY:1}
-        max-concurrency: ${RABBITMQ_MAX_CONCURRENCY:4}
+    properties:
+      hibernate.jdbc.time_zone: UTC
+  mvc:
+    problemdetails:
+      # The business envelope still requires application handlers, not just this flag.
+      enabled: false
   mail:
     host: ${SMTP_HOST:localhost}
     port: ${SMTP_PORT:1025}
@@ -79,7 +73,8 @@ logging:
   level:
     vn.ishare: ${APP_LOG_LEVEL:INFO}
 
-# Reserved application properties: consumers/binding classes are not implemented yet.
+# Frontend/CORS, sender metadata and Cloudinary now have typed binding.
+# Security/OpenAI/jobs remain reserved; binding alone does not enable integrations.
 app:
   frontend:
     base-url: ${FRONTEND_BASE_URL:http://localhost:5173}
@@ -90,6 +85,8 @@ app:
       issuer: ${JWT_ISSUER:iShare}
       # Base64-encoded random key material; no signing/decoder bean exists yet.
       secret: ${JWT_SECRET:}
+      access-token-ttl: 1h
+      refresh-token-ttl: 30d
   mail:
     from-address: ${MAIL_FROM_ADDRESS:no-reply@ishare.local}
     from-name: ${MAIL_FROM_NAME:iShare}
@@ -106,19 +103,16 @@ app:
       embedding-model: ${OPENAI_EMBEDDING_MODEL:text-embedding-3-small}
       topic-model: ${OPENAI_TOPIC_MODEL:gpt-4o-mini}
       summary-model: ${OPENAI_SUMMARY_MODEL:gpt-4o-mini}
-  outbox:
-    poll-interval: ${OUTBOX_POLL_INTERVAL:1s}
-    batch-size: ${OUTBOX_BATCH_SIZE:100}
-    publish-retry:
-      max-retries: ${OUTBOX_PUBLISH_MAX_RETRIES:3}
-      interval: ${OUTBOX_PUBLISH_RETRY_INTERVAL:5s}
-  messaging:
-    consumer-retry:
-      # A future consumer must apply this together with idempotency and a DLQ.
-      max-retries: ${MESSAGE_MAX_RETRIES:3}
-      initial-interval: ${MESSAGE_RETRY_INITIAL_INTERVAL:1s}
-      multiplier: ${MESSAGE_RETRY_MULTIPLIER:2}
-      max-interval: ${MESSAGE_RETRY_MAX_INTERVAL:10s}
+      # Reserved: a future SDK client factory must explicitly apply these values.
+      # Job owns retry; SDK retries must not multiply the approved attempt budget.
+      sdk-max-retries: 0
+      moderation-timeout: 5s
+      embedding-timeout: 5s
+      generation-timeout: 10s
+  jobs:
+    moderation:
+      # Total calls per content version, including the first; persisted by future job code.
+      max-attempts: 2
 
 ---
 # Enable with APP_PROFILES_ACTIVE=local,google-oauth after filling Google credentials.

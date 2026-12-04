@@ -1,9 +1,9 @@
 ---
 ma_tai_lieu: ARCH-001
-phien_ban: 0.5
+phien_ban: 0.6
 ngon_ngu: Tiếng Việt, tiếp nối ARCH-001 v0.1
 trang_thai: Định hướng backend đã chốt qua Q&A; chi tiết API/NFR và frontend còn mở
-ngay: 2026-12-03
+ngay: 2026-12-04
 tac_gia: Phạm Văn Đức
 nguon: ADR-001 (chia module); ADR-002 (bốn layer backend); DEC-134..DEC-137 (tech stack); DB-SYS v1.0; CD-SYS v1.0; module-registry; routes.md v1.0; UI-KIT.md v1.1
 ---
@@ -14,10 +14,12 @@ nguon: ADR-001 (chia module); ADR-002 (bốn layer backend); DEC-134..DEC-137 (t
 | Dự án | iShare — Nền tảng chia sẻ tri thức dạng forum hỏi đáp, có AI hỗ trợ |
 | Phạm vi | Toàn hệ thống: kiến trúc Client–Server qua HTTP, backend modular monolith (11 module nghiệp vụ + common), frontend SPA |
 | Trạng thái | Định hướng backend đã chốt qua Q&A; chi tiết API/NFR và frontend còn mở |
-| Phiên bản | 0.5 |
-| Ngày | 2026-12-03 |
+| Phiên bản | 0.6 |
+| Ngày | 2026-12-04 |
 | Tác giả | Phạm Văn Đức |
 
+> v0.6 (2026-12-04): yêu cầu sửa tổ chức package thay thế quy tắc chỉ bốn thư mục. Bốn layer là phân tầng logic; config/security/exception/DTO/web helper/util tách khỏi controller/service. Chi tiết tại ADR-002 và ADR-003 Q-19. Không đổi hành vi API hay triển khai thêm bước 4.
+>
 > v0.5 (2026-12-03): đồng bộ quyết định Q&A tại [ADR-003](../adr/ADR-003-backend-implementation-decisions.md). Bản này mô tả đích triển khai, chưa phải chức năng đã có trong scaffold. Lịch sử v0.4 dưới đây không thay thế lựa chọn mới.
 >
 > v0.4 (2026-12-02): repository chỉ là interface Spring Data JPA, không có lớp impl; giữ cặp interface/impl cho service; luồng liên module gọi trực tiếp, không dùng event; viết lại §7 Frontend theo hướng tối giản và chi tiết từng feature. v0.3 chốt gọi trực tiếp cho backend và áp dụng [ADR-001](../adr/ADR-001-chia-module-he-thong.md) và [ADR-002](../adr/ADR-002-four-layer-backend-modules.md). Xem [review và kế hoạch](ARCH-001-review-and-update-plan.md) để truy vết thay đổi.
@@ -217,49 +219,23 @@ flowchart TB
 
 Mũi tên chỉ chiều phụ thuộc mã nguồn, với các cạnh chính được minh họa. Module tầng thấp có thể khai policy interface để tầng cao cài đặt, ví dụ `GroupPostPolicy` do `post` sở hữu. `workflow` là package điều phối kỹ thuật, không sở hữu bảng hay feature frontend. Danh sách package nghiệp vụ của ADR-001 vẫn gồm 11 module và `common`.
 
-### 5.3 Bốn layer trong mỗi module
+### 5.3 Layer logic và package theo trách nhiệm
 
-```text
-com.ishare.common/
-├── controller/  PublicConfigController.java
-├── service/
-│   ├── interfaces/
-│   │   └── FeatureSwitchService.java [interface]
-│   └── impl/
-│       └── FeatureSwitchServiceImpl.java [class]
-├── repository/
-│   └── ConfigSwitchRepository.java [interface — Spring Data JPA]
-└── entity/      ConfigSwitch.java
-```
+Giữ controller → service → repository → entity cho luồng nghiệp vụ. Không đồng nhất bốn layer với chỉ bốn thư mục. Controller chỉ chứa lớp xử lý HTTP; service.interfaces/service.impl chứa service/use case, không chứa properties, error model hoặc tiện ích chung.
 
-| Layer | Trách nhiệm | Phụ thuộc trực tiếp trong module |
-|---|---|---|
-| `controller` | Route HTTP, lấy principal, kiểm tra đầu vào, ánh xạ response. DTO HTTP nằm cạnh controller. | `service` |
-| `service` | Use case, kiểm quyền theo dữ liệu, giao dịch, điều phối, mapping kết quả, lỗi nghiệp vụ, job và client tích hợp. | `repository`, `entity` |
-| `repository` | Interface Spring Data JPA (CRUD có sẵn, truy vấn theo tên hàm hoặc `@Query`); SQL khi cần chỉ trên bảng owner; dữ liệu ngoài qua service (§5.6). | `entity` |
-| `entity` | JPA entity, enum lưu trữ nội bộ và bất biến trạng thái đơn giản. | Các kiểu dữ liệu cần cho entity |
+| Package hỗ trợ | Trách nhiệm |
+|---|---|
+| config / config.properties | Bean wiring và binding cấu hình có kiểu |
+| security | Authentication/access-denied handlers, principal, filter, hợp đồng AccountGate |
+| dto.request / dto.response | Dữ liệu HTTP; ApiResponse, CursorPage, PageResponse |
+| exception | ErrorCode, CommonErrorCode, BusinessException, exception advice |
+| web | Helper servlet như ApiResponseWriter; không phải controller |
+| util.time / util.pagination / util.claim | Tiện ích có trách nhiệm rõ, không gom mọi thứ vào một Utils |
+| integration / job | Adapter provider và điểm vào tác vụ nền khi cần |
 
-Dùng constructor injection theo interface của lớp được gọi. Service trả record hoặc giá trị đơn giản cho controller và module khác. Repository và entity độc lập với service và controller. Module khác gọi các service được chọn theo §5.1.
+Repository là interface Spring Data JPA, không tự tạo XxxRepositoryImpl cho CRUD. DTO public không chứa entity. Hợp đồng xuyên module dùng package có trách nhiệm rõ (service interface, DTO, error), không bắt buộc đặt tất cả ở root. Không cấp quyền import tùy ý config/security/repository của module khác.
 
-**Service:** đặt interface ở `service/interfaces/` và lớp triển khai ở `service/impl/`, ví dụ `common.service.interfaces.FeatureSwitchService` và `common.service.impl.FeatureSwitchServiceImpl` (`@Service`). Java dành riêng từ `interface`, nên dùng tên package `interfaces`. Đặt `@Transactional` ở public method của lớp impl chịu trách nhiệm. Quy ước cặp lớp cũng áp dụng cho các workflow service.
-
-**Repository:** chỉ là **interface Spring Data JPA**, đặt thẳng trong `repository/`, **không có lớp impl**:
-
-```java
-public interface PostRepository extends JpaRepository<Post, Long> {
-    Optional<Post> findByIdAndPublishState(Long id, PublishState state);   // truy vấn suy ra từ tên hàm
-    @Query("select p from Post p where p.authorId = :authorId and p.publishState = :state")
-    List<Post> findByAuthor(Long authorId, PublishState state);            // truy vấn JPQL khi tên hàm quá dài
-}
-```
-
-Spring sinh lớp triển khai lúc chạy. Không đặt lớp tên `XxxRepositoryImpl` cạnh `XxxRepository` (Spring Data sẽ hiểu nhầm là phần mở rộng). Không có ngoại lệ SQL đọc xuyên module. Projection/query trong repository chỉ dùng dữ liệu owner; ghép dữ liệu ngoài qua service batch.
-
-Controller, job, client, record và hàm tiện ích là class trực tiếp.
-
-Bốn layer quy định vị trí và chiều phụ thuộc. DTO HTTP, cookie, cấu hình bảo mật HTTP và filter thuộc `controller`. Job, policy nội bộ và client tích hợp thuộc `service`. Projection SQL thuộc `repository`. Kiểu thể hiện trạng thái lưu trữ thuộc `entity` nếu chỉ dùng nội bộ. Số lớp trong từng layer do các luồng nghiệp vụ quyết định. Tách controller khi nhóm endpoint có vai trò hoặc hợp đồng riêng. Tách service theo ranh giới giao dịch, luật và vòng đời, ví dụ xử lý bài, bình luận, upvote và bình chọn. Giữ quy tắc ngắn và ánh xạ nhỏ ngay tại nơi sử dụng. Dùng repository riêng khi có truy vấn, khóa hoặc vòng đời lưu trữ riêng. Dữ liệu con cùng vòng đời có thể được lưu qua repository của đối tượng chính.
-
-Các cây ở §5.7–5.18 bao phủ phạm vi đã chốt và đánh dấu thành phần phụ thuộc quyết định còn mở. Chỉ tạo package hay lớp khi triển khai luồng dùng nó. Module nội bộ có thể thiếu controller. Chỉ tạo package con khi có nhóm lớp cùng trách nhiệm cần tách rõ, ví dụ `administration.service.interfaces.appeal` và `administration.service.impl.appeal`. Lớp hỗ trợ có thể ở layer hoặc package con theo nghiệp vụ. Đặt record kết quả hoặc enum dùng chung gần nơi định nghĩa. Chỉ dùng package gốc khi kiểu được dùng qua nhiều layer hoặc có điểm đảo chiều theo §5.1. Bước mở đầu ở §11 chỉ là lát cắt kiểm tra skeleton.
+Không tạo thư mục/lớp rỗng cho đủ cây. Test đi theo package của thành phần được kiểm. Các cây module nghiệp vụ còn lại mô tả phạm vi chức năng; các tên lớp kỹ thuật trong đó phải áp dụng quy ước package mới này thay vì máy móc đặt vào controller/service.
 
 ### 5.4 Quy ước dữ liệu và JPA
 
@@ -290,38 +266,38 @@ Owner cung cấp hợp đồng batch/read DTO có kiểm quyền và truy vấn 
 
 ### 5.7 Module `common` — Nền dùng chung (tầng 1)
 
-**Mục đích.** `common` cung cấp bảo mật, lỗi, phân trang, SSE, vận chuyển mail, lưu tệp, rate limit, công tắc cấu hình, audit log, thời gian và cơ chế claim. Các chính sách nghiệp vụ ở module sở hữu. Ví dụ `common.service.interfaces.AccountGate` khai hợp đồng, còn `user.service.impl.AccountGateImpl` dùng trạng thái tài khoản để trả kết quả. Các lớp gọi `common` dùng trực tiếp service kỹ thuật tương ứng.
+**Mục đích.** `common` cung cấp bảo mật, lỗi, phân trang, SSE, vận chuyển mail, lưu tệp, rate limit, công tắc cấu hình, audit log, thời gian và cơ chế claim. Các chính sách nghiệp vụ ở module sở hữu. Ví dụ `common.security.AccountGate` khai hợp đồng, còn `user.service.impl.AccountGateImpl` dùng trạng thái tài khoản để trả kết quả. Các lớp gọi `common` dùng trực tiếp service kỹ thuật tương ứng.
 
 **Bảng sở hữu:** `config_switches` (ConfigSwitch), `moderation_logs` (ModerationLog), `admin_logs` (AdminLog).
 
 **Cấu trúc khi hoàn tất phạm vi module**
 
 ```text
-com.ishare.common/
-├── ConfigSwitchName, SwitchStatus, ModerationActionType, AdminActionType, StatPeriod, ModerationEntry, AdminEntry, SseMessage, UploadPolicy, StoredFile, RateLimitRule, ErrorCode, CommonErrorCode, BusinessException, CursorPage, PageResponse, CurrentUser, ApiPaths, Cursors
-├── controller/    PublicConfigController, StreamController, ApiExceptionHandler, SecurityConfig, JwtConfig, RequestGateFilter, ProblemAuthenticationEntryPoint, ProblemWriter
+vn.ishare.common/
+├── config/             CommonConfiguration, SecurityConfig, JwtConfig (khi triển khai)
+│   └── properties/     FrontendProperties, CorsProperties, MailSenderProperties, CloudinaryProperties
+├── dto/
+│   ├── response/       ApiResponse, CursorPage, PageResponse
+│   ├── audit/          ModerationEntry, AdminEntry (khi triển khai)
+│   └── ...             Hợp đồng SSE/upload theo nhu cầu
+├── exception/          ErrorCode, CommonErrorCode, BusinessException, ApiExceptionHandler
+├── security/           JsonAuthenticationEntryPoint, JsonAccessDeniedHandler;
+│                       CurrentUser, RequestGateFilter, AccountGate khi có user integration
+├── web/                ApiResponseWriter, ApiPaths
+├── util/
+│   ├── time/           BusinessTime
+│   ├── pagination/     Cursors (khi triển khai)
+│   └── claim/          ClaimRules (khi triển khai)
+├── controller/         PublicConfigController, StreamController khi thực sự có endpoint
 ├── service/
-│   ├── interfaces/
-│   │   ├── FeatureSwitchService.java [interface]
-│   │   ├── SseService.java [interface]
-│   │   ├── AuditService.java [interface]
-│   │   └── AccountGate.java [interface]
-│   ├── impl/
-│   │   ├── FeatureSwitchServiceImpl.java [class]
-│   │   ├── SseServiceImpl.java [class]
-│   │   └── AuditServiceImpl.java [class]
-│   ├── IshareProperties
-│   ├── SmtpMailGateway
-│   ├── CloudinaryFileStorage
-│   ├── InMemoryRateLimiter
-│   ├── BusinessTime
-│   └── ClaimRules
-├── repository/
-│   ├── ConfigSwitchRepository.java [interface — Spring Data JPA]
-│   ├── ModerationLogRepository.java [interface — Spring Data JPA]
-│   └── AdminLogRepository.java [interface — Spring Data JPA]
-└── entity/        ConfigSwitch, ModerationLog, AdminLog
+│   ├── interfaces/     FeatureSwitchService, AuditService, SseService khi triển khai
+│   └── impl/           Các implementation tương ứng
+├── integration/        Adapter SMTP/Cloudinary khi triển khai
+├── repository/         ConfigSwitchRepository, ModerationLogRepository, AdminLogRepository
+└── entity/             ConfigSwitch, ModerationLog, AdminLog
 ```
+
+Cây đầy đủ là hướng đặt lớp theo trách nhiệm, không phải tất cả đã có code. Hiện common mới có config/properties, dto.response, exception, security, web và util.time; chưa tạo controller/service/persistence rỗng.
 
 **Các lớp phối hợp theo luồng.** Cấu hình: `PublicConfigController → FeatureSwitchService → ConfigSwitchRepository → ConfigSwitch`. Bảo mật và lỗi đi qua bộ lọc và handler HTTP. Các luồng SSE, SMTP, lưu tệp, rate limit và audit có service/adapter theo tài nguyên kỹ thuật mà chúng quản lý. `AuditService` thực hiện đọc và ghi log.
 
@@ -356,7 +332,7 @@ com.ishare.common/
 | Khóa ký HS256 từ `ISHARE_JWT_SECRET` (≥ 32 byte); bean `JwtEncoder`, `JwtDecoder`, `Clock` | `SecretKey jwtSecretKey(...)`, `JwtDecoder jwtDecoder(...)`, `JwtEncoder jwtEncoder(...)`, `Clock clock()` |
 | `user.service.interfaces.AccessTokenService` phát access token 1 giờ (DEC-017). Claim: `sub` = userId, `roles` = [vai trò], `sid` = id phiên (`login_sessions.id`) | `IssuedToken issue(long userId, String role, long sessionId)` |
 | `user.service.TokenHasher` băm refresh token/magic link token (SHA-256) trước khi lưu DB — DB không giữ token gốc | `String hash(String raw)`, `String newOpaqueToken()` (32 byte ngẫu nhiên, base64url) |
-| Frontend lưu access/refresh token trong localStorage; backend trả token trong data, không OAuthPopupCallback | `TokenPair` trong data; refresh nhận token trong body, backend chỉ lưu hash |
+| Frontend lưu access/refresh token trong localStorage; backend trả token trong data, không refresh cookie | `TokenPair` trong data; refresh nhận token trong body, backend chỉ lưu hash |
 | Backend OAuth2 client xử lý authorization redirect, state, callback và Google identity; success handler mở phiên iShare | Callback page gửi TokenPair qua postMessage tới exact FE origin; không token trong URL |
 | Người dùng của request: `id`, `role`, `sessionId` (đọc từ JWT). Controller lấy rồi truyền `userId` vào service | `static Optional<CurrentUser> find()`, `static CurrentUser require()`, `static Long viewerIdOrNull()`, `boolean isModerator()`, `boolean isAdmin()` |
 | `common` hỏi `user`: tài khoản còn được đi tiếp không | `GateDecision check(long userId, long sessionId, String path)` → `ALLOW, BANNED, ONBOARDING_REQUIRED, POLICY_CONSENT_REQUIRED, INVALID_ACCOUNT` |
@@ -364,7 +340,7 @@ com.ishare.common/
 | 401 envelope code=401; tên lỗi hết hạn/không xác thực chỉ dùng nội bộ, không trả code chuỗi | `commence(...)` |
 | Ghi envelope ra response cho lỗi xảy ra trong filter | `void write(HttpServletResponse, ErrorCode, String detail)` |
 
-Giữ `JwtConfig` ở `common.controller` để gắn các bean bảo mật HTTP. `IssuedToken` và `GoogleIdentity` có thể là record lồng trong lớp ở `user.service` sử dụng chúng. `GateDecision` nằm trong hợp đồng `AccountGate`.
+Đặt `JwtConfig` ở `common.config` để gắn các bean bảo mật HTTP. `IssuedToken` và `GoogleIdentity` có thể là record lồng trong lớp ở `user.service` sử dụng chúng. `GateDecision` nằm trong hợp đồng `AccountGate`.
 
 #### 5.7.4 Đẩy sự kiện thời gian thực
 
@@ -1371,8 +1347,8 @@ Chạy: `docker compose up -d` → chạy Gradle Wrapper `gradlew.bat bootRun` (
 
 | Kiểm tra | Tiêu chí đạt |
 |---|---|
-| Kiến trúc module (ArchUnit, một lớp `ArchitectureTest`) | Kiểm gọi nghiệp vụ chỉ qua service interface/root contract, không vòng gọi service và không repository caller đọc bảng ngoài. Cho phép entity-to-entity association xuyên module, kể cả hai chiều; không dùng kiểm cycle mọi import. Service không đi qua association để vượt owner. Cấm cascade/orphanRemoval xuyên module, không module nào import workflow. |
-| Bốn layer | Chỉ bốn package layer trực tiếp dưới mỗi module. Controller không truy cập repository hoặc entity. Repository và entity không phụ thuộc controller hoặc service. Hợp đồng HTTP và liên module không trả entity. |
+| Kiến trúc module (ArchUnit, một lớp `ArchitectureTest`) | Kiểm gọi nghiệp vụ chỉ qua service interface và hợp đồng DTO/error được công bố, không vòng gọi service và không repository caller đọc bảng ngoài. Cho phép entity-to-entity association xuyên module, kể cả hai chiều; không dùng kiểm cycle mọi import. Service không đi qua association để vượt owner. Cấm cascade/orphanRemoval xuyên module, không module nào import workflow. |
+| Bốn layer | Kiểm trách nhiệm package: controller chỉ controller; service chỉ service/use case; hỗ trợ kỹ thuật tách riêng theo §5.3. Controller không truy cập repository hoặc entity. Repository và entity không phụ thuộc controller hoặc service. Hợp đồng HTTP và liên module không trả entity. |
 | Smoke test PostgreSQL | DB trống chạy Hibernate update, kiểm bảng/FK/seed thực tế, ứng dụng start, `GET /api/v1/config/public` đọc được seed qua bốn layer. |
 | Đường đi liên module | Submit bài gọi `UserQueryService` và `ClassificationService`; lỗi đồng bộ rollback; kiểm quyền nhóm có cờ bật và tắt. Kiểm trạng thái tài khoản, phiên hết hạn/đã thu hồi và lối vào khiếu nại. |
 | Đọc và giao dịch | Test phân trang và quyền riêng tư. Gây lỗi khi ghi điểm hoặc thông báo để xác nhận rollback toàn bộ lệnh. Kiểm lần chạy lại của job không ghi trùng và SSE chỉ gửi dữ liệu đã commit. |

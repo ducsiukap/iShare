@@ -2,6 +2,10 @@ HELP.md
 .gradle
 build/
 
+# Keep backend tests and their fixtures local; do not include them in repository updates.
+/src/test/
+/src/integrationTest/
+
 # Local environment files; keep the documented template in version control.
 .env
 .env.*

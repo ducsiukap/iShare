@@ -4,7 +4,7 @@ Date: 2026-12-01
 
 Phase: System Analysis
 
-Status: Historical review of ARCH-001 v0.1 for the v0.2 update. Current backend decisions are ARCH-001 v0.5 and [ADR-003](../adr/ADR-003-backend-implementation-decisions.md); this historical plan does not override stakeholder Q&A. ARCH-001 v0.3 supersedes the event-related proposals below. Use its §5.19 for direct service calls, §5.5 for transactions, and §9 for decisions still open.
+Status: Historical review of ARCH-001 v0.1 for the v0.2 update. Current backend decisions are ARCH-001 v0.6 and [ADR-003](../adr/ADR-003-backend-implementation-decisions.md); this historical plan does not override stakeholder Q&A. ARCH-001 v0.3 supersedes the event-related proposals below. Use its §5.19 for direct service calls, §5.5 for transactions, and §9 for decisions still open.
 
 Language: English, per the repository default.
 

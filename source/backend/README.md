@@ -2,157 +2,107 @@
 
 <!-- Language: English, following the repository documentation convention. -->
 
-Minimal Spring Boot bootstrap for the iShare backend, with one application entry
-point and one Gradle project. Each business module will follow layered
-architecture: Controller -> Service (interface and implementation) -> Repository.
-Spring MVC serves the presentation layer. Business module boundaries are still
-pending; the layers themselves have not been implemented yet.
-
-## Requirements
-
-- JDK 25. The Gradle Java toolchain also targets Java 25.
-- Use the included Gradle Wrapper; a system Gradle installation is not required.
-
-The project uses Spring Boot 4.2.0 and Gradle 9.9.3. Dependency versions managed
-by Spring Boot are inherited from its BOM. Other dependencies have explicit
-versions in `build.gradle`.
+One Spring Boot 4.2.0 application, Java 25, one Gradle project. The target is a
+modular monolith with 11 business modules, `common` and technical `workflow`.
+Modules follow controller/service/repository/entity layers. Common step 1 now
+provides typed configuration and business time. Step 2 adds business JSON/error
+contracts; step 3 adds the CORS/security boundary. Step 4 adds database-backed
+feature switches and the public config API. Step 5 adds an immutable in-memory
+switch cache with invalidation after transaction commit. Step 6 adds pagination
+DTOs, a time/ID cursor codec and pure claim rules. Step 7 adds an opt-in,
+single-instance sliding-window rate limiter. Step 8 adds SMTP and Cloudinary
+transport adapters. Step 9 adds boundary checks and the independent-common handoff.
+Business modules and the other
+shared capabilities remain unimplemented.
 
 ## Build and test
 
-From `source/backend` on Windows:
+Run from `source/backend` with JDK 25 using the included wrapper:
 
 ```powershell
 .\gradlew.bat clean build
 ```
 
-On Linux or macOS:
+On Linux/macOS use `sh ./gradlew clean build`. Boot's BOM manages Spring,
+Hibernate, PostgreSQL and Lombok versions. Existing explicit versions for
+MapStruct, Cloudinary, OpenAI, springdoc and ArchUnit are retained.
 
-```sh
-sh ./gradlew clean build
+Step 4 also requires PostgreSQL integration verification with Docker running:
+
+```powershell
+.\gradlew.bat clean build integrationTest
 ```
 
-The first build downloads Gradle and dependencies. The executable JAR is written
-to `build/libs/ishare-backend-0.0.1-SNAPSHOT.jar`.
+`build` runs the unit/MockMvc suite; `integrationTest` is a separate task and is
+not silently substituted by it. The latter uses Testcontainers 2.0.5 (Boot BOM)
+and a disposable `pgvector/pgvector:pg17` database, fails when Docker is unavailable,
+and never uses the developer's `.env` database. Container images may be downloaded
+on first use. Test resources include only fake credentials; the dynamic datasource
+points to the container. No H2 or disabled-without-Docker fallback is used.
 
-The tests check application context creation, authenticated access to the
-OpenAPI definition and Swagger UI, default protection of the API documentation,
-and Lombok/MapStruct annotation processing. JDBC datasource auto-configuration
-is excluded **only in the tests**. Configuration tests load a committed fixture
-file instead of the developer's private `.env`. They verify environment imports,
-resolved placeholders and optional Google OAuth profile activation. They do not connect to
-PostgreSQL, RabbitMQ, SMTP, Cloudinary, Google or OpenAI, and do not verify those
-integrations. No database or schema changes are performed by these tests.
-The current test suite needs neither a Docker runtime nor external services.
+Tests cover context/config imports, optional Google registration, protected
+OpenAPI/Swagger UI and Lombok/MapStruct processing. They load dummy credentials,
+exclude datasource auto-configuration and do not call external services. They
+do not verify cross-module FKs, OAuth popup, job recovery or browser behavior.
+Step 2 tests isolate MVC/writer behavior; step 3 tests exercise the actual
+Security filter chain, server CORS policy, JSON errors and role rules.
+Step 4 unit/config/security tests mock only the database-dependent switch service
+and startup initializer when datasource auto-configuration is excluded. The real
+PostgreSQL integration suite uses the actual controller/service/repository/entity
+and startup seed, without those mocks.
 
-## Included dependencies
+## Dependency audit
 
-| Purpose | Dependency |
+Baseline: [ARCH-001 v0.6](../../.agents/.claude/system_analysis/output/architecture/ARCH-001-kien-truc-va-skeleton.md),
+[ADR-002](../../.agents/.claude/system_analysis/output/adr/ADR-002-four-layer-backend-modules.md),
+[ADR-003](../../.agents/.claude/system_analysis/output/adr/ADR-003-backend-implementation-decisions.md).
+Libraries provide capabilities; they do not implement the business requirements.
+
+| Capability | Library / decision |
 | --- | --- |
-| REST and SSE support | Spring MVC |
-| Request validation | Jakarta Bean Validation via Spring Boot |
-| Persistence | Spring Data JPA / Hibernate, PostgreSQL JDBC driver |
-| PostgreSQL vector mapping | Hibernate Vector, aligned with Hibernate by the Boot BOM |
-| Authentication and JWT support | Spring Security, OAuth2 Client, OAuth2 Resource Server |
-| Asynchronous messaging | Spring for RabbitMQ |
-| SMTP email | Spring Mail |
-| Application monitoring support | Spring Boot Actuator |
-| Entity/DTO mapping | MapStruct 1.6.3 and its annotation processor |
-| Boilerplate generation | Lombok (Boot-managed), compile-time only, in main and test sources |
-| Lombok/MapStruct compatibility | `lombok-mapstruct-binding` 0.2.0 in both annotation processor paths |
-| API specification and interactive docs | springdoc OpenAPI / Swagger UI 3.2.1, compatible with Boot 4.2 |
-| Media storage client | Cloudinary HTTP5 SDK 2.6.0 |
-| AI provider client | Official OpenAI Java SDK 4.114.0 |
-| Tests | Spring Boot test starters, JUnit, Mockito, Spring Security test support |
-| Architecture test support | ArchUnit for JUnit 6, version 1.5.1 |
+| REST, multipart, SSE, JSON | WebMVC starter; no WebFlux/WebSocket starter required |
+| Validation | Validation starter |
+| Persistence, JDBC, transaction, pool | Data JPA starter + PostgreSQL JDBC; Hibernate/JDBC/HikariCP are already transitive |
+| Vector mapping | Hibernate Vector, aligned with Hibernate by the BOM |
+| JWT, passwords | Security + OAuth2 Resource Server; includes JOSE/Nimbus and Security Crypto, no separate JWT/BCrypt library |
+| Google backend redirect/callback | OAuth2 Client starter, retained |
+| SMTP | Mail starter; notification queue remains domain data |
+| OpenAPI/UI | springdoc 3.2.1, retained |
+| DTO mapping | MapStruct 1.6.3 and processor |
+| Accessors/builders | Lombok compile-time only; selective annotations on JPA entities |
+| Processor interoperability | lombok-mapstruct-binding 0.2.0 on main and test processor paths |
+| Media | Cloudinary HTTP5 SDK 2.6.0 |
+| AI | OpenAI Java SDK 4.114.0 |
+| Monitoring | Actuator with existing metrics; no unselected monitoring backend |
+| Tests | MVC/Security test starters already include Boot test/JUnit/Mockito/AssertJ |
+| Architecture checks | ArchUnit JUnit 6, 1.5.1; service cycles and persistence associations need separate rules |
+| RabbitMQ | Removed; direct service calls and jobs replace broker/outbox |
 
-OpenAPI is available at `/v3/api-docs` and the interactive UI at
-`/swagger-ui/index.html` after the application has been configured to start.
-Spring Security still protects these endpoints; no anonymous access or custom
-security policy has been configured. OpenAPI documents are standard OpenAPI
-documents, independent of the future business API response envelope.
+No missing mandatory runtime framework dependency was found for the agreed
+design. Scheduling comes from Spring Context, SSE from MVC, CORS from Security,
+and FK mapping from JPA/Hibernate. No Quartz, Spring Batch, Retry/Resilience4j,
+Redis, Modulith, Flyway or Liquibase is needed by the current decisions.
+Configuration metadata processing is now included for common property groups.
+Testcontainers PostgreSQL/JUnit support is now included only in the dedicated
+integrationTest source set. JPA test slices and provider mocks remain deferred.
+H2 is not a replacement for PostgreSQL vector/SQL integration tests.
 
-Lombok is declared as `compileOnly` and `annotationProcessor`, following its
-[Gradle setup](https://projectlombok.org/setup/gradle). The separate binding
-processor follows the [MapStruct/Lombok integration guidance](https://mapstruct.org/documentation/stable/reference/html/#_lombok).
-springdoc 3.2.1 follows the [Boot compatibility matrix](https://springdoc.org/#what-is-the-compatibility-matrix-of-springdoc-openapi-with-spring-boot).
+The [OpenAI SDK documentation](https://github.com/openai/openai-java#retries)
+describes automatic retries. The future client factory must explicitly apply
+`maxRetries(0)` when the job owns retries. Reserved YAML sets SDK retries to zero
+and moderation to two total attempts (initial plus one retry, per content version).
+These properties do not change SDK behavior until a client consumes them.
+The factory must also apply the reserved moderation/embedding 5s and generation
+10s timeouts. Job schedule/batch/concurrency remain open. Persisted claim/version/
+attempt state and scheduling activation still need implementation.
 
-## Requirement-to-dependency review
+## Local environment
 
-The review uses the current `docs/specs/fr/FR-M01.md` through `FR-M16.md`, the
-confirmed stack in DEC-134 through DEC-137, and the architecture choices made
-in the backend bootstrap discussion. A library being present does not implement
-the associated requirement.
-
-| Requirement scope | Existing support or addition |
-| --- | --- |
-| M01 account, Google sign-in, JWT, password handling; M02 profile | Security/OAuth2/JOSE, Security Crypto, validation, JPA and Cloudinary already cover the library needs. Refresh rotation and account-state rules still need implementation. |
-| M03 posts/polls/uploads, M04 comments, M05 topics/tags | MVC multipart, Jackson, validation, JPA and Cloudinary already provide the infrastructure. DTO mapping now has Lombok/MapStruct processing support. |
-| M06 semantic/keyword search | PostgreSQL JDBC and Hibernate Vector already provide persistence support; `vector`, `pg_trgm` and `unaccent` are database extensions, not extra Gradle libraries. |
-| M07 notification, M16 chat | MVC already supports SSE; Spring RabbitMQ/Mail support the selected asynchronous and email transports. |
-| M08 moderation, M09 appeal, M10 administration, M11 groups | Security, validation and JPA already cover the frameworks. Permissions, claims, audit and atomic updates remain domain code. |
-| M12 gamification, M14 feed, M15 analytics | JPA/JDBC and Spring scheduling already support queries and periodic work. No separate scheduling or charting backend is required by the present scope. |
-| M13 AI | The OpenAI SDK is already present. Calls need the timeouts and single retry in FR-M13-01.05 / BR-M13-09; SDK defaults must not silently add extra attempts. |
-| Developer tooling | OpenAPI/Swagger UI, Lombok and Lombok/MapStruct binding support the selected stack without adding a new architectural layer. |
-| Test support | MVC and Security test starters provide the shared Spring/JUnit/Mockito/AssertJ test support used by the current suite. ArchUnit remains available for the agreed layer and module boundary checks. |
-
-### Dependency scope for layered modules
-
-Layered architecture does not require replacing the web, persistence, mapping,
-messaging or provider libraries. They remain because they support confirmed
-functional requirements. ArchUnit also remains because automated boundary
-checks are an explicit architecture decision; it can check layers as well as
-modules.
-
-The unused configuration metadata processor, Testcontainers, WireMock and test
-starters specific to Actuator, JPA, Mail, RabbitMQ, OAuth2 and validation were
-removed from this bootstrap. There are currently no typed configuration classes
-or infrastructure integration tests using those additions. Integration test
-libraries can be selected when their corresponding tests are implemented. The
-MVC and Security test starters already bring in `spring-boot-starter-test`, so
-JUnit, Mockito and AssertJ remain available without another direct declaration.
-
-DTO mapping stays with MapStruct and Lombok under the existing decision, so the
-Lombok/MapStruct binding processor remains in both compilation paths. Production
-dependencies are retained for the selected features, rather than removed merely
-because business modules have not been written yet.
-
-No additional JWT library is required alongside Spring Security's JOSE support.
-No WebSocket starter is required by the confirmed SSE design. No Flyway or
-Liquibase dependency is introduced because schema generation remains Hibernate's
-responsibility under the current decision.
-
-FR-M05 BR-M05-17, FR-M06 BR-M06-21 and FR-M16 BR-M16-09 require exact counts in
-the preceding 60 seconds. A token bucket or fixed-window limiter is not a direct
-substitute, so no generic rate-limiter dependency is selected here. The policy
-will need its own implementation and boundary/concurrency tests.
-
-The 24-hour AI summary cache already has a database representation in DB-SYS.
-Neither a Redis deployment nor a Caffeine cache is required to implement that
-contract. Rich text is Tiptap JSON, not a requirement to parse arbitrary Office
-documents: the attachment whitelist (PDF/DOCX/XLSX/PPTX in FR-M03-02.07) still
-needs validation code, but does not require full document parsing libraries.
-
-These libraries are dependencies only. RabbitMQ topology, outbox tables, relay,
-consumers, retry limits and architecture rules are not implemented yet.
-
-## Environment configuration
-
-[`application.yml`](src/main/resources/application.yml) maps deployment variables
-to Spring Boot settings and reserved `app.*` settings. It imports
-`optional:file:${APP_ENV_FILE:./.env}[.properties]` using Spring's native
-[Config Data import](https://docs.spring.io/spring-boot/reference/features/external-config.html).
-No dotenv dependency is required. Real OS environment variables override values
-from this file.
-
-| File | Purpose | Git handling |
-| --- | --- | --- |
-| [`.env.example`](.env.example) | Complete variable inventory, descriptions, non-secret defaults and empty/placeholder credentials | Intended for version control |
-| `.env` | Actual machine-local values | Ignored by `source/backend/.gitignore` |
-| `application.yml` | Placeholder mappings and optional Google profile | Intended for version control |
-
-Run commands from `source/backend`; set this directory as the IDE run working
-directory too. The import path is relative to the process working directory,
-not relative to the JAR. For a new checkout, create `.env` only if it is absent:
+[`application.yml`](src/main/resources/application.yml) imports
+`optional:file:${APP_ENV_FILE:./.env}[.properties]`; no dotenv library is needed.
+Run commands and the IDE from `source/backend`. OS environment variables override
+the imported values. The tracked [`.env.example`](.env.example) documents all 46
+variables. `.env` contains ignored machine-local credentials; never commit it.
 
 ```powershell
 if (-not (Test-Path -LiteralPath .env)) {
@@ -160,85 +110,511 @@ if (-not (Test-Path -LiteralPath .env)) {
 }
 ```
 
-To choose a different file, set `APP_ENV_FILE` in the OS/IDE launch environment
-before starting the application. The setting inside `.env.example` documents
-the default; a file cannot use its own contents to tell Spring where to find it.
-Tests set this selector to a fixture file and verify that the private `.env` is
-absent from the loaded property sources.
+Use Java-properties syntax: `KEY=value`, no `export` or surrounding quotes,
+escaped literal backslashes. Select `APP_ENV_FILE` in the launch environment;
+the file cannot use its contents to locate itself. Tests use a fake fixture.
 
-Then edit `.env` and supply matching service credentials before running
-`.\gradlew.bat bootRun` or `java -jar .\build\libs\ishare-backend-0.0.1-SNAPSHOT.jar`.
-The local `.env` created with this task contains localhost defaults, independently
-generated database/RabbitMQ passwords and a random Base64 JWT key. It does not
-create a database, broker user or external service account: provision your local
-services with those values, or replace them with your existing credentials.
-Google, Cloudinary, OpenAI and optional SMTP login fields are empty until you
-provide credentials from your own services.
+RabbitMQ/outbox/consumer-retry keys were removed; other local values are preserved.
+Provision PostgreSQL and local SMTP separately. Google registration remains
+opt-in: set credentials, register the backend callback URI, then enable
+`APP_PROFILES_ACTIVE=local,google-oauth`. This is not yet the iShare login flow.
 
-### File format
+FE `http://localhost:5173` calls BE `http://localhost:8080` directly.
+`app.cors.allowed-origins` is now enforced by Security. Backend
+OAuth popup/postMessage handling is not implemented. Servlet session cookie
+settings can support temporary OAuth correlation, not refresh-token cookies.
 
-The file is parsed as **Java properties**, not as a shell script: use `KEY=value`
-without `export` or surrounding quotes. Spaces in values such as `MAIL_FROM_NAME`
-are allowed. Backslashes must use Java properties escaping (`\\`). Do not rely
-on a shell or SDK automatically reading this file. In particular, future OpenAI
-and Cloudinary client factories should bind the Spring `app.integrations.*`
-properties rather than call `System.getenv()` or an SDK `fromEnv()` method for
-values that exist only in `.env`.
+Native YAML enables virtual threads, keeps Hibernate update/open-in-view=false,
+sets Hibernate JDBC time zone to UTC, and disables built-in ProblemDetail. The
+business `{code, message, data}` envelope is used by MVC handlers, authentication/
+access-denied handlers and CORS rejection.
+JWT TTLs are reserved at 1h/30d; tokens will be stored in localStorage by FE with
+refresh rotation enforced by BE. Admin feature switches remain DB-backed.
+Production deployment configuration is deferred.
 
-### Variable groups
+Hibernate does not provision vector/pg_trgm/unaccent or every specialized index;
+prepare extensions before mapping vector columns. Entity association annotations
+will supply FK metadata, including permitted cross-module mappings. No standalone
+FK script or migration framework is added.
 
-| Group | Configuration covered |
+Swagger UI: `/swagger-ui/index.html`; schema: `/v3/api-docs`. Both remain protected
+by default Spring Security. OpenAPI itself is not wrapped in the business envelope.
+
+## Common package organization
+
+The stakeholder's folder correction supersedes the previous four-directories-only
+rule. Controller/service/repository/entity remain logical application layers;
+technical configuration, security, DTOs, exceptions and utilities have dedicated
+packages. Controller contains actual HTTP controllers; service contains use cases
+and service interfaces/implementations, not properties or generic helpers.
+
+```text
+common/
+├── config/             CommonConfiguration, SecurityConfig
+│   └── properties/     Frontend/Cors/MailSender/CloudinaryProperties
+├── dto/response/       ApiResponse
+├── exception/          ErrorCode, CommonErrorCode, BusinessException, ApiExceptionHandler
+├── security/           JsonAuthenticationEntryPoint, JsonAccessDeniedHandler
+├── util/time/          BusinessTime
+├── web/                ApiResponseWriter
+├── bootstrap/          ConfigSwitchInitializer
+├── enums/              ConfigSwitchName, SwitchStatus
+├── controller/         PublicConfigController
+├── service/
+│   ├── interfaces/     FeatureSwitchService
+│   └── impl/           FeatureSwitchServiceImpl
+├── repository/         ConfigSwitchRepository
+└── entity/             ConfigSwitch
+```
+
+Controller/service/repository/entity now contain real switch API/use-case/
+persistence classes; technical helpers stay in their own packages. Tests mirror production
+packages. Cross-module callers may use explicit common DTO/error/service contracts;
+this does not grant access to repositories/entities or internal config/security
+wiring. No placeholder controller/service class is created to fill directories.
+
+Research inputs (patterns, not proof of one universal production standard):
+[Spring Boot code layout](https://docs.spring.io/spring-boot/reference/using/structuring-your-code.html),
+[JHipster sample](https://github.com/jhipster/jhipster-sample-app/tree/main/src/main/java/io/github/jhipster/sample)
+(separate config/security/service/web), and
+[start.spring.io](https://github.com/spring-io/start.spring.io/tree/main/start-site/src/main/java/io/spring/start/site)
+(separate web/support). We retain iShare's module boundaries rather than adopting
+JHipster's whole-application layering. Dedicated technical packages improve
+navigation at the cost of more package names; forcing all helpers into four
+folders is shorter but obscures responsibilities.
+
+## Common step 1 review checkpoint
+
+`common.config.CommonConfiguration` registers separate property groups for
+`app.frontend`, `app.cors`, `app.mail` and `app.integrations.cloudinary`, a UTC
+`Clock` (overridable by tests) and `BusinessTime`. The latter calculates Vietnam
+calendar dates/day boundaries, Monday week starts and month starts, returning
+`Instant` values for persistence. There is no database/provider call here.
+
+Cloudinary credentials may all be absent/blank; partial credentials fail startup
+with missing property names, never credential values in the diagnostic message.
+The credentials record redacts its `toString()`. No SDK client is created yet.
+The other groups validate required values; SMTP transport remains under
+`spring.mail`, separate from sender metadata. Step 3 installs the bound CORS policy.
+
+Tests cover binding including the application YAML, a replaceable UTC Clock,
+partial credentials and redaction, and Vietnam day/week/month/year/leap-year
+boundaries. This step was reviewed before proceeding to step 2.
+
+## Common step 2 review checkpoint
+
+`ApiResponse.of(status, message, data)` returns a `ResponseEntity` with matching
+numeric HTTP status/code; null data remains an explicit JSON null. Statuses
+without a business JSON body (1xx/204/304) are rejected by this factory.
+Controllers opt into this contract: no global success-body wrapper is installed
+for Swagger/OpenAPI, SSE, files or OAuth pages.
+
+Modules implement `ErrorCode` with an HTTP status and user-safe default message.
+`BusinessException` supports a custom user-safe message and immutable details
+built with `.with(key, value)`. Enum names stay internal; wire code is numeric.
+`ApiExceptionHandler` formats validation errors at `data.errors`, preserves MVC
+error statuses/headers, and hides parser diagnostics and unexpected exceptions
+from clients. Unexpected stack traces are logged server-side. No rejected field
+values are included in validation details.
+
+```json
+{"code":400,"message":"Dữ liệu gửi lên không hợp lệ","data":{"errors":[{"field":"name","message":"Tên không được trống"}]}}
+```
+
+`ApiResponseWriter` uses the application Jackson mapper and UTF-8, preserves
+headers such as CORS, and never appends JSON to a committed response. It is ready
+for Security; step 3 installs it in authentication/access-denied handlers and
+CORS rejection. Step 2 HTTP tests disable filters to isolate MVC, while step 3
+tests keep them enabled. Fixture endpoints exist only in test sources.
+
+This step was reviewed before proceeding to step 3. No database/provider call
+was added by step 2.
+
+## Common step 3 review checkpoint
+
+`controller.config.SecurityConfig` permits only GET `/api/v1/config/public`
+without authentication. Step 4 now supplies its real controller/data. Other requests require
+authentication; `/api/v1/admin/**` requires ADMIN and `/api/v1/mod/**` accepts
+MODERATOR or ADMIN. Swagger/OpenAPI stay protected.
+
+`controller.security.JsonAuthenticationEntryPoint` returns a 401 envelope without
+HTML redirects or Basic challenges. `JsonAccessDeniedHandler` returns 403 for an
+authenticated principal and 401 for an anonymous denial, including CSRF denials.
+CSRF remains enabled. Basic/form login, default logout and saved-request redirects
+are disabled. HTTP sessions do not restore authentication. No JWT, OAuth login,
+user account or session gate implementation is introduced. Test principals use
+Spring Security test support only. Opting into Google registration still does
+not activate OAuth redirects.
+
+CORS allows only explicit configured HTTP(S) origins without paths or wildcards;
+the local default is `http://localhost:5173`. Methods are GET/HEAD/POST/PUT/PATCH/
+DELETE/OPTIONS; request headers are Authorization and Content-Type; Retry-After
+is exposed. Cookie credentials are not enabled. Preflights are handled before
+authentication, and disallowed origins/headers receive a 403 JSON envelope.
+The custom CORS filter lives only inside the Security chain to avoid duplicate
+servlet registration. CORS is browser policy, not authentication or permission.
+
+Until the real authentication flows exist, protected APIs are intentionally
+unavailable to normal clients. MockMvc tests verify the policy, not a completed
+login/JWT flow. CSRF may use temporary server-side state; STATELESS here means
+authentication is not loaded/saved through a session, not that no component can
+ever create a temporary session. Review CSRF/flow-correlation policy again when
+implementing JWT-only APIs and backend OAuth callbacks, without disabling CSRF
+globally as an accidental side effect.
+
+Step 3 was reviewed before proceeding to step 4. It does not issue tokens or
+implement OAuth; its authorization policy remains unchanged.
+
+## Common step 4 review checkpoint
+
+The completed path is `PublicConfigController -> FeatureSwitchService ->
+ConfigSwitchRepository -> ConfigSwitch`. The only new table is `config_switches`,
+with bigint identity `id`, unique/non-null varchar(30) `name`, and non-null
+varchar(30) `status`, mapped using enum strings. There is no soft-delete base
+entity, migration, extra metadata column or audit entity in this step.
+
+The startup runner calls transactional initialization and then validates the full
+inventory. Missing rows are inserted; existing IDs/statuses are never reset.
+Initial ON: AI_ENABLED, AI_SEARCH, AI_MODERATION, AI_TOPIC_SUGGESTION,
+GROUP_ENABLED, CHAT_ENABLED, GAMIFICATION_ENABLED. Initial OFF: MAINTENANCE_MODE,
+REGISTRATION_PAUSED. Invalid/duplicate data fails clearly instead of inventing a
+default, and incomplete data after startup is not silently defaulted on reads.
+
+`snapshot()` is the stored nine-flag view. `publicConfig()` returns effective
+booleans: turning AI_ENABLED off masks the three AI child flags without changing
+their persisted values. `isAiOn()` accepts those three AI feature flags, not
+arbitrary switches. `set()` joins the caller's transaction; rollback undoes the
+change. `requireOn()` returns a numeric-403 business error when a switch is off.
+There is no write/delete/admin HTTP endpoint yet; administration must supply
+permission checks before invoking writes in its future use cases.
+
+GET `http://localhost:8080/api/v1/config/public` needs no authentication and
+returns only the nine booleans in `{code: 200, message: "Thành công", data: ...}`,
+not row IDs, provider settings or secrets. CORS remains restricted to configured
+origins. Startup now requires a reachable configured PostgreSQL database, and
+Hibernate update will create the approved table on the next normal run.
+
+The integration suite checks actual PostgreSQL schema/identity/nullability/unique
+constraint, seed repeatability/partial repair, committed updates, outer rollback,
+AI effective-vs-stored state, and public HTTP with real Security and persistence.
+It resets only the disposable container data between tests. Provider calls are
+not involved. Step 4 was reviewed before proceeding to step 5.
+
+## Common step 5 review checkpoint
+
+Non-transactional switch reads share an immutable snapshot in this backend
+instance. A cache hit performs no database query. A cache miss loads and validates
+the complete inventory; invalid or incomplete data is never cached. Concurrent
+misses may issue duplicate queries; there is no single-flight loader, TTL, Redis
+or Caffeine dependency.
+
+`set()` and `initializeDefaults()` retain REQUIRED transactions. They invalidate
+the snapshot only after a successful commit; rollback preserves the previously
+committed cache. The next non-transactional read reloads the database. Atomic cache
+state replacement prevents a slow load from publishing data invalidated during
+its query. Commit callbacks only invalidate; they never publish captured writer
+values, so callbacks arriving out of order cannot restore an obsolete snapshot.
+
+Every read inside an actual transaction, including a read-only transaction,
+bypasses the shared cache and does not populate it. This costs database queries
+but preserves the transaction's own writes and isolation snapshot without exposing
+them to other callers. Read methods therefore do not open service transactions
+implicitly; outside a caller transaction, repository reads use their own read
+transaction when loading the cache.
+
+All switch changes must pass through the owning service. Direct SQL or repository
+writes do not invalidate this cache automatically. This implementation targets
+the approved single backend instance; multiple instances would need a separate
+cache-coherence design. There are no new API, schema, dependency or environment
+settings in this step.
+
+Tests verify immutable cache reuse, commit/rollback behavior, invalid inventory,
+slow-load races and reversed commit callbacks. Real PostgreSQL tests additionally
+check SQL counts through the Spring proxy, uncommitted write visibility and an
+older REPEATABLE_READ transaction. Step 5 was reviewed before proceeding to step 6.
+
+## Common step 6 review checkpoint
+
+Response DTOs live in `common.dto.response`; pure helpers live in
+`common.util.pagination` and `common.util.claim`, following the reviewed package
+layout rather than placing technical helpers inside controller/service packages.
+
+- `CursorPage<T>(items, nextCursor)` defensively copies items. `last(items)`
+  returns an explicit null `nextCursor`, including for empty results.
+- `PageResponse.from(Page<T>)` copies content and Spring Data metadata:
+  `items, page, size, totalItems, totalPages`. Page indexes start at zero; unpaged
+  empty input is supported. Map entities to response DTOs before conversion.
+- `Cursors.encode(Instant, long)` / `decode(String)` round-trip `Position(time,id)`.
+  The wire format is unpadded Base64URL of UTF-8 `v1|<Instant.toString()>|<positive id>`.
+  Decoding accepts only canonical encodings up to 128 characters and rejects
+  unknown versions, invalid timestamps, extra fields, invalid/nonpositive IDs
+  and numeric overflow with a safe business 400. Missing cursor means the first
+  page at the module boundary; do not pass null or blank to `decode`.
+- `ClaimRules.isExpired(lastActionAt, now)` expires at exactly 30 minutes.
+  `isHeldByOther(holderId, lastActionAt, me, now)` returns false for no holder,
+  the caller's own claim or an expired claim. A future last-action timestamp
+  does not expire early. Callers supply `now` from their injected `Clock`.
+
+Example usage (the owning module supplies DTOs and determines continuation):
+
+```java
+String cursor = Cursors.encode(lastItem.createdAt(), lastItem.id());
+CursorPage<ItemView> response = new CursorPage<>(items, hasMore ? cursor : null);
+PageResponse<ItemView> numbered = PageResponse.from(entityPage.map(mapper::toView));
+boolean blocked = ClaimRules.isHeldByOther(holderId, lastActionAt, actorId, clock.instant());
+```
+
+The module must query with a stable time/ID order, a matching keyset predicate,
+and a consistent timestamp precision. It decides whether another page exists
+(for example by fetching size + 1), then returns a cursor for the final included
+item. Base64URL is not encryption or a signature: every query must still enforce
+authorization and filters. Sorts based on scores need their own cursor contract.
+Numbered pages retain offset pagination's deep-page cost; this step introduces
+no query, default page size or sort policy.
+
+Claim predicates neither acquire nor persist work. The owner must use a
+conditional update/locking strategy to resolve competing requests and refresh
+`last_holder_action_at` on the actions its policy defines. IDs must be positive;
+an existing holder without an action timestamp is invalid data and fails rather
+than silently granting another actor access. No repository, scheduler or system
+clock call exists in these pure rules.
+
+Review tests: `CursorsTests`, `PaginationResponseTests`, `ClaimRulesTests`, and
+`ApiExceptionHandlerTests.malformedCursorReturnsSafeBusiness400Envelope` (test-only
+endpoint). No production endpoint, schema, dependency or environment setting
+was added. Step 6 was reviewed before proceeding to step 7.
+
+Step 6 verification: 84 unit/HTTP tests and 11 PostgreSQL integration tests passed.
+`clean build integrationTest --offline` completed the build/unit suite but initially
+failed Docker discovery. The integration retry succeeded with a fresh Gradle
+process and the active Docker Desktop endpoint set only for that command:
+
+```powershell
+$env:DOCKER_HOST = 'npipe:////./pipe/dockerDesktopLinuxEngine'
+.\gradlew.bat integrationTest --offline --no-daemon
+```
+
+This endpoint is machine-specific, not an application setting or a required
+repository default. No test was skipped or replaced by a mock to resolve discovery.
+
+## Common step 7 review checkpoint
+
+`RateLimitRule(limit, window)` lives in `common.ratelimit` and requires a positive
+limit and duration. `common.service.interfaces.RateLimiter` is implemented by
+the Spring singleton `common.service.impl.InMemoryRateLimiter`, using the injected
+`Clock`. No external cache or dependency is required.
+
+```java
+// Illustrative only: the calling module owns its real key and limit policy.
+RateLimitRule rule = new RateLimitRule(10, Duration.ofMinutes(1));
+rateLimiter.check("module:action:user:" + actorId, rule);
+// Alternatively, tryAcquire(key, rule) returns false instead of throwing.
+```
+
+Each `(key, rule)` pair has an independent budget. Equal rule values share that
+budget; changing a rule creates a separate one. Modules must use stable rules
+and key namespaces; they must not let a client choose the budget/key arbitrarily.
+Calling `check` after a successful `tryAcquire` consumes another slot: choose one
+method for a single attempt.
+
+Accepted timestamps form an exact sliding log. At time `now`, only entries newer
+than `now - window` count; entries at the boundary expire. Rejected requests are
+not appended. Map computations serialize pruning/check/append per bucket, and
+cleanup removes buckets through the same mechanism, preventing writers from
+using detached state. Unrelated buckets can proceed concurrently (subject to
+the concurrent map's internal contention).
+
+`check` throws a business 429 with a positive long `data.retryAfterSeconds`, rounded
+up to full seconds until the earliest accepted entry expires. The MVC error
+handler copies that value into `Retry-After`; CORS already exposes this header.
+The value is a wait estimate, not a reservation: another request can consume the
+next slot. No endpoint/filter is automatically limited in this step, and no
+business quota is selected by common.
+
+Acquisitions trigger a global expired-bucket sweep at most once per minute,
+without a scheduled job. Accessed buckets always prune their own expired entries.
+Inactive expired keys can remain until activity resumes; live entries are never
+evicted just to free memory. Memory grows with active key/rule pairs and their
+accepted requests in the window. The sweeping request pays the scan cost; this
+is not a constant-memory limiter or a load-test performance guarantee.
+
+The clock is read inside the atomic decision, with per-bucket backward-time
+clamping to avoid reordered timestamps or extra slots after clock regression.
+Large wall-clock changes can affect waiting time. All state is local RAM and is
+lost on restart; multiple instances would enforce separate budgets.
+
+Review `InMemoryRateLimiterTests` for exact/sliding boundaries, independent keys,
+denials, rounded waits, concurrent final-slot acquisition, sweeping and clock
+regression. `ApiExceptionHandlerTests.rateLimitedResponseIncludesRetryAfterAndNumeric429`
+uses a test-only controller with the actual limiter to verify the HTTP envelope
+and header. No production test endpoint, schema or environment setting was added.
+Step 7 was reviewed before proceeding to step 8.
+
+Step 7 verification: `clean build integrationTest --offline --no-daemon` passed
+with the command-scoped Docker endpoint described above: 96 unit/HTTP tests and
+11 PostgreSQL integration tests, zero failures/errors/skips. The production JAR
+contains no `.env`, test fixture or test library; `git diff --check` also passed.
+
+## Common step 8 review checkpoint
+
+`MailGateway` and `FileStorage` live in `common.service.interfaces`. Their
+implementations are `SmtpMailGateway` in `common.integration.mail` and
+`CloudinaryFileStorage` in `common.integration.storage` (aligned with ADR-002 at
+step 9). `UploadPolicy` and `StoredFile` live in `common.storage`;
+SDK construction belongs to `common.config.CloudinaryConfiguration`.
+
+`MailGateway.send(to, subject, text)` sends a single UTF-8 plain-text MIME message
+through Spring's `JavaMailSender`, using `app.mail.from-address/from-name` for
+sender metadata and the existing `spring.mail.*` SMTP transport settings. Invalid
+recipient/header input returns a business 400; SMTP failures return a safe 503.
+There is no startup send, HTML templating, queue or application retry. A transport
+failure can be ambiguous about delivery, so caller retry policies must account
+for duplicate emails.
+
+`FileStorage.store(MultipartFile, UploadPolicy, folder)` checks declared size,
+nonempty content and declared MIME type before invoking Cloudinary. Actual byte
+length is checked again before upload. MIME parameters are ignored when comparing
+normalized types; policies require explicit types rather than wildcards. These
+checks are not file-content verification or antivirus scanning. The adapter
+buffers bytes in memory; callers must choose sensible limits within the existing
+Spring multipart limits, especially under concurrent load.
+
+```java
+mailGateway.send(recipient, subject, plainText);
+UploadPolicy policy = new UploadPolicy(2 * 1024 * 1024, Set.of("image/png", "image/jpeg"));
+StoredFile stored = fileStorage.store(file, policy, "avatars");
+// Save the relevant metadata in the owning module when that schema is implemented.
+fileStorage.delete(stored);
+```
+
+The target folder is the configured `app.integrations.cloudinary.folder` prefix
+plus the caller's relative folder. Folder segments accept letters, digits, `_`
+and `-`, separated by `/`; absolute paths, dot segments and backslashes are
+rejected. Folders come from module policy, not an unvalidated client path. Client
+filenames are stripped to a control-character-free basename for display metadata
+only; they do not select Cloudinary public IDs or local filesystem paths.
+
+Uploads request `resource_type=auto`. Returned metadata contains the HTTPS URL,
+public ID, actual resource type, provider byte count, declared content type and
+sanitized original name. Invalid provider responses fail instead of returning a
+fabricated success. Empty files return 400, oversized files 413, unsupported
+declared MIME types 415, and provider/read failures 503, without exposing raw
+provider diagnostics. `delete(StoredFile)` uses public ID AND exact resource type
+(`image`, `video` or `raw`); both `ok` and `not found` are successful idempotent
+outcomes, while other results fail with 503.
+
+Cloudinary credentials may all be blank. The real storage adapter still exists,
+but upload/delete return 503 and no SDK client is created. Partial credentials
+still fail configuration binding with missing property names only. Complete
+credentials construct a client from explicitly bound Spring properties, without
+using the SDK's environment-based constructor. Construction performs no upload or
+delete. Existing `.env.example`/YAML variables are sufficient; no dependency or
+environment variable was added in this step.
+
+There are no new HTTP endpoints, DB columns or transaction annotations on the
+adapters. Authorization, attachment ownership, templates, verification tokens,
+queues, retry and orphan cleanup remain the caller's responsibility. SMTP and
+Cloudinary operations cannot be rolled back by a local DB transaction; a failed
+upload acknowledgement can also leave a remote file requiring later cleanup.
+Never accept client-supplied `StoredFile` as proof of deletion permission.
+
+Review `SmtpMailGatewayTests`, `CloudinaryFileStorageTests` and
+`CloudinaryConfigurationTests`. Transport tests use mocked `JavaMailSender` and
+Cloudinary/uploader; context tests use fake/blank credentials and never exercise
+provider operations. Live SMTP delivery, real Cloudinary credentials and remote
+asset policies are not verified. Step 8 was reviewed before proceeding to step 9.
+
+Step 8 verification: `clean build integrationTest --offline --no-daemon` passed
+with the command-scoped Docker endpoint described above: 112 unit/HTTP tests and
+11 PostgreSQL integration tests, zero failures/errors/skips. The production JAR
+artifact check and `git diff --check` passed. SMTP and Cloudinary operations were
+mocked throughout verification; no email or file was sent to a live provider.
+
+## Common step 9 review checkpoint
+
+The four layers are logical responsibilities, not a restriction to four physical
+directories. Provider implementations were moved from service.impl into
+`integration.mail` / `integration.storage`, with mirrored test packages and an
+updated Cloudinary configuration import. Service interfaces stay unchanged.
+This corrects the placement against ADR-002 without changing transport behavior.
+
+`CommonPackageStructureTests` now verifies:
+
+- The controller package contains request controllers only, and controllers do
+  not depend on any repository/entity package, including those of other modules.
+- Common repository/entity classes do not depend on controller/service packages.
+- Common service classes do not depend on services in higher application modules.
+- Configuration properties, exceptions and provider SDKs stay outside service.
+- Public controller/service-interface/DTO/storage return contracts expose no
+  entity, including nested generics, arrays, wildcard bounds and declared DTO fields.
+
+`CommonArchitectureRuleRegressionTests` imports deliberately invalid test-only
+contracts/dependencies to prove the rules detect nested entity leakage and
+upward service dependencies while accepting DTO-only contracts. These fixtures
+are not Spring beans, production modules or an implemented user service. The
+entity check covers declared static types; it cannot prove what a future raw
+`Object`/raw collection or custom serializer will emit at runtime. It does not
+yet walk inherited DTO fields/generic superclasses. Current response DTOs are
+records, so the independent review found no current entity leak through that
+gap; inherited DTO models would need an expanded guard before adoption. Owners
+must still review DTO mapping and HTTP tests.
+
+There is intentionally no blanket acyclic-import rule on entities: ADR-003 allows
+cross-module JPA associations for FK metadata. This does not authorize callers to
+navigate another module's associations instead of using its service. Only the
+ConfigSwitch entity exists in common now; audit FKs, cascade choices and future
+LAZY/N+1 behavior cannot be verified before their actual entities/use cases exist.
+
+Architecture reconciliation:
+
+| Approved direction | Current evidence / limit |
 | --- | --- |
-| Application/frontend | Name, environment file selector, active profiles, port, frontend URL, allowed origins, logging, secure session cookies |
-| PostgreSQL/JPA | Host, port, database, credentials, connection pool sizes, schema update and SQL logging |
-| RabbitMQ | Connection credentials/vhost, listener concurrency and prefetch; publisher confirms/returns are enabled in YAML |
-| SMTP | Host, port, login, authentication, STARTTLS/SSL and sender metadata |
-| JWT | Issuer and private Base64 key material; issuer/decoder code is still pending |
-| Google OAuth | Client ID, client secret and registered redirect URI; opt-in profile |
-| Cloudinary | Cloud name, API key/secret and upload folder |
-| OpenAI | API key, base URL and models; embedding must remain compatible with `vector(1536)` |
-| Outbox/consumer retry | Poll interval, batch size and bounded retry parameters reserved for future processing code |
-| HTTP/docs/monitoring | Upload transport ceilings, OpenAPI/UI switches and exposed Actuator endpoint IDs |
+| One Java 25 / Boot 4.2 application, one Gradle build | Existing scaffold retained; no second main or build introduced |
+| Direct service calls, owner repositories, no application events/outbox | Config slice uses controller -> service -> repository -> entity; transaction synchronization invalidates cache |
+| Hibernate update / PostgreSQL, no extra schema | Container tests verify the real config_switches slice; no H2, migration or audit placeholder |
+| Numeric HTTP envelope and restricted CORS | Actual MVC/Security-chain tests; public GET /api/v1/config/public is the only business endpoint opened |
+| One-instance cache and rate limiter | Concurrent/transactional tests; no distributed-coherence or load-performance claim |
+| Dedicated support/provider packages | Config/security/exception/dto/web/util/storage/ratelimit/integration stay outside request-controller packages |
+| External provider transport only | SDK/sender mocked; live delivery, remote upload settings and credentials remain unverified |
 
-See `.env.example` for every variable and its default. A retry count means retries
-after the initial attempt: `3` permits at most `4` total attempts. Polling cadence,
-batch sizes, pool sizes and retry counts are initial technical defaults, not
-approved business policy. AI timeout/retry limits from FR-M13, JWT lifetimes,
-upload business limits and unresolved hard-delete retention rules are not turned
-into adjustable environment variables here. AI and feature switches that belong
-to Admin's persistent system configuration remain database-backed decisions.
+The executable PowerShell acceptance command remains `.\gradlew.bat clean build integrationTest`,
+with Docker available. The offline
+and command-scoped Docker endpoint options above are local verification details.
+Inspect `build/reports/tests/test/index.html` and
+`build/reports/tests/integrationTest/index.html` for review. `build` alone does not
+run the separate PostgreSQL suite.
 
-### Optional integrations and remaining implementation
+Integration work intentionally remains pending:
 
-The default profile is `local`. Google registration is enabled only when
-`APP_PROFILES_ACTIVE=local,google-oauth`; set both Google credentials first and
-register `GOOGLE_REDIRECT_URI` in the Google project. Merely configuring these
-properties does not implement iShare's onboarding or JWT issuance flow.
+- `user`: JWT issuance/refresh/rotation, Google OAuth, account/session validation
+  and a real AccountGate implementation. Protected business APIs remain closed.
+- SSE: authenticated stream, session checks, connection lifecycle and post-commit
+  delivery after the real principal/session model is available.
+- Audit: complete entity associations/FKs and append-only writes in the business
+  transaction; no cross-module cascade or placeholder entity/repository.
+- `administration`: authorization for changing switches and reading audit logs.
+- Business modules: mail templates/tokens/queues, chosen rate-limit keys/quotas,
+  upload policy, attachment metadata/ownership, orphan cleanup and atomic claims.
 
-Native Spring settings already configure the datasource, JPA, RabbitMQ connection,
-SMTP transport, multipart handling, OpenAPI and Actuator. The reserved `app.*`
-properties still need application code for JWT signing/validation, CORS, mail
-sender metadata, provider clients, outbox polling and consumer retry/DLQ handling.
-No RabbitMQ exchanges, queues or DLQs are created by this file, and the declared
-consumer retry policy is not installed on a listener yet.
+Steps 1-8 have been reviewed by the stakeholder. Step 9 is the final handoff for
+review; the nine-step plan is not treated as stakeholder-approved in full until
+that review. No commit, push or deployment is part of this checkpoint.
 
-Hibernate Vector does not install PostgreSQL's `vector`, `pg_trgm` or `unaccent`
-extensions. Hibernate DDL generation cannot provision every PostgreSQL-specific
-extension or index. Module-specific file validation must still enforce the FR
-rules within the configured HTTP transport ceilings.
+Step 9 verification: `clean build integrationTest --offline --no-daemon` passed
+with the command-scoped Docker endpoint described above: 119 unit/HTTP/architecture
+tests and 11 PostgreSQL integration tests, zero failures/errors/skips. The JAR
+contains the new integration adapters and no obsolete service adapter classes,
+`.env`, test fixture or test dependency. `git diff --check` passed.
 
-Production code does not yet contain business modules, shared code, controllers,
-service interfaces, repositories, entities, DTOs, mapper definitions, security
-rules, API response wrappers or infrastructure configuration classes.
+Independent read-only final review found no Critical/Important issue in the
+implemented scope. Deferred minor: extend the public-contract guard with inherited
+DTO fields/generic superclass substitution when such DTOs are introduced; current
+DTOs are records. This review did not run live provider calls or a load benchmark.
 
 ## Related files
 
-- [Build and dependencies](build.gradle)
+- [Build](build.gradle)
+- [YAML](src/main/resources/application.yml)
 - [Environment template](.env.example)
-- [YAML configuration](src/main/resources/application.yml)
-- [Application entry point](src/main/java/vn/ishare/IShareApplication.java)
-- [Bootstrap test](src/test/java/vn/ishare/IShareApplicationTests.java)
-- [Lombok/MapStruct compatibility test](src/test/java/vn/ishare/MappingToolchainTests.java)
-- [Google OAuth configuration test](src/test/java/vn/ishare/GoogleOAuthConfigurationTests.java)
-- [Repository agent instructions](../../.agent-instructions/README.md)
-- [Functional requirements](../../docs/specs/fr/)
+- [Main](src/main/java/vn/ishare/IShareApplication.java)
+- [Repository instructions](../../.agent-instructions/README.md)

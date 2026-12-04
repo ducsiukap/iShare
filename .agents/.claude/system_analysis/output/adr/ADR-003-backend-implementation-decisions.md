@@ -1,6 +1,6 @@
 # ADR-003 — Quyết định triển khai backend sau Q&A
 
-**Trạng thái:** Accepted — tổng hợp lựa chọn trực tiếp của người dùng trong Q&A, cập nhật 2026-12-03.
+**Trạng thái:** Accepted — Q&A 2026-12-03; bổ sung yêu cầu sửa cấu trúc package 2026-12-04 (Q-19).
 **Ngôn ngữ:** Tiếng Việt theo cuộc trao đổi.
 
 ## 1. Phạm vi và thứ tự áp dụng
@@ -29,6 +29,7 @@ ADR này cập nhật các lựa chọn triển khai của [ARCH-001](../archite
 | Q-16 | Local | Hai origin: FE http://localhost:5173, BE http://localhost:8080; CORS allowlist FE; không Vite proxy làm mặc định; cấu hình triển khai để sau |
 | Q-17 | Upvote | Đặt trạng thái thêm/bỏ rõ ràng; gửi lặp không đảo trạng thái; điểm/thông báo chỉ thay đổi theo delta thực tế |
 | Q-18 | Lưu giữ | Theo từng loại dữ liệu và FR; bài hết 7 ngày chỉ đánh dấu không khôi phục, bình luận giữ nội dung, tài khoản xử lý PII theo FR, audit append-only; thời hạn chưa có FR vẫn mở |
+| Q-19 | Tổ chức package (2026-12-04) | Bốn layer logic không giới hạn bốn thư mục. Controller chỉ chứa controller; service chỉ chứa service/use case. Config/properties, security, exception, dto.response, web helper và util.time tách riêng theo ADR-002 cập nhật; test theo cùng package. |
 
 ## 3. Hệ quả và các phương án đã cân nhắc
 
