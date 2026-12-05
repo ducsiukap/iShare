@@ -1,7 +1,71 @@
+# ---------------------------------------------------------------------------
+# Hệ điều hành và trình soạn thảo
+# ---------------------------------------------------------------------------
+.DS_Store
+._*
+Thumbs.db
+ehthumbs.db
+desktop.ini
+$RECYCLE.BIN/
+*.lnk
+.idea/
+*.iml
+*.swp
+*.swo
+*~
+# Giữ cấu hình VS Code dùng chung cho cả nhóm, bỏ phần cá nhân
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# ---------------------------------------------------------------------------
+# Biến môi trường và bí mật (giữ lại mẫu .env.example)
+# ---------------------------------------------------------------------------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# ---------------------------------------------------------------------------
+# Tệp tạm và sao lưu của công cụ tài liệu
+# ---------------------------------------------------------------------------
+# Visual Paradigm: bản sao lưu tự động và khóa phiên
+*.vpp.bak*
+*.vpp.lck
+*.vpp~*
+# Microsoft Office: tệp khóa khi đang mở (~$Ten.docx, ~$Ten.xlsx, ...)
+~$*
+# draw.io
+*.drawio.bkp
+*.drawio.dtmp
+# Tệp tạm chung
+*.tmp
+*.bak
+*.log
+
 # Temporary files
 # **/_temp
 
+# ---------------------------------------------------------------------------
+# Build và phụ thuộc (bổ sung cho .gitignore riêng của source/backend, source/frontend)
+# ---------------------------------------------------------------------------
+node_modules/
+dist/
+coverage/
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# ---------------------------------------------------------------------------
 # AI agents
+# ---------------------------------------------------------------------------
 # **/.claude
 # **/.agents
 # **/.agent-instructions
@@ -14,13 +78,14 @@
 
 # Cache renderer use case (sinh lại được; không đưa JAR vào Git)
 .agents/.gpt/system_analysis/.work/
-
-# Python
-__pycache__/
-*.pyc
-
-.agents/.claude/system_analysis/output/export
+.agents/.gpt/system_analysis
 
 # Tệp tạm của tool các skill mô hình dữ liệu (sinh lại được)
 .agents/.claude/system_analysis/output/data-model/**/.work/
-.agents/.gpt/system_analysis
+
+# Bản xuất register (sinh lại được)
+.agents/.claude/system_analysis/output/export
+
+# Ảnh chụp giao diện của bên khác dùng cho moodboard (chỉ tham chiếu nội bộ, không commit)
+.agents/.claude/design/output/moodboard/*.jpg
+.agents/.claude/design/output/moodboard/*.png

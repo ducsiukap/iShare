@@ -1,0 +1,73 @@
+@startuml
+title CD - group
+skinparam classFontSize 13
+skinparam classAttributeFontSize 12
+skinparam linetype ortho
+hide circle
+hide methods
+skinparam classAttributeIconSize 0
+
+class Group {
+  -id : long
+  -name : String
+  -description : String
+  -privacy : GroupPrivacy
+  -joinQuestion : String
+  -isPreApprovalOn : boolean
+  -isAnonymousOn : boolean
+  -createdAt : Instant
+  -isDeleted : boolean
+  -modState : GroupModState
+  -inviteLink : String
+  -/isInstantJoin : boolean
+  -posts : List<Post>
+  -creator : User
+  -members : List<GroupMember>
+  -joinBlocks : List<GroupJoinBlock>
+  -joinRequests : List<GroupJoinRequest>
+}
+class GroupMember {
+  -id : long
+  -role : GroupRole
+  -joinedAt : Instant
+  -modAppointedAt : Instant
+  -user : User
+}
+class GroupJoinRequest {
+  -id : long
+  -answer : String
+  -status : GroupJoinRequestStatus
+  -requester : User
+}
+class GroupJoinBlock {
+  -id : long
+  -blockedUser : User
+}
+class AdminLog <<administration>> {
+}
+class ModerationLog <<administration>> {
+}
+class Notification <<notification>> {
+}
+class Post <<post>> {
+}
+class ReportCase <<administration>> {
+}
+class User <<user>> {
+}
+
+Group "0..1" o-- "0..*" Post : R-M03-06
+Notification "0..*" o-- "0..1" Group : R-M07-07
+ReportCase "0..*" o-- "0..1" Group : R-M08-07
+ModerationLog "0..*" o-- "0..1" Group : R-M08-23
+AdminLog "0..*" o-- "0..1" Group : R-M10-09
+Group "0..*" o-- "1" User : R-M11-01
+GroupMember "0..*" o-- "1" User : R-M11-02
+Group "1" o-- "1..*" GroupMember : R-M11-03
+GroupJoinBlock "0..*" o-- "1" User : R-M11-04
+Group "1" o-- "0..*" GroupJoinBlock : R-M11-05
+GroupJoinRequest "0..*" o-- "1" User : R-M11-06
+Group "1" o-- "0..*" GroupJoinRequest : R-M11-07
+Post "0..*" o-- "0..1" GroupMember : R-M11-09
+
+@enduml

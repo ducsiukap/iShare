@@ -1,0 +1,207 @@
+@startuml
+title CD - post
+skinparam classFontSize 13
+skinparam classAttributeFontSize 12
+skinparam linetype ortho
+hide circle
+hide methods
+skinparam classAttributeIconSize 0
+
+class Post {
+  -id : long
+  -title : String
+  -content : String
+  -/contentText : String
+  -gradeLevel : GradeLevel
+  -createdAt : Instant
+  -updatedAt : Instant
+  -publishState : PublishState
+  -modState : ModState
+  -lockLevel : LockLevel
+  -lockedBy : LockedBy
+  -publishedAt : Instant
+  -rejectionReason : String
+  -violationCategory : ViolationCategory
+  -isInReviewQueue : boolean
+  -isEditedWhileHidden : boolean
+  -deletedAt : Instant
+  -publishStateBeforeDelete : PublishState
+  -isPermanentlyDeleted : boolean
+  -/isPubliclyVisible : boolean
+  -/isEdited : boolean
+  -/commentCount : int
+  -rejectedAt : Instant
+  -isAnonymous : boolean
+  -scanScore : double
+  -isAwaitingGroupReview : boolean
+  -lastHolderActionAt : Instant
+  -isRemovedFromGroup : boolean
+  -isPointsDeducted : boolean
+  -deductedPoints : int
+  -/upvoteCount : int
+  -embedding : float[]
+  -needsEmbedding : boolean
+  -/bookmarkCount : int
+  -mentions : List<Mention>
+  -attachments : List<PostAttachment>
+  -poll : Poll
+  -revisions : List<PostRevision>
+  -author : User
+  -comments : List<Comment>
+  -postTopics : List<PostTopic>
+  -postTags : List<PostTag>
+  -groupHolder : GroupMember
+  -upvotes : List<Upvote>
+  -summary : PostSummary
+}
+class Comment {
+  -id : long
+  -content : String
+  -publishedAt : Instant
+  -editedAt : Instant
+  -modState : CommentModState
+  -deletedAt : Instant
+  -/isDeleted : boolean
+  -/isEdited : boolean
+  -/isVisible : boolean
+  -/upvoteCount : int
+  -scannedAt : Instant
+  -/isScannedCurrent : boolean
+  -/replyRate : int
+  -isRemovedFromGroup : boolean
+  -isPointsDeducted : boolean
+  -mentions : List<Mention>
+  -author : User
+  -replies : List<Comment>
+  -repliedTo : Comment
+  -upvotes : List<Upvote>
+}
+class PostAttachment {
+  -id : long
+  -kind : AttachmentKind
+  -fileFormat : FileFormat
+  -fileSize : int
+  -fileUrl : String
+  -fileName : String
+}
+class PostRevision {
+  -id : long
+  -content : String
+  -title : String
+  -editedAt : Instant
+}
+class Poll {
+  -id : long
+  -allowMultiple : boolean
+  -showResultBeforeVote : boolean
+  -expiresAt : Instant
+  -isClosed : boolean
+  -/totalSelectionCount : int
+  -options : List<PollOption>
+}
+class PollOption {
+  -id : long
+  -label : String
+  -/selectionCount : int
+  -/percentage : int
+  -selections : List<PollSelection>
+}
+class PollSelection {
+  -id : long
+  -voter : User
+}
+class Upvote {
+  -id : long
+  -upvotedAt : Instant
+  -upvoter : User
+}
+class Mention {
+  -id : long
+  -notifiedAt : Instant
+  -mentionedUser : User
+}
+class AdminLog <<administration>> {
+}
+class AiDecisionLog <<ai>> {
+}
+class Appeal <<administration>> {
+}
+class Bookmark <<interaction>> {
+}
+class CommentStat <<statistics>> {
+}
+class Group <<group>> {
+}
+class GroupMember <<group>> {
+}
+class ModerationLog <<administration>> {
+}
+class MutedPost <<notification>> {
+}
+class Notification <<notification>> {
+}
+class PostSearchStat <<discovery>> {
+}
+class PostStat <<statistics>> {
+}
+class PostSummary <<ai>> {
+}
+class PostTag <<topic>> {
+}
+class PostTopic <<topic>> {
+}
+class PostTrendingStat <<discovery>> {
+}
+class ReportCase <<administration>> {
+}
+class TopicSuggestion <<topic>> {
+}
+class User <<user>> {
+}
+class Warning <<administration>> {
+}
+
+Mention "0..*" o-- "1" User : R-M01-06
+Post "0..1" o-- "0..*" Mention : R-M01-07
+Comment "0..1" o-- "0..*" Mention : R-M01-08
+Bookmark "0..*" o-- "1" Post : R-M02-03
+Post "1" o-- "0..13" PostAttachment : R-M03-01
+Post "1" o-- "0..1" Poll : R-M03-02
+Poll "1" *-- "2..10" PollOption : R-M03-03
+Post "1" o-- "0..*" PostRevision : R-M03-04
+Post "0..*" o-- "1" User : R-M03-05
+Group "0..1" o-- "0..*" Post : R-M03-06
+PollOption "1" o-- "0..*" PollSelection : R-M03-07
+PollSelection "0..*" o-- "1" User : R-M03-08
+Post "1" o-- "0..*" Comment : R-M04-01
+Comment "0..*" o-- "1" User : R-M04-02
+Comment "0..1" o-- "0..*" Comment : R-M04-03
+Comment "0..*" o-- "0..1" Comment : R-M04-04
+Post "1" o-- "0..3" PostTopic : R-M05-02
+Post "1" o-- "0..5" PostTag : R-M05-04
+TopicSuggestion "0..*" o-- "1" Post : R-M05-10
+Notification "0..*" o-- "0..1" Post : R-M07-05
+Notification "0..*" o-- "0..1" Comment : R-M07-06
+MutedPost "0..*" o-- "1" Post : R-M07-21
+ReportCase "0..*" o-- "0..1" Post : R-M08-04
+ReportCase "0..*" o-- "0..1" Comment : R-M08-05
+Warning "0..*" o-- "0..1" Post : R-M08-14
+Warning "0..*" o-- "0..1" Comment : R-M08-15
+ModerationLog "0..*" o-- "0..1" Post : R-M08-21
+ModerationLog "0..*" o-- "0..1" Comment : R-M08-22
+Appeal "0..*" o-- "0..1" Post : R-M09-08
+AdminLog "0..*" o-- "0..1" Post : R-M10-07
+AdminLog "0..*" o-- "0..1" Comment : R-M10-08
+Post "0..*" o-- "0..1" GroupMember : R-M11-09
+Upvote "0..*" o-- "0..1" User : R-M12-01
+Post "0..1" o-- "0..*" Upvote : R-M12-02
+Comment "0..1" o-- "0..*" Upvote : R-M12-03
+AiDecisionLog "0..*" o-- "0..1" Post : R-M13-01
+AiDecisionLog "0..*" o-- "0..1" Comment : R-M13-02
+Post "1" o-- "0..1" PostSummary : R-M13-03
+Post <|-- PostSearchStat : R-M06-01
+Post <|-- PostTrendingStat : R-M14-01
+PostStat ..> Post : R-M15-02
+CommentStat ..> Comment : R-M15-03
+
+@enduml
