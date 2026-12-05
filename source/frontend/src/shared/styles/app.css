@@ -1,0 +1,131 @@
+/* CSS riêng của app — nạp sau tokens.vars.css và components.css (UI-KIT §1).
+   Chỉ dùng var(--…): không viết mã màu, cỡ chữ, khoảng cách cứng. Không sửa tokens.vars.css / components.css
+   (sinh từ docs/specs/design/handoff/css/ bằng `npm run sync:design`).
+   Tiền tố `app-` cho phần chỉ có ở ứng dụng thật (lớp nổi, vị trí cố định) — canvas thiết kế vẽ tĩnh nên không có. */
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+/* ---------- tiện ích nhỏ ---------- */
+.app-m-0 { margin: 0; }
+.app-gap-1 { gap: var(--space-1); }
+.app-center-card { width: 100%; max-width: var(--dialog-w); gap: var(--space-5); }
+
+/* ---------- liên kết bỏ qua tới nội dung chính (AppHeader a11y) ---------- */
+.app-skip {
+  position: absolute;
+  left: var(--space-4);
+  top: calc(-1 * var(--topbar-h));
+  z-index: 100;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-1);
+}
+.app-skip:focus { top: var(--space-2); }
+#noi-dung-chinh:focus { outline: none; }
+
+/* ---------- ảnh đại diện có ảnh ---------- */
+.is-avatar > img { width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
+
+/* ---------- bộ đếm vượt giới hạn (CommentComposer, TextArea) ---------- */
+.is-field__count[data-over] { color: var(--danger); }
+
+/* ---------- lớp nổi (Base UI): hộp thoại, ngăn, menu, popover, tooltip, toast ---------- */
+.app-backdrop { position: fixed; inset: 0; z-index: 40; background: var(--scrim); }
+.app-dialog {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 41;
+  max-height: calc(100vh - 2 * var(--space-10));
+  overflow-y: auto;
+  transform: translate(-50%, -50%);
+}
+.app-drawer { position: fixed; top: 0; right: 0; bottom: 0; z-index: 41; overflow-y: auto; }
+.app-layer { z-index: 50; }
+.is-mi[data-highlighted] { background: var(--surface-hover); outline: none; }
+.is-mi[data-disabled] { color: var(--ink-muted); cursor: not-allowed; }
+.is-mi[aria-checked="true"] { color: var(--primary); }
+.app-toasts {
+  position: fixed;
+  left: var(--space-6);
+  bottom: var(--space-6);
+  z-index: 60;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: var(--space-2);
+}
+.app-search-pop { position: absolute; top: calc(100% + var(--space-1)); left: 0; right: 0; z-index: 50; }
+
+/* chuyển động của lớp nổi theo DD-UI-34: vào cubic-bezier(0.2, 0, 0, 1), ra cubic-bezier(0.4, 0, 1, 1) */
+.app-dialog,
+.app-backdrop,
+.app-drawer {
+  transition: opacity 280ms cubic-bezier(0.2, 0, 0, 1), transform 280ms cubic-bezier(0.2, 0, 0, 1);
+}
+.app-backdrop[data-starting-style],
+.app-backdrop[data-ending-style],
+.app-dialog[data-starting-style],
+.app-dialog[data-ending-style] { opacity: 0; }
+.app-drawer[data-starting-style],
+.app-drawer[data-ending-style] { transform: translateX(100%); }
+
+@media (prefers-reduced-motion: reduce) {
+  .app-dialog,
+  .app-backdrop,
+  .app-drawer { transition: none; }
+}
+
+/* ---------- tiện ích (tiếp) ---------- */
+.app-gap-2 { gap: var(--space-2); }
+.app-mt-2 { margin-top: var(--space-2); }
+.app-mb-6 { margin-bottom: var(--space-6); }
+.app-minw-0 { min-width: 0; }
+.app-flip { transform: rotate(180deg); }
+.app-combo { position: relative; }
+.app-blocked { display: flex; align-items: center; gap: var(--space-2); margin: 0; }
+
+/* ---------- ảnh đính kèm đã tải lên ---------- */
+.app-attimg { position: relative; margin: 0; }
+.app-attimg img { display: block; max-width: 100%; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.app-attimg .is-iconbtn { position: absolute; top: var(--space-2); right: var(--space-2); background: var(--surface); }
+
+/* ---------- popup tin nhắn mới: góc dưới phải (SCR-M07-03) ---------- */
+.app-popup { position: fixed; right: var(--space-6); bottom: var(--space-6); z-index: 60; }
+
+/* ---------- nút gửi chat (nền chủ đạo như artboard) ---------- */
+.app-send { background: var(--primary); color: var(--on-primary); }
+.app-send:hover { background: var(--primary-hover); }
+
+/* ---------- trình soạn Tiptap ---------- */
+.ProseMirror { outline: none; }
+.is-composer__text p,
+.is-composer__doc p { margin: 0 0 var(--space-2); }
+.ProseMirror p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  color: var(--ink-muted);
+  pointer-events: none;
+}
+.is-prose .tableWrapper { margin: 0 0 var(--space-4); overflow-x: auto; }
+.is-prose ul[data-type="taskList"] { list-style: none; padding-left: 0; }
+.is-prose ul[data-type="taskList"] li { display: flex; align-items: flex-start; gap: var(--space-2); }
+.is-prose ul[data-type="taskList"] li > label input { width: 18px; height: 18px; margin: var(--space-1) 0 0; accent-color: var(--primary); }
+.is-prose [data-type="block-math"] { margin: 0 0 var(--space-4); overflow-x: auto; }
+
+/* tô màu khối code (lowlight / highlight.js) theo token syntax-* */
+.is-prose .hljs-keyword,
+.is-prose .hljs-built_in,
+.is-prose .hljs-literal,
+.is-prose .hljs-type { color: var(--syntax-keyword); }
+.is-prose .hljs-string,
+.is-prose .hljs-regexp { color: var(--syntax-string); }
+.is-prose .hljs-number { color: var(--syntax-number); }
+.is-prose .hljs-title,
+.is-prose .hljs-function { color: var(--syntax-function); }
+.is-prose .hljs-comment { color: var(--syntax-comment); font-style: italic; }

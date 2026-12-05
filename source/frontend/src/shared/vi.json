@@ -1,0 +1,382 @@
+{
+  "common": {
+    "appName": "iShare",
+    "time": {
+      "yesterday": "Hôm qua"
+    }
+  },
+  "nav": {
+    "label": "Điều hướng chính",
+    "home": "Trang chủ",
+    "topics": "Chủ đề",
+    "groups": "Nhóm",
+    "leaderboard": "Bảng xếp hạng",
+    "policy": "Chính sách và Điều khoản"
+  },
+  "console": {
+    "navLabel": "Khu kiểm duyệt",
+    "moderation": "Kiểm duyệt",
+    "admin": "Quản trị",
+    "reports": "Hàng chờ báo cáo",
+    "review": "Hàng chờ duyệt bài",
+    "appeals": "Hàng chờ khiếu nại",
+    "tags": "Quản lý Tag",
+    "modLogs": "Nhật ký kiểm duyệt",
+    "users": "Người dùng",
+    "topics": "Chủ đề",
+    "settings": "Cấu hình hệ thống",
+    "banner": "Banner",
+    "adminLogs": "Nhật ký Admin",
+    "statsUsers": "Thống kê người dùng",
+    "statsContent": "Thống kê nội dung",
+    "statsModeration": "Thống kê kiểm duyệt",
+    "backToSite": "Về iShare"
+  },
+  "account": {
+    "menu": "Tài khoản",
+    "menuFor": "Menu tài khoản {{name}}",
+    "profile": "Hồ sơ",
+    "settings": "Cài đặt tài khoản",
+    "appeals": "Khiếu nại của tôi",
+    "console": "Khu kiểm duyệt",
+    "darkTheme": "Giao diện tối",
+    "logout": "Đăng xuất"
+  },
+  "header": {
+    "notifications": "Thông báo",
+    "notificationsUnread": "Thông báo, {{count}} chưa đọc",
+    "messages": "Tin nhắn",
+    "messagesUnread": "Tin nhắn, {{count}} cuộc trò chuyện chưa đọc"
+  },
+  "ui": {
+    "close": "Đóng",
+    "loading": "Đang tải…",
+    "field": {
+      "optional": "(không bắt buộc)",
+      "showPassword": "Hiện mật khẩu",
+      "hidePassword": "Ẩn mật khẩu",
+      "copy": "Sao chép",
+      "wordCount": "{{count}}/{{max}} từ"
+    },
+    "avatar": {
+      "anonymous": "Ẩn danh",
+      "deleted": "Người dùng đã xóa"
+    },
+    "badge": {
+      "achieved": "Đạt {{date}}",
+      "weeklyStar": "Ngôi sao tuần"
+    },
+    "grade": "Lớp {{grade}}",
+    "tag": {
+      "remove": "Gỡ Tag {{name}}"
+    },
+    "topic": {
+      "add": "Thêm Chủ đề {{name}}",
+      "remove": "Gỡ Chủ đề {{name}}"
+    },
+    "toc": {
+      "title": "Trong bài này"
+    },
+    "steps": {
+      "item": "Bước {{n}} · {{name}}",
+      "done": "(đã xong)"
+    },
+    "pagination": {
+      "label": "Phân trang",
+      "prev": "Trang trước",
+      "next": "Trang sau"
+    },
+    "toast": {
+      "close": "Đóng thông báo"
+    },
+    "banner": {
+      "label": "Thông báo",
+      "close": "Đóng thông báo"
+    },
+    "header": {
+      "skip": "Bỏ qua tới nội dung chính",
+      "login": "Đăng nhập",
+      "register": "Đăng ký",
+      "write": "Viết bài"
+    },
+    "console": {
+      "where": "Vị trí trang"
+    },
+    "search": {
+      "label": "Tìm kiếm",
+      "placeholder": "Tìm bài viết, Chủ đề, Tag, người dùng, nhóm",
+      "clear": "Xóa nội dung tìm"
+    },
+    "error": {
+      "home": "Về trang chủ",
+      "retry": "Thử lại",
+      "not-found": {
+        "code": "Không tìm thấy",
+        "title": "Nội dung không tồn tại",
+        "text": "Nội dung có thể đã bị xóa hoặc đường dẫn bị sai."
+      },
+      "forbidden": {
+        "code": "Không có quyền",
+        "title": "Bạn không xem được trang này",
+        "text": "Trang này chỉ dành cho tài khoản có quyền phù hợp."
+      },
+      "error": {
+        "code": "Lỗi",
+        "title": "Hệ thống đang bận, vui lòng thử lại sau",
+        "text": "Chưa tải được trang. Kiểm tra kết nối rồi thử lại."
+      },
+      "maintenance": {
+        "code": "Bảo trì",
+        "title": "iShare đang bảo trì",
+        "text": "Trong lúc bảo trì chỉ tài khoản ADMIN dùng được hệ thống. Bạn quay lại sau nhé.",
+        "adminLogin": "Đăng nhập với tài khoản ADMIN"
+      }
+    },
+    "user": {
+      "deleted": "[Người dùng đã xóa]"
+    },
+    "group": {
+      "members": "{{count}} thành viên",
+      "public": "Public",
+      "private": "Private",
+      "locked": "Bị khóa"
+    },
+    "leaderboard": {
+      "points": "{{count}} điểm"
+    },
+    "notification": {
+      "unread": "Chưa đọc",
+      "expired": "Đã hết hạn"
+    },
+    "chat": {
+      "unread": "{{count}} tin chưa đọc",
+      "muted": "Đã tắt popup",
+      "recalled": "Tin nhắn đã được thu hồi",
+      "seen": "Đã xem",
+      "jump": "Tin mới",
+      "closePopup": "Đóng popup tin nhắn"
+    },
+    "filter": {
+      "clear": "Xóa bộ lọc",
+      "active": "Đang lọc:",
+      "remove": "Gỡ bộ lọc {{name}}"
+    },
+    "chart": {
+      "table": "Xem bảng số liệu"
+    },
+    "tagInput": {
+      "maxTags": "(tối đa {{max}})",
+      "topicRange": "(1–{{max}})",
+      "addTag": "Thêm Tag",
+      "addTopic": "Thêm Chủ đề",
+      "aiSuggest": "Gợi ý chủ đề:"
+    },
+    "fileDrop": {
+      "prompt": "Kéo tệp vào đây hoặc",
+      "choose": "Chọn tệp",
+      "release": "Thả để thêm tệp"
+    },
+    "avatarUpload": {
+      "label": "Ảnh đại diện",
+      "choose": "Chọn ảnh",
+      "remove": "Gỡ ảnh",
+      "hint": "JPEG, PNG hoặc WebP, tối đa 5 MB"
+    },
+    "attachment": {
+      "remove": "Gỡ {{name}}",
+      "cancel": "Hủy",
+      "download": "Tải về {{name}}",
+      "uploading": "Đang tải {{name}}",
+      "progress": "Đang tải lên · {{percent}}%"
+    },
+    "upvote": {
+      "text": "Upvote · {{count}}",
+      "label": "Upvote, {{count}}",
+      "labelOn": "Đã upvote, {{count}}",
+      "own": "Bạn không upvote được bài của chính mình",
+      "ownComment": "Bạn không upvote được bình luận của chính mình"
+    },
+    "actions": {
+      "label": "Thao tác với bài viết",
+      "comments": "{{count}} bình luận",
+      "locked": "đã khóa",
+      "summarize": "Tóm tắt",
+      "save": "Lưu",
+      "saved": "Đã lưu",
+      "report": "Báo cáo"
+    },
+    "post": {
+      "inGroup": "trong",
+      "upvotesSr": "upvote",
+      "commentsSr": "bình luận",
+      "edited": "(đã chỉnh sửa)",
+      "history": "Xem lịch sử"
+    },
+    "comment": {
+      "postAuthor": "Tác giả",
+      "reply": "Trả lời",
+      "removed": "Bình luận này đã bị gỡ vì vi phạm quy định cộng đồng."
+    },
+    "poll": {
+      "legendMultiple": "Bình chọn · Chọn một hoặc nhiều lựa chọn",
+      "legendSingle": "Bình chọn · Chọn một lựa chọn",
+      "titleVotes": "Bình chọn · {{count}} phiếu",
+      "closed": "Đã kết thúc",
+      "mine": "Bạn đã chọn",
+      "result": "{{percent}}% · {{count}} phiếu",
+      "endsAt": "Kết thúc lúc {{time}}",
+      "endedAt": "Đã kết thúc lúc {{time}}",
+      "vote": "Bình chọn",
+      "resultsAfterVote": "Kết quả hiện sau khi bạn bình chọn"
+    },
+    "pollEditor": {
+      "title": "Bình chọn",
+      "remove": "Bỏ bình chọn",
+      "option": "Lựa chọn {{n}}",
+      "removeOption": "Gỡ lựa chọn {{n}}",
+      "addOption": "Thêm lựa chọn",
+      "mode": "Cách chọn",
+      "single": "Chọn một",
+      "multiple": "Chọn nhiều",
+      "showResults": "Hiện kết quả trước khi bình chọn",
+      "endsAt": "Hạn kết thúc",
+      "endsAtHint": "Giờ Việt Nam · ví dụ 09/11/2026, 10:00",
+      "note": "2–10 lựa chọn · mỗi bài một bình chọn"
+    },
+    "toolbar": {
+      "post": "Định dạng bài viết",
+      "comment": "Định dạng bình luận",
+      "bold": "In đậm",
+      "italic": "In nghiêng",
+      "underline": "Gạch chân",
+      "strike": "Gạch ngang",
+      "highlight": "Tô sáng",
+      "h1": "Tiêu đề mục 1",
+      "h2": "Tiêu đề mục 2",
+      "h3": "Tiêu đề mục 3",
+      "bulletList": "Danh sách chấm",
+      "orderedList": "Danh sách số",
+      "taskList": "Danh sách việc cần làm",
+      "code": "Code trong dòng",
+      "codeBlock": "Khối code",
+      "math": "Công thức LaTeX",
+      "table": "Bảng",
+      "blockquote": "Trích dẫn",
+      "hr": "Đường kẻ ngang",
+      "link": "Liên kết",
+      "image": "Thêm ảnh",
+      "attach": "Đính kèm tài liệu",
+      "poll": "Thêm bình chọn",
+      "mention": "Nhắc tên"
+    },
+    "composer": {
+      "commentLabel": "Viết bình luận",
+      "replyLabel": "Viết trả lời",
+      "replyTo": "Trả lời {{name}}: {{excerpt}}",
+      "cancel": "Hủy",
+      "send": "Gửi",
+      "chatLabel": "Nhập tin nhắn",
+      "sendMessage": "Gửi tin nhắn"
+    },
+    "google": {
+      "label": "Tiếp tục với Google",
+      "busy": "Đang mở Google…"
+    }
+  },
+  "errors": {
+    "NETWORK_ERROR": "Chưa kết nối được máy chủ. Kiểm tra kết nối rồi thử lại.",
+    "RATE_LIMITED": "Bạn thao tác quá nhanh, vui lòng thử lại sau ít phút.",
+    "FEATURE_DISABLED": "Tính năng này đang tạm tắt.",
+    "FILE_TYPE_NOT_ALLOWED": "Loại tệp này không được hỗ trợ.",
+    "FILE_TOO_LARGE": "Tệp vượt quá dung lượng cho phép."
+  },
+  "enums": {},
+  "screens": {
+    "SCR-SHARED-01": "Khung ứng dụng (thanh trên cùng, điều hướng trái, menu tài khoản)",
+    "SCR-SHARED-02": "Banner thông báo toàn trang",
+    "SCR-SHARED-03": "Trang bảo trì",
+    "SCR-SHARED-04": "Trang lỗi chung",
+    "SCR-SHARED-05": "Màn hình tài khoản bị khóa (ban)",
+    "SCR-SHARED-06": "Khung quản trị (Admin Panel, công cụ Mod)",
+    "SCR-M01-01": "Đăng ký (bước 1: email, mật khẩu, đồng ý chính sách)",
+    "SCR-M01-02": "Chờ xác minh email (bước 2)",
+    "SCR-M01-03": "Thiết lập tài khoản (bước 3)",
+    "SCR-M01-04": "Đăng nhập",
+    "SCR-M01-05": "Quên mật khẩu",
+    "SCR-M01-06": "Đặt mật khẩu mới qua liên kết",
+    "SCR-M01-07": "Cài đặt tài khoản",
+    "SCR-M01-08": "Kích hoạt lại tài khoản (trang riêng, nhập mã email)",
+    "SCR-M01-09": "Trang Privacy Policy/ToS",
+    "SCR-M01-10": "Đồng ý lại chính sách mới",
+    "SCR-M02-01": "Hồ sơ người dùng (/u/{username})",
+    "SCR-M02-02": "Người theo dõi / đang theo dõi (hộp thoại)",
+    "SCR-M02-03": "Sửa hồ sơ (trang sửa)",
+    "SCR-M03-01": "Viết bài / sửa bài (trình soạn)",
+    "SCR-M03-02": "Chi tiết bài viết",
+    "SCR-M03-03": "Lịch sử sửa bài",
+    "SCR-M03-04": "Quản lý bình chọn (trong khối bình chọn, chỉ tác giả)",
+    "SCR-M03-05": "Hàng chờ duyệt bài (Mod/Admin)",
+    "SCR-M04-01": "Khu bình luận (trong chi tiết bài)",
+    "SCR-M04-02": "Xem lại bình luận đã bị xử lý (chỉ đọc)",
+    "SCR-M05-01": "Danh sách Chủ đề và Tag",
+    "SCR-M05-02": "Quản lý Chủ đề (Admin)",
+    "SCR-M05-03": "Gộp Chủ đề (hộp thoại)",
+    "SCR-M05-04": "Quản lý Tag (Mod/Admin)",
+    "SCR-M05-05": "Đổi Chủ đề, Tag của bài (hộp thoại Mod/Admin)",
+    "SCR-M06-01": "Gợi ý khi gõ và lịch sử tìm kiếm (ô tìm kiếm)",
+    "SCR-M06-02": "Kết quả tìm kiếm",
+    "SCR-M07-01": "Ngăn thông báo (bấm chuông)",
+    "SCR-M07-02": "Trang Thông báo",
+    "SCR-M07-03": "Popup tin nhắn mới và biểu tượng Tin nhắn",
+    "SCR-M08-01": "Báo cáo vi phạm (hộp thoại)",
+    "SCR-M08-02": "Hàng chờ báo cáo (Mod/Admin)",
+    "SCR-M08-03": "Chi tiết vụ báo cáo",
+    "SCR-M08-04": "Lý do cho biện pháp và kết luận vụ (hộp thoại)",
+    "SCR-M08-05": "Mức cảnh cáo của tôi",
+    "SCR-M08-06": "Nhật ký kiểm duyệt",
+    "SCR-M09-01": "Gửi khiếu nại",
+    "SCR-M09-02": "Khiếu nại của tôi",
+    "SCR-M09-03": "Hàng chờ khiếu nại (Mod/Admin)",
+    "SCR-M09-04": "Chi tiết khiếu nại",
+    "SCR-M10-01": "Người dùng (Admin Panel)",
+    "SCR-M10-02": "Vai trò của một người dùng (đề xuất, giáng, thu hồi)",
+    "SCR-M10-03": "Tự từ chức vai trò (hộp thoại)",
+    "SCR-M10-04": "Cấu hình hệ thống",
+    "SCR-M10-05": "Banner toàn trang (đặt, sửa, gỡ)",
+    "SCR-M10-06": "Nhật ký thao tác Admin",
+    "SCR-M11-01": "Danh sách nhóm",
+    "SCR-M11-02": "Tạo nhóm",
+    "SCR-M11-03": "Trang nhóm",
+    "SCR-M11-04": "Gửi yêu cầu tham gia (hộp thoại câu hỏi tham gia)",
+    "SCR-M11-05": "Thành viên nhóm",
+    "SCR-M11-06": "Yêu cầu tham gia chờ duyệt",
+    "SCR-M11-07": "Mời vào nhóm (hộp thoại)",
+    "SCR-M11-08": "Cài đặt nhóm",
+    "SCR-M11-09": "Rời nhóm (hộp thoại)",
+    "SCR-M11-10": "Hàng chờ duyệt bài của nhóm",
+    "SCR-M11-11": "Danh sách chặn tham gia",
+    "SCR-M12-01": "Bảng xếp hạng",
+    "SCR-M13-01": "Tóm tắt bài viết (ngăn hiển thị)",
+    "SCR-M14-01": "Trang chủ (bảng tin)",
+    "SCR-M15-01": "Thống kê người dùng",
+    "SCR-M15-02": "Thống kê nội dung",
+    "SCR-M15-03": "Thống kê kiểm duyệt",
+    "SCR-M16-01": "Hộp thư Chat",
+    "SCR-M16-02": "Cuộc trò chuyện (1-1 hoặc nhóm chat)",
+    "SCR-M16-03": "Tạo nhóm chat (hộp thoại)",
+    "SCR-M16-04": "Thông tin nhóm chat",
+    "SCR-M16-05": "Xin gia nhập nhóm chat qua link mời",
+    "SCR-M16-06": "Thêm thành viên vào nhóm chat (hộp thoại)",
+    "DEV-KIT": "UI Kit — mọi component (chỉ khi dev)"
+  },
+  "dev": {
+    "baseCheck": {
+      "text": "Khung frontend đã chạy. Chữ tiếng Việt có dấu: Ạ Ặ Ẫ Ệ Ộ Ợ Ự ỷ ữ đ.",
+      "toggleTheme": "Đổi theme (đang: {{theme}})"
+    },
+    "placeholder": {
+      "title": "{{screen}} — chưa làm",
+      "text": "Đây là trang tạm của base. Màn hình thật được làm khi triển khai feature tương ứng."
+    }
+  }
+}

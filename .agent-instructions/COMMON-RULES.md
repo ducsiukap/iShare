@@ -297,6 +297,7 @@ My response:
 
 **When delivering code:**
 - Always include unit tests (minimum 80% coverage)
+  - Frontend exception (`source/frontend`): every change must pass `npm run lint`, `npm test` and `npm run build` plus a manual run (both themes, keyboard). Vitest is required only for shared or branching logic (formatting, API helpers, hooks with branches); display-only components need no unit tests and the 80% target does not apply. See skill `building-frontend`.
 - Add inline comments for complex logic
 - Follow the project's code style and conventions
 - Include error handling and edge cases
@@ -553,5 +554,6 @@ These instructions are living documents. They may be updated as team practices e
 | 2026-10-07 | 1.1.1   | Rule 3: `.agents/` output is tracked in git; only caches and backups are ignored | vduczz | Active |
 | 2026-10-08 | 1.1.2   | Retired SR workflow (`_archive/`) and instruction-set backups deleted; references removed | vduczz | Active |
 | 2026-11-28 | 1.2.0   | Rule 11: no agent attribution in git (no `Co-Authored-By`, session trailers or AI signatures); Rule 9 trailer removed | vduczz | Active |
+| 2026-12-02 | 1.3.0   | Rule 6: frontend testing exception (lint + test + build + manual run; Vitest only for shared/branching logic); skill `building-frontend` | vduczz | Active |
 
 > For the latest updates, check your repository's `.agent-instructions/` directory.
