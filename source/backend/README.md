@@ -1110,6 +1110,78 @@ FKs, attributable audit/permission integration and runtime verification remain
 pending. No full build/test/integrationTest, backend start, DB/schema change,
 provider call, load measurement, commit or push is performed in Step 5.
 
+## OpenAPI and Swagger configuration
+
+OpenApiConfiguration binds validated OpenApiProperties under app.openapi and
+provides public title/version/description plus the common API conventions.
+Metadata is documentation, never credentials or private environment contents.
+
+| Environment setting | Default | Purpose |
+| --- | --- | --- |
+| OPENAPI_ENABLED | true | Enable the API document; false also disables the custom metadata bean |
+| SWAGGER_UI_ENABLED | true | Enable Swagger UI independently of API document generation |
+| OPENAPI_TITLE | iShare API | Public document title |
+| OPENAPI_VERSION | v1 | API contract label, independent of the Gradle artifact version |
+| OPENAPI_DESCRIPTION | iShare backend REST API. JSON responses use code, message, data. | Public description before the common contract notes |
+
+All values are startup configuration; restart to apply changes. YAML supplies
+defaults and .env.example documents the keys. Only missing metadata keys were
+appended to the existing ignored private .env; no existing values were replaced
+or printed. Keep both enable flags false to disable both document and UI, or
+leave documents enabled with UI disabled for non-UI consumers.
+
+Paths on the backend origin (port follows SERVER_PORT):
+
+- /swagger-ui/index.html - Swagger UI.
+- /v3/api-docs - generated JSON document; YAML remains at /v3/api-docs.yaml.
+
+Existing Security still protects these paths. No permitAll, test principal,
+login provider, global bearer requirement or JWT/OAuth scheme was added.
+Since production authentication is not implemented yet, enabling springdoc
+alone does not make the protected UI/document usable anonymously. The public
+GET /api/v1/config/public still requires no token; its documentation does not
+change that policy. No backend/database or browser was started for this change.
+
+Generation scans vn.ishare and only actual /api/v1/** controller routes. There
+are no placeholder module groups, fabricated endpoints or hard-coded server
+URLs. OpenAPI 3.0 mode is explicit, preserving nullable semantics for data and
+nextCursor. Swagger UI sorts tags/operations, shows request duration, disables
+the external default example and does not persist authorization in browser
+storage. That UI option does not change the frontend token-storage contract.
+
+ApiResponse, PageResponse and CursorPage carry documentation annotations only;
+their constructors and JSON serialization are unchanged. Generic payload/item
+types remain inferred from the endpoint return type. Shared page metadata does
+not impose audit's size=100 limit on other APIs; owner controllers document
+their own request bounds. Unreferenced generic DTOs need not appear in the
+generated document until a real endpoint returns them.
+
+OpenApiResponseComponents provides ApiErrorResponse, ValidationErrorDetail and
+ValidationErrorResponse schemas, plus response components named after internal
+CommonErrorCode constants. On the wire, code stays numeric HTTP, never the enum
+name. Error examples include null data, validation data.errors[field,message]
+and 429 retryAfterSeconds/optional Retry-After. These are reusable templates,
+not a declaration that every endpoint returns every status.
+
+Future controllers select a response only when it applies, for example:
+
+```java
+@io.swagger.v3.oas.annotations.responses.ApiResponse(
+    responseCode = "400", ref = "#/components/responses/BAD_REQUEST")
+```
+
+PublicConfigController has operation metadata, an initial nine-switch example,
+the inferred 200 generic schema, and 403/500 references. Advice-derived blanket
+responses are disabled. File, SSE, OAuth callbacks, Swagger resources and API
+documents gain no runtime ApiResponse wrapper. Business controllers remain
+responsible for their operation summaries, request constraints and responses.
+
+Verification: ./gradlew.bat compileJava --offline and bootJar --offline passed;
+source/configuration and the resulting archive were inspected. No tests were
+created/run, live HTTP specification fetched, Swagger UI opened, authentication
+flow exercised or database/provider started. Compilation and packaging are not
+evidence of an end-to-end Swagger rendering/generation result.
+
 ## Related files
 
 - [Build](build.gradle)

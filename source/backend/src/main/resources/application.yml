@@ -58,10 +58,21 @@ server:
         secure: ${SESSION_COOKIE_SECURE:false}
 
 springdoc:
+  packages-to-scan: vn.ishare
+  paths-to-match: /api/v1/**
+  # Operations select their own error components; do not infer every error from ControllerAdvice.
+  override-with-generic-response: false
   api-docs:
     enabled: ${OPENAPI_ENABLED:true}
+    # Use explicit 3.0 nullable semantics for the documented JSON envelope.
+    version: OPENAPI_3_0
   swagger-ui:
     enabled: ${SWAGGER_UI_ENABLED:true}
+    disable-swagger-default-url: true
+    tags-sorter: alpha
+    operations-sorter: alpha
+    display-request-duration: true
+    persist-authorization: false
 
 management:
   endpoints:
@@ -76,6 +87,11 @@ logging:
 # Frontend/CORS, sender metadata, Cloudinary and SSE resource settings have typed binding.
 # Security/OpenAI/jobs remain reserved; binding alone does not enable integrations.
 app:
+  openapi:
+    title: ${OPENAPI_TITLE:iShare API}
+    # API contract label, separate from the Gradle artifact version.
+    version: ${OPENAPI_VERSION:v1}
+    description: ${OPENAPI_DESCRIPTION:iShare backend REST API. JSON responses use code, message, data.}
   frontend:
     base-url: ${FRONTEND_BASE_URL:http://localhost:5173}
   cors:
