@@ -1,8 +1,8 @@
 ---
 ma_tai_lieu: DESIGN
-phien_ban: 1.1
+phien_ban: 1.2
 trang_thai: Đã chốt
-ngay: 2026-11-28
+ngay: 2026-12-05
 tac_gia: Phạm Văn Đức
 steps_completed: [1, 2, 3, 4, 5, 6, 7, 8, 9]
 buoc_hien_tai: 9
@@ -25,8 +25,8 @@ figma_file: https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m
 |---|---|
 | Bước hiện tại | Đã xong 9/9 bước, nghiệm thu 2026-11-28; bản chốt ở `docs/specs/design/`, bản sao canvas ở `docs/resources/design/canvas/` |
 | Hướng thẩm mỹ | "Sổ tay" (DD-UI-08) |
-| Số màn hình / artboard | 75 màn hình; 281 artboard sáng + 75 tối = 356 (screen-inventory.md, DD-UI-14, DD-UI-15) |
-| Đợt đã duyệt | A, B, C, D, E — đã đẩy sang Figma "iShare — UI" (5 page, 356 frame) |
+| Số màn hình / artboard | 76 màn hình; 424 artboard sáng + 76 tối = 500 (screen-inventory.md 1.1, DD-UI-14, DD-UI-15, DD-UI-46) |
+| Đợt đã duyệt | A, B, C, D, E — đã đẩy sang Figma "iShare — UI" (5 page); sửa theo audit 2026-12-05 (DD-UI-46…49) |
 
 ## 2. Hướng thẩm mỹ đã chọn (bước 3)
 
@@ -136,7 +136,7 @@ class `is-*` trong `components/bundle.css`. Trạng thái tương tác chung cho
 | ListItem | liên kết, tĩnh có nút; vừa/gọn | đang chọn | Chủ đề, lịch sử sửa, danh sách chặn |
 | UserRow | theo ngữ cảnh thao tác; nhãn vai trò | tài khoản bị khóa, đã xóa | — |
 | GroupCard | Public, Private | Tham gia / Gửi yêu cầu / Rút yêu cầu / Đã tham gia, bị khóa | số thành viên một dòng, nút xuống hàng khi thiếu chỗ; cấp tiêu đề theo ngữ cảnh |
-| LeaderboardRow | có/không Ngôi sao tuần | người đang xem, đã xóa | không cúp, không vàng bạc đồng |
+| LeaderboardRow | có/không Ngôi sao tuần (chỉ tab Tuần) | đã xóa (chữ mờ) | không cúp, không vàng bạc đồng; không tô dòng người xem, không Lớp/Khối (DD-UI-46) |
 | NotificationItem | người, hệ thống; có nút Chấp nhận/Từ chối | chưa đọc, hết hạn | giọng tôn trọng khi xử lý |
 | ConversationItem | 1-1, nhóm chat | chưa đọc, đang mở, tắt popup | tên và tin gần nhất một dòng, cắt bằng dấu "…" |
 | MessageBubble | đến, đi, hệ thống; dải ngày | đã xem, đã thu hồi, có tin mới | `role="log"` |
@@ -219,6 +219,10 @@ class `is-*` trong `components/bundle.css`. Trạng thái tương tác chung cho
 | DD-UI-43 | Dòng chân cột menu (NavBar phía người dùng và NavBar `--console` trong AdminShell) ghi "Chính sách và Điều khoản" thay cho "Privacy Policy/ToS", vẫn dẫn tới trang SCR-M01-09 (SC-M01-037). Cột người dùng 200px: chữ xuống hai dòng "Chính sách và / Điều khoản" (giữ cụm bằng khoảng trắng không ngắt); cột quản trị 240px: một dòng. Tên trang "Privacy Policy/ToS" trong spec và tiêu đề trang giữ nguyên | Người dùng hỏi đổi chữ sang tiếng Việt và chọn "Chính sách và Điều khoản" trong 3 phương án | — | 8 | 2026-11-27 |
 | DD-UI-44 | Màn hình bị cảnh cáo (soạn bài SCR-M03-01, khu bình luận SCR-M04-01) có nút "Khiếu nại cảnh cáo này" trong InlineAlert, mở cùng biểu mẫu SCR-M09-01 mà thông báo cảnh cáo dẫn tới (FR-M08-09.05, FR-M08-10.03) | QA-F-08 (QF-16); người dùng đồng ý bổ sung | QA-final | 8 | 2026-11-27 |
 | DD-UI-45 | Bàn giao cho phase Coding: repo frontend không dùng Tailwind — app nạp `handoff/css/tokens.vars.css` (biến CSS thuần, tên ngắn, hai theme qua `data-theme`; chính là `tokens.css` design system sinh từ `tokens.json`) rồi `handoff/css/components.css` (class `is-*`), font trong `handoff/css/fonts/`; `tokens/tokens.css` (`@theme` Tailwind) và `tokens.dtcg.json` chỉ để đồng bộ công cụ. Tên component React PascalCase, không tiền tố, trùng tên trong design system; class CSS giữ tiền tố `is-` | Người dùng chọn ở câu hỏi bước 9: "Không dùng Tailwind"; "PascalCase, không tiền tố" | Q9-01, Q9-02 | 9 | 2026-11-27 |
+| DD-UI-46 | Sửa design theo bản kiểm tra bàn giao UI G1–G4 (`design-audit/UI-FIX-BRIEF-for-Claude-Desktop.md`) và mục 5 kế hoạch ARCH v0.5. Bảy quyết định nghiệp vụ được áp: (1) chấp nhận đề xuất vai trò mà hệ thống từ chối → "Đề xuất không còn hiệu lực", tắt hai nút; (2) kích hoạt lại với email không thuộc tài khoản đang vô hiệu hóa → cùng câu chung; (3) mô tả báo cáo, lời giải thích khiếu nại không giới hạn độ dài, bỏ bộ đếm; (4) tài khoản bị ban không mở `/appeals`, trạng thái khiếu nại lệnh ban hiện trên SCR-SHARED-05; (5) lật cảnh cáo/ban do khiếu nại không ghi nhật ký kiểm duyệt, bỏ dòng "Khiếu nại được chấp nhận"; (6) bảng xếp hạng Tuần/Tháng trước lần chốt đầu dùng trạng thái rỗng chung; (7) trang tìm kiếm chưa có từ khóa và bộ lọc chỉ có dòng "Nhập từ khóa hoặc chọn Chủ đề, Tag để xem bài". Thêm màn hình SCR-M08-07 Xử phạt người dùng (`/mod/users/{id}`, H39) và trạng thái `/p/{id}/review` (H22); bỏ prop `me` và lớp `is-rank--me` của LeaderboardRow; Menu có mục công tắc và nhóm chọn một; thêm cách ghép TrendingRow từ class sẵn có | Người dùng giao sửa toàn bộ mục của brief, chốt 7 câu hỏi nghiệp vụ, "Không cần hỏi ý kiến, chạy đi!" | UI-FIX-BRIEF 2026-12-05; ARCH-001 v0.5 §5 | sau 9 | 2026-12-05 |
+| DD-UI-47 | Trang Xử phạt người dùng không có mục trên thanh điều hướng AdminShell (vị trí trang ghi "Kiểm duyệt › Xử phạt người dùng"); lối vào là hộp "Người vi phạm" trong chi tiết vụ (SCR-M08-03), hồ sơ ở chế độ Mod (SCR-M02-01 `mod`) và ô tìm theo username trên chính trang. Thêm mục điều hướng sẽ đổi khung của mọi artboard quản trị mà H39 không yêu cầu | Giả định thiết kế, Claude chọn khi chạy không hỏi; người dùng có thể đổi | H39 | sau 9 | 2026-12-05 |
+| DD-UI-48 | Cột "Số bài" ở Quản lý Chủ đề và Quản lý Tag là số bài viết đang liên kết Chủ đề/Tag, không tính bản nháp; liên kết của Tag giữ cả khi Tag bị vô hiệu hóa (BR-M05-26). FR không định nghĩa con số này | Giả định thiết kế, ghi ngay dưới bảng của SCR-M05-04 | UI-FIX-BRIEF (SCR-M05-04 "định nghĩa cột Số bài") | sau 9 | 2026-12-05 |
+| DD-UI-49 | Một phiên bản artifact chứa tối đa 512 tệp riêng; canvas "iShare — Giao diện" giữ 500 artboard + 12 tệp khung, font, token. Sáu trạng thái chỉ khác artboard đã có ở một chi tiết được mô tả trong screen-inventory thay vì vẽ riêng: Trending Tag (cùng TrendingRow với Trending Chủ đề), menu nhóm của Owner và người ngoài nhóm (một artboard `menu`), nhóm bị khóa với người ngoài nhóm, toast gỡ ban và trạng thái tải của SCR-M08-07 | Giới hạn của nền tảng artifact (lỗi khi đăng bản 1796474453) | — | sau 9 | 2026-12-05 |
 
 ## 6. Anti-pattern: ngoại lệ và điều cần tránh riêng
 
@@ -277,3 +281,4 @@ Dùng chung cho mọi màn hình. Ưu tiên bộ dữ liệu giả lập của S
 | 0.12 | 2026-11-27 | Bước 9 (chờ nghiệm thu): `handoff/UI-KIT.md` (68 component), `handoff/routes.md` (75 màn hình, 49 có đường dẫn riêng), `handoff/css/` (tokens.vars.css, components.css, fonts); DD-UI-45 (không Tailwind, tên PascalCase); `flows.md` mục 2 theo DD-UI-42, DD-UI-43 |
 | 1.0 | 2026-11-28 | Nghiệm thu bước 9: chốt DESIGN, PRODUCT, screen-inventory, flows, UI-KIT, routes ở bản 1.0; chép `output/` sang `docs/specs/design/`; chuyển bản sao canvas sang `docs/resources/design/canvas/` |
 | 1.1 | 2026-11-28 | `export_tokens.py` thêm chế độ CSS thuần (`--plain`) và xuất bóng theo theme; sinh lại `tokens.css` (bóng đúng, khối tối có bóng và khai báo lại bí danh), `tokens.dtcg.json` (bóng dạng đối tượng shadow, thêm nhóm `size`) và `handoff/css/tokens.vars.css` (cùng giá trị với bản design system); `UI-KIT.md` 1.1 mục 1 theo đó |
+| 1.2 | 2026-12-05 | Sửa design theo audit G1–G4: DD-UI-46…49; screen-inventory 1.1 (76 màn hình, 500 artboard), flows 1.1, routes 1.1, UI-KIT 1.2; bỏ `is-rank--me` khỏi `handoff/css/components.css` và CSS của canvas |
