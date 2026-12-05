@@ -97,7 +97,7 @@ tac_gia: Phạm Văn Đức
 
 ## 4. Component
 
-68 component, xếp theo nhóm của design system. Tên component (PascalCase, không tiền tố) trùng tên thư mục `components/<Tên>/` trong design system; props là đề xuất, kiểu dữ liệu nghiệp vụ (`PostSummary`, `UserSummary`…) chốt theo API ở phase Coding. "Dùng ở" lấy từ các artboard sáng trên canvas (màn hình mở trên trang khác chỉ tính phần hộp thoại, ngăn hoặc ô nổi của nó); "Figma" là một frame ví dụ có component đó.
+69 component, xếp theo nhóm của design system. Tên component (PascalCase, không tiền tố) trùng tên thư mục `components/<Tên>/` trong design system; props là đề xuất, kiểu dữ liệu nghiệp vụ (`PostSummary`, `UserSummary`…) chốt theo API ở phase Coding. "Dùng ở" lấy từ các artboard sáng trên canvas (màn hình mở trên trang khác chỉ tính phần hộp thoại, ngăn hoặc ô nổi của nó); "Figma" là một frame ví dụ có component đó.
 
 | Nhóm | Component |
 |---|---|
@@ -897,7 +897,7 @@ tac_gia: Phạm Văn Đức
 
 - **Biến thể và trạng thái:**
   - Chế độ Tag: chip Tag có nút gỡ, ô gõ còn lại; gõ ra danh sách gợi ý (Combobox).
-  - Chế độ Chủ đề: chip TopicChip; dòng "Gợi ý chủ đề" với chip nét đứt bấm để thêm — ẩn khi AI tắt (FR-M05).
+  - Chế độ Chủ đề: chip TopicChip; nút "Gợi ý chủ đề" (ẩn khi AI tắt); Chủ đề AI gợi ý được chọn sẵn, có dấu "· gợi ý", người viết bỏ chọn được; sửa chữ sau khi gợi ý thì cảnh báo nhẹ và nút "Gợi ý lại" (FR-M05-02, SCR-M03-01 `topic-*`).
   - Đã đủ số lượng: ô gõ tắt, gợi ý "Đã đủ 5 Tag"; lỗi thiếu Chủ đề: viền `danger` + câu lỗi.
   - Chip không rộng quá ô; tên dài ("Khoa học tự nhiên (Lý/Hóa/Sinh)") xuống dòng trong chip, không tràn ô (QA-F-02).
   - Nhập tên một Tag đang bị vô hiệu hóa: phần chữ giữ như chữ thường, không thành chip (FR-M05-03.09, BR-M05-27).
@@ -1197,7 +1197,7 @@ tac_gia: Phạm Văn Đức
 - **Biến thể và trạng thái:**
   - Có tin chưa đọc: tin gần nhất đậm + dấu chấm; đang mở: nền `primary-soft`; đã tắt thông báo cuộc này: icon chuông gạch.
   - Trò chuyện 1-1 chưa có tin nào không có dòng trong hộp thư (FR-M16-03.07). Tin gần nhất đã thu hồi hiện "Tin nhắn đã bị thu hồi".
-  - Tên và tin gần nhất mỗi thứ một dòng, dài thì cắt bằng dấu "…", không chạy vào cột thời điểm và số chưa đọc (QA-F-03).
+  - Tên và tin gần nhất mỗi thứ một dòng, dài thì cắt bằng dấu "…", không chạy vào cột thời điểm và dấu chưa đọc (QA-F-03).
 - **Dữ liệu cần có:**
   - Tên, avatar (nhóm chat: chữ cái đầu tên nhóm), tin gần nhất ("Bạn: …" nếu của mình), thời điểm, có tin chưa đọc không.
 - **A11y:**

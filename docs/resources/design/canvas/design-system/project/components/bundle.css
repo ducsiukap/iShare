@@ -216,7 +216,7 @@ a.is-topic:hover, .is-topic.is-hover { border-color: var(--primary); }
 .is-avatar--sm { width: var(--avatar-sm); height: var(--avatar-sm); font-size: 13px; }
 .is-avatar--lg { width: var(--avatar-lg); height: var(--avatar-lg); font-size: 26px; line-height: 1.3; }
 .is-avatar--muted { background: var(--surface-hover); color: var(--ink-muted); }
-[aria-current] .is-avatar, .is-rank--me .is-avatar, .is-msg--out .is-avatar { background: var(--surface); }
+[aria-current] .is-avatar, .is-msg--out .is-avatar { background: var(--surface); }
 .is-badge { display: inline-flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-3) var(--space-1) var(--space-2);
   border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); }
 .is-badge__ic { color: var(--primary); display: flex; }
@@ -380,7 +380,6 @@ a.is-li:hover, .is-li.is-hover { background: var(--surface-hover); }
 .is-rank + .is-rank { border-top: 1px solid var(--line); }
 .is-rank__n { font-size: 19px; line-height: 1.5; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
 .is-rank__score { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
-.is-rank--me { background: var(--primary-soft); }
 .is-rank--deleted { color: var(--ink-muted); }
 
 /* ---------- Thông báo và chat ---------- */

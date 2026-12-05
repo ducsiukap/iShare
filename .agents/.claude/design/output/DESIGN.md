@@ -1,6 +1,6 @@
 ---
 ma_tai_lieu: DESIGN
-phien_ban: 1.2
+phien_ban: 1.3
 trang_thai: Đã chốt
 ngay: 2026-12-05
 tac_gia: Phạm Văn Đức
@@ -95,7 +95,7 @@ DD-UI-45). Design system: "iShare Design System" (link ở frontmatter), bản s
 
 ## 4. Component (bước 6)
 
-68 component (62 ở DD-UI-31 + 5 component bố cục ở DD-UI-40 + AdminShell ở DD-UI-42). Mỗi component có `README.md` và `preview.html` (mọi trạng thái, cả hai theme) trong design system;
+69 component (62 ở DD-UI-31 + 5 component bố cục ở DD-UI-40 + AdminShell ở DD-UI-42 + TrendingRow ở UI-KIT 1.2). Mỗi component có `README.md` và `preview.html` (mọi trạng thái, cả hai theme) trong design system;
 class `is-*` trong `components/bundle.css`. Trạng thái tương tác chung cho phần tử bấm được: mặc định, rê chuột, focus
 (vòng `focus` 2px), đang nhấn, tắt; cột "Trạng thái" chỉ ghi phần riêng.
 
@@ -282,3 +282,4 @@ Dùng chung cho mọi màn hình. Ưu tiên bộ dữ liệu giả lập của S
 | 1.0 | 2026-11-28 | Nghiệm thu bước 9: chốt DESIGN, PRODUCT, screen-inventory, flows, UI-KIT, routes ở bản 1.0; chép `output/` sang `docs/specs/design/`; chuyển bản sao canvas sang `docs/resources/design/canvas/` |
 | 1.1 | 2026-11-28 | `export_tokens.py` thêm chế độ CSS thuần (`--plain`) và xuất bóng theo theme; sinh lại `tokens.css` (bóng đúng, khối tối có bóng và khai báo lại bí danh), `tokens.dtcg.json` (bóng dạng đối tượng shadow, thêm nhóm `size`) và `handoff/css/tokens.vars.css` (cùng giá trị với bản design system); `UI-KIT.md` 1.1 mục 1 theo đó |
 | 1.2 | 2026-12-05 | Sửa design theo audit G1–G4: DD-UI-46…49; screen-inventory 1.1 (76 màn hình, 500 artboard), flows 1.1, routes 1.1, UI-KIT 1.2; bỏ `is-rank--me` khỏi `handoff/css/components.css` và CSS của canvas |
+| 1.3 | 2026-12-05 | Design system đồng bộ UI-KIT 1.2: bỏ biến thể `me` của LeaderboardRow (README, preview, bundle.css), thêm TrendingRow (69 component), cập nhật README của ConversationItem, MessageBubble, NotificationItem, TagInput, FileDrop, StatTile, Menu; screen-inventory ghi rõ 6 trạng thái không vẽ riêng (DD-UI-49) | Phạm Văn Đức |

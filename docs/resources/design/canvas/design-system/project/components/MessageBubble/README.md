@@ -9,13 +9,14 @@ Tin nhắn trong cuộc trò chuyện: tin của người khác bên trái, củ
 ## Biến thể và trạng thái
 
 - Nhóm chat: tên người gửi trên tin đầu của chuỗi; 1-1: không có tên.
-- "Đã xem" dưới tin mới nhất của mình; tin đã thu hồi (trong 5 phút): khung nét đứt, chữ nghiêng "Tin nhắn đã được thu hồi".
-- Tin hệ thống (thêm thành viên, đổi tên nhóm) căn giữa; dải ngày ngăn theo ngày.
+- Dưới tin mới nhất: "Đã gửi" hoặc avatar người đã đọc; tin cũ hơn không có trạng thái. Tin đã thu hồi: khung nét đứt, chữ nghiêng "Tin nhắn đã bị thu hồi".
+- Người gửi đã xóa tài khoản: "[Người dùng đã xóa]"; đang vô hiệu hóa: "Tài khoản tạm thời vô hiệu hoá", avatar mặc định; đang bị ban: như tài khoản thường (FR-M16-04.07, .11, .12).
+- Không có tin hệ thống (FR không quy định); dải ngày ngăn theo ngày.
 - Đang đọc tin cũ mà có tin mới: nút "Tin mới" để nhảy xuống (SC-M16-003).
 
 ## Cần cung cấp
 
-- Nội dung, người gửi, thời điểm, đã xem, đã thu hồi.
+- Nội dung, người gửi (và trạng thái tài khoản), thời điểm, mốc đã đọc của các thành viên, đã thu hồi.
 
 ## Khả năng truy cập
 
@@ -23,4 +24,4 @@ Tin nhắn trong cuộc trò chuyện: tin của người khác bên trái, củ
 
 ## Class và token
 
-`is-msgs`, `is-msg`, `is-msg--out`, `is-bubble`, `is-msg__meta`, `is-msg--recalled`, `is-sysmsg`, `is-datesep` · token `primary-soft`, `surface`, `line`, `bg`, `body-comment`.
+`is-msgs`, `is-msg`, `is-msg--out`, `is-bubble`, `is-msg__meta`, `is-msg--recalled`, `is-datesep` (`is-sysmsg` còn trong CSS nhưng không dùng) · token `primary-soft`, `surface`, `line`, `bg`, `body-comment`.
