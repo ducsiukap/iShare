@@ -16,6 +16,9 @@ spring:
     hikari:
       maximum-pool-size: ${DB_POOL_MAX_SIZE:10}
       minimum-idle: ${DB_POOL_MIN_IDLE:2}
+      # Milliseconds: checkout wait and connection validation, not SQL/transaction deadlines.
+      connection-timeout: ${DB_POOL_CONNECTION_TIMEOUT_MS:30000}
+      validation-timeout: ${DB_POOL_VALIDATION_TIMEOUT_MS:5000}
   jpa:
     open-in-view: false
     show-sql: ${JPA_SHOW_SQL:false}
@@ -39,9 +42,10 @@ spring:
     properties:
       "[mail.smtp.auth]": ${SMTP_AUTH_ENABLED:false}
       "[mail.smtp.starttls.enable]": ${SMTP_STARTTLS_ENABLED:false}
-      "[mail.smtp.connectiontimeout]": 5000
-      "[mail.smtp.timeout]": 5000
-      "[mail.smtp.writetimeout]": 5000
+      # Native JavaMail keys consume integer milliseconds from the validated app settings below.
+      "[mail.smtp.connectiontimeout]": ${app.mail.timeouts.connection-timeout-ms}
+      "[mail.smtp.timeout]": ${app.mail.timeouts.read-timeout-ms}
+      "[mail.smtp.writetimeout]": ${app.mail.timeouts.write-timeout-ms}
   servlet:
     multipart:
       # Transport ceilings; module-specific file types/counts/sizes still need validation.
@@ -119,12 +123,18 @@ app:
   mail:
     from-address: ${MAIL_FROM_ADDRESS:no-reply@ishare.local}
     from-name: ${MAIL_FROM_NAME:iShare}
+    timeouts:
+      connection-timeout-ms: ${SMTP_CONNECTION_TIMEOUT_MS:5000}
+      read-timeout-ms: ${SMTP_READ_TIMEOUT_MS:5000}
+      write-timeout-ms: ${SMTP_WRITE_TIMEOUT_MS:5000}
   integrations:
     cloudinary:
       cloud-name: ${CLOUDINARY_CLOUD_NAME:}
       api-key: ${CLOUDINARY_API_KEY:}
       api-secret: ${CLOUDINARY_API_SECRET:}
       folder: ${CLOUDINARY_FOLDER:ishare/local}
+      # SDK timeout is seconds; one value covers HTTP connect/pool-lease/response phases.
+      timeout-seconds: ${CLOUDINARY_TIMEOUT_SECONDS:30}
     openai:
       api-key: ${OPENAI_API_KEY:}
       base-url: ${OPENAI_BASE_URL:https://api.openai.com/v1}

@@ -1,12 +1,17 @@
 package vn.ishare.common.config.properties;
 
+import jakarta.validation.constraints.Positive;
 import java.util.ArrayList;
 import java.util.List;
 import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.context.properties.bind.DefaultValue;
+import org.springframework.validation.annotation.Validated;
 
 /** Empty credentials disable adapter operations; partial credentials are a configuration error. */
+@Validated
 @ConfigurationProperties("app.integrations.cloudinary")
-public record CloudinaryProperties(String cloudName, String apiKey, String apiSecret, String folder) {
+public record CloudinaryProperties(String cloudName, String apiKey, String apiSecret, String folder,
+	@DefaultValue("30") @Positive int timeoutSeconds) {
 
 	public CloudinaryProperties {
 		if (hasText(cloudName) || hasText(apiKey) || hasText(apiSecret)) {

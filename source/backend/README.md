@@ -1182,6 +1182,46 @@ created/run, live HTTP specification fetched, Swagger UI opened, authentication
 flow exercised or database/provider started. Compilation and packaging are not
 evidence of an end-to-end Swagger rendering/generation result.
 
+## Connection and provider timeouts
+
+Configure these startup values through `.env`; `.env.example` lists the public
+template. Restart the backend after changing them.
+
+| Variable | Default | Meaning |
+|---|---:|---|
+| `SMTP_CONNECTION_TIMEOUT_MS` | 5000 | SMTP socket connection timeout, milliseconds |
+| `SMTP_READ_TIMEOUT_MS` | 5000 | SMTP socket read timeout, milliseconds |
+| `SMTP_WRITE_TIMEOUT_MS` | 5000 | SMTP socket write timeout, milliseconds |
+| `CLOUDINARY_TIMEOUT_SECONDS` | 30 | Shared HTTP connect, pool-lease and response timeout, seconds |
+| `DB_POOL_CONNECTION_TIMEOUT_MS` | 30000 | Wait to obtain a connection from Hikari, milliseconds |
+| `DB_POOL_VALIDATION_TIMEOUT_MS` | 5000 | Check whether a pooled connection is alive, milliseconds |
+
+SMTP values must be positive integers within the Java int range, not duration
+strings such as `5s`. `app.mail.timeouts.*` binds and validates these values;
+the native JavaMail properties reference them. `SmtpTimeoutValidator` also checks
+the actual JavaMailSenderImpl properties before initialization, including direct
+native property overrides. It performs no network I/O. SMTP startup connection
+testing remains disabled; existing authentication/TLS settings are preserved.
+
+Cloudinary requires a positive integer number of seconds. With the installed
+cloudinary-http5 SDK, the configured client timeout applies the same value to
+the three HTTP phases used by the existing upload/delete adapter. It is not a
+hard deadline for an entire upload, or a separate socket-write budget. Empty
+credentials still allow startup and make storage operations unavailable; partial
+credentials remain invalid. No retry or fallback upload was added.
+
+Both Hikari values must be at least 250 ms, and validation must be shorter than
+the connection checkout wait. The validated properties bind the same native
+`spring.datasource.hikari` keys used by Boot. These settings do not limit SQL
+execution, transaction duration, or JDBC physical connection establishment.
+Existing pool sizes are unchanged. No blanket API deadline is introduced,
+preserving the separately configured SSE lifecycle.
+
+Only missing keys are appended to the ignored private `.env`; existing values
+are preserved. Compilation and packaging are checked without starting the
+application, connecting to providers/database, or creating/running tests.
+Actual timeout behavior against unavailable services has not been exercised.
+
 ## Related files
 
 - [Build](build.gradle)

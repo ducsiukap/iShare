@@ -15,7 +15,9 @@ public class CloudinaryConfiguration {
 	FileStorage fileStorage(CloudinaryProperties properties) {
 		Cloudinary client = properties.isConfigured() ? new Cloudinary(Map.of(
 			"cloud_name", properties.cloudName(), "api_key", properties.apiKey(),
-			"api_secret", properties.apiSecret(), "secure", true)) : null;
+			"api_secret", properties.apiSecret(), "secure", true,
+			// cloudinary-http5 2.6.0 applies this seconds value to connect, pool-lease and response waits.
+			"timeout", properties.timeoutSeconds())) : null;
 		return new CloudinaryFileStorage(client, properties.folder());
 	}
 }
