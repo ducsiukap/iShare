@@ -7,6 +7,9 @@ export const routes: AppRoute[] = [
   { paths: ['/mod/reports'], screen: 'SCR-M08-02', layout: 'console', guard: 'MODERATOR', page: lazy(() => import('./pages/ModReportsPage')) },
   { paths: ['/mod/reports/:id'], screen: 'SCR-M08-03', layout: 'console', guard: 'MODERATOR', page: lazy(() => import('./pages/ModReportCasePage')) },
   { paths: ['/mod/logs'], screen: 'SCR-M08-06', layout: 'console', guard: 'MODERATOR', page: lazy(() => import('./pages/ModerationLogPage')) },
+  { paths: ['/mod/users/:id'], screen: 'SCR-M08-07', layout: 'console', guard: 'MODERATOR', page: lazy(() => import('./pages/ModUserSanctionsPage')) },
+  // Tài khoản BANNED chỉ vào /banned và /appeals/new?ref={lệnh ban hiện hành}; API trả ACCOUNT_BANNED cho mọi trang
+  // khác và AppGate chuyển về /banned (routes.md SCR-SHARED-05, SCR-M09-01, SCR-M09-02).
   { paths: ['/appeals/new'], screen: 'SCR-M09-01', layout: 'user', guard: 'auth', page: lazy(() => import('./pages/NewAppealPage')) },
   { paths: ['/appeals', '/appeals/:id'], screen: 'SCR-M09-02', layout: 'user', guard: 'auth', page: lazy(() => import('./pages/MyAppealsPage')) },
   { paths: ['/mod/appeals'], screen: 'SCR-M09-03', layout: 'console', guard: 'MODERATOR', page: lazy(() => import('./pages/ModAppealsPage')) },

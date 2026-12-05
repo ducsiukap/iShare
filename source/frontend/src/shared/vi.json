@@ -30,7 +30,8 @@
     "statsUsers": "Thống kê người dùng",
     "statsContent": "Thống kê nội dung",
     "statsModeration": "Thống kê kiểm duyệt",
-    "backToSite": "Về iShare"
+    "backToSite": "Về iShare",
+    "sanctions": "Xử phạt người dùng"
   },
   "account": {
     "menu": "Tài khoản",
@@ -72,7 +73,8 @@
     },
     "topic": {
       "add": "Thêm Chủ đề {{name}}",
-      "remove": "Gỡ Chủ đề {{name}}"
+      "remove": "Gỡ Chủ đề {{name}}",
+      "suggestedMark": "· gợi ý"
     },
     "toc": {
       "title": "Trong bài này"
@@ -133,7 +135,8 @@
       }
     },
     "user": {
-      "deleted": "[Người dùng đã xóa]"
+      "deleted": "[Người dùng đã xóa]",
+      "deactivated": "Tài khoản tạm thời vô hiệu hoá"
     },
     "group": {
       "members": "{{count}} thành viên",
@@ -146,15 +149,20 @@
     },
     "notification": {
       "unread": "Chưa đọc",
-      "expired": "Đã hết hạn"
+      "expired": "Đã hết hạn",
+      "accept": "Chấp nhận",
+      "reject": "Từ chối",
+      "accepted": "Đã chấp nhận",
+      "rejected": "Đã từ chối"
     },
     "chat": {
-      "unread": "{{count}} tin chưa đọc",
-      "muted": "Đã tắt popup",
-      "recalled": "Tin nhắn đã được thu hồi",
-      "seen": "Đã xem",
+      "unread": "Có tin chưa đọc",
+      "muted": "Đã tắt thông báo",
+      "recalled": "Tin nhắn đã bị thu hồi",
       "jump": "Tin mới",
-      "closePopup": "Đóng popup tin nhắn"
+      "closePopup": "Đóng popup tin nhắn",
+      "sent": "Đã gửi",
+      "readBy": "Đã xem: {{names}}"
     },
     "filter": {
       "clear": "Xóa bộ lọc",
@@ -169,7 +177,13 @@
       "topicRange": "(1–{{max}})",
       "addTag": "Thêm Tag",
       "addTopic": "Thêm Chủ đề",
-      "aiSuggest": "Gợi ý chủ đề:"
+      "aiSuggest": "Gợi ý chủ đề",
+      "aiRetry": "Gợi ý lại",
+      "aiSuggested": "AI gợi ý tối đa 3 Chủ đề, đã chọn sẵn; bạn bỏ chọn hoặc chọn thêm.",
+      "aiStale": "Gợi ý đã cũ vì tiêu đề hoặc nội dung vừa thay đổi. Bạn vẫn gửi được bài.",
+      "ai_too_short": "Nội dung quá ngắn để gợi ý: tiêu đề và nội dung cần ít nhất 20 từ.",
+      "ai_rate_limited": "Bạn yêu cầu gợi ý quá nhiều lần trong 1 phút. Bạn thử lại sau ít giây.",
+      "ai_error": "Không thể gợi ý chủ đề lúc này, vui lòng chọn thủ công"
     },
     "fileDrop": {
       "prompt": "Kéo tệp vào đây hoặc",
@@ -215,7 +229,8 @@
     "comment": {
       "postAuthor": "Tác giả",
       "reply": "Trả lời",
-      "removed": "Bình luận này đã bị gỡ vì vi phạm quy định cộng đồng."
+      "removed": "Bình luận này đã bị gỡ vì vi phạm quy định cộng đồng.",
+      "deleted": "[Bình luận đã bị xóa]"
     },
     "poll": {
       "legendMultiple": "Bình chọn · Chọn một hoặc nhiều lựa chọn",
@@ -227,7 +242,10 @@
       "endsAt": "Kết thúc lúc {{time}}",
       "endedAt": "Đã kết thúc lúc {{time}}",
       "vote": "Bình chọn",
-      "resultsAfterVote": "Kết quả hiện sau khi bạn bình chọn"
+      "resultsAfterVote": "Kết quả hiện sau khi bạn bình chọn",
+      "change": "Đổi phiếu",
+      "retract": "Bỏ chọn",
+      "changeUntil": "Kết thúc lúc {{time}} · đổi phiếu hoặc bỏ chọn được tới lúc kết thúc"
     },
     "pollEditor": {
       "title": "Bình chọn",
@@ -276,7 +294,9 @@
       "cancel": "Hủy",
       "send": "Gửi",
       "chatLabel": "Nhập tin nhắn",
-      "sendMessage": "Gửi tin nhắn"
+      "sendMessage": "Gửi tin nhắn",
+      "editLabel": "Sửa bình luận",
+      "save": "Lưu"
     },
     "google": {
       "label": "Tiếp tục với Google",
@@ -334,6 +354,7 @@
     "SCR-M08-04": "Lý do cho biện pháp và kết luận vụ (hộp thoại)",
     "SCR-M08-05": "Mức cảnh cáo của tôi",
     "SCR-M08-06": "Nhật ký kiểm duyệt",
+    "SCR-M08-07": "Xử phạt người dùng",
     "SCR-M09-01": "Gửi khiếu nại",
     "SCR-M09-02": "Khiếu nại của tôi",
     "SCR-M09-03": "Hàng chờ khiếu nại (Mod/Admin)",

@@ -129,3 +129,9 @@ body,
 .is-prose .hljs-title,
 .is-prose .hljs-function { color: var(--syntax-function); }
 .is-prose .hljs-comment { color: var(--syntax-comment); font-style: italic; }
+.app-italic { font-style: italic; }
+.app-trend-rank { width: var(--space-10); }
+.app-trend-name { display: inline-flex; align-items: center; gap: var(--space-2); }
+.app-suggest-mark { opacity: .8; }
+.app-readers { display: inline-flex; gap: var(--space-1); vertical-align: middle; align-items: center; }
+.app-menu-note { margin: 0; padding: var(--space-1) var(--space-3); }
