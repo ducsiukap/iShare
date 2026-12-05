@@ -64,7 +64,7 @@ JWT/account gates, authenticated SSE and audit/FKs remain pending. OPEN-AUDIT-RE
 
 Backend tests/fixtures are local-only under the stakeholder's gitignore decision. A fresh clone cannot reproduce their reported results from the repository alone. See [ARCH-001 v0.8](../architecture/ARCH-001-kien-truc-va-skeleton.md) and the [backend README](../../../../../source/backend/README.md) for scope/evidence. Backend messages remain Vietnamese as explicitly selected by the stakeholder (ADR-003 Q-20); no MessageSource/resource bundles or locale negotiation are added. DEC-128's frontend i18n-key requirement remains unchanged.
 
-## Current common/SSE implementation checkpoint, 2026-12-05
+## Historical common/SSE implementation checkpoint, 2026-12-05
 
 This supersedes the earlier implementation-status snapshot, not the accepted
 layering/ownership/transaction decisions. The common SSE core has been implemented
@@ -98,3 +98,39 @@ until explicitly requested; real HTTP, concurrency, slow-reader, shutdown and
 regression/load checks remain unverified. Prior Step 1 tests are historical.
 This documentation synchronization does not run build/test, change code/schema
 or promote drafts into approved docs/specs.
+
+## Current audit core checkpoint, 2026-12-05
+
+This supersedes earlier implementation-status claims about missing audit entities
+or unresolved read-contract ownership. AuditCommandService/AuditQueryService and
+both implementations live in common.service.interfaces/impl. OPEN-AUDIT-READ
+is resolved for dependency direction; administration owns permissions, screens
+and later HTTP routes, not an interface implemented upward by common.
+
+The stakeholder explicitly limited this work to audit core and left invocation,
+business transaction composition, timing, retries and failure treatment with
+calling modules. Do not interpret the general shared-transaction rule for required
+business writes as an unconditional audit rule. The core has no service-level
+transaction/event/async/retry orchestration; Spring Data repository saves retain
+normal participation semantics and do not commit an outer transaction.
+
+Under [QU-13](../data-model/conventions.md#qu-13---checklist-fk-audit-khi-triển-khai-entity-khác),
+AdminLog/ModerationLog and repositories currently map scalar fields only.
+Command/Query/View DTOs likewise contain only supported scalar data, not accepted
+and discarded actor/target inputs. The two strict MapStruct mappers, owner-table
+Specifications, injected Clock, bounded pages and Optional detail reads exist.
+No edit/delete service, business integration or audit controller was added.
+
+All 18 associations and actor/target data remain deferred. Add the affected
+association, DTO inputs/validation, constructor/reference mapping, query predicate
+and result IDs together when creating a real owner entity. No fake entity,
+ID-only substitute or guessed historical backfill is allowed. Scalar records do
+not satisfy full identity-scoped audit; moderator-own/appeal visibility is pending.
+Immutable Hibernate mapping is not a direct-DB tamper-proof or delete guarantee.
+
+See [ARCH-001 v0.10 §5.7.7](../architecture/ARCH-001-kien-truc-va-skeleton.md#577-nhật-ký-thao-tác-append-only)
+and [audit handoff](../../../../../source/backend/README.md#audit-core---staged-scalar-mapping-qu-13).
+Steps 1-4 were reviewed. Step 5 source review found no actionable defect in this
+staged scope; bootJar --offline and archive checks succeeded without tests.
+SQL/schema/FK, real insertion/filtering, concurrency and query performance remain
+unverified. No test, backend/database startup or live provider call was performed.

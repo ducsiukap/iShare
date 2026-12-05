@@ -16,9 +16,9 @@ Completion items 1-5 add API prefixes, exception helpers, MIME/MB constants,
 statistics periods and the local inherited-DTO guard. Item 6 reconciles ARCH/ADR.
 Common SSE core now includes registry, bounded delivery, heartbeat/lifecycle and
 metrics; its implementation/handoff was reviewed. JWT/account gates, the
-authenticated stream endpoint, FE integration, audit and business modules remain
+authenticated stream endpoint, FE integration, full-reference audit services and business modules remain
 unimplemented. Runtime verification of the new SSE pipeline is deferred under the
-stakeholder's no-test-until-requested instruction. ARCH-001 v0.9 and ADR-002/003
+stakeholder's no-test-until-requested instruction. ARCH-001 v0.10 and ADR-002/003
 reflect that distinction. Earlier checkpoint notes describe their historical
 scope. Backend messages remain Vietnamese; frontend i18n keys remain required.
 
@@ -1011,6 +1011,104 @@ containers; do not substitute a mock for a required transport/DB check.
 
 Status: source review, packaging and handoff are ready for stakeholder review.
 Full runtime acceptance remains pending the explicitly deferred checks.
+
+## Audit core - staged scalar mapping (QU-13)
+
+Audit contracts/enums/DTOs are implemented. AdminLog and ModerationLog now map
+only their non-FK fields: identity id, string action_type, text reason, Instant
+created_at and is_by_system/is_by_ai. Admin reason is nullable; moderation reason
+is required. Protected JPA constructors, validated scalar creation constructors,
+getters, Hibernate @Immutable and non-updatable columns expose no edit API. These guards do not
+prevent direct database changes or inherited internal repository CRUD.
+
+AdminLogRepository and ModerationLogRepository are internal owner repositories.
+AuditCommandServiceImpl now appends scalar snapshots through the two owner
+repositories. AuditQueryServiceImpl now reads scalar pages and details; no HTTP
+audit endpoint is opened.
+AdminEntry/ModerationEntry now accept only actionType, reason and bySystem/byAi;
+the original FK-bearing input shape is deferred under QU-13, rather than
+accepting IDs that cannot be stored. This is not complete attributable audit
+history: rows have no actor/target, and future columns cannot reconstruct them.
+
+Query/View DTOs likewise contain only supported scalars. Query predicates AND
+optional action, system/AI flag (including false) and UTC time range [from,to).
+Named builders default to page=0/size=20; size is bounded at 100, time bounds and
+offset range are validated, and ordering is fixed createdAt DESC then id DESC.
+Owner-table JPA Specifications and strict MapStruct read mappings return the
+existing PageResponse DTO; positive-ID detail reads return Optional.empty when
+absent. No unpaged query, owner join or display enrichment is introduced.
+
+Current scalar data cannot enforce moderator-own or appeal-specific visibility.
+The calling module must authorize access and must not open those identity-scoped
+routes before the reference mappings/data are available. Identity filters are
+deferred, not accepted and ignored. No additional indexes are assumed necessary
+without SQL/query-plan review; bounded pages alone do not prove performance.
+
+MapStruct maps every accepted scalar through entity creation constructors;
+unmapped source/target properties are compilation errors. The service supplies
+createdAt from injected Clock and propagates mapping/persistence errors without
+retry or catch-and-ignore. No service-level transaction annotation/event hook
+is added: Spring Data repository save uses normal transaction semantics and
+does not commit an outer caller transaction. Business callers own orchestration.
+
+All FK mappings are deliberately deferred, including config_switch_id. When
+implementing any owner entity, follow the mandatory
+[QU-13 convention and FK checklist](../../.agents/.claude/system_analysis/output/data-model/conventions.md#qu-13---checklist-fk-audit-khi-triển-khai-entity-khác)
+and add its pending audit associations, command DTO inputs/validation and complete
+constructor/reference/mapper/query handling in the same work. Keep the full logical
+DB design; do not add entity stubs or replace approved associations with Long IDs.
+New nullable columns will not reconstruct historical IDs automatically.
+
+Compilation/source review does not establish a complete schema or working audit
+persistence/query behavior. No tests or database/schema startup are performed
+for this staged implementation. Transaction and failure handling remain owned
+by calling business modules.
+
+### Audit Step 5 handoff and evidence
+
+The stakeholder reviewed Steps 1-4. Command/Query contracts and implementations
+both reside in common, resolving OPEN-AUDIT-READ's dependency-direction question.
+The older AuditService/both/same-business-transaction examples are superseded by
+this scoped contract and ARCH-001 v0.10; the caller still decides whether/how
+its operation combines required writes and one or both audit types.
+
+The current read contract can be reviewed through a scalar filter such as:
+
+```java
+var filter = AdminLogQuery.builder()
+    .actionType(AdminActionType.CHANGE_SWITCH)
+    .bySystem(false)
+    .page(0)
+    .size(20)
+    .build();
+// Internal call after caller authorization; this does not open an HTTP route.
+PageResponse<AdminLogView> result = auditQueryService.findAdminLogs(filter);
+```
+
+Ownership for remaining integration:
+
+- Entity owners: complete all QU-13 associations, reference-aware DTOs/mappings/
+  filters and confirm the real PostgreSQL FKs; address retention without losing
+  append-only history. No guessed backfill of old scalar rows.
+- Administration/calling modules: authorization and allowed row visibility,
+  invocation timing, transaction/retry/failure policy, and real HTTP/UI flows.
+  The current data cannot identify the actor/target or enforce Mod-own scope.
+- Verification: only when explicitly requested, check isolated DB insertion,
+  Hibernate schema/FK behavior, actual enum/Instant persistence, AND/time/false
+  predicates, empty/last/detail results, transaction behavior and query plans.
+  No existing user DB/provider is used and no tests are generated by this handoff.
+
+Current evidence: `./gradlew.bat bootJar --offline` succeeded without test tasks;
+the new JAR contains both service implementations and no private .env,
+test/fixture/probe classes or test-scope libraries. Existing ignore rules keep
+private env and both test source trees local. Independent read-only source review
+found no actionable defect within the scalar scope; that review did not run code.
+`git diff --check` is the format check, not runtime proof.
+
+Status: scalar source/packaging/handoff ready for overall review. All 18 deferred
+FKs, attributable audit/permission integration and runtime verification remain
+pending. No full build/test/integrationTest, backend start, DB/schema change,
+provider call, load measurement, commit or push is performed in Step 5.
 
 ## Related files
 

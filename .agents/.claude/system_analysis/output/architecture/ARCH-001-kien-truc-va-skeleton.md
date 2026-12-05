@@ -1,6 +1,6 @@
 ---
 ma_tai_lieu: ARCH-001
-phien_ban: 0.9
+phien_ban: 0.10
 ngon_ngu: Tiếng Việt, tiếp nối ARCH-001 v0.1
 trang_thai: Định hướng backend đã chốt qua Q&A; chi tiết API/NFR và frontend còn mở
 ngay: 2026-12-05
@@ -14,10 +14,12 @@ nguon: ADR-001 (chia module); ADR-002 (bốn layer backend); DEC-134..DEC-137 (t
 | Dự án | iShare — Nền tảng chia sẻ tri thức dạng forum hỏi đáp, có AI hỗ trợ |
 | Phạm vi | Toàn hệ thống: kiến trúc Client–Server qua HTTP, backend modular monolith (11 module nghiệp vụ + common), frontend SPA |
 | Trạng thái | Định hướng backend đã chốt qua Q&A; chi tiết API/NFR và frontend còn mở |
-| Phiên bản | 0.9 |
+| Phiên bản | 0.10 |
 | Ngày | 2026-12-05 |
 | Tác giả | Phạm Văn Đức |
 
+> v0.10 (2026-12-05): đồng bộ core audit scalar được review bước 1–4 và bàn giao bước 5. Chốt AuditCommandService/AuditQueryService trong common, đóng OPEN-AUDIT-READ về ownership; cách gọi/transaction/lỗi thuộc module sử dụng. QU-13 cho phép ánh xạ scalar trước, 18 FK bổ sung dần cùng entity đích. Chưa có audit đầy đủ actor/target hoặc nghiệm thu PostgreSQL/runtime; không đổi lược đồ logic DB/FR.
+>
 > v0.9 (2026-12-05): đồng bộ SSE core common đã triển khai và được review: registry, encoder/queue/dispatcher, heartbeat/lifecycle, metrics và mười tham số môi trường. Endpoint có xác thực, JWT/session, FE và audit/FK còn chờ. Phân biệt rà soát/đóng gói với kiểm thử runtime chưa thực hiện; không đổi Q-01–Q-20, FR hoặc schema. Xem §5.7.4 và README backend.
 >
 > v0.8 (2026-12-04): người dùng chốt backend giữ thông báo tiếng Việt như hiện tại, không thêm MessageSource hoặc cơ chế chọn locale; DEC-128 về khóa i18n frontend vẫn giữ nguyên. Xem ADR-003 Q-20 và §5.7.
@@ -256,7 +258,7 @@ Không tạo thư mục/lớp rỗng cho đủ cây. Test đi theo package của
 
 ### 5.5 Gọi service và giao dịch
 
-Module gọi trực tiếp service interface, không event, broker, outbox hay @Async làm cơ chế liên module. Workflow điều phối các ghi bắt buộc: dữ liệu chính, điểm, audit, thông báo bền và email chờ gửi khi FR yêu cầu. Toàn bộ ghi bắt buộc cùng transaction qua bean transactional riêng hoặc TransactionTemplate; không tự gọi method @Transactional trong cùng bean, không chia thành nhiều transaction độc lập rồi coi là atomic.
+Module gọi trực tiếp service interface, không event, broker, outbox hay @Async làm cơ chế liên module. Workflow điều phối các ghi bắt buộc: dữ liệu chính, điểm, thông báo bền và email chờ gửi khi FR yêu cầu. Với audit, module gọi quyết định thời điểm, transaction, retry và xử lý lỗi; core không mặc định yêu cầu mọi ghi audit cùng transaction nghiệp vụ. Toàn bộ ghi bắt buộc cùng transaction qua bean transactional riêng hoặc TransactionTemplate; không tự gọi method @Transactional trong cùng bean, không chia thành nhiều transaction độc lập rồi coi là atomic.
 
 **Gửi bài:** transaction lưu nội dung/phiên bản và trạng thái chờ quét, trả HTTP envelope cho frontend. Request không gọi AI. Job nhận việc bằng khóa/cập nhật có điều kiện, lưu lần thử cho đúng phiên bản; gọi OpenAI Java SDK ngoài transaction ghi; một transaction khác kiểm phiên bản/trạng thái rồi áp kết quả cùng các ghi bắt buộc. Tối đa hai lần gọi AI gồm lần đầu và một lần retry; SDK không retry thêm vượt ngân sách. Sau hai lần lỗi chuyển duyệt thủ công, không để job tiếp tục quét vô hạn. Restart không cấp lại số lần thử. Embedding có trạng thái phục hồi riêng; chính sách retry của từng loại provider call phải tuân FR, không suy ra mọi tác vụ đều có giới hạn quét bài.
 
@@ -288,7 +290,8 @@ vn.ishare.common/
 ├── dto/
 │   ├── response/       ApiResponse, CursorPage, PageResponse
 │   ├── sse/            SseMessage
-│   └── audit/          ModerationEntry, AdminEntry (khi triển khai)
+│   └── audit/          AdminEntry/ModerationEntry, AdminLogQuery/ModerationLogQuery,
+│                       AdminLogView/ModerationLogView, AuditContracts (scalar theo QU-13)
 ├── exception/          ErrorCode, CommonErrorCode, BusinessException, ApiExceptionHandler
 ├── security/           JsonAuthenticationEntryPoint, JsonAccessDeniedHandler;
 │                       CurrentUser, RequestGateFilter, AccountGate khi có user integration
@@ -303,23 +306,26 @@ vn.ishare.common/
 ├── controller/         PublicConfigController; StreamController chỉ khi tích hợp auth/session thật
 ├── service/
 │   ├── interfaces/     FeatureSwitchService, RateLimiter, MailGateway, FileStorage, SseService;
-│   │                   AuditService khi đủ entity/FK và chốt hợp đồng audit
-│   └── impl/           FeatureSwitchServiceImpl, InMemoryRateLimiter, SseServiceImpl
+│   │                   AuditCommandService, AuditQueryService
+│   └── impl/           FeatureSwitchServiceImpl, InMemoryRateLimiter, SseServiceImpl,
+│                       AuditCommandServiceImpl, AuditQueryServiceImpl
 ├── integration/
 │   ├── mail/           SmtpMailGateway
 │   └── storage/        CloudinaryFileStorage
 ├── storage/            UploadPolicy, StoredFile
 ├── ratelimit/          RateLimitRule
-├── enums/              ConfigSwitchName, SwitchStatus, StatPeriod
-├── repository/         ConfigSwitchRepository; hai repository audit khi đủ entity/FK
-└── entity/             ConfigSwitch; ModerationLog/AdminLog khi đủ entity/FK
+├── mapper/             AdminLogMapper, ModerationLogMapper
+├── enums/              ConfigSwitchName, SwitchStatus, StatPeriod, AdminActionType, ModerationActionType
+├── repository/         ConfigSwitchRepository, AdminLogRepository, ModerationLogRepository
+│   └── specification/  AuditLogSpecifications
+└── entity/             ConfigSwitch, AdminLog/ModerationLog (scalar; FK theo QU-13)
 ```
 
-Cây phân biệt code đã có với phần tích hợp còn chờ. Common đã có nền HTTP/CORS, properties, thời gian, phân trang/cursor, claim rules, ConfigSwitch/seed/cache/API, rate limiter, SMTP/Cloudinary và SSE core một instance. ApiPaths, helper BusinessException, MIME/MB, StatPeriod/BusinessTime.from cũng đã có; guard DTO kế thừa nằm trong test local. Chưa có JwtConfig, CurrentUser, AccountGate/RequestGateFilter, endpoint SSE có xác thực hoặc entity/repository/service audit; không tạo placeholder để coi đã hoàn tất.
+Cây phân biệt code đã có với phần tích hợp còn chờ. Common đã có nền HTTP/CORS, properties, thời gian, phân trang/cursor, claim rules, ConfigSwitch/seed/cache/API, rate limiter, SMTP/Cloudinary và SSE core một instance. ApiPaths, helper BusinessException, MIME/MB, StatPeriod/BusinessTime.from cũng đã có; guard DTO kế thừa nằm trong test local. Audit đã có entity/repository và hai service đọc/ghi scalar theo QU-13; chưa có 18 association FK, thông tin actor/target hoặc phạm vi đọc theo danh tính. Chưa có JwtConfig, CurrentUser, AccountGate/RequestGateFilter hay endpoint SSE có xác thực; không tạo placeholder để coi đã hoàn tất.
 
 Bằng chứng và lệnh kiểm tra nằm trong [README backend](../../../../../source/backend/README.md#common-sse-core---current-implementation). Năm bước SSE đã được người dùng review phần triển khai/bàn giao. Đợt SSE đã đóng gói bootJar offline và kiểm tra archive; kiểm thử HTTP/concurrency/client chậm/shutdown và regression mới chưa chạy theo yêu cầu không tạo/chạy test khi chưa được yêu cầu. Kết quả Step 1 trước đó chỉ là bằng chứng lịch sử, không chứng minh toàn pipeline hiện tại. Test/fixture vẫn local theo gitignore; clone repo không có các suite này. Không suy ra JWT/audit, provider thật hoặc công suất tải đã được kiểm chứng.
 
-**Các lớp phối hợp theo luồng.** Cấu hình: `PublicConfigController → FeatureSwitchService → ConfigSwitchRepository → ConfigSwitch`. Bảo mật và lỗi đi qua bộ lọc và handler HTTP. Các luồng SSE, SMTP, lưu tệp, rate limit và audit có service/adapter theo tài nguyên kỹ thuật mà chúng quản lý. Luồng ghi audit thuộc common; hợp đồng đọc cho administration còn OPEN-AUDIT-READ ở §5.7.7, chưa chốt lại hướng phụ thuộc hoặc triển khai AuditService.
+**Các lớp phối hợp theo luồng.** Cấu hình: `PublicConfigController → FeatureSwitchService → ConfigSwitchRepository → ConfigSwitch`. Bảo mật và lỗi đi qua bộ lọc và handler HTTP. Các luồng SSE, SMTP, lưu tệp, rate limit và audit có service/adapter theo tài nguyên kỹ thuật mà chúng quản lý. AuditCommandService/AuditQueryService và implementation đều ở common; administration chỉ điều phối/kiểm quyền. OPEN-AUDIT-READ đã chốt ownership ở §5.7.7; FK và tích hợp nghiệp vụ vẫn còn chờ.
 
 #### 5.7.1 Cấu hình và công tắc hệ thống
 
@@ -440,19 +446,55 @@ Nhóm MIME của UploadPolicy là tập bất biến; `MB = 1_000_000L` byte. Mu
 
 #### 5.7.7 Nhật ký thao tác (append-only)
 
-**Chưa triển khai.** Chờ entity/FK đích; không tạo entity giả hoặc repository thiếu FK. Bảng/hợp đồng sau là đích thiết kế.
+**Đã triển khai core đọc/ghi scalar theo QU-13; chưa phải audit đầy đủ actor/target.**
+Người dùng cho phép tạo trước các thuộc tính không phải FK. Hiện hai entity chỉ
+có id identity, action_type varchar(30), reason text, created_at timestamptz và
+is_by_system/is_by_ai; Admin reason tùy chọn, Moderation reason bắt buộc.
+Toàn bộ 18 association FK vẫn hoãn, kể cả config_switch_id. Lược đồ logic
+DB-CODE-common giữ nguyên; không tạo entity đích giả hoặc thay FK bằng ID-only.
 
-Đặt ở `common` vì nhiều module cùng ghi (DEC-146: `topic` và `post` ghi khi Mod đổi Topic/Tag, vô hiệu hóa Tag).
-Màn hình xem nhật ký (`/mod/logs`, `/admin/logs`) thuộc `administration.system`.
-
-| Trách nhiệm | Hành vi và thao tác |
+| Trách nhiệm đã có | Hợp đồng/giới hạn |
 |---|---|
-| Bảng `moderation_logs` — thao tác kiểm duyệt của Mod/Admin/AI (DEC-081) | getter |
-| Bảng `admin_logs` — thao tác Admin (DEC-094), chỉ xem, không sửa/xóa | getter |
-| 12 và 27 loại thao tác (CD-M08, CD-M10) | — |
-| Dữ liệu một dòng log: actor, loại thao tác, lý do, đối tượng (target user/post/comment/group/tag/case...), `byAi`/`bySystem` | builder tĩnh: `ModerationEntry.of(actorId, type, reason).post(postId)`… |
-| Luồng đọc log cho administration (ví dụ cũ: `administration.service.interfaces.system.AuditQueryService`) | Trả projection theo bộ lọc đã kiểm quyền. **OPEN-AUDIT-READ:** cần làm rõ owner hợp đồng/implementation trước khi code: interface ở administration nhưng implementation ở common xung đột chiều phụ thuộc đã chốt. Đợt này chưa chọn lại owner hoặc tạo interface. |
-| Ghi log trong **cùng giao dịch** với thao tác (thao tác rollback thì log cũng rollback) | `void moderation(ModerationEntry e)`<br>`void admin(AdminEntry e)`<br>`void both(ModerationEntry m, AdminEntry a)` — thao tác kiểm duyệt do ADMIN làm ghi cả hai log (DEC-146) |
+| AdminLog / ModerationLog | Cột scalar, enum chuỗi, Instant; Hibernate @Immutable, cột không updatable, không setter. Có constructor tạo scalar hợp lệ. Đây không phải bảo vệ chống sửa/xóa trực tiếp ở DB. |
+| AuditCommandService / AuditCommandServiceImpl | `void admin(AdminEntry entry)`, `void moderation(ModerationEntry entry)`. DTO chỉ có actionType, reason và bySystem/byAi. createdAt từ Clock; mapper chuyển mọi trường nhận vào rồi save qua repository owner. |
+| AuditQueryService / AuditQueryServiceImpl | `findAdminLogs(AdminLogQuery)`, `findModerationLogs(ModerationLogQuery)` trả PageResponse<View>; detail theo ID dương trả Optional<View>, không có bản ghi thì empty. |
+| Bộ lọc scalar | actionType, cờ hệ thống/AI (false cũng được lọc), Instant fromInclusive/toExclusive; điều kiện AND, khoảng [từ, đến), sắp createdAt DESC rồi id DESC. Page từ 0, mặc định 20, size 1..100 và offset trong miền hỗ trợ JPA. |
+| Repository / MapStruct | JpaRepository + JpaSpecificationExecutor, predicate chỉ dùng bảng log common, không join bảng owner khác. Mapper báo lỗi khi source/target chưa ánh xạ; đọc không làm giàu tên/username từ entity khác. |
+| 27/12 loại hành động | AdminActionType theo CD-M10, ModerationActionType theo CD-M08; không thêm hành động nhận/nhả vụ hay API sửa/xóa log. |
+| Ownership đọc - OPEN-AUDIT-READ đã giải quyết | Cả interface và implementation Command/Query đặt trong common.service.interfaces/impl. Administration sở hữu quyền/màn hình/API xem, không có implementation common phụ thuộc interface administration. |
+
+**Quyền và giới hạn hiện tại.** DTO ghi/query/view không nhận/trả actor/target ID
+chưa có mapping, để không âm thầm bỏ input hoặc trả ID null như đã hỗ trợ.
+Vì vậy dữ liệu scalar không xác định ai làm/tác động đến đối tượng nào. Chưa
+thực hiện được phạm vi Mod xem nhật ký của mình hoặc ngoại lệ xem khiếu nại
+FR-M08-17. Không mở controller audit hoặc mặc định cho phép xem tất cả. API/màn
+hình /mod/logs và /admin/logs vẫn thuộc administration.system khi tích hợp thật.
+
+**Cách gọi và transaction.** Đây là phạm vi module sử dụng, theo đính chính của
+người dùng sau phần thiết kế cũ. Core không ép audit chung transaction nghiệp vụ,
+REQUIRES_NEW/MANDATORY, after-commit, event/queue, retry hoặc bắt rồi bỏ lỗi.
+Service không có transaction orchestration; repository save dùng cơ chế Spring
+Data thông thường, có thể tham gia transaction caller và không commit thay
+transaction ngoài. Lỗi được truyền về caller; không có hàm both cam kết atomic.
+Nhu cầu FR ghi hai loại log cho thao tác kiểm duyệt của Admin vẫn do module gọi
+phối hợp; cách gọi đó chưa được triển khai ở common.
+
+**Bổ sung FK.** Theo [convention QU-13](../data-model/conventions.md#qu-13---checklist-fk-audit-khi-triển-khai-entity-khác),
+khi tạo entity đích phải thêm association audit, trường DTO, validation,
+constructor/reference adapter, mapper, predicate/query/view liên quan trong cùng
+đợt. Checklist gồm User (actor/target ở cả hai log), Post/Comment/Group/Tag/
+ReportCase (cả hai), Topic/Appeal/Banner/ConfigSwitch (AdminLog).
+Không cascade/orphanRemoval xuyên module. FK thêm sau không tự phục hồi thông
+tin của các dòng scalar cũ; không đoán ID hoặc tự xóa log để giải quyết retention.
+
+**Kiểm chứng.** Các bước triển khai scalar 1–4 đã được review. Bàn giao bước 5
+có source review độc lập, bootJar offline và kiểm tra JAR không chứa private
+env/test/fixture/thư viện test; không mở endpoint mới. Không tạo/chạy test,
+khởi động database, xác minh schema/FK trên PostgreSQL hoặc đo SQL/query-plan/
+tải. Chưa thêm index suy đoán; giới hạn trang không bảo đảm query/count/deep-page
+hiệu quả. Xem [README audit](../../../../../source/backend/README.md#audit-core---staged-scalar-mapping-qu-13)
+và [kế hoạch](2026-12-05-common-audit-five-step-plan.md); không tuyên bố hoàn thành
+full audit hoặc nghiệm thu runtime khi FK còn hoãn.
 
 #### 5.7.8 Hàng đợi "nhận xử lý" (claim)
 
@@ -2022,7 +2064,7 @@ Các luồng dưới đây kiểm lại rằng skeleton đủ lớp/hàm và đ�
 1. FE tạo/cập nhật nháp qua PostService. Owner service kiểm quyền qua UserQueryService/GroupPostPolicy và phân loại qua ClassificationService.
 2. Submit mở một transaction ghi nội dung/phiên bản và trạng thái chờ quét, trả envelope ngay. Không gọi AI trong request gửi bài.
 3. PendingScanJob nhận việc an toàn, gọi OpenAI SDK ngoài write transaction; tối đa hai lần quét mỗi phiên bản. Hết retry lỗi thì chuyển đúng hàng chờ thủ công theo FR, không quét vô hạn.
-4. Workflow mở bước transactional riêng, kiểm phiên bản/trạng thái trước khi áp kết quả. Ghi trạng thái, biện pháp/cảnh cáo nếu có, điểm, audit, notification/emails bắt buộc cùng transaction; không để xuất bản đã commit nhưng thông báo bền chưa được ghi.
+4. Workflow mở bước transactional riêng, kiểm phiên bản/trạng thái trước khi áp kết quả. Ghi trạng thái, biện pháp/cảnh cáo nếu có, điểm, notification/emails bắt buộc cùng transaction; không để xuất bản đã commit nhưng thông báo bền chưa được ghi. Việc gọi AuditCommandService và phối hợp transaction/lỗi audit do module/workflow này quyết định, không do core áp đặt.
 5. Sau commit đẩy SSE. Embedding có trạng thái phục hồi riêng; Trending chạy lịch. Không thông báo trùng khi job chạy lại, chỉ gửi bài mới lần xuất bản đầu và người nhận đủ quyền/không lộ tác giả ẩn danh theo FR.
 
 Ma trận FR giữ nguyên: ngoài nhóm/Owner điểm <0.5 thì đăng, 0.5–<0.9 hoặc lỗi hết retry vào hàng chờ hệ thống, >=0.9 từ chối; thành viên khác Owner theo duyệt nhóm khi điểm thấp và hàng chờ nhóm ở dải giữa; Admin được miễn theo FR. Không đổi luật nghiệp vụ khi chuyển sang job.
@@ -2037,7 +2079,7 @@ Ma trận FR giữ nguyên: ngoài nhóm/Owner điểm <0.5 thì đăng, 0.5–<
 ### 8.4 Báo cáo → xử lý → khiếu nại
 
 1. Gửi báo cáo qua `administration`. `ReportService` kiểm đối tượng qua service của module sở hữu và gom vào vụ OPEN.
-2. Khi Mod kết luận vụ, `ModerationWorkflowService` gọi `CaseResolutionService`. `administration` gọi `PostModerationService` để cập nhật nội dung, `AccountService` để cập nhật hạn chế và ghi audit cùng giao dịch.
+2. Khi Mod kết luận vụ, `ModerationWorkflowService` gọi `CaseResolutionService`. `administration` gọi `PostModerationService` để cập nhật nội dung, `AccountService` để cập nhật hạn chế. Module/workflow gọi AuditCommandService theo transaction/thời điểm và cách xử lý lỗi mà luồng đó lựa chọn; core không buộc audit rollback cùng mọi nghiệp vụ.
 3. Từ kết quả trả về, workflow gọi `PointsService` để trừ điểm nếu vi phạm trực tiếp và gọi `NotificationService` để lưu thông báo đúng đối tượng. Mỗi nội dung chỉ trừ khi trạng thái cho phép (DEC-113/241).
 4. Khi duyệt khiếu nại, workflow gọi `AppealDecisionService` đảo biện pháp nếu được chấp nhận. Gọi `PointsService` hoàn điểm khi đủ điều kiện và `NotificationService` báo kết quả. Quyền nhận và thời hạn theo FR-M09. Các thao tác ghi bắt buộc commit cùng nhau.
 

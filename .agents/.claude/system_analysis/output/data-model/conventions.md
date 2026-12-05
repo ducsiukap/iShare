@@ -23,3 +23,62 @@
 | QU-10 | Sơ đồ (thay dòng QU-10 ngày 2026-11-16) | Tool sinh mã PlantUML từ các bảng vào tệp riêng `diagrams/<mã tài liệu>.puml` cạnh tài liệu, render thành `diagrams/<mã tài liệu>.png`; tài liệu chỉ nhúng ảnh PNG kèm liên kết tới tệp `.puml`, không chép mã PlantUML; không viết tay, không sửa tay | Góp ý của người dùng sau lần chạy thử EC-M05 | 2026-11-17 |
 | QU-08 | Tên khóa ngoại (bổ sung dòng QU-08 ngày 2026-11-15: cách ghép tên) | (1) Thuộc tính đối tượng một đối tượng ở bảng chứa khóa ngoại → tên thuộc tính + `_id` (`Post.author` → `posts.author_id`); (2) thuộc tính danh sách ở phía 1 → tên lớp phía 1 + `_id` (`User.magicLinks` → `magic_links.user_id`); (3) quan hệ của bảng với chính nó hoặc hai khóa cùng trỏ một bảng → tên theo vai trò (`parent_comment_id`, `replied_to_id`, `holder_id`, `concluded_by_id`); (4) quan hệ 1-1 và cha–con → tên bảng được tham chiếu ở số ít + `_id` (`profiles.user_id`, `topic_trending_stats.topic_id`) | Người dùng xác nhận ở DB-M01 Q-01 | 2026-11-22 |
 | QU-12 | Thuộc tính dẫn xuất ở thiết kế CSDL (bước 5) | Xét từng thuộc tính: (1) có phải dẫn xuất không; (2) nếu có — không lưu mà tính lại mỗi lần cần thì có đảm bảo ra đúng giá trị lúc nó được tạo, và các lần sau không đổi so với giá trị đó không. Đảm bảo (hoặc giá trị vốn là trạng thái hiện tại, tính lại luôn đúng) → loại. Không đảm bảo (kết quả lần tính định kỳ, bản chụp lúc xử lý, giá trị phụ thuộc ngưỡng tạm thời sẽ chỉnh) → giữ, ghi ở mục 5.3 kèm `DD-Mxx-nn`. Hiệu năng (bộ đếm, chỉ mục tìm kiếm) không là lý do giữ ở lược đồ logic; để cho thiết kế vật lý | Người dùng nêu khi trả lời QA-DB (câu 6–12) | 2026-11-22 |
+| QU-13 | Triển khai từng phần entity audit và bổ sung FK | Cho phép tạo AdminLog/ModerationLog ở common với cột không phải FK trước. Toàn bộ FK giữ trong backlog, không thay bằng ID-only hay entity giả. Khi triển khai entity đích, phải bổ sung association audit liên quan trong cùng đợt và cập nhật checklist dưới đây. Đây là ngoại lệ triển khai từng phần cho audit, không đổi lược đồ logic đã chốt. | Người dùng yêu cầu sau review audit bước 1 | 2026-12-05 |
+
+## QU-13 - Checklist FK audit khi triển khai entity khác
+
+**Trạng thái hiện tại:** code chỉ ánh xạ id, action_type, reason, created_at và
+is_by_system/is_by_ai. Chưa ánh xạ bất kỳ cột FK nào, kể cả config_switch_id dù
+ConfigSwitch đã tồn tại. Hibernate update có thể tạo bảng scalar-only khi chạy
+ứng dụng; đây chưa phải schema audit đầy đủ theo DB-CODE-common.
+
+Khi tạo/sửa một entity đích, bắt buộc kiểm bảng dưới, thêm quan hệ còn thiếu
+vào common.entity.AdminLog/ModerationLog, rồi cập nhật dòng tương ứng trong cùng
+đợt thay đổi. Không chờ đến một đợt audit riêng để ghi nhớ lại các FK đã đủ đích.
+
+| Entity đích / owner | AdminLog | ModerationLog | Trạng thái triển khai |
+|---|---|---|---|
+| User / user | actor_id, target_user_id | actor_id, target_user_id | Chờ User thật |
+| Post / post | post_id | post_id | Chờ Post thật |
+| Comment / post | comment_id | comment_id | Chờ Comment thật |
+| Group / group | group_id | group_id | Chờ Group thật |
+| Tag / topic | tag_id | tag_id | Chờ Tag thật |
+| ReportCase / administration | report_case_id | report_case_id | Chờ ReportCase thật |
+| Topic / topic | topic_id | — | Chờ Topic thật |
+| Appeal / administration | appeal_id | — | Chờ Appeal thật |
+| Banner / administration | banner_id | — | Chờ Banner thật |
+| ConfigSwitch / common | config_switch_id | — | Entity đã có; FK vẫn hoãn theo yêu cầu triển khai scalar trước, bổ sung ở đợt FK audit đầu tiên |
+
+Quy tắc bắt buộc:
+
+1. Dùng đúng association JPA/Hibernate và tên cột từ
+   [DB-CODE-common](db/diagrams/DB-CODE-common.puml); các FK audit hiện được thiết kế nullable.
+   Không tự đổi full schema/ownership, tạo entity rỗng hoặc dùng Long để thay
+   association FK đã chốt.
+2. Quan hệ mặc định lazy, không cascade/orphanRemoval xuyên module; chỉ thêm
+   ánh xạ ngược khi có nhu cầu thật. Không đọc repository/bảng của owner khác
+   để làm giàu log; DTO/service vẫn trao đổi ID và scalar.
+3. Chỉ đánh dấu một dòng hoàn tất khi association/column/FK đã được ánh xạ đầy
+   đủ trong các entity audit liên quan. Ghi riêng bằng chứng compile/schema:
+   compile không chứng minh Hibernate đã tạo FK đúng trên PostgreSQL.
+4. Cột thêm sau không tự có actor/target cho log cũ. Chỉ backfill khi có nguồn
+   dữ liệu xác định và phương án được duyệt; không đoán ID, suy từ reason hoặc
+   giả vờ lịch sử đã đầy đủ. Không dùng API sửa audit để làm backfill.
+5. Không nối command/query implementation rồi âm thầm bỏ actor/target/context ID
+   đã nhận nhưng chưa có cột ánh xạ. Command bước 3 chỉ nhận scalar vì DTO ghi
+   hiện không có các trường FK; không được coi đây là audit đầy đủ actor/target.
+   Khi thêm association, đồng thời bổ sung trường tương ứng vào DTO ghi,
+   validation, constructor/reference adapter và mapper, rồi cập nhật query/view
+   cùng predicate lọc tương ứng. Query/View bước 4 cũng chỉ chứa scalar; không
+   nhận actor/target filter hay trả ID null để giả rằng đã có dữ liệu tham chiếu.
+   MapStruct đang bật lỗi unmapped source/target để phát hiện mapping bị bỏ sót.
+   Không phục dựng được actor/target của các bản ghi scalar cũ chỉ bằng việc thêm cột.
+6. Retention/xóa cứng của owner phải xét FK audit giữ lại. Không tự thêm cascade
+   delete/SET NULL hoặc cơ chế xóa log để làm cho việc xóa owner chạy được.
+7. @Immutable/updatable=false ở mapping không phải chống sửa/xóa trực tiếp ở DB;
+   repository là boundary nội bộ, không đưa CRUD edit/delete ra service/API.
+8. Cách gọi log và phối hợp transaction/retry/lỗi vẫn do module sử dụng quyết
+   định. QU-13 không đặt transaction nghiệp vụ, event bus hay audit cleanup job.
+
+Nguồn triển khai:
+[Audit core plan](../architecture/2026-12-05-common-audit-five-step-plan.md).

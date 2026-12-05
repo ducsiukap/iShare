@@ -1,6 +1,6 @@
 # ADR-003 — Quyết định triển khai backend sau Q&A
 
-**Trạng thái:** Accepted — Q&A 2026-12-03; bổ sung package/i18n 2026-12-04 (Q-19/Q-20); đồng bộ trạng thái triển khai common/SSE 2026-12-05, không thêm quyết định Q&A.
+**Trạng thái:** Accepted — Q&A 2026-12-03; bổ sung package/i18n 2026-12-04 (Q-19/Q-20); đồng bộ trạng thái common/SSE và bổ sung phạm vi audit core scalar 2026-12-05 tại mục 7; không thay các quyết định nghiệp vụ Q-01–Q-20.
 **Ngôn ngữ:** Tiếng Việt theo cuộc trao đổi.
 
 ## 1. Phạm vi và thứ tự áp dụng
@@ -64,7 +64,9 @@ Hai service ghi có transaction riêng nối tiếp không tạo ra rollback chu
 
 Đợt này cập nhật tài liệu và công cụ sinh góc nhìn ownership EC/CD/DB, không sửa source/backend, FR, EC/CD/DB-SYS hay tạo schema thật. Các mô hình SYS/Mxx vẫn là góc nhìn BA; CODE-MODULES là góc nhìn ownership mới.
 
-## 6. Đối chiếu trạng thái common/SSE, 2026-12-05
+## 6. Đối chiếu lịch sử common/SSE, 2026-12-05
+
+Trạng thái audit/OPEN-AUDIT-READ trong snapshot này được thay bằng mục 7 bên dưới.
 
 Đồng bộ implementation, không thay Q-01–Q-20, ownership, FR hoặc schema. Common đã
 có ConfigSwitch/seed/cache/API, HTTP/CORS, thời gian/cursor/claim, rate limiter,
@@ -106,3 +108,45 @@ clone repo không nhận các suite này.
 
 Lượt đồng bộ tài liệu này chỉ đối chiếu source và cập nhật trạng thái, không
 chạy build/test/provider/DB hay sửa code, quyết định nghiệp vụ hoặc schema.
+
+## 7. Core audit scalar và đính chính phạm vi, 2026-12-05
+
+Người dùng đã chốt tách AuditCommandService/AuditCommandServiceImpl và
+AuditQueryService/AuditQueryServiceImpl, đều trong common. OPEN-AUDIT-READ đóng
+về ownership/chiều phụ thuộc; administration kiểm quyền và triển khai API/màn
+hình sau, không có interface administration được implementation common sử dụng.
+
+Phạm vi core không quyết định cách module gọi log: thời điểm, transaction,
+retry, đồng bộ/bất đồng bộ và xử lý lỗi do module sử dụng quyết định. Không còn
+yêu cầu core bắt buộc audit phải cùng transaction với mọi thao tác nghiệp vụ.
+Q-04 về các ghi nghiệp vụ bắt buộc giữ nguyên; không mặc định xếp mọi audit write
+vào nhóm đó. Code core không thêm @Transactional/REQUIRES_NEW/MANDATORY, event/
+after-commit/async/retry hay bắt rồi bỏ lỗi; repository dùng semantics Spring Data
+thông thường và có thể tham gia transaction caller.
+
+Theo yêu cầu scalar trước/FK sau và QU-13, hai entity/repository hiện chỉ có:
+id identity, action_type varchar(30), reason text (Admin tùy chọn, Moderation
+bắt buộc), created_at timestamptz/Instant, is_by_system/is_by_ai. Hibernate
+@Immutable/cột không updatable/getter bảo vệ luồng update ORM, không chứng minh
+không ai sửa/xóa DB. Không có API/service sửa/xóa hoặc công việc dọn audit.
+
+DTO Command/Query/View chỉ chứa scalar được hỗ trợ. Command dùng Clock và strict
+MapStruct; Query dùng owner Specifications, lọc AND action/cờ (cả false)/khoảng
+[từ,đến), sort createdAt DESC,id DESC, page từ 0, mặc định 20, size 1..100, kiểm
+miền offset. Detail ID dương trả Optional, không trả entity hoặc join owner khác.
+Các giới hạn 20/100 là thông số core ban đầu đã review, không phải số FR quy định.
+
+Cả 18 FK vẫn hoãn, kể cả config_switch_id dù entity ConfigSwitch đã có. QU-13
+yêu cầu bổ sung association/DTO/validation/reference/mapper/query/view trong cùng
+đợt triển khai entity đích; không tạo entity giả, ID-only substitute hay bỏ input
+đã nhận. Thêm cột không khôi phục được actor/target của bản ghi scalar cũ.
+FR audit giữ nguyên làm đích đầy đủ; chưa đáp ứng nhật ký có danh tính/đối tượng
+hoặc quyền Mod chỉ xem phần của mình/ngoại lệ khiếu nại. Không mở audit endpoint.
+
+Xem [ARCH-001 v0.10](../architecture/ARCH-001-kien-truc-va-skeleton.md),
+[QU-13](../data-model/conventions.md#qu-13---checklist-fk-audit-khi-triển-khai-entity-khác)
+và [README](../../../../../source/backend/README.md#audit-core---staged-scalar-mapping-qu-13).
+Đã review bước 1-4; bàn giao bước 5 có source review và bootJar offline, archive
+không chứa private env/test/fixture/thư viện test. Chưa tạo/chạy test, khởi động
+backend/DB, xác minh PostgreSQL/schema/FK hay đo truy vấn/tải theo yêu cầu hiện tại.
+Không tuyên bố full audit hoặc nghiệm thu runtime; không sửa lược đồ logic DB/FR.
