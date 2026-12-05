@@ -1,9 +1,9 @@
 ---
 ma_tai_lieu: ARCH-001
-phien_ban: 0.8
+phien_ban: 0.9
 ngon_ngu: Tiếng Việt, tiếp nối ARCH-001 v0.1
 trang_thai: Định hướng backend đã chốt qua Q&A; chi tiết API/NFR và frontend còn mở
-ngay: 2026-12-04
+ngay: 2026-12-05
 tac_gia: Phạm Văn Đức
 nguon: ADR-001 (chia module); ADR-002 (bốn layer backend); DEC-134..DEC-137 (tech stack); DB-SYS v1.0; CD-SYS v1.0; module-registry; routes.md v1.0; UI-KIT.md v1.1
 ---
@@ -14,10 +14,12 @@ nguon: ADR-001 (chia module); ADR-002 (bốn layer backend); DEC-134..DEC-137 (t
 | Dự án | iShare — Nền tảng chia sẻ tri thức dạng forum hỏi đáp, có AI hỗ trợ |
 | Phạm vi | Toàn hệ thống: kiến trúc Client–Server qua HTTP, backend modular monolith (11 module nghiệp vụ + common), frontend SPA |
 | Trạng thái | Định hướng backend đã chốt qua Q&A; chi tiết API/NFR và frontend còn mở |
-| Phiên bản | 0.8 |
-| Ngày | 2026-12-04 |
+| Phiên bản | 0.9 |
+| Ngày | 2026-12-05 |
 | Tác giả | Phạm Văn Đức |
 
+> v0.9 (2026-12-05): đồng bộ SSE core common đã triển khai và được review: registry, encoder/queue/dispatcher, heartbeat/lifecycle, metrics và mười tham số môi trường. Endpoint có xác thực, JWT/session, FE và audit/FK còn chờ. Phân biệt rà soát/đóng gói với kiểm thử runtime chưa thực hiện; không đổi Q-01–Q-20, FR hoặc schema. Xem §5.7.4 và README backend.
+>
 > v0.8 (2026-12-04): người dùng chốt backend giữ thông báo tiếng Việt như hiện tại, không thêm MessageSource hoặc cơ chế chọn locale; DEC-128 về khóa i18n frontend vẫn giữ nguyên. Xem ADR-003 Q-20 và §5.7.
 >
 > v0.7 (2026-12-04): đồng bộ riêng common với implementation: package provider, upload/delete, thời gian thống kê, biên claim và trạng thái kiểm chứng. Không đổi Q&A/FR, không triển khai JWT/SSE/audit; i18n chờ mục tiếp theo. Xem §5.7 và README backend.
@@ -280,24 +282,29 @@ Owner cung cấp hợp đồng batch/read DTO có kiểm quyền và truy vấn 
 
 ```text
 vn.ishare.common/
-├── config/             CommonConfiguration, SecurityConfig, CloudinaryConfiguration; JwtConfig khi tích hợp user
-│   └── properties/     FrontendProperties, CorsProperties, MailSenderProperties, CloudinaryProperties
+├── config/             CommonConfiguration, SecurityConfig, CloudinaryConfiguration, SseConfiguration;
+│                       JwtConfig khi tích hợp user
+│   └── properties/     FrontendProperties, CorsProperties, MailSenderProperties, CloudinaryProperties, SseProperties
 ├── dto/
 │   ├── response/       ApiResponse, CursorPage, PageResponse
-│   ├── audit/          ModerationEntry, AdminEntry (khi triển khai)
-│   └── ...             Hợp đồng SSE/upload theo nhu cầu
+│   ├── sse/            SseMessage
+│   └── audit/          ModerationEntry, AdminEntry (khi triển khai)
 ├── exception/          ErrorCode, CommonErrorCode, BusinessException, ApiExceptionHandler
 ├── security/           JsonAuthenticationEntryPoint, JsonAccessDeniedHandler;
 │                       CurrentUser, RequestGateFilter, AccountGate khi có user integration
 ├── web/                ApiResponseWriter, ApiPaths
+│   └── sse/            SseConnection, SseConnectionState, SseConnectionRegistry, ManagedSseEmitter,
+│                       SseHttpLifecycleBridge, EncodedSseFrame, SseFrameEncoder, SseOutgoingQueue,
+│                       SseDeliveryDispatcher, SseLifecycle, SseMetrics
 ├── util/
 │   ├── time/           BusinessTime
 │   ├── pagination/     Cursors
 │   └── claim/          ClaimRules
-├── controller/         PublicConfigController, StreamController khi thực sự có endpoint
+├── controller/         PublicConfigController; StreamController chỉ khi tích hợp auth/session thật
 ├── service/
-│   ├── interfaces/     FeatureSwitchService, RateLimiter, MailGateway, FileStorage; AuditService/SseService khi tích hợp
-│   └── impl/           FeatureSwitchServiceImpl, InMemoryRateLimiter
+│   ├── interfaces/     FeatureSwitchService, RateLimiter, MailGateway, FileStorage, SseService;
+│   │                   AuditService khi đủ entity/FK và chốt hợp đồng audit
+│   └── impl/           FeatureSwitchServiceImpl, InMemoryRateLimiter, SseServiceImpl
 ├── integration/
 │   ├── mail/           SmtpMailGateway
 │   └── storage/        CloudinaryFileStorage
@@ -308,17 +315,17 @@ vn.ishare.common/
 └── entity/             ConfigSwitch; ModerationLog/AdminLog khi đủ entity/FK
 ```
 
-Cây đánh dấu phần đã có và phần tích hợp còn chờ. Common hiện có nền HTTP/CORS, properties, thời gian, phân trang/cursor, claim rules, lát cắt ConfigSwitch/seed/cache/API, rate limiter và adapter SMTP/Cloudinary. ApiPaths, helper BusinessException, nhóm MIME/MB và StatPeriod/BusinessTime.from đã bổ sung; guard DTO kế thừa nằm trong test local. Chưa có JwtConfig, CurrentUser, AccountGate/RequestGateFilter, SSE hoặc entity/repository/service audit; không tạo placeholder để coi đã hoàn tất.
+Cây phân biệt code đã có với phần tích hợp còn chờ. Common đã có nền HTTP/CORS, properties, thời gian, phân trang/cursor, claim rules, ConfigSwitch/seed/cache/API, rate limiter, SMTP/Cloudinary và SSE core một instance. ApiPaths, helper BusinessException, MIME/MB, StatPeriod/BusinessTime.from cũng đã có; guard DTO kế thừa nằm trong test local. Chưa có JwtConfig, CurrentUser, AccountGate/RequestGateFilter, endpoint SSE có xác thực hoặc entity/repository/service audit; không tạo placeholder để coi đã hoàn tất.
 
-Bằng chứng và lệnh kiểm tra nằm trong [README backend](../../../../../source/backend/README.md). Test/fixture được giữ local theo gitignore do người dùng yêu cầu; clone repo không nhận được các test này. Kết quả ghi nhận chỉ áp dụng workspace đã chạy, không chứng minh JWT/SSE/audit, provider thật hay hiệu suất tải.
+Bằng chứng và lệnh kiểm tra nằm trong [README backend](../../../../../source/backend/README.md#common-sse-core---current-implementation). Năm bước SSE đã được người dùng review phần triển khai/bàn giao. Đợt SSE đã đóng gói bootJar offline và kiểm tra archive; kiểm thử HTTP/concurrency/client chậm/shutdown và regression mới chưa chạy theo yêu cầu không tạo/chạy test khi chưa được yêu cầu. Kết quả Step 1 trước đó chỉ là bằng chứng lịch sử, không chứng minh toàn pipeline hiện tại. Test/fixture vẫn local theo gitignore; clone repo không có các suite này. Không suy ra JWT/audit, provider thật hoặc công suất tải đã được kiểm chứng.
 
-**Các lớp phối hợp theo luồng.** Cấu hình: `PublicConfigController → FeatureSwitchService → ConfigSwitchRepository → ConfigSwitch`. Bảo mật và lỗi đi qua bộ lọc và handler HTTP. Các luồng SSE, SMTP, lưu tệp, rate limit và audit có service/adapter theo tài nguyên kỹ thuật mà chúng quản lý. `AuditService` thực hiện đọc và ghi log.
+**Các lớp phối hợp theo luồng.** Cấu hình: `PublicConfigController → FeatureSwitchService → ConfigSwitchRepository → ConfigSwitch`. Bảo mật và lỗi đi qua bộ lọc và handler HTTP. Các luồng SSE, SMTP, lưu tệp, rate limit và audit có service/adapter theo tài nguyên kỹ thuật mà chúng quản lý. Luồng ghi audit thuộc common; hợp đồng đọc cho administration còn OPEN-AUDIT-READ ở §5.7.7, chưa chốt lại hướng phụ thuộc hoặc triển khai AuditService.
 
 #### 5.7.1 Cấu hình và công tắc hệ thống
 
 | Trách nhiệm | Hành vi và thao tác |
 |---|---|
-| Cấu hình từ `application.yml`/biến môi trường; **hằng số nghiệp vụ do module sở hữu** (DEC-090) | Binding đã có: FrontendProperties, CorsProperties, MailSenderProperties, CloudinaryProperties. Clock UTC, BusinessTime theo giờ Việt Nam. JWT/OpenAI có property YAML nhưng chưa đồng nghĩa có JwtConfig/AI implementation; không gom mọi nhóm vào một record lớn. |
+| Cấu hình từ `application.yml`/biến môi trường; **hằng số nghiệp vụ do module sở hữu** (DEC-090) | Binding đã có: FrontendProperties, CorsProperties, MailSenderProperties, CloudinaryProperties, SseProperties. Clock UTC, BusinessTime theo giờ Việt Nam. JWT/OpenAI có property YAML nhưng chưa đồng nghĩa có JwtConfig/AI implementation; không gom mọi nhóm vào một record lớn. |
 | ConfigSwitch: `id` identity, `name` duy nhất/không null, `status` không null; enum lưu chuỗi | getter, `changeStatus(SwitchStatus)`; không thêm BaseEntity/xóa mềm/cột ngoài bảng đã duyệt |
 | 9 công tắc: AI_ENABLED, AI_SEARCH, AI_MODERATION, AI_TOPIC_SUGGESTION, MAINTENANCE_MODE, REGISTRATION_PAUSED, GROUP_ENABLED, CHAT_ENABLED, GAMIFICATION_ENABLED (CD-M10) | — |
 | Đọc công tắc cho mọi module, có cache trong bộ nhớ (một instance). Chỉ luồng quản trị hệ thống được gọi thao tác đổi công tắc | `boolean isOn(ConfigSwitchName name)`<br>`boolean isAiOn(ConfigSwitchName moduleSwitch)` — công tắc AI hai tầng: tổng AND riêng (DEC-093)<br>`Map<ConfigSwitchName, Boolean> snapshot()`<br>`void set(ConfigSwitchName name, SwitchStatus status)` — cập nhật DB, đồng bộ cache sau commit<br>`void requireOn(ConfigSwitchName name)` — ném `FEATURE_DISABLED` nếu đang tắt (Group/Chat/Gamification) |
@@ -363,13 +370,50 @@ Cursor hiện encode Base64URL không padding của `v1|Instant|id`, kiểm cấ
 
 #### 5.7.4 Đẩy sự kiện thời gian thực
 
-**Chưa triển khai.** Chỉ nối endpoint khi có principal/kiểm phiên thật; không dùng gate giả hoặc mặc định cho phép. Các thao tác sau là hợp đồng đích.
+**SSE core đã có code và được review; endpoint có xác thực/phiên và FE chưa triển khai.** Một instance, nhiều kết nối/tab/thiết bị theo người dùng. Đây là vận chuyển best-effort; DB nghiệp vụ đã commit là nguồn tải lại (DEC-069). Không có bảng lưu sự kiện SSE, durable replay, Last-Event-ID hoặc cam kết exactly-once.
 
-| Trách nhiệm | Hành vi và thao tác |
+| Thành phần/trách nhiệm đã có | Hành vi và hợp đồng |
 |---|---|
-| Giữ kết nối SSE đang mở theo người dùng (`Map<userId, Set<SseEmitter>>`, đa thiết bị — DEC-017). Gửi là best-effort: nguồn sự thật vẫn là DB (DEC-069) | `SseEmitter open(long userId)`<br>`void send(long userId, SseMessage msg)`<br>`void sendToAll(Iterable<Long> userIds, SseMessage msg)`<br>`void broadcast(SseMessage msg)` — ví dụ banner thay đổi<br>`boolean isOnline(long userId)`<br>`heartbeat()` — `@Scheduled` 25 giây gửi comment `ping` để proxy không cắt luồng |
-| `type` (tên sự kiện, ví dụ `chat.message`) + `data` (JSON) | — |
-| `GET /api/v1/stream` (`text/event-stream`) — một luồng/tab cho mọi loại sự kiện | `SseEmitter stream()` |
+| SseService / SseServiceImpl | `SseEmitter open(long userId)`, `send(long userId, SseMessage<?> message)`, `sendToAll(Iterable<Long> userIds, SseMessage<?> message)`, `broadcast(SseMessage<?> message)`, `boolean isOnline(long userId)`. Danh sách người nhận hữu hạn, loại trùng; offline không lưu chờ. Caller kiểm quyền và gọi sau commit; service không tự commit, tạo hook after-commit hoặc retry. |
+| SseConnectionRegistry | UUID riêng mỗi kết nối; index theo ID và userId; giữ/trả suất toàn hệ thống và từng user trong cùng khóa. ID user dương là đầu vào tin cậy từ server, không thay thế xác thực. |
+| SseHttpLifecycleBridge / ManagedSseEmitter | Controller tương lai phải bind emitter vào request trước khi trả về MVC. Kích hoạt sau afterConcurrentHandlingStarted và kiểm trạng thái; mọi overload send công khai bị chặn để không vượt qua hàng đợi vào buffer khởi tạo của Spring. |
+| SseMessage / SseFrameEncoder / EncodedSseFrame | Tên sự kiện ASCII phân biệt hoa/thường; chỉ data được JSON hóa, null là literal null. Encode toàn khung UTF-8 trước fan-out, giới hạn gồm framing; không bọc ApiResponse. Caller không sửa DTO trong lúc encode; nội dung đã encode không đổi theo DTO sau khi hàm trả về. |
+| SseOutgoingQueue / SseDeliveryDispatcher | Hàng đợi riêng mỗi kết nối, giới hạn cả số khung và byte, tính queued/pre-ready/in-flight và comment. Một token xử lý mỗi kết nối; mỗi lượt một khung rồi về cuối hàng chờ. FIFO theo lần enqueue của từng kết nối, không cam kết thứ tự toàn cục giữa các caller đồng thời. |
+| Heartbeat / SseLifecycle | Comment tối thiểu `:\n\n`; lúc ACTIVE và không có business frame chờ thì xếp comment đầu tiên để flush headers. Sau đó chỉ xếp heartbeat khi kết nối rảnh đủ heartbeat-interval kể từ lần ghi thành công. Một ScheduledThreadPoolExecutor do SmartLifecycle quản lý, không dùng @Scheduled trên từng kết nối và không thêm business job. |
+| Dọn kết nối | PREPARING → ACTIVE → CLOSING → CLOSED; callback muộn không tái kích hoạt. Timeout khởi tạo/HTTP yêu cầu đóng; callback terminal dọn idempotent, không xóa tab khác. isOnline không chứng minh người đang hoạt động hoặc phiên hợp lệ. |
+| Shutdown | Dừng nhận kết nối và timer trước graceful shutdown HTTP; đóng qua worker, dùng chung grace đo bằng đồng hồ monotonic. Hết grace yêu cầu interrupt và detach registry khi admission vẫn đóng; không đồng nghĩa cưỡng chế hủy được thao tác ghi socket bị treo. |
+| Metrics | `ishare.sse.connections` với state preparing/active/closing; `ishare.sse.workers.active`, `ishare.sse.dispatch.queued`, `ishare.sse.send.failures`, `ishare.sse.queue.overflows`. Không tag user/event/connection hoặc payload; không tự mở endpoint metrics công khai. |
+| Endpoint đích, chưa có controller | GET /api/v1/stream, text/event-stream, một luồng/tab cho các loại sự kiện; chỉ mở khi có principal và kiểm tài khoản/phiên thật. Không gate giả/mặc định cho phép. |
+
+Các tham số `app.sse.*` lấy từ môi trường/.env và cần restart; không hot reload:
+
+| Biến môi trường | Property suffix | Mặc định |
+|---|---|---|
+| SSE_MAX_CONNECTIONS | max-connections | 500 |
+| SSE_MAX_CONNECTIONS_PER_USER | max-connections-per-user | 5 |
+| SSE_CONNECTION_TIMEOUT | connection-timeout | 30m |
+| SSE_INITIALIZATION_TIMEOUT | initialization-timeout | 10s |
+| SSE_HEARTBEAT_INTERVAL | heartbeat-interval | 25s |
+| SSE_MAX_PENDING_EVENTS_PER_CONNECTION | max-pending-events-per-connection | 64 |
+| SSE_MAX_PENDING_BYTES_PER_CONNECTION | max-pending-bytes-per-connection | 262144 (256 KiB) |
+| SSE_MAX_EVENT_BYTES | max-event-bytes | 16384 (16 KiB) |
+| SSE_SEND_CONCURRENCY | send-concurrency | 16 |
+| SSE_SHUTDOWN_GRACE | shutdown-grace | 10s |
+
+Số/byte phải dương, max-event-bytes tối thiểu 3 byte và vừa ngân sách pending; tổng pending cấu hình không tràn long. Duration là số nguyên millisecond dương, không tràn miền hỗ trợ; heartbeat/init ngắn hơn lifetime. Cả hai hạn mức kết nối cùng áp dụng, kể cả PREPARING/CLOSING. Worker có kích thước min(send-concurrency, max-connections); nhịp timer dẫn xuất min(1000ms, initialization-timeout, heartbeat-interval), có thể trễ khi tải cao. Đổi max-connections không có nghĩa đổi số sự kiện chờ.
+
+Hết suất user trả 429 với Retry-After: 1; hết suất tổng/dừng hệ thống/kết nối đóng trước bind trả 503. Khung quá cỡ trả business 413 trước fan-out. Lỗi trước stream commit dùng envelope JSON/status số; sau commit không nối JSON lỗi vào luồng SSE.
+
+Khi queue đầy, chỉ kết nối đó chuyển CLOSING, bỏ phần chờ và yêu cầu đóng qua worker. Không âm thầm bỏ sự kiện cũ rồi giữ luồng như khỏe mạnh. Vẫn tính byte/frame đang ghi và giữ suất transport đã bind đến callback terminal; không trả suất sớm khi socket có thể còn dùng tài nguyên. Detach khi shutdown là giải phóng logic sau khi admission đã đóng. Mặc định 500 × 256 KiB = 125 MiB pending logic; chưa gồm object, DTO, encoder/copy, servlet/network buffer và bộ nhớ backend khác, không phải giới hạn heap.
+
+Worker bị kẹt không trực tiếp chặn business caller trên socket; nếu mọi worker đều kẹt thì gửi/heartbeat cho kết nối khác vẫn có thể chậm. Lifetime/interrupt không phải deadline hủy write đã được chứng minh. Chưa đo throughput, độ trễ hoặc công suất tải; không diễn giải đóng gói thành công như kiểm thử runtime.
+
+**Bàn giao tích hợp còn lại:**
+
+- User/auth: JwtConfig, principal/CurrentUser, kiểm account/session thật, correlate phiên với kết nối, đóng khi logout/thu hồi/hết hạn/khóa tài khoản; sau đó mới nối controller /stream. Core hiện chỉ giữ userId.
+- FE: localStorage token theo lựa chọn đã chốt; native EventSource không tự gắn Authorization header, dùng fetch streaming hoặc client SSE phù hợp. Parser xử lý UTF-8 theo chunk, comment/multiline, JSON lỗi trước stream, cancel và reconnect có backoff/jitter/Retry-After.
+- Chat/notification/banner: owner định nghĩa DTO, tên sự kiện, người nhận đã kiểm quyền và xử lý sau commit. Đọc API rồi mới kết nối có khoảng trống; cần kết nối/readiness + buffer hữu hạn trong khi đọc API rồi hợp nhất theo ID/version, hoặc catch-up API sau reconnect. Không phục hồi được dữ liệu tạm chưa được owner lưu/truy vấn lại.
+- Kiểm chứng còn hoãn: HTTP thật của pipeline hiện tại, client ngắt/chậm, tranh suất/enqueue/cleanup/shutdown, full regression và PostgreSQL. Đợt SSE không tạo/chạy test mới theo yêu cầu; chỉ có source review, bootJar offline và kiểm tra archive. Xem README để phân biệt với bằng chứng Step 1 trước đây.
 
 #### 5.7.5 Vận chuyển email, lưu tệp và giới hạn tần suất
 

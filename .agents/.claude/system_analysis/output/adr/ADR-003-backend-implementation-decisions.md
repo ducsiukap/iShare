@@ -1,6 +1,6 @@
 # ADR-003 — Quyết định triển khai backend sau Q&A
 
-**Trạng thái:** Accepted — Q&A 2026-12-03; bổ sung yêu cầu sửa cấu trúc package 2026-12-04 (Q-19).
+**Trạng thái:** Accepted — Q&A 2026-12-03; bổ sung package/i18n 2026-12-04 (Q-19/Q-20); đồng bộ trạng thái triển khai common/SSE 2026-12-05, không thêm quyết định Q&A.
 **Ngôn ngữ:** Tiếng Việt theo cuộc trao đổi.
 
 ## 1. Phạm vi và thứ tự áp dụng
@@ -64,8 +64,45 @@ Hai service ghi có transaction riêng nối tiếp không tạo ra rollback chu
 
 Đợt này cập nhật tài liệu và công cụ sinh góc nhìn ownership EC/CD/DB, không sửa source/backend, FR, EC/CD/DB-SYS hay tạo schema thật. Các mô hình SYS/Mxx vẫn là góc nhìn BA; CODE-MODULES là góc nhìn ownership mới.
 
-## 6. Đối chiếu trạng thái common, 2026-12-04
+## 6. Đối chiếu trạng thái common/SSE, 2026-12-05
 
-Đợt đồng bộ ở mục 6 không thay Q-01–Q-19 hoặc FR. Q-20 bổ sung lựa chọn ngôn ngữ backend được người dùng chốt sau đó. Common đã có ConfigSwitch/seed/cache/API, HTTP/CORS, thời gian/cursor/claim, rate limiter và SMTP/Cloudinary. Hợp đồng hiện dùng `FileStorage.delete(StoredFile)` để giữ publicId/resourceType; StatPeriod nằm trong common.enums, ALL_TIME trả cận dưới null. Xem [ARCH-001 v0.8](../architecture/ARCH-001-kien-truc-va-skeleton.md) và [README backend](../../../../../source/backend/README.md).
+Đồng bộ implementation, không thay Q-01–Q-20, ownership, FR hoặc schema. Common đã
+có ConfigSwitch/seed/cache/API, HTTP/CORS, thời gian/cursor/claim, rate limiter,
+SMTP/Cloudinary và SSE core một instance. FileStorage.delete(StoredFile) giữ đủ
+publicId/resourceType; StatPeriod nằm trong common.enums, ALL_TIME trả cận dưới
+null. Backend giữ message tiếng Việt theo Q-20; frontend vẫn theo DEC-128.
 
-JWT, kiểm tài khoản/phiên thật, SSE và audit/FK chưa triển khai. OPEN-AUDIT-READ ghi mâu thuẫn namespace hợp đồng đọc audit; chưa chọn giải pháp mới. Không tạo placeholder. Test/fixture giữ local theo yêu cầu người dùng; kết quả không đồng nghĩa clone mới có test hoặc đã kiểm provider thật/tải. Phạm vi i18n backend đã chốt tại Q-20: giữ message tiếng Việt hiện tại; frontend tiếp tục theo DEC-128.
+Phần SSE đã có: SseProperties/SseConfiguration, SseMessage, SseService/SseServiceImpl
+và các lớp common.web.sse quản lý identity/readiness, hàng đợi hữu hạn, snapshot
+khung UTF-8, worker gửi, heartbeat comment lúc rảnh, expiry/shutdown và metrics.
+Bốn layer logic vẫn giữ nguyên; không chuyển config hoặc transport vào controller.
+SSE core được review đủ năm bước, không đồng nghĩa endpoint/auth/FE đã tích hợp.
+
+Mười tham số môi trường và giá trị mặc định xem [ARCH-001 v0.9 §5.7.4](../architecture/ARCH-001-kien-truc-va-skeleton.md#574-đẩy-sự-kiện-thời-gian-thực)
+và [README backend](../../../../../source/backend/README.md#common-sse-core---current-implementation).
+Chúng là budget một instance cần restart để thay đổi, không phải công suất đo
+được. Comment đầu tiên đi qua queue để flush headers; heartbeat sau đó theo idle
+interval 25s mặc định, dùng timer do SmartLifecycle quản lý. Không thêm event bus,
+@Async, outbox/RabbitMQ, Redis hoặc bảng log sự kiện SSE.
+
+Overflow chỉ đóng kết nối quá tải; phần queued/pre-ready/in-flight cùng tính
+ngân sách count/byte. Worker dùng chung có giới hạn; tất cả worker kẹt mạng vẫn
+có thể làm chậm các luồng khác. Shutdown dừng admission, chờ một grace chung rồi
+interrupt best-effort/detach logic; không hứa hủy tức thì mọi socket write.
+Không có durable replay/exactly-once. Owner kiểm quyền và gửi sau commit; FE
+cần parser có Authorization phù hợp, reconnect hữu hạn và đồng bộ API tránh gap.
+
+JWT, principal/CurrentUser, kiểm tài khoản/phiên và thu hồi thật, endpoint
+/api/v1/stream có xác thực và FE chưa triển khai. Audit/AdminLog/ModerationLog
+cùng FK đích vẫn chờ module liên quan. OPEN-AUDIT-READ giữ nguyên mâu thuẫn owner
+hợp đồng đọc/chiều phụ thuộc; chưa chọn phương án mới và không tạo placeholder.
+
+Đợt bàn giao SSE đã đóng gói bootJar offline và kiểm tra archive không có private
+env/test/fixture/thư viện test. Kiểm thử HTTP thật của pipeline hiện tại,
+concurrency/client chậm/shutdown, full regression/PostgreSQL và load chưa chạy
+theo yêu cầu chỉ tạo/chạy test khi được yêu cầu. Kết quả test Step 1 cũ không
+chứng minh registry/queue/lifecycle hiện tại. Test/fixture vẫn local/ignored,
+clone repo không nhận các suite này.
+
+Lượt đồng bộ tài liệu này chỉ đối chiếu source và cập nhật trạng thái, không
+chạy build/test/provider/DB hay sửa code, quyết định nghiệp vụ hoặc schema.

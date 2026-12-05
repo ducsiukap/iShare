@@ -14,8 +14,13 @@ single-instance sliding-window rate limiter. Step 8 adds SMTP and Cloudinary
 transport adapters. Step 9 adds boundary checks and the independent-common handoff.
 Completion items 1-5 add API prefixes, exception helpers, MIME/MB constants,
 statistics periods and the local inherited-DTO guard. Item 6 reconciles ARCH/ADR.
-JWT/account gates, authenticated SSE, audit and business modules remain
-unimplemented. Backend messages remain Vietnamese; frontend i18n keys remain required.
+Common SSE core now includes registry, bounded delivery, heartbeat/lifecycle and
+metrics; its implementation/handoff was reviewed. JWT/account gates, the
+authenticated stream endpoint, FE integration, audit and business modules remain
+unimplemented. Runtime verification of the new SSE pipeline is deferred under the
+stakeholder's no-test-until-requested instruction. ARCH-001 v0.9 and ADR-002/003
+reflect that distinction. Earlier checkpoint notes describe their historical
+scope. Backend messages remain Vietnamese; frontend i18n keys remain required.
 
 ## Build and test
 

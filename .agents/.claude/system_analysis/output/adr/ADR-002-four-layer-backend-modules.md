@@ -34,7 +34,7 @@ com.ishare.post/  (example namespace; reconcile with existing vn.ishare scaffold
 - HTTP runs through controller → service → repository → entity. Services can also use their own entities inside the transaction. Controllers exchange service records and HTTP DTOs. Repositories and entities never depend on controllers or services.
 - Put `XxxService` and `XxxServiceImpl` in `service.interfaces` and `service.impl`, respectively. Put `XxxRepository` directly in `repository` as an interface extending `JpaRepository`; do not write `XxxRepositoryImpl` or use `EntityManager` in services. Spring wires the implementation. Controllers, jobs and integration clients can be concrete. Exchange IDs, enums or small records when needed. Give shared persisted data an owning module and access it through that module’s service.
 - Controllers handle HTTP requests; service interfaces/implementations implement use cases. Configuration lives in config (typed properties in config.properties), security plumbing in security, shared request/response data in dto, error contracts/exceptions/advice in exception, servlet serialization helpers in web, and cohesive utilities such as BusinessTime in util.time. Provider adapters belong in integration and scheduled entry points in job when needed. Query projections remain with their owner repository/read model, entities with entity. Do not create empty placeholder packages/classes.
-- Apply the same responsibility rules to common. It currently has config/properties, dto.response, exception, security, util.time and web; controller/service/repository/entity are added as real controllers/use cases/persistence arrive. Named common DTO/error/service contracts may be imported by other modules, without giving access to configuration, security wiring, repositories or entity traversal. ArchUnit separates controller responsibilities, service dependencies and permitted entity-to-entity associations. No service/controller cycles or owner bypass through entity associations.
+- Apply the same responsibility rules to common. It has config/properties, dto.response/dto.sse, exception, security, utilities, provider integrations, the ConfigSwitch controller/service/repository/entity slice and technical SSE transport in web.sse. SseService/SseServiceImpl remain in service.interfaces/service.impl; connection/HTTP/encoding/queue/dispatcher/lifecycle helpers stay in web.sse rather than controller. Named common DTO/error/service contracts may be imported by other modules, without giving access to configuration, security wiring, repositories or entity traversal. ArchUnit separates controller responsibilities, service dependencies and permitted entity-to-entity associations. No service/controller cycles or owner bypass through entity associations.
 - `post` owns the group permission contract. Its implementation in `group.service.impl` uses group membership data and does not call back into `post`. Keep the group workflow that calls `post` in a different service. Use the same pattern for account/session checks at the shared HTTP boundary. When group functionality is unavailable, standalone posts work and group-scoped access defaults to denial.
 - Use association annotations across modules where required for Hibernate-managed database FKs. Bidirectional mapping only when needed, with one owning side and mappedBy on the inverse side. No cross-module cascade/orphanRemoval; selective same-module cascade only for shared lifecycle. Hibernate ddl-auto=update manages schema; no Flyway. Spring Data repositories query owner data only; other modules read/write through services, using batch contracts where needed. Keep MapStruct and selective Lombok, with no automatic @Data on JPA entities. Common owns ConfigSwitch, ModerationLog and AdminLog.
 - Java 25, Spring Boot 4.2.0, one Gradle project and one backend instance. Envelope {code, message, data} uses numeric HTTP code matching the response status. See ADR-003 for SDK/job retry, token/localStorage, OAuth popup, CORS, upvote and retention decisions.
@@ -56,10 +56,45 @@ The stakeholder explicitly rejected config/security/exception/response under con
 
 Research: [Spring Boot](https://docs.spring.io/spring-boot/reference/using/structuring-your-code.html) does not mandate one layout; [JHipster sample](https://github.com/jhipster/jhipster-sample-app/tree/main/src/main/java/io/github/jhipster/sample) separates config/security/service/web; [start.spring.io](https://github.com/spring-io/start.spring.io/tree/main/start-site/src/main/java/io/spring/start/site) separates web/support. These are reference implementations, not evidence that every deployment uses the same layout.
 
-## Common implementation checkpoint, 2026-12-04
+## Historical common implementation checkpoint, 2026-12-04
 
 This reconciles implementation without introducing a new architecture decision. Common now has the independent ConfigSwitch/seed/cache/API slice, HTTP/CORS, pagination/cursor/claim/time utilities, rate limiter and SMTP/Cloudinary adapters. ApiPaths and StatPeriod keep vn.ishare. Providers live in integration.mail/integration.storage; interfaces stay in service.interfaces. Owner repositories and four logical layers are unchanged.
 
 JWT/account gates, authenticated SSE and audit/FKs remain pending. OPEN-AUDIT-READ in ARCH-001 records the old administration-owned read interface/common implementation conflict; no replacement owner or interface is selected here.
 
 Backend tests/fixtures are local-only under the stakeholder's gitignore decision. A fresh clone cannot reproduce their reported results from the repository alone. See [ARCH-001 v0.8](../architecture/ARCH-001-kien-truc-va-skeleton.md) and the [backend README](../../../../../source/backend/README.md) for scope/evidence. Backend messages remain Vietnamese as explicitly selected by the stakeholder (ADR-003 Q-20); no MessageSource/resource bundles or locale negotiation are added. DEC-128's frontend i18n-key requirement remains unchanged.
+
+## Current common/SSE implementation checkpoint, 2026-12-05
+
+This supersedes the earlier implementation-status snapshot, not the accepted
+layering/ownership/transaction decisions. The common SSE core has been implemented
+and its five review steps reviewed by the stakeholder. SseConfiguration binds
+SseProperties and wires SseServiceImpl, the registry/HTTP bridge, bounded UTF-8
+encoding and per-connection queues, delivery workers, SmartLifecycle maintenance,
+idle comment heartbeat, bounded shutdown waits and aggregate Micrometer meters.
+Technical helpers live in common.web.sse; DTOs in common.dto.sse. This is not an
+authenticated stream endpoint.
+
+Owner modules still call after the required business transaction commits. No
+application event bus, @TransactionalEventListener, @Async, Redis, RabbitMQ,
+durable SSE table/replay or cross-owner repository access was added.
+Queued/pre-ready/in-flight frames and comments share count/byte budgets.
+Overflow closes only the overloaded connection; network completion remains on
+workers and terminal cleanup retains bound transport capacity until completion.
+If all permitted writers block, other streams can be delayed. Neither emitter
+lifetime nor worker interruption proves a hard network write-abort deadline.
+
+The remaining integration is JWT/principal/account/session gating and revocation,
+the protected stream controller, frontend authenticated parsing/reconnect/API
+resync, module-owned post-commit payloads, and audit entities/FKs. OPEN-AUDIT-READ
+is unchanged; the read contract ownership still needs a decision. Do not create
+placeholder entities, permissive gates or mock production principals.
+
+See [ARCH-001 v0.9 §5.7](../architecture/ARCH-001-kien-truc-va-skeleton.md)
+and [backend SSE handoff](../../../../../source/backend/README.md#common-sse-core---current-implementation).
+The implementation handoff recorded bootJar --offline and archive checks, not
+current end-to-end acceptance. The stakeholder deferred creating/running tests
+until explicitly requested; real HTTP, concurrency, slow-reader, shutdown and
+regression/load checks remain unverified. Prior Step 1 tests are historical.
+This documentation synchronization does not run build/test, change code/schema
+or promote drafts into approved docs/specs.
