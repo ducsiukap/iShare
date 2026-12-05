@@ -292,7 +292,7 @@ tac_gia: Phạm Văn Đức
 - **Class CSS** (`components.css`): `is-status`, `is-status--success|warning|danger|info|plain`
 - **Token:** `success`, `warning`, `danger`, `info` và `*-soft`, `surface-hover`, `ink-muted`, `icon-xs`
 - **Dùng ở:** SCR-M02-01, SCR-M03-01, SCR-M03-02, SCR-M03-03, SCR-M03-04, SCR-M04-01, SCR-M04-02, SCR-M05-04, SCR-M07-01, SCR-M07-02, SCR-M08-02, SCR-M08-03, SCR-M08-05, SCR-M09-02, SCR-M09-03, SCR-M09-04, SCR-M10-01, SCR-M10-02, SCR-M10-05, SCR-M11-01, SCR-M11-03, SCR-M11-05, SCR-M11-06, SCR-M11-10, SCR-M11-11, SCR-M14-01, SCR-M16-02
-- **Preview:** design system › `components/StatusLabel/preview.html` · **Figma:** [SCR-M03-01--default--desktop](https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m?node-id=194-2)
+- **Preview:** design system › `components/StatusLabel/preview.html` · **Figma:** [SCR-M03-01--default--desktop](https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m?node-id=817-2)
 
 ### 4.2 Nội dung
 
@@ -495,7 +495,7 @@ tac_gia: Phạm Văn Đức
 - **Class CSS** (`components.css`): `is-att`, `is-att__thumb`, `is-att__name`, `is-att__meta`, `is-progress`, `is-imgph`
 - **Token:** `line`, `surface-hover`, `primary`, `danger`
 - **Dùng ở:** SCR-M03-01, SCR-M03-02
-- **Preview:** design system › `components/Attachment/preview.html` · **Figma:** [SCR-M03-01--default--desktop](https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m?node-id=194-2)
+- **Preview:** design system › `components/Attachment/preview.html` · **Figma:** [SCR-M03-01--default--desktop](https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m?node-id=817-2)
 
 #### Comment
 
@@ -626,7 +626,7 @@ tac_gia: Phạm Văn Đức
 - **Class CSS** (`components.css`): `is-link`, `is-link--quiet`
 - **Token:** `primary`, `ink`, `focus`
 - **Dùng ở:** SCR-SHARED-06, SCR-M01-01, SCR-M01-04, SCR-M01-05, SCR-M01-10, SCR-M02-01, SCR-M02-02, SCR-M03-01, SCR-M03-02, SCR-M03-03, SCR-M05-01, SCR-M06-01, SCR-M06-02, SCR-M07-01, SCR-M07-03, SCR-M08-02, SCR-M08-05, SCR-M08-06, SCR-M09-02, SCR-M09-03, SCR-M10-01, SCR-M11-05, SCR-M11-07, SCR-M11-11, SCR-M12-01
-- **Preview:** design system › `components/Link/preview.html` · **Figma:** [SCR-SHARED-06--default--desktop](https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m?node-id=516-2)
+- **Preview:** design system › `components/Link/preview.html` · **Figma:** [SCR-SHARED-06--default--desktop](https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m?node-id=866-2)
 
 #### GoogleButton
 
@@ -795,7 +795,7 @@ tac_gia: Phạm Văn Đức
 - **Class CSS** (`components.css`): `is-fieldset`, `is-check`
 - **Token:** `primary`
 - **Dùng ở:** SCR-M03-01, SCR-M08-01, SCR-M08-04, SCR-M09-04, SCR-M11-02, SCR-M11-08
-- **Preview:** design system › `components/Radio/preview.html` · **Figma:** [SCR-M08-01--default--desktop](https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m?node-id=684-2)
+- **Preview:** design system › `components/Radio/preview.html` · **Figma:** [SCR-M08-01--default--desktop](https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m?node-id=885-2)
 
 #### Switch
 
@@ -850,7 +850,7 @@ tac_gia: Phạm Văn Đức
 - **Class CSS** (`components.css`): `is-drop`, `is-drop.is-dragover`, `is-drop__ic`
 - **Token:** `line-strong`, `primary`, `primary-soft`, `danger`
 - **Dùng ở:** SCR-M03-01, SCR-M08-01, SCR-M09-01
-- **Preview:** design system › `components/FileDrop/preview.html` · **Figma:** [SCR-M03-01--default--desktop](https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m?node-id=194-2)
+- **Preview:** design system › `components/FileDrop/preview.html` · **Figma:** [SCR-M03-01--default--desktop](https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m?node-id=817-2)
 
 #### SearchField
 
@@ -908,7 +908,7 @@ tac_gia: Phạm Văn Đức
 - **Class CSS** (`components.css`): `is-taginput`, `is-tag`, `is-tag__x`, `is-topic`, `is-topic--suggest`
 - **Token:** `line-strong`, `focus`, `primary`, `primary-soft`, `danger`
 - **Dùng ở:** SCR-M03-01, SCR-M05-05, SCR-M16-03
-- **Preview:** design system › `components/TagInput/preview.html` · **Figma:** [SCR-M03-01--default--desktop](https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m?node-id=194-2)
+- **Preview:** design system › `components/TagInput/preview.html` · **Figma:** [SCR-M03-01--default--desktop](https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m?node-id=817-2)
 
 #### SegmentedControl
 
@@ -1098,7 +1098,7 @@ tac_gia: Phạm Văn Đức
 - **Class CSS** (`components.css`): `is-group`, `is-group__name`, `is-group__desc`, `is-group__foot`
 - **Token:** `surface`, `line`, `radius-sm`
 - **Dùng ở:** SCR-M11-01
-- **Preview:** design system › `components/GroupCard/preview.html` · **Figma:** [SCR-M11-01--default--desktop](https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m?node-id=698-2)
+- **Preview:** design system › `components/GroupCard/preview.html` · **Figma:** [SCR-M11-01--default--desktop](https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m?node-id=984-2)
 
 #### LeaderboardRow
 
@@ -1126,7 +1126,7 @@ tac_gia: Phạm Văn Đức
 - **Class CSS** (`components.css`): `is-rank`, `is-rank__n`, `is-rank__score`, `is-rank--deleted`, `is-star`
 - **Token:** `primary`, `ink-muted`
 - **Dùng ở:** SCR-M12-01
-- **Preview:** design system › `components/LeaderboardRow/preview.html` · **Figma:** [SCR-M12-01--default--desktop](https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m?node-id=223-2)
+- **Preview:** design system › `components/LeaderboardRow/preview.html` · **Figma:** [SCR-M12-01--default--desktop](https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m?node-id=848-2)
 
 #### TrendingRow
 
@@ -1178,7 +1178,7 @@ tac_gia: Phạm Văn Đức
 - **Class CSS** (`components.css`): `is-noti`, `is-noti--unread`, `is-noti__ic`, `is-noti__text`, `is-noti__time`, `is-noti__acts`, `is-dot`
 - **Token:** `primary`, `surface-hover`, `ink-muted`
 - **Dùng ở:** SCR-M07-01, SCR-M07-02
-- **Preview:** design system › `components/NotificationItem/preview.html` · **Figma:** [SCR-M07-01--default--desktop](https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m?node-id=340-2)
+- **Preview:** design system › `components/NotificationItem/preview.html` · **Figma:** [SCR-M07-01--default--desktop](https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m?node-id=973-2)
 
 #### ConversationItem
 
@@ -1205,7 +1205,7 @@ tac_gia: Phạm Văn Đức
 - **Class CSS** (`components.css`): `is-convo`, `is-convo--unread`, `is-convo__main`, `is-convo__name`, `is-convo__last`, `is-convo__end`, `is-dot`
 - **Token:** `primary-soft`, `primary`, `ink-muted`
 - **Dùng ở:** SCR-M16-01, SCR-M16-02
-- **Preview:** design system › `components/ConversationItem/preview.html` · **Figma:** [SCR-M16-01--default--desktop](https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m?node-id=701-2)
+- **Preview:** design system › `components/ConversationItem/preview.html` · **Figma:** [SCR-M16-01--default--desktop](https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m?node-id=1018-2)
 
 #### MessageBubble
 
@@ -1236,7 +1236,7 @@ tac_gia: Phạm Văn Đức
 - **Class CSS** (`components.css`): `is-msgs`, `is-msg`, `is-msg--out`, `is-bubble`, `is-msg__meta`, `is-msg--recalled`, `is-datesep` (`is-sysmsg` còn trong CSS nhưng không dùng)
 - **Token:** `primary-soft`, `surface`, `line`, `bg`, `body-comment`
 - **Dùng ở:** SCR-M16-01, SCR-M16-02
-- **Preview:** design system › `components/MessageBubble/preview.html` · **Figma:** [SCR-M16-01--default--desktop](https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m?node-id=701-2)
+- **Preview:** design system › `components/MessageBubble/preview.html` · **Figma:** [SCR-M16-01--default--desktop](https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m?node-id=1018-2)
 
 #### NewMessagePopup
 
@@ -1293,7 +1293,7 @@ tac_gia: Phạm Văn Đức
 - **Class CSS** (`components.css`): `is-tablebox`, `is-table`, `is-table--compact`, `is-num`, `is-trunc`, `is-sort`, `is-tablefoot`
 - **Token:** `row-h`, `row-h-sm`, `bg`, `line`, `surface-hover`, `primary-soft`
 - **Dùng ở:** SCR-M05-02, SCR-M05-04, SCR-M08-02, SCR-M08-03, SCR-M08-05, SCR-M08-06, SCR-M09-02, SCR-M09-03, SCR-M10-01, SCR-M10-06, SCR-M15-01, SCR-M15-02, SCR-M15-03
-- **Preview:** design system › `components/DataTable/preview.html` · **Figma:** [SCR-M05-02--default--desktop](https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m?node-id=529-2)
+- **Preview:** design system › `components/DataTable/preview.html` · **Figma:** [SCR-M05-02--default--desktop](https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m?node-id=874-2)
 
 #### FilterBar
 
@@ -1318,7 +1318,7 @@ tac_gia: Phạm Văn Đức
 - **Class CSS** (`components.css`): `is-filters`, `is-field`, `is-input--sm`, `is-check`
 - **Token:** `control-h-sm`, `ink-muted`
 - **Dùng ở:** SCR-M08-02, SCR-M08-06, SCR-M09-03, SCR-M10-01, SCR-M10-06
-- **Preview:** design system › `components/FilterBar/preview.html` · **Figma:** [SCR-M08-02--default--desktop](https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m?node-id=511-2)
+- **Preview:** design system › `components/FilterBar/preview.html` · **Figma:** [SCR-M08-02--default--desktop](https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m?node-id=863-2)
 
 #### StatTile
 
@@ -1435,7 +1435,7 @@ tac_gia: Phạm Văn Đức
 - **Class CSS** (`components.css`): `is-console`, `is-console__side`, `is-console__brand`, `is-console__body`, `is-console__bar`, `is-console__where`, `is-console__crumb`, `is-console__end`, `is-nav--console`
 - **Token:** `console-bg`, `console-hover`, `console-active`, `console-ink`, `console-ink-muted`, `console-accent`, `console-line`, `nav-w-wide`, `topbar-h`, `surface`, `line`
 - **Dùng ở:** SCR-SHARED-06, SCR-M03-05, SCR-M05-02, SCR-M05-04, SCR-M08-02, SCR-M08-03, SCR-M08-06, SCR-M09-03, SCR-M09-04, SCR-M10-01, SCR-M10-02, SCR-M10-04, SCR-M10-05, SCR-M10-06, SCR-M15-01, SCR-M15-02, SCR-M15-03
-- **Preview:** design system › `components/AdminShell/preview.html` · **Figma:** [SCR-SHARED-06--default--desktop](https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m?node-id=516-2)
+- **Preview:** design system › `components/AdminShell/preview.html` · **Figma:** [SCR-SHARED-06--default--desktop](https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m?node-id=866-2)
 
 #### PageHeader
 
@@ -1535,7 +1535,7 @@ tac_gia: Phạm Văn Đức
 - **Class CSS** (`components.css`): `is-dl`, `is-dl--stack`
 - **Token:** `ink-muted`, `space-2`, `space-3`
 - **Dùng ở:** SCR-SHARED-05, SCR-M01-07, SCR-M03-02, SCR-M04-02, SCR-M08-03, SCR-M09-01, SCR-M09-02, SCR-M09-04, SCR-M10-02, SCR-M10-03, SCR-M11-03, SCR-M11-05
-- **Preview:** design system › `components/DescriptionList/preview.html` · **Figma:** [SCR-SHARED-05--default--desktop](https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m?node-id=509-2)
+- **Preview:** design system › `components/DescriptionList/preview.html` · **Figma:** [SCR-SHARED-05--default--desktop](https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m?node-id=858-2)
 
 #### AppHeader
 
@@ -1767,7 +1767,7 @@ tac_gia: Phạm Văn Đức
 - **Class CSS** (`components.css`): `is-more`, `is-pager`, `is-page`
 - **Token:** `primary-soft`, `primary`, `control-h-sm`
 - **Dùng ở:** SCR-M08-02, SCR-M08-06, SCR-M10-01
-- **Preview:** design system › `components/Pagination/preview.html` · **Figma:** [SCR-M08-02--default--desktop](https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m?node-id=511-2)
+- **Preview:** design system › `components/Pagination/preview.html` · **Figma:** [SCR-M08-02--default--desktop](https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m?node-id=863-2)
 
 #### StepIndicator
 
@@ -1844,7 +1844,7 @@ tac_gia: Phạm Văn Đức
 - **Class CSS** (`components.css`): `is-alert`, `is-alert--success|warning|danger`, `is-alert__title`, `is-alert__acts`
 - **Token:** `info-soft`, `success-soft`, `warning-soft`, `danger-soft`, `ink`
 - **Dùng ở:** SCR-M01-01, SCR-M01-02, SCR-M01-04, SCR-M01-05, SCR-M01-06, SCR-M01-07, SCR-M01-08, SCR-M02-01, SCR-M03-01, SCR-M03-02, SCR-M03-05, SCR-M04-01, SCR-M07-02, SCR-M08-03, SCR-M08-05, SCR-M10-02, SCR-M10-03, SCR-M11-03, SCR-M11-08, SCR-M13-01, SCR-M16-05, SCR-M16-06
-- **Preview:** design system › `components/InlineAlert/preview.html` · **Figma:** [SCR-M08-05--default--desktop](https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m?node-id=554-2)
+- **Preview:** design system › `components/InlineAlert/preview.html` · **Figma:** [SCR-M08-05--default--desktop](https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m?node-id=920-2)
 
 #### Banner
 
@@ -1976,7 +1976,7 @@ tac_gia: Phạm Văn Đức
 - **Class CSS** (`components.css`): `is-toolbar`, `is-toolbar__sep`, `is-iconbtn--sm`
 - **Token:** `line-strong`, `line`, `primary-soft`, `control-h-sm`
 - **Dùng ở:** SCR-M03-01, SCR-M03-02, SCR-M04-01
-- **Preview:** design system › `components/EditorToolbar/preview.html` · **Figma:** [SCR-M03-01--default--desktop](https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m?node-id=194-2)
+- **Preview:** design system › `components/EditorToolbar/preview.html` · **Figma:** [SCR-M03-01--default--desktop](https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m?node-id=817-2)
 
 #### CommentComposer
 
