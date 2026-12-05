@@ -73,13 +73,26 @@ logging:
   level:
     vn.ishare: ${APP_LOG_LEVEL:INFO}
 
-# Frontend/CORS, sender metadata and Cloudinary now have typed binding.
+# Frontend/CORS, sender metadata, Cloudinary and SSE resource settings have typed binding.
 # Security/OpenAI/jobs remain reserved; binding alone does not enable integrations.
 app:
   frontend:
     base-url: ${FRONTEND_BASE_URL:http://localhost:5173}
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+  sse:
+    # Enforced one-instance resource budgets; defaults are not measured load capacity. Restart to change.
+    max-connections: ${SSE_MAX_CONNECTIONS:500}
+    max-connections-per-user: ${SSE_MAX_CONNECTIONS_PER_USER:5}
+    connection-timeout: ${SSE_CONNECTION_TIMEOUT:30m}
+    initialization-timeout: ${SSE_INITIALIZATION_TIMEOUT:10s}
+    heartbeat-interval: ${SSE_HEARTBEAT_INTERVAL:25s}
+    max-pending-events-per-connection: ${SSE_MAX_PENDING_EVENTS_PER_CONNECTION:64}
+    # Byte counts are explicit, avoiding ambiguity between decimal MB and binary MiB.
+    max-pending-bytes-per-connection: ${SSE_MAX_PENDING_BYTES_PER_CONNECTION:262144}
+    max-event-bytes: ${SSE_MAX_EVENT_BYTES:16384}
+    send-concurrency: ${SSE_SEND_CONCURRENCY:16}
+    shutdown-grace: ${SSE_SHUTDOWN_GRACE:10s}
   security:
     jwt:
       issuer: ${JWT_ISSUER:iShare}

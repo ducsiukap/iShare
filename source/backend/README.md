@@ -800,6 +800,213 @@ ADR-003 Q-20 records the selected option. ARCH-001 v0.8 and ADR-002 reflect the 
 
 Completion items 1-6 were reviewed by the stakeholder. Item 7 is ready for review; JWT/account gates, authenticated SSE, audit and OPEN-AUDIT-READ remain separate pending work. No commit/push is performed.
 
+## Common SSE core - current implementation
+
+Steps 1-4 have been implemented and reviewed. Step 5 provides source review,
+packaging checks and integration handoff. The stakeholder explicitly deferred
+creating/running tests; this is not full runtime acceptance of the SSE core.
+There is no production stream controller, authentication/session implementation
+or frontend integration in this change.
+
+### Configuration
+
+SseConfiguration wires validated SseProperties, the registry, encoder, delivery
+workers, HTTP lifecycle bridge, maintenance lifecycle and Micrometer meters.
+All ten values are startup settings under app.sse; change the process environment
+or private .env properties file and restart. There is no hot reload or DB-backed
+SSE configuration switch. Keep credentials in the ignored private .env;
+.env.example documents names/defaults without providing provider secrets.
+
+| Environment variable | Property suffix | Default | Meaning |
+| --- | --- | --- | --- |
+| SSE_MAX_CONNECTIONS | max-connections | 500 | Registered streams on one instance, including preparing/closing transports |
+| SSE_MAX_CONNECTIONS_PER_USER | max-connections-per-user | 5 | Streams per trusted user ID across tabs/devices |
+| SSE_CONNECTION_TIMEOUT | connection-timeout | 30m | HTTP async lifetime; also tracked for active-connection expiry |
+| SSE_INITIALIZATION_TIMEOUT | initialization-timeout | 10s | Deadline for a new connection to become ready |
+| SSE_HEARTBEAT_INTERVAL | heartbeat-interval | 25s | Idle time since the last successful write before a comment heartbeat |
+| SSE_MAX_PENDING_EVENTS_PER_CONNECTION | max-pending-events-per-connection | 64 | Retained frames, including comments and the in-flight frame |
+| SSE_MAX_PENDING_BYTES_PER_CONNECTION | max-pending-bytes-per-connection | 262144 | Complete retained UTF-8 frames, including in-flight: 256 KiB |
+| SSE_MAX_EVENT_BYTES | max-event-bytes | 16384 | Maximum complete UTF-8 frame: 16 KiB |
+| SSE_SEND_CONCURRENCY | send-concurrency | 16 | Worker cap; actual pool size is min(send-concurrency, max-connections) |
+| SSE_SHUTDOWN_GRACE | shutdown-grace | 10s | Shared wait budget for transport completion and resource termination |
+
+Counts must be positive. A complete frame must allow at least the three-byte
+comment heartbeat and fit the pending-byte budget. Durations must be positive
+whole milliseconds within the supported millisecond range; heartbeat and
+initialization must be shorter than the connection timeout. Total configured
+logical pending bytes must fit a long. Both admission caps apply.
+
+A count of 64 does not guarantee room for 64 maximum-size frames. The default
+logical pending-frame budget across 500 registered streams is 125 MiB. This
+excludes Java objects, caller DTOs, concurrent encoders/copies, registry/indexes,
+servlet/network buffers and other application memory; it is not a heap limit.
+
+### Components and delivery contract
+
+| Component | Responsibility |
+| --- | --- |
+| common.dto.sse.SseMessage | Safe case-sensitive ASCII event name and nullable caller-owned DTO payload |
+| common.service.interfaces.SseService | Cross-module open/send/sendToAll/broadcast/isOnline contract |
+| common.service.impl.SseServiceImpl | Snapshot serialization and recipient fan-out |
+| common.web.sse.SseConnectionRegistry | Connection identity, atomic admission, lifecycle and cleanup |
+| common.web.sse.SseHttpLifecycleBridge | Correlate the emitter with its server-side HTTP request and MVC callbacks |
+| common.web.sse.SseFrameEncoder / EncodedSseFrame | Bounded whole-frame UTF-8 encoding and immutable encoded data |
+| common.web.sse.SseOutgoingQueue / SseDeliveryDispatcher | Per-connection ordering, budgets and bounded worker scheduling |
+| common.web.sse.SseLifecycle | Maintenance timer, idle heartbeat and coordinated shutdown |
+| common.web.sse.SseMetrics | Aggregate failure/overflow counters; no payload/user metric tags |
+
+The service contract is:
+
+```java
+SseEmitter open(long userId);
+void send(long userId, SseMessage<?> message);
+void sendToAll(Iterable<Long> userIds, SseMessage<?> message);
+void broadcast(SseMessage<?> message);
+boolean isOnline(long userId);
+```
+
+Owners pass positive IDs from trusted server-side context, authorize recipients,
+supply DTOs rather than entities and call only after the required business
+transaction commits. This service does not commit that transaction, register an
+after-commit hook, retry, or guarantee delivery. Invalid arguments/serialization
+remain caller errors; excessive frame size raises business 413 before fan-out.
+Do not mutate DTOs during serialization. Mutation after the call returns cannot
+change the already encoded frame.
+
+Only data is serialized as JSON; the whole SseMessage is not nested inside data.
+Names start with an ASCII letter and then contain letters, digits, dot,
+underscore or hyphen. Null data is JSON literal null. Unicode payloads are UTF-8.
+Multiline JSON is represented by repeated SSE data lines. Example:
+
+```text
+event:notification.created
+data:{"id":123,"message":"Bạn có thông báo mới"}
+
+```
+
+Frames have no ApiResponse wrapper, event ID or durable replay cursor. A successful
+enqueue/write is not frontend processing acknowledgement. Offline recipients
+are a no-op; sendToAll validates finite recipient IDs and deduplicates them
+without retaining an unbounded set of offline IDs. Each connection preserves
+enqueue order; concurrent producers have no global order across all recipients.
+
+### Readiness, queue limits and closure
+
+| State | Behavior |
+| --- | --- |
+| PREPARING | Reserves capacity; retains bounded frames without writing to Spring's early-send buffer |
+| ACTIVE | Reached after the request-correlated MVC initialization hook; permits worker writes |
+| CLOSING | Rejects new work; clears queued frames while charging any in-flight frame |
+| CLOSED | Idempotent terminal cleanup; late callbacks cannot reactivate or remove another connection |
+
+Activation queues an initial three-byte comment through the bounded pipeline
+when no business frames are pending, so an otherwise idle stream need not wait
+25 seconds to flush its headers. Existing business frames flush headers themselves.
+All public direct emitter write overloads are guarded; workers write already
+framed bytes only after readiness.
+
+Per-user admission refusal is 429 with Retry-After: 1; global exhaustion,
+shutdown or closure before HTTP binding uses 503. These are pre-stream HTTP
+errors, not SSE business events. Existing JSON exception handling writes the
+numeric status/message/data envelope before commit and avoids appending JSON
+after response commit.
+
+On queue overflow only that connection is marked closing and its queued frames
+are discarded. Completion runs on a delivery worker. Bound transports retain
+their slot until the HTTP/emitter terminal callback. Other tabs are distinct
+connections. No oldest-event drop policy is used to keep an overloaded stream
+apparently healthy. IOException follows Spring/container error completion;
+the worker does not call completeWithError again after that I/O failure.
+
+The dispatcher uses a bounded ready queue and one scheduled token per connection.
+It handles one frame per turn before rejoining the queue tail. A busy connection
+therefore does not monopolize an available worker. If every permitted worker is
+blocked in network I/O, other writes and heartbeats can still be delayed.
+No latency/progress guarantee, measured capacity or guaranteed blocked-write
+abort deadline has been established.
+
+### Heartbeat, maintenance and shutdown
+
+Heartbeat is the SSE comment ":\n\n"; it dispatches no business event. It shares
+frame/count/byte budgets, is only queued for an idle ACTIVE connection and does
+not accumulate behind pending business work or a blocked write. Successful
+business writes also reset the idle interval.
+
+One lifecycle-managed timer polls at min(1000ms, initialization-timeout,
+heartbeat-interval). This is derived from existing settings; execution may lag
+under load. It only enqueues work and checks deadlines, never writes to a socket.
+HTTP/emitter callbacks release completed connections; expiry requests closure.
+There is no fake account/session check or unrelated scheduled business job.
+
+Shutdown runs before Boot's HTTP graceful-shutdown phase. It stops admission and
+maintenance, requests closure, and shares one monotonic grace wait budget across
+transport and executor completion. Stop/destroy are idempotent. After grace,
+workers receive best-effort interruption and the registry is logically detached
+with admission still closed. That disposal does not prove pending socket writes
+were physically aborted; unresolved completion is reported without payloads or
+credentials. The grace setting bounds this component's waits, not all backend
+shutdown phases.
+
+Aggregate Micrometer meters, subject to existing Actuator exposure and Security:
+
+| Meter | Meaning |
+| --- | --- |
+| ishare.sse.connections | Registered connections; fixed state tags preparing/active/closing |
+| ishare.sse.workers.active | Approximate number of active delivery workers |
+| ishare.sse.dispatch.queued | Queued connection tokens, not pending event count |
+| ishare.sse.send.failures | Frame-write failures, including heartbeat failures |
+| ishare.sse.queue.overflows | Business enqueue attempts refused by a full per-connection queue |
+
+Meter registration does not open a public metrics endpoint or change Security.
+Counts reset with the process; connection/user/event names are not metric tags.
+
+### Integration handoff
+
+- User/authentication: implement the real protected GET /api/v1/stream controller.
+  Validate JWT, account/session state and authorization; correlate connections
+  with sessions and handle token expiry, logout, revocation and account blocking.
+  A positive user ID or isOnline is not proof of authentication. After opening
+  an emitter, the controller must call SseHttpLifecycleBridge.bind(request, emitter)
+  before returning that exact emitter to MVC. No production controller is supplied.
+- Frontend: tokens remain in localStorage as previously selected. Native EventSource
+  cannot attach an Authorization header; use authenticated fetch streaming or an
+  appropriate SSE client, with incremental UTF-8 decoding and a standards-compliant
+  SSE parser. Handle comments, multiline data, JSON pre-stream errors, cancellation
+  and bounded reconnect backoff/jitter; respect Retry-After where supplied.
+  This handoff does not implement that client or place tokens in query strings.
+- Chat/notification/banner owners: define payload DTOs/event names, authorized
+  recipients and queryable authoritative data. Send after commit and handle
+  event ordering/versioning and post-commit SSE errors without pretending the
+  persisted transaction was rolled back.
+- Recovery: no durable SSE table/log, Last-Event-ID replay or exactly-once promise
+  exists. Establish the stream and stage incoming updates in a bounded buffer
+  while reading authoritative APIs, then reconcile IDs/versions; alternatively
+  add API catch-up after reconnect readiness. A blind API-read-then-connect flow
+  has a gap. Ephemeral data not retained by owner APIs is not recoverable by SSE.
+
+### Step 5 evidence and deferred acceptance
+
+Current non-test commands: ./gradlew.bat bootJar --offline and git diff --check.
+The new JAR compiles/packages current production code. Archive inspection found
+no private .env, local test/fixture/probe classes or test-scope libraries.
+Production common source contains only the existing public-config controller;
+no /stream/probe endpoint, test principal, application event bus, @Async or
+provider/DB call was introduced for the handoff.
+
+The prior Step 1 run (195 unit/HTTP/architecture tests) characterized Spring
+readiness/error handling before Steps 2-4. It is historical evidence, not a new
+regression result for the implemented registry/queue/lifecycle.
+
+At the stakeholder's explicit code-only/no-test instruction, no new tests are
+created or run for Step 5. Full build/test/integrationTest, real HTTP framing and
+disconnect/slow-reader checks, concurrency/queue-budget/shutdown regressions,
+PostgreSQL regression and load measurements remain UNVERIFIED. Test directories
+remain local/ignored. When explicitly requested, use isolated fixtures and DB
+containers; do not substitute a mock for a required transport/DB check.
+
+Status: source review, packaging and handoff are ready for stakeholder review.
+Full runtime acceptance remains pending the explicitly deferred checks.
+
 ## Related files
 
 - [Build](build.gradle)
