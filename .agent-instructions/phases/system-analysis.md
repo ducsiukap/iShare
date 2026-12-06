@@ -14,6 +14,7 @@ Before you start, read [../COMMON-RULES.md](../COMMON-RULES.md). Then pick the s
 | Write or revise the Functional Requirement (FR) document of one module (7 gated steps) | [analyzing-functional-requirements](../skills/analyzing-functional-requirements/SKILL.md) | Active |
 | Identify project/module use cases and write detailed US documents (7 gated steps) | [use-case-analysis](../skills/use-case-analysis/SKILL.md) | Active |
 | Derive six-part scenarios for the business flows in each detailed UC group from FR + US (4 steps) | [scenarios](../skills/scenarios/SKILL.md) | Active |
+| Design complete functional variants from FR, use cases and scenarios | [designing-class-diagrams](../skills/designing-class-diagrams/SKILL.md) | Active |
 | Analyse dependencies between modules | `analyzing-dependencies` | Planned |
 | Assess technical feasibility | `assessing-tech-feasibility` | Planned |
 | Architecture, database schema, API contract, ADR, performance analysis | [technical-design](../skills/technical-design/SKILL.md) | Active (Phase 7 and 8) |
@@ -60,6 +61,7 @@ A requirement gap found in a later phase comes back to this phase for that scope
 | Scenario documents (including drafts) | `<input-base>/scenarios/Mxx/SC-Mxx.md`; scenarios is beside input `fr/` and `us/`, module subfolder Mxx comes from FR. Current project: `docs/specs/scenarios/Mxx/`. Reuse the common file across agents; QA, if separate, goes beside SC. |
 | Scenario approval status | Preserve the document status and gaps; the user-requested output location does not imply approval. Intermediate files/caches remain in the agent workspace. |
 | Technical design outputs | `.agents/.claude/system_analysis/output/<architecture or data-model or api or adr or performance>/` |
+| Class diagrams, implementation detail, and report drafts | `.agents/.claude/system_analysis/output/class-design/Mxx-<feature-name>/` |
 | Approved documents | `docs/specs/` — promoted only after stakeholder approval |
 
 ---

@@ -1,0 +1,64 @@
+---
+name: designing-class-diagrams
+description: Split iShare functional scope into design-changing variants and design each confirmed end-to-end actor journey. Produce analysis, implementation detail, and a report with client and server UML.
+---
+
+# Design class and sequence diagrams
+
+Follow [System Analysis](../../phases/system-analysis.md) and [Common Rules](../../COMMON-RULES.md). Read the [M08 worked example](references/m08-report-handling-example.md) for a feature with shared stages and distinct variants. Use the current checkout's requirements and architecture for design decisions.
+
+## Reference material for each deliverable
+
+Use the [reading guide and worked iShare trace](references/class-diagram/README.md) at the corresponding stage. For analysis, follow one of the [three scenario-to-class examples](references/class-diagram/analysis.md). For static design, open [the same example in the design lesson](references/class-diagram/static-design.md) and account for every boundary, visible control, hidden value, data-access operation and participating entity. Apply the method to each common stage as well as to each distinct variant.
+
+For execution and report writing, consult the [sample report, sections 5.1.2–5.1.3](references/class-diagram/report-5.1.2-5.1.3.pdf) and the numbered [client walkthrough](references/class-diagram/client-sequence.md) and [44-step AnalysisService walkthrough](references/class-diagram/analysis-service-sequence.md). Check the design in both directions: trace a user control to its final visible result and trace a returned field back to its projection, entity or constructor. Verify one failure path across FE, HTTP, service and persistence. Template links to these examples are authoring aids. Omit those instructions when publishing a flow. Record implicit ORM behavior accurately and show explicit calls only where the proposed implementation makes them.
+
+## Read the sources and confirm the flow list
+
+**Current FE handoff and ARCH v0.5.** For each screen, read its row in `docs/specs/design/screen-inventory.md`, route and components in `handoff/routes.md` and `handoff/UI-KIT.md`, and applicable decisions in `docs/specs/design/DESIGN.md`. Inspect the matching local artboards under `docs/resources/design/canvas/` for exact controls, actions, labels and states. Trace each documented state to the scenario, component event and API outcome. Identify any proposed state or shared interaction inferred for a related command. Treat the delivered FE documents as the current UI baseline and earlier audit briefs as change history. If two current sources differ, identify the exact discrepancy and the design decision used.
+
+For runs governed by the [parallel rerun brief](../../../.agents/.claude/system_analysis/output/class-design-parallel-8/03-rerun-brief.md), retain its ARCH v0.5 decisions, downstream DB/CD deltas, approved journeys, output paths, conflict register and verification instructions. Apply the current FE handoff above in place of the brief's interim UI baseline. Record dependencies still awaiting DB/CD changes.
+
+For each shared or variant journey, derive the design in order from specific scenario steps: identify its screens, enumerate each input/output/submit control separately, then assign each read and command its inputs, return and logical owner. Map each control to a concrete FE component, typed visible/hidden state, event and HTTP/result handling. Map each operation to its BE owner, signature, data access, entity transition and transaction result. Show the output of each step in the analysis/design document, including for common stages. Use English technical identifiers. Derive the report from the implementation detail by retaining the principal components, significant calls, construction and returns; keep the code-level FE and BE traces in the detail.
+
+1. Read the files directly from the current checkout, including local documentation edits. Use `docs/specs/fr/FR-Mxx.md`, `docs/specs/us/US-Mxx.md` and `docs/specs/scenarios/Mxx/SC-Mxx.md`. Cover main events, alternate and exception paths, postconditions, and GAP entries. Check the architecture and entity/database models under `.agents/.claude/system_analysis/output/` and the UI handoff under `docs/specs/design/` where applicable. Record source paths, versions and approval status. Keep all source reads in this checkout. Search here for a moved source before flagging a missing dependency.
+2. Use FR for approved rules and SC/US to determine actor behavior, timing and postconditions. If SC and ARCH disagree on behavior, follow SC and record the relevant SC step and ARCH section, impact, and proposed ARCH correction. Preserve source approval status. Reuse existing SC GAP IDs. For a gap that can be handled with a reasonable implementation choice, proceed and record the assumption, evidence, and affected behavior. Raise only a real defect or blocker, such as incompatible approved behavior or a missing dependency that prevents the required result.
+3. A flow is one complete journey from the actor's entry or a system trigger to its business outcome. List candidate variants with their actor, start, end, SC/US coverage and the design difference that warrants separation, such as allowed commands, modules written, recipients, or error paths. Keep individual actions and internal branches within the journey. For M08, split by reported target type and keep queue → view → claim → apply measures → conclude in each flow. Present the list and shared steps for confirmation before detailed design unless the user has confirmed the list or authorized an uninterrupted run. In that case, document scope decisions, QA results and unresolved dependencies in the handoff.
+
+## Record analysis and static design
+
+Give each requested feature one folder directly under `.agents/.claude/system_analysis/output/class-design/`, named `Mxx-<feature-name>/` with a kebab-case feature name. Use the feature as the grouping unit and put its variants inside it.
+
+For a from-scratch rerun, start from source documents in a clean staging directory. Recreate the analysis, detail, and report in that order. Validate the staged set before replacing earlier generated output.
+
+- For a single-flow feature such as `M04-comment-and-reply/`, put `analysis-design.md`, `detail.md`, `report.md`, and `diagrams/` at the feature root. Use the [analysis](output/module-analysis-design-template.md), [detail](output/module-design-detail-template.md), and [report](output/module-design-template.md) templates.
+- For a feature with distinct variants such as `M08-report-handling/`, give each variant a child folder such as `M08_post-report/` with the same three filenames and its own `diagrams/`. Keep common stages, the [shared detail](output/module-common-detail-template.md) named `detail.md`, and reusable SVGs in `M08_common/` under the same feature.
+- Embed shared SVGs in each relevant report using relative paths. Run the render tool with the feature folder as its input.
+
+### Analysis steps — ClassDiagram-analysis.pdf
+
+1. Walk the SC steps in actor order. Record the visible screen or dialogue at each step, propose its logical boundary class, and explain when a boundary is reused.
+2. List every relevant input, output, and submit control on that boundary. Use `in`, `out`, and `sub`, including combined roles. State the data shown or captured and which event or operation provides or consumes it.
+3. Derive each operation caused by those controls and each read needed to populate them. Name the operation, give its inputs, outputs or resulting state, and justify its logical owner. Start with the entity returned, then the input entity or smallest entity covering the inputs. Assign cross-entity coordination to the use case and invariants to their entity.
+4. Draw the logical boundaries, operations, entities and their confirmed cardinalities. Use one canonical analysis diagram for variants with the same boundary and control structure, showing variant ownership in that diagram and preserving distinct operations in each flow's analysis. Draw a separate diagram only for a material structural difference. Keep framework names and implementation types in the design.
+
+### Static design steps — ClassDiagram-design.pdf
+
+1. Specify each screen's composition, data sources, conditions and submit behavior from the analysis and handoff. Omit mockups from this report.
+2. Map each logical boundary to concrete pages and components, explaining any splits or merges. Map the visible attributes to typed controls or props and add typed hidden props and state with source, owner, initialization and updates. Put these attributes inside the owning UML class.
+3. Map analytical operations to controller, workflow, service, repository or query and entity methods. For data access, name the DAO equivalent, query, parameters, result and lock or persistence behavior. Inventory declaring and implementing classes, typed inputs and returns, and meaningful failure paths by package and layer. Keep HTTP transport in controller contracts.
+4. Add the participating entity fields, methods and relationships from CD/DB. Draw a canonical client class diagram and one consolidated backend class diagram per distinct design. Reuse the client SVG across flows with the same screens and contracts. Reuse a backend diagram only when the participating classes, responsibility and relationships match. Embed reused design images in every applicable report.
+
+## Specify execution and draw each side
+
+Write the expected implementation in call order. For each numbered message, reconcile caller, owner and method, arguments and their origin, return or error, fields read or assigned, and persistence with the class design and execution contract. Show HTTP mappings, DTO and value-object construction, mapper calls, entity factories or setters, repository calls and returned data, locks, transactions and post-commit effects where they actually occur. For a managed entity returned by a repository, record ORM hydration as implicit. For query projections, show the mapper or constructor used by the design. Keep proposed signatures labeled. Preserve SC command boundaries and distinguish a no-write rejection from a committed non-2xx outcome. For async work, specify dispatch timing, committed payload, handler, state recheck, retry and idempotency.
+
+- **Client:** start at the actor, show page, components or dialog, feature API and `apiFetch` as applicable, then a single `Server` participant at the HTTP boundary. Show UI state and branches by HTTP status and error `code`. For a flow with no client, state its actual trigger.
+- **Server:** start at the controller or job entry point. Show the query fetching a concrete entity, then show the actual caller invoking its domain method or factory on an entity lifeline, followed by the applicable repository save or managed-entity flush at commit. Label methods and arguments as in the detail and class design. Keep rejection branches before mutation when applicable. Show a direct conditional update as a repository operation.
+- Write editable Mermaid fences. In sequence `Note` text, use a comma or `<br/>` in place of a semicolon. Put class members and closing braces on separate lines. Embed a relative SVG immediately after every fence. Use [the render tool](tools/render_mermaid.py) to render with an opaque white background. It reports bad diagrams by Markdown file, line and SVG. Run `--check` and preview the embedded images against a dark background.
+
+## Derive and verify the report
+
+Write **5.x.2 Class diagrams** and **5.x.3 Sequence diagrams** from the detail. Split 5.x.3 into **Client** and **Server**, localized to the report language. Follow the numbered sequence walkthrough in the sample design report, section 5.x.3. Number Mermaid messages with `autonumber`. For every embedded sequence in both detail and report, give a matching numbered walkthrough that identifies caller, callee, message, and branch. Include mapping, construction, handoffs and returns at their original granularity. Reuse the detailed SVG if it is readable across the same scope. Use [the sequence step tool](tools/sync_sequence_steps.py) to synchronize the walkthrough with Mermaid. Keep richer field mappings and implementation notes next to the sequence in detail. Omit standalone visual interface design.
+
+For each tested business path, record the exact SC identifier and event or exception, expected HTTP result, writes, notifications and UI state. Label implementation-only checks separately with their design source. Check that shared and specific diagrams together cover each confirmed journey, links resolve, each SVG matches its Mermaid source, and attributes, calls and effect timing agree across all outputs. Report any failed rendering and open decisions. Follow the phase guide for approval and promotion.
