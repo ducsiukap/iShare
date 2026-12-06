@@ -32,8 +32,10 @@ $RECYCLE.BIN/
 # ---------------------------------------------------------------------------
 # Visual Paradigm: bản sao lưu tự động và khóa phiên
 *.vpp.bak*
+*.vpp.vbak*
 *.vpp.lck
 *.vpp~*
+.vpprefdata/
 # Microsoft Office: tệp khóa khi đang mở (~$Ten.docx, ~$Ten.xlsx, ...)
 ~$*
 # draw.io
