@@ -1,10 +1,10 @@
 ---
 module: SYS
 ma_tai_lieu: DB-CODE-MODULES
-phien_ban: 0.1
-trang_thai: Bản nháp — mapping bảng theo module EC/CD, chờ duyệt
-ngay: 2026-12-01
-nguon: DB-SYS v1.0; CD-SYS v1.0; CD-CODE-MODULES v0.1; EC-CODE-MODULES v0.1
+phien_ban: 0.2
+trang_thai: Ownership theo Q&A/ADR-003, giữ lược đồ logic đã chốt
+ngay: 2026-12-03
+nguon: DB-SYS v1.0; CD-SYS v1.0; CD-CODE-MODULES v0.2; EC-CODE-MODULES v0.2
 pham_vi: Phân chia chủ sở hữu bảng theo module code, giữ nguyên thiết kế CSDL logic
 ---
 # Thiết kế cơ sở dữ liệu theo module code — iShare
@@ -13,9 +13,9 @@ pham_vi: Phân chia chủ sở hữu bảng theo module code, giữ nguyên thi�
 
 Tài liệu này tiếp nối [EC theo module code](../ec/EC-CODE-MODULES.md) và [CD theo module code](../cd/CD-CODE-MODULES.md). Module của mỗi bảng được xác định từ lớp sinh ra bảng; tập bảng, cột, quan hệ, khóa và quyết định loại dư thừa lấy nguyên từ [DB-SYS v1.0](DB-SYS.md). Mapping được kiểm tra khớp ở cả EC và CD, không suy chủ sở hữu từ mã R-Mxx hoặc nơi một nghiệp vụ phát sự kiện.
 
-**Kết quả:** 74 bảng ứng viên từ 74 lớp; giữ quyết định loại 9 bảng, còn **65 bảng với 405 cột, 65 khóa chính và 137 khóa ngoại**. Trong 137 FK cuối có **51 FK nội bộ và 86 FK xuyên module**. Một bảng chỉ có một owner; mọi cột và khóa đi cùng bảng, không chuyển từng cột sang module khác.
+**Kết quả:** 74 bảng ứng viên từ 74 lớp; giữ quyết định loại 9 bảng, còn **65 bảng với 405 cột, 65 khóa chính và 137 khóa ngoại**. Trong 137 FK cuối có **47 FK nội bộ và 90 FK xuyên module**. Một bảng chỉ có một owner; mọi cột và khóa đi cùng bảng, không chuyển từng cột sang module khác.
 
-Đây là bước mapping tiếp theo theo yêu cầu của người dùng, không thiết kế lại nghiệp vụ. Các nhãn Bản nháp của EC/CD mới được giữ nguyên; đối chiếu cấu trúc dùng CD-SYS đã chốt và kiểm tra riêng mapping theo EC/CD mới. Không tự ghi nhận người dùng đã chốt các tài liệu mới.
+Đây là bước mapping tiếp theo theo yêu cầu của người dùng, không thiết kế lại nghiệp vụ. Ownership được chốt qua Q&A/ADR-003; đối chiếu cấu trúc dùng CD-SYS đã chốt và kiểm riêng mapping EC/CD mới. Không suy ra mọi chi tiết runtime đã được triển khai.
 
 **Đối chiếu phương án:** chỉ gom DB-Mxx sẽ ngắn hơn nhưng có thể mất phần hợp nhất như posts.group_holder_id (MD-15); tách thành schema PostgreSQL hoặc đổi tên bảng theo module đòi hỏi migration và chỉnh truy vấn/quyền, vượt phạm vi mapping này. Phương án dùng DB-SYS và chỉ thêm owner code được chọn: không đổi thuật toán/truy vấn nên chưa có căn cứ kết luận hiệu năng tăng; cần duy trì bảng mapping nhưng bảo toàn dữ liệu đã chốt. Owner code là trách nhiệm quản lý dữ liệu, không tự cấp quyền đọc/ghi hoặc tạo ranh giới bảo mật trong database.
 
@@ -25,7 +25,7 @@ Giữ đủ 74 dòng ứng viên để truy vết phương pháp. Cột Sở h�
 
 | Bảng | Từ lớp | Nhóm | Sở hữu | Ghi chú | Sở hữu code | Package lớp nguồn | Trạng thái DB cuối |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| admin_logs | AdminLog | Thực thể | M10 | — | administration | administration.system | Giữ bảng |
+| admin_logs | AdminLog | Thực thể | M10 | — | common | common | Giữ bảng |
 | ai_decision_logs | AiDecisionLog | Thực thể | M13 | — | ai | ai | Giữ bảng |
 | appeals | Appeal | Thực thể | M09 | — | administration | administration.appeal | Giữ bảng |
 | appeal_evidences | AppealEvidence | Thực thể | M09 | — | administration | administration.appeal | Giữ bảng |
@@ -41,7 +41,7 @@ Giữ đủ 74 dòng ứng viên để truy vết phương pháp. Cột Sở h�
 | chosen_topics | ChosenTopic | Liên kết | M05 | — | topic | topic | Giữ bảng |
 | comments | Comment | Thực thể | M04 | — | post | post | Giữ bảng |
 | comment_stats | CommentStat | Thống kê | M15 | Lớp thống kê: các cột được xét loại ở bước 5 | statistics | statistics.dashboard | Đã loại — không tạo lại |
-| config_switches | ConfigSwitch | Thực thể | M10 | — | administration | administration.system | Giữ bảng |
+| config_switches | ConfigSwitch | Thực thể | M10 | — | common | common | Giữ bảng |
 | conversations | Conversation | Thực thể | M16 | — | chat | chat | Giữ bảng |
 | conversation_members | ConversationMember | Liên kết | M16 | — | chat | chat | Giữ bảng |
 | counted_upvoters | CountedUpvoter | Liên kết | M07 | — | notification | notification | Giữ bảng |
@@ -58,7 +58,7 @@ Giữ đủ 74 dòng ứng viên để truy vết phương pháp. Cột Sở h�
 | magic_links | MagicLink | Thực thể | M01 | — | user | user | Giữ bảng |
 | mentions | Mention | Thực thể | M01 | — | post | post | Giữ bảng |
 | messages | Message | Thực thể | M16 | — | chat | chat | Giữ bảng |
-| moderation_logs | ModerationLog | Thực thể | M08 | — | administration | administration.system | Giữ bảng |
+| moderation_logs | ModerationLog | Thực thể | M08 | — | common | common | Giữ bảng |
 | muted_conversations | MutedConversation | Liên kết | M07 | — | notification | notification | Giữ bảng |
 | muted_posts | MutedPost | Liên kết | M07 | — | notification | notification | Giữ bảng |
 | notifications | Notification | Thực thể | M07 | — | notification | notification | Giữ bảng |
@@ -673,13 +673,13 @@ Giữ 138 quan hệ bước chuyển bảng: 134 quan hệ thành phần–toàn
 | R-M08-16 | user_warning_statuses | users | 1-1 | Tách riêng | Không gộp: users là bảng của M01. Tách riêng; khóa ngoại ở user_warning_statuses (lớp toàn thể giữ user): user_id, Duy nhất (mỗi tài khoản đúng một trạng thái cảnh cáo) | user | user | Giữ quan hệ |
 | R-M08-17 | users | bans | 1-n | Tách riêng | — | user | administration | Giữ quan hệ |
 | R-M08-18 | users | bans | 1-n | Tách riêng | — | user | administration | Giữ quan hệ |
-| R-M08-19 | users | moderation_logs | 1-n | Tách riêng | — | user | administration | Giữ quan hệ |
-| R-M08-20 | users | moderation_logs | 1-n | Tách riêng | — | user | administration | Giữ quan hệ |
-| R-M08-21 | posts | moderation_logs | 1-n | Tách riêng | — | post | administration | Giữ quan hệ |
-| R-M08-22 | comments | moderation_logs | 1-n | Tách riêng | — | post | administration | Giữ quan hệ |
-| R-M08-23 | groups | moderation_logs | 1-n | Tách riêng | — | group | administration | Giữ quan hệ |
-| R-M08-24 | tags | moderation_logs | 1-n | Tách riêng | — | topic | administration | Giữ quan hệ |
-| R-M08-25 | report_cases | moderation_logs | 1-n | Tách riêng | — | administration | administration | Giữ quan hệ |
+| R-M08-19 | users | moderation_logs | 1-n | Tách riêng | — | user | common | Giữ quan hệ |
+| R-M08-20 | users | moderation_logs | 1-n | Tách riêng | — | user | common | Giữ quan hệ |
+| R-M08-21 | posts | moderation_logs | 1-n | Tách riêng | — | post | common | Giữ quan hệ |
+| R-M08-22 | comments | moderation_logs | 1-n | Tách riêng | — | post | common | Giữ quan hệ |
+| R-M08-23 | groups | moderation_logs | 1-n | Tách riêng | — | group | common | Giữ quan hệ |
+| R-M08-24 | tags | moderation_logs | 1-n | Tách riêng | — | topic | common | Giữ quan hệ |
+| R-M08-25 | report_cases | moderation_logs | 1-n | Tách riêng | — | administration | common | Giữ quan hệ |
 | R-M09-01 | appeals | appeal_evidences | 1-n | Tách riêng | — | administration | administration | Giữ quan hệ |
 | R-M09-02 | users | appeals | 1-n | Tách riêng | — | user | administration | Giữ quan hệ |
 | R-M09-03 | users | appeals | 1-n | Tách riêng | — | user | administration | Giữ quan hệ |
@@ -690,17 +690,17 @@ Giữ 138 quan hệ bước chuyển bảng: 134 quan hệ thành phần–toàn
 | R-M09-08 | posts | appeals | 1-n | Tách riêng | — | post | administration | Giữ quan hệ |
 | R-M10-01 | users | proposals | 1-n | Tách riêng | — | user | administration | Giữ quan hệ |
 | R-M10-02 | users | proposals | 1-n | Tách riêng | — | user | administration | Giữ quan hệ |
-| R-M10-03 | users | admin_logs | 1-n | Tách riêng | — | user | administration | Giữ quan hệ |
-| R-M10-04 | users | admin_logs | 1-n | Tách riêng | — | user | administration | Giữ quan hệ |
-| R-M10-05 | config_switches | admin_logs | 1-n | Tách riêng | — | administration | administration | Giữ quan hệ |
-| R-M10-06 | banners | admin_logs | 1-n | Tách riêng | — | administration | administration | Giữ quan hệ |
-| R-M10-07 | posts | admin_logs | 1-n | Tách riêng | — | post | administration | Giữ quan hệ |
-| R-M10-08 | comments | admin_logs | 1-n | Tách riêng | — | post | administration | Giữ quan hệ |
-| R-M10-09 | groups | admin_logs | 1-n | Tách riêng | — | group | administration | Giữ quan hệ |
-| R-M10-10 | report_cases | admin_logs | 1-n | Tách riêng | — | administration | administration | Giữ quan hệ |
-| R-M10-11 | appeals | admin_logs | 1-n | Tách riêng | — | administration | administration | Giữ quan hệ |
-| R-M10-12 | topics | admin_logs | 1-n | Tách riêng | — | topic | administration | Giữ quan hệ |
-| R-M10-13 | tags | admin_logs | 1-n | Tách riêng | — | topic | administration | Giữ quan hệ |
+| R-M10-03 | users | admin_logs | 1-n | Tách riêng | — | user | common | Giữ quan hệ |
+| R-M10-04 | users | admin_logs | 1-n | Tách riêng | — | user | common | Giữ quan hệ |
+| R-M10-05 | config_switches | admin_logs | 1-n | Tách riêng | — | common | common | Giữ quan hệ |
+| R-M10-06 | banners | admin_logs | 1-n | Tách riêng | — | administration | common | Giữ quan hệ |
+| R-M10-07 | posts | admin_logs | 1-n | Tách riêng | — | post | common | Giữ quan hệ |
+| R-M10-08 | comments | admin_logs | 1-n | Tách riêng | — | post | common | Giữ quan hệ |
+| R-M10-09 | groups | admin_logs | 1-n | Tách riêng | — | group | common | Giữ quan hệ |
+| R-M10-10 | report_cases | admin_logs | 1-n | Tách riêng | — | administration | common | Giữ quan hệ |
+| R-M10-11 | appeals | admin_logs | 1-n | Tách riêng | — | administration | common | Giữ quan hệ |
+| R-M10-12 | topics | admin_logs | 1-n | Tách riêng | — | topic | common | Giữ quan hệ |
+| R-M10-13 | tags | admin_logs | 1-n | Tách riêng | — | topic | common | Giữ quan hệ |
 | R-M10-14 | banners | banner_dismissals | 1-n | Tách riêng | — | administration | administration | Giữ quan hệ |
 | R-M10-15 | users | banner_dismissals | 1-n | Tách riêng | — | user | administration | Giữ quan hệ |
 | R-M11-01 | users | groups | 1-n | Tách riêng | — | user | group | Giữ quan hệ |
@@ -901,13 +901,13 @@ Giữ nguyên các quyết định id riêng, khóa kế thừa hoặc không c�
 | user_warning_statuses | user_id | `bigint` | Không | Có | users(id) | R-M08-16 | 1-1 tách riêng: mỗi dòng users ứng với nhiều nhất một dòng user_warning_statuses | user | user | Giữ FK |
 | bans | banned_user_id | `bigint` | Không | Không | users(id) | R-M08-17 | 1 users – n bans | administration | user | Giữ FK |
 | bans | banned_by_id | `bigint` | Không | Không | users(id) | R-M08-18 | 1 users – n bans | administration | user | Giữ FK |
-| moderation_logs | actor_id | `bigint` | Có | Không | users(id) | R-M08-19 | 1 users – n moderation_logs | administration | user | Giữ FK |
-| moderation_logs | target_user_id | `bigint` | Có | Không | users(id) | R-M08-20 | 1 users – n moderation_logs | administration | user | Giữ FK |
-| moderation_logs | post_id | `bigint` | Có | Không | posts(id) | R-M08-21 | 1 posts – n moderation_logs | administration | post | Giữ FK |
-| moderation_logs | comment_id | `bigint` | Có | Không | comments(id) | R-M08-22 | 1 comments – n moderation_logs | administration | post | Giữ FK |
-| moderation_logs | group_id | `bigint` | Có | Không | groups(id) | R-M08-23 | 1 groups – n moderation_logs | administration | group | Giữ FK |
-| moderation_logs | tag_id | `bigint` | Có | Không | tags(id) | R-M08-24 | 1 tags – n moderation_logs | administration | topic | Giữ FK |
-| moderation_logs | report_case_id | `bigint` | Có | Không | report_cases(id) | R-M08-25 | 1 report_cases – n moderation_logs | administration | administration | Giữ FK |
+| moderation_logs | actor_id | `bigint` | Có | Không | users(id) | R-M08-19 | 1 users – n moderation_logs | common | user | Giữ FK |
+| moderation_logs | target_user_id | `bigint` | Có | Không | users(id) | R-M08-20 | 1 users – n moderation_logs | common | user | Giữ FK |
+| moderation_logs | post_id | `bigint` | Có | Không | posts(id) | R-M08-21 | 1 posts – n moderation_logs | common | post | Giữ FK |
+| moderation_logs | comment_id | `bigint` | Có | Không | comments(id) | R-M08-22 | 1 comments – n moderation_logs | common | post | Giữ FK |
+| moderation_logs | group_id | `bigint` | Có | Không | groups(id) | R-M08-23 | 1 groups – n moderation_logs | common | group | Giữ FK |
+| moderation_logs | tag_id | `bigint` | Có | Không | tags(id) | R-M08-24 | 1 tags – n moderation_logs | common | topic | Giữ FK |
+| moderation_logs | report_case_id | `bigint` | Có | Không | report_cases(id) | R-M08-25 | 1 report_cases – n moderation_logs | common | administration | Giữ FK |
 | appeal_evidences | appeal_id | `bigint` | Không | Không | appeals(id) | R-M09-01 | 1 appeals – n appeal_evidences | administration | administration | Giữ FK |
 | appeals | appellant_id | `bigint` | Không | Không | users(id) | R-M09-02 | 1 users – n appeals | administration | user | Giữ FK |
 | appeals | holder_id | `bigint` | Có | Không | users(id) | R-M09-03 | 1 users – n appeals | administration | user | Giữ FK |
@@ -918,17 +918,17 @@ Giữ nguyên các quyết định id riêng, khóa kế thừa hoặc không c�
 | appeals | post_id | `bigint` | Có | Không | posts(id) | R-M09-08 | 1 posts – n appeals | administration | post | Giữ FK |
 | proposals | sender_id | `bigint` | Không | Không | users(id) | R-M10-01 | 1 users – n proposals | administration | user | Giữ FK |
 | proposals | nominee_id | `bigint` | Không | Không | users(id) | R-M10-02 | 1 users – n proposals | administration | user | Giữ FK |
-| admin_logs | actor_id | `bigint` | Có | Không | users(id) | R-M10-03 | 1 users – n admin_logs | administration | user | Giữ FK |
-| admin_logs | target_user_id | `bigint` | Có | Không | users(id) | R-M10-04 | 1 users – n admin_logs | administration | user | Giữ FK |
-| admin_logs | config_switch_id | `bigint` | Có | Không | config_switches(id) | R-M10-05 | 1 config_switches – n admin_logs | administration | administration | Giữ FK |
-| admin_logs | banner_id | `bigint` | Có | Không | banners(id) | R-M10-06 | 1 banners – n admin_logs | administration | administration | Giữ FK |
-| admin_logs | post_id | `bigint` | Có | Không | posts(id) | R-M10-07 | 1 posts – n admin_logs | administration | post | Giữ FK |
-| admin_logs | comment_id | `bigint` | Có | Không | comments(id) | R-M10-08 | 1 comments – n admin_logs | administration | post | Giữ FK |
-| admin_logs | group_id | `bigint` | Có | Không | groups(id) | R-M10-09 | 1 groups – n admin_logs | administration | group | Giữ FK |
-| admin_logs | report_case_id | `bigint` | Có | Không | report_cases(id) | R-M10-10 | 1 report_cases – n admin_logs | administration | administration | Giữ FK |
-| admin_logs | appeal_id | `bigint` | Có | Không | appeals(id) | R-M10-11 | 1 appeals – n admin_logs | administration | administration | Giữ FK |
-| admin_logs | topic_id | `bigint` | Có | Không | topics(id) | R-M10-12 | 1 topics – n admin_logs | administration | topic | Giữ FK |
-| admin_logs | tag_id | `bigint` | Có | Không | tags(id) | R-M10-13 | 1 tags – n admin_logs | administration | topic | Giữ FK |
+| admin_logs | actor_id | `bigint` | Có | Không | users(id) | R-M10-03 | 1 users – n admin_logs | common | user | Giữ FK |
+| admin_logs | target_user_id | `bigint` | Có | Không | users(id) | R-M10-04 | 1 users – n admin_logs | common | user | Giữ FK |
+| admin_logs | config_switch_id | `bigint` | Có | Không | config_switches(id) | R-M10-05 | 1 config_switches – n admin_logs | common | common | Giữ FK |
+| admin_logs | banner_id | `bigint` | Có | Không | banners(id) | R-M10-06 | 1 banners – n admin_logs | common | administration | Giữ FK |
+| admin_logs | post_id | `bigint` | Có | Không | posts(id) | R-M10-07 | 1 posts – n admin_logs | common | post | Giữ FK |
+| admin_logs | comment_id | `bigint` | Có | Không | comments(id) | R-M10-08 | 1 comments – n admin_logs | common | post | Giữ FK |
+| admin_logs | group_id | `bigint` | Có | Không | groups(id) | R-M10-09 | 1 groups – n admin_logs | common | group | Giữ FK |
+| admin_logs | report_case_id | `bigint` | Có | Không | report_cases(id) | R-M10-10 | 1 report_cases – n admin_logs | common | administration | Giữ FK |
+| admin_logs | appeal_id | `bigint` | Có | Không | appeals(id) | R-M10-11 | 1 appeals – n admin_logs | common | administration | Giữ FK |
+| admin_logs | topic_id | `bigint` | Có | Không | topics(id) | R-M10-12 | 1 topics – n admin_logs | common | topic | Giữ FK |
+| admin_logs | tag_id | `bigint` | Có | Không | tags(id) | R-M10-13 | 1 tags – n admin_logs | common | topic | Giữ FK |
 | banner_dismissals | banner_id | `bigint` | Không | Không | banners(id) | R-M10-14 | 1 banners – n banner_dismissals | administration | administration | Giữ FK |
 | banner_dismissals | user_id | `bigint` | Không | Không | users(id) | R-M10-15 | 1 users – n banner_dismissals | administration | user | Giữ FK |
 | groups | creator_id | `bigint` | Không | Không | users(id) | R-M11-01 | 1 users – n groups | group | user | Giữ FK |
@@ -1561,7 +1561,7 @@ Chép nguyên từ DB-SYS. Giữ cả các quyết định MD-08, MD-13…MD-19;
 
 ## 9. Câu hỏi về thay đổi mô hình
 
-Không phát sinh lựa chọn mới về bảng, cột, khóa hoặc loại dư thừa trong lần mapping này. Bản trình bày mới chưa tự chuyển sang trạng thái Đã chốt.
+Không phát sinh lựa chọn mới về bảng, cột, khóa hoặc loại dư thừa trong lần mapping này. Ownership CODE-MODULES được chốt theo Q&A/ADR-003; lược đồ logic BA giữ nguyên, chưa chứng minh schema runtime.
 
 | Mã | Loại | Câu hỏi | Trả lời | Ghi vào |
 | --- | --- | --- | --- | --- |
@@ -1572,7 +1572,7 @@ Mỗi bảng cuối xuất hiện đúng một lần trong phần cột theo mod
 
 | Module | Bảng ứng viên | Bảng đã loại | Bảng cuối | Cột cuối | PK | FK ở bảng sở hữu | FK đi vào từ module khác | Các bảng cuối |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [common](#db-code-common) | 0 | 0 | 0 | 0 | 0 | 0 | 0 | Không có bảng |
+| [common](#db-code-common) | 3 | 0 | 3 | 31 | 3 | 18 | 0 | admin_logs, config_switches, moderation_logs |
 | [user](#db-code-user) | 8 | 0 | 8 | 47 | 8 | 7 | 46 | login_sessions, magic_links, policy_consents, policy_versions, profiles, reactivation_codes, user_warning_statuses, users |
 | [topic](#db-code-topic) | 8 | 0 | 8 | 27 | 8 | 11 | 6 | chosen_topics, post_tags, post_topics, suggested_topics, tags, topic_suggestion_feedbacks, topic_suggestions, topics |
 | [post](#db-code-post) | 9 | 0 | 9 | 78 | 9 | 19 | 20 | comments, mentions, poll_options, poll_selections, polls, post_attachments, post_revisions, posts, upvotes |
@@ -1582,10 +1582,10 @@ Mỗi bảng cuối xuất hiện đúng một lần trong phần cột theo mod
 | [notification](#db-code-notification) | 6 | 0 | 6 | 37 | 6 | 20 | 0 | counted_upvoters, muted_conversations, muted_posts, notification_emails, notification_settings, notifications |
 | [chat](#db-code-chat) | 5 | 0 | 5 | 29 | 5 | 10 | 1 | chat_join_requests, chat_member_proposals, conversation_members, conversations, messages |
 | [ai](#db-code-ai) | 2 | 0 | 2 | 12 | 2 | 3 | 0 | ai_decision_logs, post_summaries |
-| [administration](#db-code-administration) | 13 | 0 | 13 | 109 | 13 | 47 | 5 | admin_logs, appeal_evidences, appeals, banner_dismissals, banners, bans, config_switches, moderation_logs, proposals, report_cases, report_evidences, reports, warnings |
+| [administration](#db-code-administration) | 10 | 0 | 10 | 78 | 10 | 29 | 9 | appeal_evidences, appeals, banner_dismissals, banners, bans, proposals, report_cases, report_evidences, reports, warnings |
 | [statistics](#db-code-statistics) | 13 | 8 | 5 | 20 | 5 | 5 | 2 | badges, earned_badges, earned_titles, leaderboard_entries, leaderboards |
 
-**Tổng:** 74 ứng viên − 9 đã loại = 65 bảng cuối; 405 cột; 65 PK; 137 FK = 51 nội bộ + 86 xuyên module. common không có bảng nghiệp vụ; statistics.dashboard không có bảng lưu riêng, năm bảng statistics đều thuộc reward.
+**Tổng:** 74 ứng viên − 9 đã loại = 65 bảng cuối; 405 cột; 65 PK; 137 FK = 47 nội bộ + 90 xuyên module. common sở hữu ba bảng audit/config; statistics.dashboard không có bảng lưu riêng, năm bảng statistics đều thuộc reward.
 
 <a id="db-code-common"></a>
 
@@ -1593,15 +1593,70 @@ Mỗi bảng cuối xuất hiện đúng một lần trong phần cột theo mod
 
 #### 10.1.1 Bảng được gán cho module
 
-Không có lớp EC/CD được giao cho common nên không thêm bảng cho tiện ích upload, SSE, claim, SMTP hay cổng audit. Audit/config/email giữ owner đã xác định ở EC/CD.
+| Bảng | Từ lớp | BA gốc | Package lớp nguồn | Trạng thái |
+| --- | --- | --- | --- | --- |
+| admin_logs | AdminLog | M10 | common | Giữ bảng |
+| config_switches | ConfigSwitch | M10 | common | Giữ bảng |
+| moderation_logs | ModerationLog | M08 | common | Giữ bảng |
 
 #### 10.1.2 Đầy đủ cột của các bảng cuối
 
-Không có bảng lưu trong lược đồ cuối của module này.
+| Bảng | Cột | Kiểu | Khóa | Null | Duy nhất | Tham chiếu |
+| --- | --- | --- | --- | --- | --- | --- |
+| admin_logs | id | `bigint` | PK | Không | Có | — |
+| admin_logs | action_type | `varchar(30)` | — | Không | Không | — |
+| admin_logs | reason | `text` | — | Có | Không | — |
+| admin_logs | created_at | `timestamptz` | — | Không | Không | — |
+| admin_logs | is_by_system | `boolean` | — | Không | Không | — |
+| admin_logs | actor_id | `bigint` | FK | Có | Không | users(id) |
+| admin_logs | target_user_id | `bigint` | FK | Có | Không | users(id) |
+| admin_logs | config_switch_id | `bigint` | FK | Có | Không | config_switches(id) |
+| admin_logs | banner_id | `bigint` | FK | Có | Không | banners(id) |
+| admin_logs | post_id | `bigint` | FK | Có | Không | posts(id) |
+| admin_logs | comment_id | `bigint` | FK | Có | Không | comments(id) |
+| admin_logs | group_id | `bigint` | FK | Có | Không | groups(id) |
+| admin_logs | report_case_id | `bigint` | FK | Có | Không | report_cases(id) |
+| admin_logs | appeal_id | `bigint` | FK | Có | Không | appeals(id) |
+| admin_logs | topic_id | `bigint` | FK | Có | Không | topics(id) |
+| admin_logs | tag_id | `bigint` | FK | Có | Không | tags(id) |
+| config_switches | id | `bigint` | PK | Không | Có | — |
+| config_switches | name | `varchar(30)` | — | Không | Có | — |
+| config_switches | status | `varchar(30)` | — | Không | Không | — |
+| moderation_logs | id | `bigint` | PK | Không | Có | — |
+| moderation_logs | action_type | `varchar(30)` | — | Không | Không | — |
+| moderation_logs | reason | `text` | — | Không | Không | — |
+| moderation_logs | created_at | `timestamptz` | — | Không | Không | — |
+| moderation_logs | is_by_ai | `boolean` | — | Không | Không | — |
+| moderation_logs | actor_id | `bigint` | FK | Có | Không | users(id) |
+| moderation_logs | target_user_id | `bigint` | FK | Có | Không | users(id) |
+| moderation_logs | post_id | `bigint` | FK | Có | Không | posts(id) |
+| moderation_logs | comment_id | `bigint` | FK | Có | Không | comments(id) |
+| moderation_logs | group_id | `bigint` | FK | Có | Không | groups(id) |
+| moderation_logs | tag_id | `bigint` | FK | Có | Không | tags(id) |
+| moderation_logs | report_case_id | `bigint` | FK | Có | Không | report_cases(id) |
 
 #### 10.1.3 FK tại các bảng module sở hữu
 
-Không có FK ở bảng sở hữu.
+| Bảng | Cột | Kiểu | Null | Duy nhất | Tham chiếu | Từ quan hệ | Ghi chú | Module đích | Phạm vi |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| moderation_logs | actor_id | `bigint` | Có | Không | users(id) | R-M08-19 | 1 users – n moderation_logs | user | Xuyên module |
+| moderation_logs | target_user_id | `bigint` | Có | Không | users(id) | R-M08-20 | 1 users – n moderation_logs | user | Xuyên module |
+| moderation_logs | post_id | `bigint` | Có | Không | posts(id) | R-M08-21 | 1 posts – n moderation_logs | post | Xuyên module |
+| moderation_logs | comment_id | `bigint` | Có | Không | comments(id) | R-M08-22 | 1 comments – n moderation_logs | post | Xuyên module |
+| moderation_logs | group_id | `bigint` | Có | Không | groups(id) | R-M08-23 | 1 groups – n moderation_logs | group | Xuyên module |
+| moderation_logs | tag_id | `bigint` | Có | Không | tags(id) | R-M08-24 | 1 tags – n moderation_logs | topic | Xuyên module |
+| moderation_logs | report_case_id | `bigint` | Có | Không | report_cases(id) | R-M08-25 | 1 report_cases – n moderation_logs | administration | Xuyên module |
+| admin_logs | actor_id | `bigint` | Có | Không | users(id) | R-M10-03 | 1 users – n admin_logs | user | Xuyên module |
+| admin_logs | target_user_id | `bigint` | Có | Không | users(id) | R-M10-04 | 1 users – n admin_logs | user | Xuyên module |
+| admin_logs | config_switch_id | `bigint` | Có | Không | config_switches(id) | R-M10-05 | 1 config_switches – n admin_logs | common | Nội bộ |
+| admin_logs | banner_id | `bigint` | Có | Không | banners(id) | R-M10-06 | 1 banners – n admin_logs | administration | Xuyên module |
+| admin_logs | post_id | `bigint` | Có | Không | posts(id) | R-M10-07 | 1 posts – n admin_logs | post | Xuyên module |
+| admin_logs | comment_id | `bigint` | Có | Không | comments(id) | R-M10-08 | 1 comments – n admin_logs | post | Xuyên module |
+| admin_logs | group_id | `bigint` | Có | Không | groups(id) | R-M10-09 | 1 groups – n admin_logs | group | Xuyên module |
+| admin_logs | report_case_id | `bigint` | Có | Không | report_cases(id) | R-M10-10 | 1 report_cases – n admin_logs | administration | Xuyên module |
+| admin_logs | appeal_id | `bigint` | Có | Không | appeals(id) | R-M10-11 | 1 appeals – n admin_logs | administration | Xuyên module |
+| admin_logs | topic_id | `bigint` | Có | Không | topics(id) | R-M10-12 | 1 topics – n admin_logs | topic | Xuyên module |
+| admin_logs | tag_id | `bigint` | Có | Không | tags(id) | R-M10-13 | 1 tags – n admin_logs | topic | Xuyên module |
 
 #### 10.1.4 Tham chiếu đi vào từ module khác
 
@@ -1723,15 +1778,15 @@ Bảng sở hữu hiển thị đầy đủ cột cuối và các FK đi ra. B�
 | R-M08-13 | administration | warnings.issued_by_id | users(id) |
 | R-M08-17 | administration | bans.banned_user_id | users(id) |
 | R-M08-18 | administration | bans.banned_by_id | users(id) |
-| R-M08-19 | administration | moderation_logs.actor_id | users(id) |
-| R-M08-20 | administration | moderation_logs.target_user_id | users(id) |
+| R-M08-19 | common | moderation_logs.actor_id | users(id) |
+| R-M08-20 | common | moderation_logs.target_user_id | users(id) |
 | R-M09-02 | administration | appeals.appellant_id | users(id) |
 | R-M09-03 | administration | appeals.holder_id | users(id) |
 | R-M09-04 | administration | appeals.concluded_by_id | users(id) |
 | R-M10-01 | administration | proposals.sender_id | users(id) |
 | R-M10-02 | administration | proposals.nominee_id | users(id) |
-| R-M10-03 | administration | admin_logs.actor_id | users(id) |
-| R-M10-04 | administration | admin_logs.target_user_id | users(id) |
+| R-M10-03 | common | admin_logs.actor_id | users(id) |
+| R-M10-04 | common | admin_logs.target_user_id | users(id) |
 | R-M10-15 | administration | banner_dismissals.user_id | users(id) |
 | R-M11-01 | group | groups.creator_id | users(id) |
 | R-M11-02 | group | group_members.user_id | users(id) |
@@ -1825,9 +1880,9 @@ Bảng sở hữu hiển thị đầy đủ cột cuối và các FK đi ra. B�
 | Mã tra | Module nguồn | Bảng và cột nguồn | Tham chiếu |
 | --- | --- | --- | --- |
 | R-M07-17 | interaction | follows.topic_id | topics(id) |
-| R-M08-24 | administration | moderation_logs.tag_id | tags(id) |
-| R-M10-12 | administration | admin_logs.topic_id | topics(id) |
-| R-M10-13 | administration | admin_logs.tag_id | tags(id) |
+| R-M08-24 | common | moderation_logs.tag_id | tags(id) |
+| R-M10-12 | common | admin_logs.topic_id | topics(id) |
+| R-M10-13 | common | admin_logs.tag_id | tags(id) |
 | R-M05-15 | discovery | topic_trending_stats.topic_id | topics(id) |
 | R-M05-16 | discovery | tag_trending_stats.tag_id | tags(id) |
 
@@ -1979,11 +2034,11 @@ Bảng sở hữu hiển thị đầy đủ cột cuối và các FK đi ra. B�
 | R-M08-05 | administration | report_cases.comment_id | comments(id) |
 | R-M08-14 | administration | warnings.post_id | posts(id) |
 | R-M08-15 | administration | warnings.comment_id | comments(id) |
-| R-M08-21 | administration | moderation_logs.post_id | posts(id) |
-| R-M08-22 | administration | moderation_logs.comment_id | comments(id) |
+| R-M08-21 | common | moderation_logs.post_id | posts(id) |
+| R-M08-22 | common | moderation_logs.comment_id | comments(id) |
 | R-M09-08 | administration | appeals.post_id | posts(id) |
-| R-M10-07 | administration | admin_logs.post_id | posts(id) |
-| R-M10-08 | administration | admin_logs.comment_id | comments(id) |
+| R-M10-07 | common | admin_logs.post_id | posts(id) |
+| R-M10-08 | common | admin_logs.comment_id | comments(id) |
 | R-M13-01 | ai | ai_decision_logs.post_id | posts(id) |
 | R-M13-02 | ai | ai_decision_logs.comment_id | comments(id) |
 | R-M13-03 | ai | post_summaries.post_id | posts(id) |
@@ -2107,8 +2162,8 @@ Bảng sở hữu hiển thị đầy đủ cột cuối và các FK đi ra. B�
 | R-M03-06 | post | posts.group_id | groups(id) |
 | R-M07-07 | notification | notifications.group_id | groups(id) |
 | R-M08-07 | administration | report_cases.group_id | groups(id) |
-| R-M08-23 | administration | moderation_logs.group_id | groups(id) |
-| R-M10-09 | administration | admin_logs.group_id | groups(id) |
+| R-M08-23 | common | moderation_logs.group_id | groups(id) |
+| R-M10-09 | common | admin_logs.group_id | groups(id) |
 | R-M11-09 | post | posts.group_holder_id | group_members(id) |
 
 #### 10.6.5 Sơ đồ database của module
@@ -2395,14 +2450,11 @@ Bảng sở hữu hiển thị đầy đủ cột cuối và các FK đi ra. B�
 
 | Bảng | Từ lớp | BA gốc | Package lớp nguồn | Trạng thái |
 | --- | --- | --- | --- | --- |
-| admin_logs | AdminLog | M10 | administration.system | Giữ bảng |
 | appeals | Appeal | M09 | administration.appeal | Giữ bảng |
 | appeal_evidences | AppealEvidence | M09 | administration.appeal | Giữ bảng |
 | bans | Ban | M08 | administration.sanction | Giữ bảng |
 | banners | Banner | M10 | administration.system | Giữ bảng |
 | banner_dismissals | BannerDismissal | M10 | administration.system | Giữ bảng |
-| config_switches | ConfigSwitch | M10 | administration.system | Giữ bảng |
-| moderation_logs | ModerationLog | M08 | administration.system | Giữ bảng |
 | proposals | Proposal | M10 | administration.system | Giữ bảng |
 | reports | Report | M08 | administration.report | Giữ bảng |
 | report_cases | ReportCase | M08 | administration.report | Giữ bảng |
@@ -2413,22 +2465,6 @@ Bảng sở hữu hiển thị đầy đủ cột cuối và các FK đi ra. B�
 
 | Bảng | Cột | Kiểu | Khóa | Null | Duy nhất | Tham chiếu |
 | --- | --- | --- | --- | --- | --- | --- |
-| admin_logs | id | `bigint` | PK | Không | Có | — |
-| admin_logs | action_type | `varchar(30)` | — | Không | Không | — |
-| admin_logs | reason | `text` | — | Có | Không | — |
-| admin_logs | created_at | `timestamptz` | — | Không | Không | — |
-| admin_logs | is_by_system | `boolean` | — | Không | Không | — |
-| admin_logs | actor_id | `bigint` | FK | Có | Không | users(id) |
-| admin_logs | target_user_id | `bigint` | FK | Có | Không | users(id) |
-| admin_logs | config_switch_id | `bigint` | FK | Có | Không | config_switches(id) |
-| admin_logs | banner_id | `bigint` | FK | Có | Không | banners(id) |
-| admin_logs | post_id | `bigint` | FK | Có | Không | posts(id) |
-| admin_logs | comment_id | `bigint` | FK | Có | Không | comments(id) |
-| admin_logs | group_id | `bigint` | FK | Có | Không | groups(id) |
-| admin_logs | report_case_id | `bigint` | FK | Có | Không | report_cases(id) |
-| admin_logs | appeal_id | `bigint` | FK | Có | Không | appeals(id) |
-| admin_logs | topic_id | `bigint` | FK | Có | Không | topics(id) |
-| admin_logs | tag_id | `bigint` | FK | Có | Không | tags(id) |
 | appeals | id | `bigint` | PK | Không | Có | — |
 | appeals | type | `varchar(30)` | — | Không | Không | — |
 | appeals | explanation | `text` | — | Không | Không | — |
@@ -2464,21 +2500,6 @@ Bảng sở hữu hiển thị đầy đủ cột cuối và các FK đi ra. B�
 | banner_dismissals | id | `bigint` | PK | Không | Có | — |
 | banner_dismissals | banner_id | `bigint` | FK | Không | Không | banners(id) |
 | banner_dismissals | user_id | `bigint` | FK | Không | Không | users(id) |
-| config_switches | id | `bigint` | PK | Không | Có | — |
-| config_switches | name | `varchar(30)` | — | Không | Có | — |
-| config_switches | status | `varchar(30)` | — | Không | Không | — |
-| moderation_logs | id | `bigint` | PK | Không | Có | — |
-| moderation_logs | action_type | `varchar(30)` | — | Không | Không | — |
-| moderation_logs | reason | `text` | — | Không | Không | — |
-| moderation_logs | created_at | `timestamptz` | — | Không | Không | — |
-| moderation_logs | is_by_ai | `boolean` | — | Không | Không | — |
-| moderation_logs | actor_id | `bigint` | FK | Có | Không | users(id) |
-| moderation_logs | target_user_id | `bigint` | FK | Có | Không | users(id) |
-| moderation_logs | post_id | `bigint` | FK | Có | Không | posts(id) |
-| moderation_logs | comment_id | `bigint` | FK | Có | Không | comments(id) |
-| moderation_logs | group_id | `bigint` | FK | Có | Không | groups(id) |
-| moderation_logs | tag_id | `bigint` | FK | Có | Không | tags(id) |
-| moderation_logs | report_case_id | `bigint` | FK | Có | Không | report_cases(id) |
 | proposals | id | `bigint` | PK | Không | Có | — |
 | proposals | type | `varchar(30)` | — | Không | Không | — |
 | proposals | sent_at | `timestamptz` | — | Không | Không | — |
@@ -2544,13 +2565,6 @@ Bảng sở hữu hiển thị đầy đủ cột cuối và các FK đi ra. B�
 | warnings | comment_id | `bigint` | Có | Không | comments(id) | R-M08-15 | 1 comments – n warnings | post | Xuyên module |
 | bans | banned_user_id | `bigint` | Không | Không | users(id) | R-M08-17 | 1 users – n bans | user | Xuyên module |
 | bans | banned_by_id | `bigint` | Không | Không | users(id) | R-M08-18 | 1 users – n bans | user | Xuyên module |
-| moderation_logs | actor_id | `bigint` | Có | Không | users(id) | R-M08-19 | 1 users – n moderation_logs | user | Xuyên module |
-| moderation_logs | target_user_id | `bigint` | Có | Không | users(id) | R-M08-20 | 1 users – n moderation_logs | user | Xuyên module |
-| moderation_logs | post_id | `bigint` | Có | Không | posts(id) | R-M08-21 | 1 posts – n moderation_logs | post | Xuyên module |
-| moderation_logs | comment_id | `bigint` | Có | Không | comments(id) | R-M08-22 | 1 comments – n moderation_logs | post | Xuyên module |
-| moderation_logs | group_id | `bigint` | Có | Không | groups(id) | R-M08-23 | 1 groups – n moderation_logs | group | Xuyên module |
-| moderation_logs | tag_id | `bigint` | Có | Không | tags(id) | R-M08-24 | 1 tags – n moderation_logs | topic | Xuyên module |
-| moderation_logs | report_case_id | `bigint` | Có | Không | report_cases(id) | R-M08-25 | 1 report_cases – n moderation_logs | administration | Nội bộ |
 | appeal_evidences | appeal_id | `bigint` | Không | Không | appeals(id) | R-M09-01 | 1 appeals – n appeal_evidences | administration | Nội bộ |
 | appeals | appellant_id | `bigint` | Không | Không | users(id) | R-M09-02 | 1 users – n appeals | user | Xuyên module |
 | appeals | holder_id | `bigint` | Có | Không | users(id) | R-M09-03 | 1 users – n appeals | user | Xuyên module |
@@ -2561,17 +2575,6 @@ Bảng sở hữu hiển thị đầy đủ cột cuối và các FK đi ra. B�
 | appeals | post_id | `bigint` | Có | Không | posts(id) | R-M09-08 | 1 posts – n appeals | post | Xuyên module |
 | proposals | sender_id | `bigint` | Không | Không | users(id) | R-M10-01 | 1 users – n proposals | user | Xuyên module |
 | proposals | nominee_id | `bigint` | Không | Không | users(id) | R-M10-02 | 1 users – n proposals | user | Xuyên module |
-| admin_logs | actor_id | `bigint` | Có | Không | users(id) | R-M10-03 | 1 users – n admin_logs | user | Xuyên module |
-| admin_logs | target_user_id | `bigint` | Có | Không | users(id) | R-M10-04 | 1 users – n admin_logs | user | Xuyên module |
-| admin_logs | config_switch_id | `bigint` | Có | Không | config_switches(id) | R-M10-05 | 1 config_switches – n admin_logs | administration | Nội bộ |
-| admin_logs | banner_id | `bigint` | Có | Không | banners(id) | R-M10-06 | 1 banners – n admin_logs | administration | Nội bộ |
-| admin_logs | post_id | `bigint` | Có | Không | posts(id) | R-M10-07 | 1 posts – n admin_logs | post | Xuyên module |
-| admin_logs | comment_id | `bigint` | Có | Không | comments(id) | R-M10-08 | 1 comments – n admin_logs | post | Xuyên module |
-| admin_logs | group_id | `bigint` | Có | Không | groups(id) | R-M10-09 | 1 groups – n admin_logs | group | Xuyên module |
-| admin_logs | report_case_id | `bigint` | Có | Không | report_cases(id) | R-M10-10 | 1 report_cases – n admin_logs | administration | Nội bộ |
-| admin_logs | appeal_id | `bigint` | Có | Không | appeals(id) | R-M10-11 | 1 appeals – n admin_logs | administration | Nội bộ |
-| admin_logs | topic_id | `bigint` | Có | Không | topics(id) | R-M10-12 | 1 topics – n admin_logs | topic | Xuyên module |
-| admin_logs | tag_id | `bigint` | Có | Không | tags(id) | R-M10-13 | 1 tags – n admin_logs | topic | Xuyên module |
 | banner_dismissals | banner_id | `bigint` | Không | Không | banners(id) | R-M10-14 | 1 banners – n banner_dismissals | administration | Nội bộ |
 | banner_dismissals | user_id | `bigint` | Không | Không | users(id) | R-M10-15 | 1 users – n banner_dismissals | user | Xuyên module |
 
@@ -2584,6 +2587,10 @@ Bảng sở hữu hiển thị đầy đủ cột cuối và các FK đi ra. B�
 | R-M07-10 | notification | notifications.ban_id | bans(id) |
 | R-M07-11 | notification | notifications.appeal_id | appeals(id) |
 | R-M07-12 | notification | notifications.proposal_id | proposals(id) |
+| R-M08-25 | common | moderation_logs.report_case_id | report_cases(id) |
+| R-M10-06 | common | admin_logs.banner_id | banners(id) |
+| R-M10-10 | common | admin_logs.report_case_id | report_cases(id) |
+| R-M10-11 | common | admin_logs.appeal_id | appeals(id) |
 
 #### 10.11.5 Sơ đồ database của module
 
@@ -2719,25 +2726,29 @@ Bảng sở hữu hiển thị đầy đủ cột cuối và các FK đi ra. B�
 | warnings | comment_id | `bigint` | Có | Không | comments(id) | R-M08-15 | 1 comments – n warnings | administration | post |
 | bans | banned_user_id | `bigint` | Không | Không | users(id) | R-M08-17 | 1 users – n bans | administration | user |
 | bans | banned_by_id | `bigint` | Không | Không | users(id) | R-M08-18 | 1 users – n bans | administration | user |
-| moderation_logs | actor_id | `bigint` | Có | Không | users(id) | R-M08-19 | 1 users – n moderation_logs | administration | user |
-| moderation_logs | target_user_id | `bigint` | Có | Không | users(id) | R-M08-20 | 1 users – n moderation_logs | administration | user |
-| moderation_logs | post_id | `bigint` | Có | Không | posts(id) | R-M08-21 | 1 posts – n moderation_logs | administration | post |
-| moderation_logs | comment_id | `bigint` | Có | Không | comments(id) | R-M08-22 | 1 comments – n moderation_logs | administration | post |
-| moderation_logs | group_id | `bigint` | Có | Không | groups(id) | R-M08-23 | 1 groups – n moderation_logs | administration | group |
-| moderation_logs | tag_id | `bigint` | Có | Không | tags(id) | R-M08-24 | 1 tags – n moderation_logs | administration | topic |
+| moderation_logs | actor_id | `bigint` | Có | Không | users(id) | R-M08-19 | 1 users – n moderation_logs | common | user |
+| moderation_logs | target_user_id | `bigint` | Có | Không | users(id) | R-M08-20 | 1 users – n moderation_logs | common | user |
+| moderation_logs | post_id | `bigint` | Có | Không | posts(id) | R-M08-21 | 1 posts – n moderation_logs | common | post |
+| moderation_logs | comment_id | `bigint` | Có | Không | comments(id) | R-M08-22 | 1 comments – n moderation_logs | common | post |
+| moderation_logs | group_id | `bigint` | Có | Không | groups(id) | R-M08-23 | 1 groups – n moderation_logs | common | group |
+| moderation_logs | tag_id | `bigint` | Có | Không | tags(id) | R-M08-24 | 1 tags – n moderation_logs | common | topic |
+| moderation_logs | report_case_id | `bigint` | Có | Không | report_cases(id) | R-M08-25 | 1 report_cases – n moderation_logs | common | administration |
 | appeals | appellant_id | `bigint` | Không | Không | users(id) | R-M09-02 | 1 users – n appeals | administration | user |
 | appeals | holder_id | `bigint` | Có | Không | users(id) | R-M09-03 | 1 users – n appeals | administration | user |
 | appeals | concluded_by_id | `bigint` | Có | Không | users(id) | R-M09-04 | 1 users – n appeals | administration | user |
 | appeals | post_id | `bigint` | Có | Không | posts(id) | R-M09-08 | 1 posts – n appeals | administration | post |
 | proposals | sender_id | `bigint` | Không | Không | users(id) | R-M10-01 | 1 users – n proposals | administration | user |
 | proposals | nominee_id | `bigint` | Không | Không | users(id) | R-M10-02 | 1 users – n proposals | administration | user |
-| admin_logs | actor_id | `bigint` | Có | Không | users(id) | R-M10-03 | 1 users – n admin_logs | administration | user |
-| admin_logs | target_user_id | `bigint` | Có | Không | users(id) | R-M10-04 | 1 users – n admin_logs | administration | user |
-| admin_logs | post_id | `bigint` | Có | Không | posts(id) | R-M10-07 | 1 posts – n admin_logs | administration | post |
-| admin_logs | comment_id | `bigint` | Có | Không | comments(id) | R-M10-08 | 1 comments – n admin_logs | administration | post |
-| admin_logs | group_id | `bigint` | Có | Không | groups(id) | R-M10-09 | 1 groups – n admin_logs | administration | group |
-| admin_logs | topic_id | `bigint` | Có | Không | topics(id) | R-M10-12 | 1 topics – n admin_logs | administration | topic |
-| admin_logs | tag_id | `bigint` | Có | Không | tags(id) | R-M10-13 | 1 tags – n admin_logs | administration | topic |
+| admin_logs | actor_id | `bigint` | Có | Không | users(id) | R-M10-03 | 1 users – n admin_logs | common | user |
+| admin_logs | target_user_id | `bigint` | Có | Không | users(id) | R-M10-04 | 1 users – n admin_logs | common | user |
+| admin_logs | banner_id | `bigint` | Có | Không | banners(id) | R-M10-06 | 1 banners – n admin_logs | common | administration |
+| admin_logs | post_id | `bigint` | Có | Không | posts(id) | R-M10-07 | 1 posts – n admin_logs | common | post |
+| admin_logs | comment_id | `bigint` | Có | Không | comments(id) | R-M10-08 | 1 comments – n admin_logs | common | post |
+| admin_logs | group_id | `bigint` | Có | Không | groups(id) | R-M10-09 | 1 groups – n admin_logs | common | group |
+| admin_logs | report_case_id | `bigint` | Có | Không | report_cases(id) | R-M10-10 | 1 report_cases – n admin_logs | common | administration |
+| admin_logs | appeal_id | `bigint` | Có | Không | appeals(id) | R-M10-11 | 1 appeals – n admin_logs | common | administration |
+| admin_logs | topic_id | `bigint` | Có | Không | topics(id) | R-M10-12 | 1 topics – n admin_logs | common | topic |
+| admin_logs | tag_id | `bigint` | Có | Không | tags(id) | R-M10-13 | 1 tags – n admin_logs | common | topic |
 | banner_dismissals | user_id | `bigint` | Không | Không | users(id) | R-M10-15 | 1 users – n banner_dismissals | administration | user |
 | groups | creator_id | `bigint` | Không | Không | users(id) | R-M11-01 | 1 users – n groups | group | user |
 | group_members | user_id | `bigint` | Không | Không | users(id) | R-M11-02 | 1 users – n group_members | group | user |
@@ -2767,13 +2778,13 @@ Bảng sở hữu hiển thị đầy đủ cột cuối và các FK đi ra. B�
 - `mentions` thuộc post; chức năng gợi ý @mention của discovery không sinh thêm bảng. Nhóm cộng đồng vẫn độc lập với conversation của chat.
 - `post_topics`, `post_tags` thuộc topic, FK vẫn trỏ posts của post. `posts.group_id` và `posts.group_holder_id` vẫn là cột của posts; group_holder_id là phần bổ sung hợp nhất MD-15, không được mất khi dùng DB-M03 làm tham khảo.
 - `ai_decision_logs` và `post_summaries` thuộc ai, còn embedding/needs_embedding/scan_score vẫn ở posts theo thiết kế đã chốt. Không chuyển từng cột sang bảng ai.
-- `admin_logs`, `moderation_logs` và `config_switches` thuộc administration.system; common cung cấp tiện ích/cổng kỹ thuật theo EC/CD. Không tự đổi chủ bảng chỉ vì mọi module cần ghi log hay đọc cấu hình.
+- `admin_logs`, `moderation_logs`, `config_switches` thuộc common theo Q&A/ADR-003; administration kiểm quyền chỉnh cấu hình/xem log. Không đổi tên/cột/khóa.
 - `notification_emails` thuộc notification dù SMTP/cron dùng common; giữ tên bảng, mọi cột và trạng thái gửi. Không đổi thành email_queue theo thuật ngữ tắt trong ADR.
 - discovery giữ đúng ba bảng Trending đã lưu. post_search_stats vẫn bị loại; các bảng thống kê dashboard và topic_suggestion_stats vẫn bị loại. Không suy ra mọi lớp CD đều có bảng lưu ở DB cuối.
 
 ### 11.3 Phạm vi thực thi
 
-Tên module/sub-package là nhãn ownership code, không phải yêu cầu tạo PostgreSQL schema, đổi tên bảng, tạo database riêng hoặc bỏ FK xuyên module. Lược đồ logic không đổi; chưa tạo DDL/migration, chỉ mục vật lý hay chạy thay đổi lên database thực tế. Việc đo hiệu năng, triển khai API/port và kiểm tra ranh giới repository cần được xử lý ở phần code riêng.
+Tên module/sub-package là nhãn ownership code, không phải yêu cầu tạo PostgreSQL schema, đổi tên bảng, tạo database riêng hoặc bỏ FK xuyên module. Lược đồ logic không đổi. Khi code dùng Hibernate update và association annotation tạo FK, cho phép entity xuyên module, chỉ hai chiều khi cần; không Flyway/script FK riêng mặc định. Không cascade xuyên module; không SQL trực tiếp bảng owner khác. Chính sách xóa theo từng dữ liệu/FR (đặc biệt Post hết 7 ngày chỉ gắn cờ, Comment giữ nội dung). Chưa tạo schema hoặc thay đổi database thực tế. Việc đo hiệu năng, triển khai API/port và kiểm tra ranh giới repository cần được xử lý ở phần code riêng.
 
 ## 12. Kiểm chứng và nguồn
 
@@ -2785,4 +2796,4 @@ Công cụ: [build_db_module_view.py](../../../../../.gpt/system_analysis/module
 
 Các nguồn liên quan: [DB-SYS](DB-SYS.md), [CD-SYS](../cd/CD-SYS.md), [EC-SYS](../ec/EC-SYS.md), [quy ước đã chốt](../conventions.md), [QA-DB](QA-DB.md).
 
-**Trạng thái:** bản mapping 0.1 để duyệt. Không tự ghi nhận tài liệu đã được người dùng chốt.
+**Trạng thái:** mapping ownership 0.2 theo Q&A/ADR-003; không khẳng định persistence runtime đã được kiểm thử.

@@ -43,9 +43,9 @@ class GroupJoinBlock {
   -id : long
   -blockedUser : User
 }
-class AdminLog <<administration>> {
+class AdminLog <<common>> {
 }
-class ModerationLog <<administration>> {
+class ModerationLog <<common>> {
 }
 class Notification <<notification>> {
 }

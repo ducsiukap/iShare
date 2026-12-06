@@ -1,0 +1,137 @@
+package vn.ishare.ai.entity;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import java.time.Instant;
+import java.util.Objects;
+import java.util.function.Function;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import org.jspecify.annotations.Nullable;
+import vn.ishare.ai.enums.AiCallType;
+import vn.ishare.ai.enums.ScoreBand;
+import vn.ishare.post.entity.Comment;
+import vn.ishare.post.entity.Post;
+
+/**
+ * Relationship changes use the owning-side helpers; inverse collections are read-only views.
+ * Helpers can initialize lazy associations and must run in the owning use case transaction.
+ * Database mapping and SQL behavior still require PostgreSQL acceptance.
+ */
+@Entity
+@Table(name = "ai_decision_logs")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class AiDecisionLog {
+
+	@Id
+	@GeneratedValue(strategy = GenerationType.IDENTITY)
+	@Column(name = "id", nullable = false)
+	private @Nullable Long id;
+
+	@Enumerated(EnumType.STRING)
+	@Column(name = "call_type", nullable = false, length = 30)
+	private AiCallType callType;
+
+	@Column(name = "is_success", nullable = false)
+	private boolean isSuccess;
+
+	@Column(name = "raw_output", nullable = true, columnDefinition = "text")
+	private @Nullable String rawOutput;
+
+	@Column(name = "created_at", nullable = false, columnDefinition = "timestamptz")
+	private Instant createdAt;
+
+	@Enumerated(EnumType.STRING)
+	@Column(name = "score_band", nullable = true, length = 30)
+	private @Nullable ScoreBand scoreBand;
+
+	@ManyToOne(fetch = FetchType.LAZY, optional = true)
+	@JoinColumn(name = "post_id", nullable = true)
+	private @Nullable Post post;
+
+	@ManyToOne(fetch = FetchType.LAZY, optional = true)
+	@JoinColumn(name = "comment_id", nullable = true)
+	private @Nullable Comment comment;
+
+	public AiDecisionLog(
+		AiCallType callType,
+		boolean isSuccess,
+		@Nullable String rawOutput,
+		Instant createdAt,
+		@Nullable ScoreBand scoreBand,
+		@Nullable Post post,
+		@Nullable Comment comment) {
+		Objects.requireNonNull(callType, "Trường callType không được trống");
+		Objects.requireNonNull(createdAt, "Trường createdAt không được trống");
+		validatePost(post);
+		validateComment(comment);
+		this.callType = callType;
+		this.isSuccess = isSuccess;
+		this.rawOutput = rawOutput;
+		this.createdAt = createdAt;
+		this.scoreBand = scoreBand;
+		changePost(post);
+		changeComment(comment);
+	}
+
+	private void validatePost(@Nullable Post value) {
+		if (value != null) value.getAiDecisionLogsByPost().size();
+		if (post != null) post.getAiDecisionLogsByPost().size();
+	}
+
+	public boolean referencesPost(@Nullable Post value) {
+		return sameRow(post, value, Post::getId);
+	}
+
+	public void changePost(@Nullable Post value) {
+		validatePost(value);
+		if (sameRow(post, value, Post::getId)) {
+			if (value != null) value.linkAiDecisionLogsByPost(this);
+			return;
+		}
+		Post previous = post;
+		post = value;
+		if (previous != null) previous.unlinkAiDecisionLogsByPost(this);
+		if (value != null) value.linkAiDecisionLogsByPost(this);
+	}
+
+	private void validateComment(@Nullable Comment value) {
+		if (value != null) value.getAiDecisionLogsByComment().size();
+		if (comment != null) comment.getAiDecisionLogsByComment().size();
+	}
+
+	public boolean referencesComment(@Nullable Comment value) {
+		return sameRow(comment, value, Comment::getId);
+	}
+
+	public void changeComment(@Nullable Comment value) {
+		validateComment(value);
+		if (sameRow(comment, value, Comment::getId)) {
+			if (value != null) value.linkAiDecisionLogsByComment(this);
+			return;
+		}
+		Comment previous = comment;
+		comment = value;
+		if (previous != null) previous.unlinkAiDecisionLogsByComment(this);
+		if (value != null) value.linkAiDecisionLogsByComment(this);
+	}
+
+	private static <T> boolean sameRow(@Nullable T first, @Nullable T second,
+		Function<T, @Nullable Long> identifier) {
+		if (first == second) return true;
+		if (first == null || second == null) return false;
+		Long firstId = identifier.apply(first);
+		return firstId != null && firstId.equals(identifier.apply(second));
+	}
+}

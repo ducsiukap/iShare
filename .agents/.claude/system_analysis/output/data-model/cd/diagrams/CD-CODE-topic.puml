@@ -48,11 +48,11 @@ class ChosenTopic {
   -id : long
   -topic : Topic
 }
-class AdminLog <<administration>> {
+class AdminLog <<common>> {
 }
 class Follow <<interaction>> {
 }
-class ModerationLog <<administration>> {
+class ModerationLog <<common>> {
 }
 class Post <<post>> {
 }

@@ -1,10 +1,10 @@
 ---
 module: SYS
 ma_tai_lieu: CD-CODE-MODULES
-phien_ban: 0.1
-trang_thai: Bản nháp — phân nhóm theo EC đã audit, chờ duyệt CD
-ngay: 2026-12-01
-nguon: EC-CODE-MODULES v0.1 (người dùng yêu cầu tiếp tục sau audit); EC-SYS v1.0; CD-SYS v1.0
+phien_ban: 0.3
+trang_thai: Ownership theo Q&A/ADR-003, giữ dữ liệu CD phân tích
+ngay: 2026-12-06
+nguon: EC-CODE-MODULES v0.2 (Q&A/ADR-003); EC-SYS v1.0; CD-SYS v1.0
 pham_vi: Giữ nguyên thiết kế đã chốt, phân nhóm theo module code của EC
 ---
 # Thiết kế lớp thực thể theo module code — iShare
@@ -15,11 +15,17 @@ Tài liệu này tiếp nối [bản EC chia theo module code](../ec/EC-CODE-MOD
 
 **Kết quả bảo toàn:** 74 lớp, 342 dòng thuộc tính đơn có kiểu (280 thuộc tính phân tích + 62 id), 134 thuộc tính đối tượng và 54 enum. Tập 146 quan hệ gồm 133 Kết tập, 1 Hợp thành, 4 Kế thừa, 8 Phụ thuộc. Không thêm lớp, không bỏ lớp thống kê/dẫn xuất, không thêm phương thức hay thuộc tính FK.
 
-Yêu cầu “nguyên vẹn” được thực hiện bằng cách chuyển toàn bộ các trường CD hiện có, gồm cả các thuộc tính được bổ sung khi gộp hệ thống. Không quay lại chép riêng CD-Mxx vì sẽ thiếu thuộc tính được đề nghị cho lớp của module khác. EC-CODE-MODULES vẫn giữ nguyên frontmatter hiện có; quyền tiếp tục CD đến từ yêu cầu sau audit của người dùng, không phải công cụ tự sửa EC sang trạng thái Đã chốt.
+Yêu cầu “nguyên vẹn” được thực hiện bằng cách chuyển toàn bộ các trường CD hiện có, gồm cả các thuộc tính được bổ sung khi gộp hệ thống. Không quay lại chép riêng CD-Mxx vì sẽ thiếu thuộc tính được đề nghị cho lớp của module khác. Ownership và frontmatter CODE-MODULES được cập nhật theo Q&A/ADR-003; các bảng phân tích gốc giữ nguyên.
 
 **Cách đọc:** các mục 1–4 là dữ liệu chuẩn toàn hệ thống, mỗi dòng định nghĩa đúng một lần. Mục 5 có ảnh toàn hệ thống; mục 6 chia theo đúng 12 package của EC, kèm toàn bộ trường trực tiếp, lớp cha, quan hệ và ảnh của từng module. Cột Sở hữu giữ mã BA gốc để chạy kiểm tra và truy vết; cột Sở hữu code/Package mới là nơi phân nhóm triển khai.
 
-**Các cách xử lý đã đối chiếu:** (A) chỉ chuyển nội dung CD-Mxx sẽ ngắn hơn nhưng mất phần hợp nhất MD-15 và phân tán enum; (B) chiếu toàn bộ CD-SYS lên mapping EC giữ được thiết kế và kiểm tra từng dòng, được chọn ở đây; (C) đảo chiều object field hoặc gộp lớp để giảm import xuyên module làm thay đổi mô hình, không phù hợp yêu cầu. B không đổi thuật toán hay truy vấn nên chưa có căn cứ nói tăng hiệu năng; đổi lại cần giữ mapping rõ ràng. Các cổng API/port và kiểm tra quyền vẫn thuộc thiết kế triển khai, không được suy ra từ quan hệ UML.
+**Các cách xử lý đã đối chiếu:** (A) chỉ chuyển nội dung CD-Mxx sẽ ngắn hơn nhưng mất phần hợp nhất MD-15 và phân tán enum; (B) chiếu toàn bộ CD-SYS lên mapping EC giữ được thiết kế và kiểm tra từng dòng, được chọn ở đây; (C) đảo chiều object field hoặc gộp lớp để giảm import xuyên module làm thay đổi mô hình, không phù hợp yêu cầu. B không đổi thuật toán hay truy vấn nên chưa có căn cứ nói tăng hiệu năng; đổi lại cần giữ mapping rõ ràng. Các cổng service và kiểm tra quyền theo ADR-003; JPA mapping xuyên module được cho phép, hai chiều chỉ khi cần. Giữ mô hình UML phân tích, không mặc định mọi trường đối tượng vào DTO hay cascade.
+
+
+> **Cập nhật triển khai 2026-12-06:** mục 1–9 và các ảnh sơ đồ module cũ giữ góc nhìn
+> phân tích/ownership ban đầu. Quyết định triển khai đã duyệt tại mục 10 thay mô tả
+> kế thừa của ba trending entity và quy tắc field một phía. Không dùng hình cũ
+> để suy ra kế thừa JPA hoặc bỏ inverse field. DB logic không thay đổi.
 
 ## 1. Lớp, định danh và chủ sở hữu
 
@@ -27,7 +33,7 @@ Yêu cầu “nguyên vẹn” được thực hiện bằng cách chuyển toà
 
 | Lớp | Nhóm | Sở hữu | Lớp cha | id | Ghi chú | Sở hữu code | Package đề xuất |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| AdminLog | Thực thể | M10 | — | Có | — | administration | administration.system |
+| AdminLog | Thực thể | M10 | — | Có | — | common | common |
 | AiDecisionLog | Thực thể | M13 | — | Có | — | ai | ai |
 | Appeal | Thực thể | M09 | — | Có | — | administration | administration.appeal |
 | AppealEvidence | Thực thể | M09 | — | Có | — | administration | administration.appeal |
@@ -43,7 +49,7 @@ Yêu cầu “nguyên vẹn” được thực hiện bằng cách chuyển toà
 | ChosenTopic | Liên kết | M05 | — | Có | — | topic | topic |
 | Comment | Thực thể | M04 | — | Có | — | post | post |
 | CommentStat | Thống kê | M15 | — | Không | Lớp thống kê không kế thừa: không lưu, không cần định danh | statistics | statistics.dashboard |
-| ConfigSwitch | Thực thể | M10 | — | Có | — | administration | administration.system |
+| ConfigSwitch | Thực thể | M10 | — | Có | — | common | common |
 | Conversation | Thực thể | M16 | — | Có | — | chat | chat |
 | ConversationMember | Liên kết | M16 | — | Có | — | chat | chat |
 | CountedUpvoter | Liên kết | M07 | — | Có | — | notification | notification |
@@ -60,7 +66,7 @@ Yêu cầu “nguyên vẹn” được thực hiện bằng cách chuyển toà
 | MagicLink | Thực thể | M01 | — | Có | — | user | user |
 | Mention | Thực thể | M01 | — | Có | — | post | post |
 | Message | Thực thể | M16 | — | Có | — | chat | chat |
-| ModerationLog | Thực thể | M08 | — | Có | — | administration | administration.system |
+| ModerationLog | Thực thể | M08 | — | Có | — | common | common |
 | MutedConversation | Liên kết | M07 | — | Có | — | notification | notification |
 | MutedPost | Liên kết | M07 | — | Có | — | notification | notification |
 | Notification | Thực thể | M07 | — | Có | — | notification | notification |
@@ -485,16 +491,16 @@ Giữ nguyên cả bảy cột dữ liệu từ CD-SYS. Bắt buộc và Ràng b
 | `WarningLevel` | CLEAN, LIGHT, MEDIUM, HEAVY | UserWarningStatus.level, Warning.levelAfter, WarningStat.levelTrend | BR-M08-28 (Sạch, LIGHT, MEDIUM, HEAVY); tên LIGHT, MEDIUM, HEAVY theo DEC-079 (CD-M08) | administration, statistics, user |
 | `BanKind` | TEMPORARY, PERMANENT | Ban.kind, BanStat.banTrend | BR-M08-34, BR-M08-35 (Tạm thời, Vĩnh viễn) (CD-M08) | administration, statistics |
 | `BanStatus` | ACTIVE, EXPIRED, LIFTED, OVERTURNED | Ban.status | BR-M08-52; mục Chuyển trạng thái của FR-M08 (Đang hiệu lực, Hết hạn, Đã gỡ, Bị lật) (CD-M08) | administration |
-| `ModerationActionType` | WARN, REMOVE_AI_WARNING, BAN, UNBAN, HIDE_CONTENT, HIDE_GROUP, LOCK_GROUP, UNLOCK_GROUP, CONCLUDE_CASE, DISABLE_TAG, ENABLE_TAG, CHANGE_POST_TOPIC_TAG | ModerationLog.actionType | BR-M08-39 (12 thao tác theo đúng thứ tự liệt kê) (CD-M08) | administration |
+| `ModerationActionType` | WARN, REMOVE_AI_WARNING, BAN, UNBAN, HIDE_CONTENT, HIDE_GROUP, LOCK_GROUP, UNLOCK_GROUP, CONCLUDE_CASE, DISABLE_TAG, ENABLE_TAG, CHANGE_POST_TOPIC_TAG | ModerationLog.actionType | BR-M08-39 (12 thao tác theo đúng thứ tự liệt kê) (CD-M08) | common |
 | `AppealType` | BAN, WARNING, POST | Appeal.type, AppealStat.countByType | TN:Loại khiếu nại (Ban, Cảnh cáo, Bài viết); FR-M09-01.03, BR-M09-10 (CD-M09) | administration, statistics |
 | `AppealStatus` | PENDING, CONCLUDED | Appeal.status | Mục Chuyển trạng thái của FR-M09 (Chờ xét, Đã kết luận) (CD-M09) | administration |
 | `AppealConclusion` | ACCEPTED, REJECTED | Appeal.conclusion | Mục Chuyển trạng thái của FR-M09 (Chấp nhận, Từ chối); BR-M09-06 (CD-M09) | administration |
 | `ProposalType` | MOD, ADMIN | Proposal.type | TN:Đề xuất (Làm Mod, Làm Admin) (CD-M10) | administration |
 | `ProposalStatus` | PENDING, ACCEPTED, DECLINED, EXPIRED | Proposal.status | TN:Trạng thái của đề xuất (Chưa trả lời, Đã chấp nhận, Đã từ chối, Hết hiệu lực) (CD-M10) | administration |
-| `ConfigSwitchName` | AI_ENABLED, AI_SEARCH, AI_MODERATION, AI_TOPIC_SUGGESTION, MAINTENANCE_MODE, REGISTRATION_PAUSED, GROUP_ENABLED, CHAT_ENABLED, GAMIFICATION_ENABLED | ConfigSwitch.name | FR-M10-09.01, FR-M10-12.03, BR-M10-12, BR-M10-19 (công tắc AI tổng — tên AI_ENABLED theo DEC-092/093; ba công tắc AI riêng; chế độ bảo trì; tạm dừng đăng ký; ba cờ tính năng Group, Chat, Gamification) (CD-M10) | administration |
-| `SwitchStatus` | ON, OFF | ConfigSwitch.status | TN:Trạng thái của công tắc cấu hình (Bật, Tắt) (CD-M10) | administration |
+| `ConfigSwitchName` | AI_ENABLED, AI_SEARCH, AI_MODERATION, AI_TOPIC_SUGGESTION, MAINTENANCE_MODE, REGISTRATION_PAUSED, GROUP_ENABLED, CHAT_ENABLED, GAMIFICATION_ENABLED | ConfigSwitch.name | FR-M10-09.01, FR-M10-12.03, BR-M10-12, BR-M10-19 (công tắc AI tổng — tên AI_ENABLED theo DEC-092/093; ba công tắc AI riêng; chế độ bảo trì; tạm dừng đăng ký; ba cờ tính năng Group, Chat, Gamification) (CD-M10) | common |
+| `SwitchStatus` | ON, OFF | ConfigSwitch.status | TN:Trạng thái của công tắc cấu hình (Bật, Tắt) (CD-M10) | common |
 | `BannerStatus` | SHOWN, HIDDEN | Banner.status | Mục Dữ liệu nghiệp vụ của FR-M10 (Đang hiện, Không hiện); BR-M10-20 (CD-M10) | administration |
-| `AdminActionType` | PROPOSE_MOD, PROPOSE_ADMIN, ACCEPT_PROPOSAL, DEMOTE_MOD, REVOKE_ADMIN, RESIGN, REVOKE_MOD_ON_BAN, CHANGE_SWITCH, SET_BANNER, EDIT_BANNER, REMOVE_BANNER, WARN, REMOVE_AI_WARNING, BAN, UNBAN, HIDE_CONTENT, HIDE_GROUP, LOCK_GROUP, UNLOCK_GROUP, CONCLUDE_CASE, CONCLUDE_APPEAL, ADD_TOPIC, MERGE_TOPIC, DELETE_TOPIC, DISABLE_TAG, ENABLE_TAG, CHANGE_POST_TOPIC_TAG | AdminLog.actionType | FR-M10-14.02, FR-M10-14.06, FR-M10-14.07 (27 thao tác theo đúng thứ tự liệt kê; các thao tác kiểm duyệt cùng tên giá trị với ModerationActionType của CD-M08) (CD-M10) | administration |
+| `AdminActionType` | PROPOSE_MOD, PROPOSE_ADMIN, ACCEPT_PROPOSAL, DEMOTE_MOD, REVOKE_ADMIN, RESIGN, REVOKE_MOD_ON_BAN, CHANGE_SWITCH, SET_BANNER, EDIT_BANNER, REMOVE_BANNER, WARN, REMOVE_AI_WARNING, BAN, UNBAN, HIDE_CONTENT, HIDE_GROUP, LOCK_GROUP, UNLOCK_GROUP, CONCLUDE_CASE, CONCLUDE_APPEAL, ADD_TOPIC, MERGE_TOPIC, DELETE_TOPIC, DISABLE_TAG, ENABLE_TAG, CHANGE_POST_TOPIC_TAG | AdminLog.actionType | FR-M10-14.02, FR-M10-14.06, FR-M10-14.07 (27 thao tác theo đúng thứ tự liệt kê; các thao tác kiểm duyệt cùng tên giá trị với ModerationActionType của CD-M08) (CD-M10) | common |
 | `GroupPrivacy` | PUBLIC, PRIVATE | Group.privacy | BR-M11-15 (Public, Private) (CD-M11) | group |
 | `GroupModState` | NORMAL, LOCKED, HIDDEN | Group.modState | MD-06 của EC-SYS; FR-M08-18.03, FR-M08-18.08 (Bình thường, Bị khóa, Bị ẩn) (CD-M11) | group |
 | `GroupRole` | OWNER, GROUP_MOD, MEMBER | GroupMember.role | TN:Vai trò nhóm; BR-M11-05 (CD-M11) | group |
@@ -601,13 +607,13 @@ Giữ nguyên cả bảy cột dữ liệu từ CD-SYS. Bắt buộc và Ràng b
 | R-M08-16 | User | UserWarningStatus | 1 | 1 | 1-1 | Kết tập | Kết tập | Giữ nguyên từ phân tích | User (1) — UserWarningStatus (1) | user | user | Nội bộ | UserWarningStatus.user : User |
 | R-M08-17 | User | Ban | 1 | 0..* | 1-n | Kết tập | Kết tập | Giữ nguyên từ phân tích | User (1) — Ban (0..*) | user | administration | Xuyên module | Ban.bannedUser : User |
 | R-M08-18 | User | Ban | 1 | 0..* | 1-n | Kết tập | Kết tập | Giữ nguyên từ phân tích | User (1) — Ban (0..*) | user | administration | Xuyên module | Ban.bannedBy : User |
-| R-M08-19 | User | ModerationLog | 0..1 | 0..* | 1-n | Kết tập | Kết tập | Giữ nguyên từ phân tích | User (0..1) — ModerationLog (0..*) | user | administration | Xuyên module | ModerationLog.actor : User |
-| R-M08-20 | User | ModerationLog | 0..1 | 0..* | 1-n | Kết tập | Kết tập | Giữ nguyên từ phân tích | User (0..1) — ModerationLog (0..*) | user | administration | Xuyên module | ModerationLog.targetUser : User |
-| R-M08-21 | Post | ModerationLog | 0..1 | 0..* | 1-n | Kết tập | Kết tập | Giữ nguyên từ phân tích | Post (0..1) — ModerationLog (0..*) | post | administration | Xuyên module | ModerationLog.post : Post |
-| R-M08-22 | Comment | ModerationLog | 0..1 | 0..* | 1-n | Kết tập | Kết tập | Giữ nguyên từ phân tích | Comment (0..1) — ModerationLog (0..*) | post | administration | Xuyên module | ModerationLog.comment : Comment |
-| R-M08-23 | Group | ModerationLog | 0..1 | 0..* | 1-n | Kết tập | Kết tập | Giữ nguyên từ phân tích | Group (0..1) — ModerationLog (0..*) | group | administration | Xuyên module | ModerationLog.group : Group |
-| R-M08-24 | Tag | ModerationLog | 0..1 | 0..* | 1-n | Kết tập | Kết tập | Giữ nguyên từ phân tích | Tag (0..1) — ModerationLog (0..*) | topic | administration | Xuyên module | ModerationLog.tag : Tag |
-| R-M08-25 | ReportCase | ModerationLog | 0..1 | 0..* | 1-n | Kết tập | Kết tập | Giữ nguyên từ phân tích | ReportCase (0..1) — ModerationLog (0..*) | administration | administration | Nội bộ | ModerationLog.reportCase : ReportCase |
+| R-M08-19 | User | ModerationLog | 0..1 | 0..* | 1-n | Kết tập | Kết tập | Giữ nguyên từ phân tích | User (0..1) — ModerationLog (0..*) | user | common | Xuyên module | ModerationLog.actor : User |
+| R-M08-20 | User | ModerationLog | 0..1 | 0..* | 1-n | Kết tập | Kết tập | Giữ nguyên từ phân tích | User (0..1) — ModerationLog (0..*) | user | common | Xuyên module | ModerationLog.targetUser : User |
+| R-M08-21 | Post | ModerationLog | 0..1 | 0..* | 1-n | Kết tập | Kết tập | Giữ nguyên từ phân tích | Post (0..1) — ModerationLog (0..*) | post | common | Xuyên module | ModerationLog.post : Post |
+| R-M08-22 | Comment | ModerationLog | 0..1 | 0..* | 1-n | Kết tập | Kết tập | Giữ nguyên từ phân tích | Comment (0..1) — ModerationLog (0..*) | post | common | Xuyên module | ModerationLog.comment : Comment |
+| R-M08-23 | Group | ModerationLog | 0..1 | 0..* | 1-n | Kết tập | Kết tập | Giữ nguyên từ phân tích | Group (0..1) — ModerationLog (0..*) | group | common | Xuyên module | ModerationLog.group : Group |
+| R-M08-24 | Tag | ModerationLog | 0..1 | 0..* | 1-n | Kết tập | Kết tập | Giữ nguyên từ phân tích | Tag (0..1) — ModerationLog (0..*) | topic | common | Xuyên module | ModerationLog.tag : Tag |
+| R-M08-25 | ReportCase | ModerationLog | 0..1 | 0..* | 1-n | Kết tập | Kết tập | Giữ nguyên từ phân tích | ReportCase (0..1) — ModerationLog (0..*) | administration | common | Xuyên module | ModerationLog.reportCase : ReportCase |
 | R-M09-01 | AppealEvidence | Appeal | 0..3 | 1 | n-1 | Kết tập | Kết tập | Giữ nguyên từ phân tích | Appeal (1) — AppealEvidence (0..3) | administration | administration | Nội bộ | Appeal.evidences : List<AppealEvidence> |
 | R-M09-02 | User | Appeal | 1 | 0..* | 1-n | Kết tập | Kết tập | Giữ nguyên từ phân tích | User (1) — Appeal (0..*) | user | administration | Xuyên module | Appeal.appellant : User |
 | R-M09-03 | User | Appeal | 0..1 | 0..* | 1-n | Kết tập | Kết tập | Giữ nguyên từ phân tích | User (0..1) — Appeal (0..*) | user | administration | Xuyên module | Appeal.holder : User |
@@ -618,17 +624,17 @@ Giữ nguyên cả bảy cột dữ liệu từ CD-SYS. Bắt buộc và Ràng b
 | R-M09-08 | Post | Appeal | 0..1 | 0..* | 1-n | Kết tập | Kết tập | Giữ nguyên từ phân tích | Post (0..1) — Appeal (0..*) | post | administration | Xuyên module | Appeal.post : Post |
 | R-M10-01 | User | Proposal | 1 | 0..* | 1-n | Kết tập | Kết tập | Giữ nguyên từ phân tích | User (1) — Proposal (0..*) | user | administration | Xuyên module | Proposal.sender : User |
 | R-M10-02 | User | Proposal | 1 | 0..* | 1-n | Kết tập | Kết tập | Giữ nguyên từ phân tích | User (1) — Proposal (0..*) | user | administration | Xuyên module | Proposal.nominee : User |
-| R-M10-03 | User | AdminLog | 0..1 | 0..* | 1-n | Kết tập | Kết tập | Giữ nguyên từ phân tích | User (0..1) — AdminLog (0..*) | user | administration | Xuyên module | AdminLog.actor : User |
-| R-M10-04 | User | AdminLog | 0..1 | 0..* | 1-n | Kết tập | Kết tập | Giữ nguyên từ phân tích | User (0..1) — AdminLog (0..*) | user | administration | Xuyên module | AdminLog.targetUser : User |
-| R-M10-05 | ConfigSwitch | AdminLog | 0..1 | 0..* | 1-n | Kết tập | Kết tập | Giữ nguyên từ phân tích | ConfigSwitch (0..1) — AdminLog (0..*) | administration | administration | Nội bộ | AdminLog.configSwitch : ConfigSwitch |
-| R-M10-06 | Banner | AdminLog | 0..1 | 0..* | 1-n | Kết tập | Kết tập | Giữ nguyên từ phân tích | Banner (0..1) — AdminLog (0..*) | administration | administration | Nội bộ | AdminLog.banner : Banner |
-| R-M10-07 | Post | AdminLog | 0..1 | 0..* | 1-n | Kết tập | Kết tập | Giữ nguyên từ phân tích | Post (0..1) — AdminLog (0..*) | post | administration | Xuyên module | AdminLog.post : Post |
-| R-M10-08 | Comment | AdminLog | 0..1 | 0..* | 1-n | Kết tập | Kết tập | Giữ nguyên từ phân tích | Comment (0..1) — AdminLog (0..*) | post | administration | Xuyên module | AdminLog.comment : Comment |
-| R-M10-09 | Group | AdminLog | 0..1 | 0..* | 1-n | Kết tập | Kết tập | Giữ nguyên từ phân tích | Group (0..1) — AdminLog (0..*) | group | administration | Xuyên module | AdminLog.group : Group |
-| R-M10-10 | ReportCase | AdminLog | 0..1 | 0..* | 1-n | Kết tập | Kết tập | Giữ nguyên từ phân tích | ReportCase (0..1) — AdminLog (0..*) | administration | administration | Nội bộ | AdminLog.reportCase : ReportCase |
-| R-M10-11 | Appeal | AdminLog | 0..1 | 0..* | 1-n | Kết tập | Kết tập | Giữ nguyên từ phân tích | Appeal (0..1) — AdminLog (0..*) | administration | administration | Nội bộ | AdminLog.appeal : Appeal |
-| R-M10-12 | Topic | AdminLog | 0..1 | 0..* | 1-n | Kết tập | Kết tập | Giữ nguyên từ phân tích | Topic (0..1) — AdminLog (0..*) | topic | administration | Xuyên module | AdminLog.topic : Topic |
-| R-M10-13 | Tag | AdminLog | 0..1 | 0..* | 1-n | Kết tập | Kết tập | Giữ nguyên từ phân tích | Tag (0..1) — AdminLog (0..*) | topic | administration | Xuyên module | AdminLog.tag : Tag |
+| R-M10-03 | User | AdminLog | 0..1 | 0..* | 1-n | Kết tập | Kết tập | Giữ nguyên từ phân tích | User (0..1) — AdminLog (0..*) | user | common | Xuyên module | AdminLog.actor : User |
+| R-M10-04 | User | AdminLog | 0..1 | 0..* | 1-n | Kết tập | Kết tập | Giữ nguyên từ phân tích | User (0..1) — AdminLog (0..*) | user | common | Xuyên module | AdminLog.targetUser : User |
+| R-M10-05 | ConfigSwitch | AdminLog | 0..1 | 0..* | 1-n | Kết tập | Kết tập | Giữ nguyên từ phân tích | ConfigSwitch (0..1) — AdminLog (0..*) | common | common | Nội bộ | AdminLog.configSwitch : ConfigSwitch |
+| R-M10-06 | Banner | AdminLog | 0..1 | 0..* | 1-n | Kết tập | Kết tập | Giữ nguyên từ phân tích | Banner (0..1) — AdminLog (0..*) | administration | common | Xuyên module | AdminLog.banner : Banner |
+| R-M10-07 | Post | AdminLog | 0..1 | 0..* | 1-n | Kết tập | Kết tập | Giữ nguyên từ phân tích | Post (0..1) — AdminLog (0..*) | post | common | Xuyên module | AdminLog.post : Post |
+| R-M10-08 | Comment | AdminLog | 0..1 | 0..* | 1-n | Kết tập | Kết tập | Giữ nguyên từ phân tích | Comment (0..1) — AdminLog (0..*) | post | common | Xuyên module | AdminLog.comment : Comment |
+| R-M10-09 | Group | AdminLog | 0..1 | 0..* | 1-n | Kết tập | Kết tập | Giữ nguyên từ phân tích | Group (0..1) — AdminLog (0..*) | group | common | Xuyên module | AdminLog.group : Group |
+| R-M10-10 | ReportCase | AdminLog | 0..1 | 0..* | 1-n | Kết tập | Kết tập | Giữ nguyên từ phân tích | ReportCase (0..1) — AdminLog (0..*) | administration | common | Xuyên module | AdminLog.reportCase : ReportCase |
+| R-M10-11 | Appeal | AdminLog | 0..1 | 0..* | 1-n | Kết tập | Kết tập | Giữ nguyên từ phân tích | Appeal (0..1) — AdminLog (0..*) | administration | common | Xuyên module | AdminLog.appeal : Appeal |
+| R-M10-12 | Topic | AdminLog | 0..1 | 0..* | 1-n | Kết tập | Kết tập | Giữ nguyên từ phân tích | Topic (0..1) — AdminLog (0..*) | topic | common | Xuyên module | AdminLog.topic : Topic |
+| R-M10-13 | Tag | AdminLog | 0..1 | 0..* | 1-n | Kết tập | Kết tập | Giữ nguyên từ phân tích | Tag (0..1) — AdminLog (0..*) | topic | common | Xuyên module | AdminLog.tag : Tag |
 | R-M10-14 | BannerDismissal | Banner | 0..* | 1 | n-1 | Kết tập | Liên kết | Banner + User → BannerDismissal: lượt đóng chỉ có tác dụng với nội dung hiện tại của banner và mất khi Admin sửa nội dung (FR-M10-13.07, FR-M10-13.08), tức được quản lý qua banner, nên Banner là lớp chứa | Banner (1) — BannerDismissal (0..*) | administration | administration | Nội bộ | Banner.dismissals : List<BannerDismissal> |
 | R-M10-15 | User | BannerDismissal | 1 | 0..* | 1-n | Kết tập | Liên kết | Banner + User → BannerDismissal: người dùng có sẵn và được tham chiếu (người đã đóng), nên là lớp danh mục | User (1) — BannerDismissal (0..*) | user | administration | Xuyên module | BannerDismissal.user : User |
 | R-M11-01 | User | Group | 1 | 0..* | 1-n | Kết tập | Kết tập | Giữ nguyên từ phân tích | User (1) — Group (0..*) | user | group | Xuyên module | Group.creator : User |
@@ -761,13 +767,13 @@ Kế thừa giữ lớp con và lớp cha; Phụ thuộc giữ chiều lớp s�
 | R-M08-16 | UserWarningStatus | user | `User` | User là thành phần của UserWarningStatus, dạng 1-1 → UserWarningStatus có một User | user | user |
 | R-M08-17 | Ban | bannedUser | `User` | User là thành phần của Ban, dạng 1-n → Ban có một User (tên theo vai trò) | administration | user |
 | R-M08-18 | Ban | bannedBy | `User` | User là thành phần của Ban, dạng 1-n → Ban có một User (tên theo vai trò) | administration | user |
-| R-M08-19 | ModerationLog | actor | `User` | User là thành phần của ModerationLog, dạng 1-n → ModerationLog có một User (tên theo vai trò) | administration | user |
-| R-M08-20 | ModerationLog | targetUser | `User` | User là thành phần của ModerationLog, dạng 1-n → ModerationLog có một User (tên theo vai trò) | administration | user |
-| R-M08-21 | ModerationLog | post | `Post` | Post là thành phần của ModerationLog, dạng 1-n → ModerationLog có một Post | administration | post |
-| R-M08-22 | ModerationLog | comment | `Comment` | Comment là thành phần của ModerationLog, dạng 1-n → ModerationLog có một Comment | administration | post |
-| R-M08-23 | ModerationLog | group | `Group` | Group là thành phần của ModerationLog, dạng 1-n → ModerationLog có một Group | administration | group |
-| R-M08-24 | ModerationLog | tag | `Tag` | Tag là thành phần của ModerationLog, dạng 1-n → ModerationLog có một Tag | administration | topic |
-| R-M08-25 | ModerationLog | reportCase | `ReportCase` | ReportCase là thành phần của ModerationLog, dạng 1-n → ModerationLog có một ReportCase | administration | administration |
+| R-M08-19 | ModerationLog | actor | `User` | User là thành phần của ModerationLog, dạng 1-n → ModerationLog có một User (tên theo vai trò) | common | user |
+| R-M08-20 | ModerationLog | targetUser | `User` | User là thành phần của ModerationLog, dạng 1-n → ModerationLog có một User (tên theo vai trò) | common | user |
+| R-M08-21 | ModerationLog | post | `Post` | Post là thành phần của ModerationLog, dạng 1-n → ModerationLog có một Post | common | post |
+| R-M08-22 | ModerationLog | comment | `Comment` | Comment là thành phần của ModerationLog, dạng 1-n → ModerationLog có một Comment | common | post |
+| R-M08-23 | ModerationLog | group | `Group` | Group là thành phần của ModerationLog, dạng 1-n → ModerationLog có một Group | common | group |
+| R-M08-24 | ModerationLog | tag | `Tag` | Tag là thành phần của ModerationLog, dạng 1-n → ModerationLog có một Tag | common | topic |
+| R-M08-25 | ModerationLog | reportCase | `ReportCase` | ReportCase là thành phần của ModerationLog, dạng 1-n → ModerationLog có một ReportCase | common | administration |
 | R-M09-01 | Appeal | evidences | `List<AppealEvidence>` | AppealEvidence là thành phần của Appeal, dạng n-1 → Appeal có danh sách AppealEvidence | administration | administration |
 | R-M09-02 | Appeal | appellant | `User` | User là thành phần của Appeal, dạng 1-n → Appeal có một User (tên theo vai trò) | administration | user |
 | R-M09-03 | Appeal | holder | `User` | User là thành phần của Appeal, dạng 1-n → Appeal có một User (tên theo vai trò) | administration | user |
@@ -778,17 +784,17 @@ Kế thừa giữ lớp con và lớp cha; Phụ thuộc giữ chiều lớp s�
 | R-M09-08 | Appeal | post | `Post` | Post là thành phần của Appeal, dạng 1-n → Appeal có một Post | administration | post |
 | R-M10-01 | Proposal | sender | `User` | User là thành phần của Proposal, dạng 1-n → Proposal có một User (tên theo vai trò) | administration | user |
 | R-M10-02 | Proposal | nominee | `User` | User là thành phần của Proposal, dạng 1-n → Proposal có một User (tên theo vai trò) | administration | user |
-| R-M10-03 | AdminLog | actor | `User` | User là thành phần của AdminLog, dạng 1-n → AdminLog có một User (tên theo vai trò) | administration | user |
-| R-M10-04 | AdminLog | targetUser | `User` | User là thành phần của AdminLog, dạng 1-n → AdminLog có một User (tên theo vai trò) | administration | user |
-| R-M10-05 | AdminLog | configSwitch | `ConfigSwitch` | ConfigSwitch là thành phần của AdminLog, dạng 1-n → AdminLog có một ConfigSwitch | administration | administration |
-| R-M10-06 | AdminLog | banner | `Banner` | Banner là thành phần của AdminLog, dạng 1-n → AdminLog có một Banner | administration | administration |
-| R-M10-07 | AdminLog | post | `Post` | Post là thành phần của AdminLog, dạng 1-n → AdminLog có một Post | administration | post |
-| R-M10-08 | AdminLog | comment | `Comment` | Comment là thành phần của AdminLog, dạng 1-n → AdminLog có một Comment | administration | post |
-| R-M10-09 | AdminLog | group | `Group` | Group là thành phần của AdminLog, dạng 1-n → AdminLog có một Group | administration | group |
-| R-M10-10 | AdminLog | reportCase | `ReportCase` | ReportCase là thành phần của AdminLog, dạng 1-n → AdminLog có một ReportCase | administration | administration |
-| R-M10-11 | AdminLog | appeal | `Appeal` | Appeal là thành phần của AdminLog, dạng 1-n → AdminLog có một Appeal | administration | administration |
-| R-M10-12 | AdminLog | topic | `Topic` | Topic là thành phần của AdminLog, dạng 1-n → AdminLog có một Topic | administration | topic |
-| R-M10-13 | AdminLog | tag | `Tag` | Tag là thành phần của AdminLog, dạng 1-n → AdminLog có một Tag | administration | topic |
+| R-M10-03 | AdminLog | actor | `User` | User là thành phần của AdminLog, dạng 1-n → AdminLog có một User (tên theo vai trò) | common | user |
+| R-M10-04 | AdminLog | targetUser | `User` | User là thành phần của AdminLog, dạng 1-n → AdminLog có một User (tên theo vai trò) | common | user |
+| R-M10-05 | AdminLog | configSwitch | `ConfigSwitch` | ConfigSwitch là thành phần của AdminLog, dạng 1-n → AdminLog có một ConfigSwitch | common | common |
+| R-M10-06 | AdminLog | banner | `Banner` | Banner là thành phần của AdminLog, dạng 1-n → AdminLog có một Banner | common | administration |
+| R-M10-07 | AdminLog | post | `Post` | Post là thành phần của AdminLog, dạng 1-n → AdminLog có một Post | common | post |
+| R-M10-08 | AdminLog | comment | `Comment` | Comment là thành phần của AdminLog, dạng 1-n → AdminLog có một Comment | common | post |
+| R-M10-09 | AdminLog | group | `Group` | Group là thành phần của AdminLog, dạng 1-n → AdminLog có một Group | common | group |
+| R-M10-10 | AdminLog | reportCase | `ReportCase` | ReportCase là thành phần của AdminLog, dạng 1-n → AdminLog có một ReportCase | common | administration |
+| R-M10-11 | AdminLog | appeal | `Appeal` | Appeal là thành phần của AdminLog, dạng 1-n → AdminLog có một Appeal | common | administration |
+| R-M10-12 | AdminLog | topic | `Topic` | Topic là thành phần của AdminLog, dạng 1-n → AdminLog có một Topic | common | topic |
+| R-M10-13 | AdminLog | tag | `Tag` | Tag là thành phần của AdminLog, dạng 1-n → AdminLog có một Tag | common | topic |
 | R-M10-14 | Banner | dismissals | `List<BannerDismissal>` | BannerDismissal là thành phần của Banner, dạng n-1 → Banner có danh sách BannerDismissal | administration | administration |
 | R-M10-15 | BannerDismissal | user | `User` | User là thành phần của BannerDismissal, dạng 1-n → BannerDismissal có một User | administration | user |
 | R-M11-01 | Group | creator | `User` | User là thành phần của Group, dạng 1-n → Group có một User (tên theo vai trò) | group | user |
@@ -838,7 +844,7 @@ Toàn bộ hệ thống đã có đủ 74 lớp; không có lớp ngoài hệ th
 
 | Module | Lớp | Trường đơn/id | Trường đối tượng | Quan hệ nội bộ | Quan hệ ngoài chạm module |
 | --- | --- | --- | --- | --- | --- |
-| [common](#cd-code-common) | 0 | 0 | 0 | 0 | 0 |
+| [common](#cd-code-common) | 3 | 13 | 18 | 1 | 17 |
 | [user](#cd-code-user) | 8 | 50 | 12 | 7 | 47 |
 | [topic](#cd-code-topic) | 8 | 16 | 9 | 7 | 11 |
 | [post](#cd-code-post) | 9 | 74 | 21 | 12 | 30 |
@@ -848,14 +854,61 @@ Toàn bộ hệ thống đã có đủ 74 lớp; không có lớp ngoài hệ th
 | [notification](#cd-code-notification) | 6 | 19 | 17 | 1 | 19 |
 | [chat](#cd-code-chat) | 5 | 19 | 10 | 5 | 6 |
 | [ai](#cd-code-ai) | 2 | 11 | 2 | 0 | 3 |
-| [administration](#cd-code-administration) | 13 | 69 | 47 | 14 | 42 |
+| [administration](#cd-code-administration) | 10 | 56 | 29 | 9 | 33 |
 | [statistics](#cd-code-statistics) | 13 | 44 | 4 | 2 | 13 |
 
 <a id="cd-code-common"></a>
 
 ### 6.1 `common` — Nền kỹ thuật dùng chung
 
-Giữ đúng EC: common không sở hữu thực thể nghiệp vụ nào trong mô hình hiện tại. Các tiện ích/cổng kỹ thuật không được tự thêm thành lớp thực thể.
+Các trường trực tiếp dưới đây đi theo lớp, kể cả field do module BA khác đề nghị và đã hợp nhất tại CD-SYS. Tính bắt buộc, ràng buộc và căn cứ kiểu đọc ở mục 2.1; quy tắc từng object field đọc ở mục 4.
+
+| Lớp | Package | id | Lớp cha | Toàn bộ trường đơn/id trực tiếp | Toàn bộ trường đối tượng trực tiếp |
+| --- | --- | --- | --- | --- | --- |
+| AdminLog | common | Có | — | `id : long`, `actionType : AdminActionType`, `reason : String`, `createdAt : Instant`, `isBySystem : boolean` | `actor : User`, `targetUser : User`, `configSwitch : ConfigSwitch`, `banner : Banner`, `post : Post`, `comment : Comment`, `group : Group`, `reportCase : ReportCase`, `appeal : Appeal`, `topic : Topic`, `tag : Tag` |
+| ModerationLog | common | Có | — | `id : long`, `actionType : ModerationActionType`, `reason : String`, `createdAt : Instant`, `isByAi : boolean` | `actor : User`, `targetUser : User`, `post : Post`, `comment : Comment`, `group : Group`, `tag : Tag`, `reportCase : ReportCase` |
+| ConfigSwitch | common | Có | — | `id : long`, `name : ConfigSwitchName`, `status : SwitchStatus` | — |
+
+**Enum dùng bởi các trường của module:** `ModerationActionType`, `ConfigSwitchName`, `SwitchStatus`, `AdminActionType`. Giá trị đầy đủ ở mục 2.2.
+
+#### 6.1.1 Các quan hệ chạm module
+
+| Mã tra | Quan hệ CD | Loại | Phạm vi | Thuộc tính đối tượng |
+| --- | --- | --- | --- | --- |
+| R-M08-19 | User (0..1) — ModerationLog (0..*) | Kết tập | Xuyên module | ModerationLog.actor : User |
+| R-M08-20 | User (0..1) — ModerationLog (0..*) | Kết tập | Xuyên module | ModerationLog.targetUser : User |
+| R-M08-21 | Post (0..1) — ModerationLog (0..*) | Kết tập | Xuyên module | ModerationLog.post : Post |
+| R-M08-22 | Comment (0..1) — ModerationLog (0..*) | Kết tập | Xuyên module | ModerationLog.comment : Comment |
+| R-M08-23 | Group (0..1) — ModerationLog (0..*) | Kết tập | Xuyên module | ModerationLog.group : Group |
+| R-M08-24 | Tag (0..1) — ModerationLog (0..*) | Kết tập | Xuyên module | ModerationLog.tag : Tag |
+| R-M08-25 | ReportCase (0..1) — ModerationLog (0..*) | Kết tập | Xuyên module | ModerationLog.reportCase : ReportCase |
+| R-M10-03 | User (0..1) — AdminLog (0..*) | Kết tập | Xuyên module | AdminLog.actor : User |
+| R-M10-04 | User (0..1) — AdminLog (0..*) | Kết tập | Xuyên module | AdminLog.targetUser : User |
+| R-M10-05 | ConfigSwitch (0..1) — AdminLog (0..*) | Kết tập | Nội bộ | AdminLog.configSwitch : ConfigSwitch |
+| R-M10-06 | Banner (0..1) — AdminLog (0..*) | Kết tập | Xuyên module | AdminLog.banner : Banner |
+| R-M10-07 | Post (0..1) — AdminLog (0..*) | Kết tập | Xuyên module | AdminLog.post : Post |
+| R-M10-08 | Comment (0..1) — AdminLog (0..*) | Kết tập | Xuyên module | AdminLog.comment : Comment |
+| R-M10-09 | Group (0..1) — AdminLog (0..*) | Kết tập | Xuyên module | AdminLog.group : Group |
+| R-M10-10 | ReportCase (0..1) — AdminLog (0..*) | Kết tập | Xuyên module | AdminLog.reportCase : ReportCase |
+| R-M10-11 | Appeal (0..1) — AdminLog (0..*) | Kết tập | Xuyên module | AdminLog.appeal : Appeal |
+| R-M10-12 | Topic (0..1) — AdminLog (0..*) | Kết tập | Xuyên module | AdminLog.topic : Topic |
+| R-M10-13 | Tag (0..1) — AdminLog (0..*) | Kết tập | Xuyên module | AdminLog.tag : Tag |
+
+#### 6.1.2 Lớp ngoài được tham chiếu
+
+Đây là cùng lớp đã định nghĩa tại owner của nó, không phải bản sao hoặc lớp mới. Sơ đồ module chỉ hiện khung lớp ngoài cho dễ đọc; các bảng dưới đây vẫn ghi đủ các trường trực tiếp của lớp ngoài.
+
+| Lớp ngoài | Sở hữu code | Lớp cha | Trường đơn/id trực tiếp | Trường đối tượng trực tiếp |
+| --- | --- | --- | --- | --- |
+| Appeal | [administration](#cd-code-administration) | — | `id : long`, `type : AppealType`, `explanation : String`, `submittedAt : Instant`, `status : AppealStatus`, `lastHolderActionAt : Instant`, `conclusion : AppealConclusion`, `conclusionReason : String`, `concludedAt : Instant`, `/roleAtAction : UserRole` | `evidences : List<AppealEvidence>`, `appellant : User`, `holder : User`, `concludedBy : User`, `warning : Warning`, `ban : Ban`, `reportCase : ReportCase`, `post : Post` |
+| Banner | [administration](#cd-code-administration) | — | `id : long`, `content : String`, `status : BannerStatus` | `dismissals : List<BannerDismissal>` |
+| Comment | [post](#cd-code-post) | — | `id : long`, `content : String`, `publishedAt : Instant`, `editedAt : Instant`, `modState : CommentModState`, `deletedAt : Instant`, `/isDeleted : boolean`, `/isEdited : boolean`, `/isVisible : boolean`, `/upvoteCount : int`, `scannedAt : Instant`, `/isScannedCurrent : boolean`, `/replyRate : int`, `isRemovedFromGroup : boolean`, `isPointsDeducted : boolean` | `mentions : List<Mention>`, `author : User`, `replies : List<Comment>`, `repliedTo : Comment`, `upvotes : List<Upvote>` |
+| Group | [group](#cd-code-group) | — | `id : long`, `name : String`, `description : String`, `privacy : GroupPrivacy`, `joinQuestion : String`, `isPreApprovalOn : boolean`, `isAnonymousOn : boolean`, `createdAt : Instant`, `isDeleted : boolean`, `modState : GroupModState`, `inviteLink : String`, `/isInstantJoin : boolean` | `posts : List<Post>`, `creator : User`, `members : List<GroupMember>`, `joinBlocks : List<GroupJoinBlock>`, `joinRequests : List<GroupJoinRequest>` |
+| Post | [post](#cd-code-post) | — | `id : long`, `title : String`, `content : String`, `/contentText : String`, `gradeLevel : GradeLevel`, `createdAt : Instant`, `updatedAt : Instant`, `publishState : PublishState`, `modState : ModState`, `lockLevel : LockLevel`, `lockedBy : LockedBy`, `publishedAt : Instant`, `rejectionReason : String`, `violationCategory : ViolationCategory`, `isInReviewQueue : boolean`, `isEditedWhileHidden : boolean`, `deletedAt : Instant`, `publishStateBeforeDelete : PublishState`, `isPermanentlyDeleted : boolean`, `/isPubliclyVisible : boolean`, `/isEdited : boolean`, `/commentCount : int`, `rejectedAt : Instant`, `isAnonymous : boolean`, `scanScore : double`, `isAwaitingGroupReview : boolean`, `lastHolderActionAt : Instant`, `isRemovedFromGroup : boolean`, `isPointsDeducted : boolean`, `deductedPoints : int`, `/upvoteCount : int`, `embedding : float[]`, `needsEmbedding : boolean`, `/bookmarkCount : int` | `mentions : List<Mention>`, `attachments : List<PostAttachment>`, `poll : Poll`, `revisions : List<PostRevision>`, `author : User`, `comments : List<Comment>`, `postTopics : List<PostTopic>`, `postTags : List<PostTag>`, `groupHolder : GroupMember`, `upvotes : List<Upvote>`, `summary : PostSummary` |
+| ReportCase | [administration](#cd-code-administration) | — | `id : long`, `targetType : ReportTargetType`, `status : ReportStatus`, `openedAt : Instant`, `/reportCount : int`, `/priorityScore : int`, `isBanRequest : boolean`, `lastHolderActionAt : Instant`, `conclusion : ReportConclusion`, `conclusionReason : String`, `concludedAt : Instant` | `reports : List<Report>`, `post : Post`, `comment : Comment`, `reportedUser : User`, `group : Group`, `holder : User`, `concludedBy : User` |
+| Tag | [topic](#cd-code-topic) | — | `id : long`, `name : String`, `status : TagStatus`, `createdAt : Instant` | — |
+| Topic | [topic](#cd-code-topic) | — | `id : long`, `name : String`, `deletedAt : Instant` | — |
+| User | [user](#cd-code-user) | — | `id : long`, `email : String`, `password : String`, `username : String`, `displayName : String`, `role : UserRole`, `status : AccountStatus`, `verificationLevel : VerificationLevel`, `googleLink : String`, `deactivatedAt : Instant`, `/deactivationEndsAt : Instant`, `/isGoogleAccount : boolean`, `createdAt : Instant`, `/unreadNotificationCount : int`, `/banCount : int`, `isRoot : boolean`, `totalPoints : int` | `magicLinks : List<MagicLink>`, `reactivationCodes : List<ReactivationCode>`, `loginSessions : List<LoginSession>`, `policyConsents : List<PolicyConsent>`, `profile : Profile`, `bookmarks : List<Bookmark>`, `notificationSetting : NotificationSetting`, `mutedPosts : List<MutedPost>`, `mutedConversations : List<MutedConversation>`, `earnedBadges : List<EarnedBadge>` |
 
 #### 6.1.3 Sơ đồ module
 
@@ -949,7 +1002,7 @@ Các trường trực tiếp dưới đây đi theo lớp, kể cả field do mo
 
 | Lớp ngoài | Sở hữu code | Lớp cha | Trường đơn/id trực tiếp | Trường đối tượng trực tiếp |
 | --- | --- | --- | --- | --- |
-| AdminLog | [administration](#cd-code-administration) | — | `id : long`, `actionType : AdminActionType`, `reason : String`, `createdAt : Instant`, `isBySystem : boolean` | `actor : User`, `targetUser : User`, `configSwitch : ConfigSwitch`, `banner : Banner`, `post : Post`, `comment : Comment`, `group : Group`, `reportCase : ReportCase`, `appeal : Appeal`, `topic : Topic`, `tag : Tag` |
+| AdminLog | [common](#cd-code-common) | — | `id : long`, `actionType : AdminActionType`, `reason : String`, `createdAt : Instant`, `isBySystem : boolean` | `actor : User`, `targetUser : User`, `configSwitch : ConfigSwitch`, `banner : Banner`, `post : Post`, `comment : Comment`, `group : Group`, `reportCase : ReportCase`, `appeal : Appeal`, `topic : Topic`, `tag : Tag` |
 | Appeal | [administration](#cd-code-administration) | — | `id : long`, `type : AppealType`, `explanation : String`, `submittedAt : Instant`, `status : AppealStatus`, `lastHolderActionAt : Instant`, `conclusion : AppealConclusion`, `conclusionReason : String`, `concludedAt : Instant`, `/roleAtAction : UserRole` | `evidences : List<AppealEvidence>`, `appellant : User`, `holder : User`, `concludedBy : User`, `warning : Warning`, `ban : Ban`, `reportCase : ReportCase`, `post : Post` |
 | Ban | [administration](#cd-code-administration) | — | `id : long`, `kind : BanKind`, `duration : int`, `startedAt : Instant`, `/endsAt : Instant`, `reason : String`, `status : BanStatus`, `/appealDeadline : Instant` | `reportCase : ReportCase`, `bannedUser : User`, `bannedBy : User` |
 | BannerDismissal | [administration](#cd-code-administration) | — | `id : long` | `user : User` |
@@ -969,7 +1022,7 @@ Các trường trực tiếp dưới đây đi theo lớp, kể cả field do mo
 | LeaderboardEntry | [statistics](#cd-code-statistics) | — | `id : long`, `periodPoints : int`, `rank : int`, `gradeLevel : GradeLevel`, `/isWeeklyStar : boolean` | `user : User` |
 | Mention | [post](#cd-code-post) | — | `id : long`, `notifiedAt : Instant` | `mentionedUser : User` |
 | Message | [chat](#cd-code-chat) | — | `id : long`, `content : String`, `sentAt : Instant`, `isRecalled : boolean` | `sender : User` |
-| ModerationLog | [administration](#cd-code-administration) | — | `id : long`, `actionType : ModerationActionType`, `reason : String`, `createdAt : Instant`, `isByAi : boolean` | `actor : User`, `targetUser : User`, `post : Post`, `comment : Comment`, `group : Group`, `tag : Tag`, `reportCase : ReportCase` |
+| ModerationLog | [common](#cd-code-common) | — | `id : long`, `actionType : ModerationActionType`, `reason : String`, `createdAt : Instant`, `isByAi : boolean` | `actor : User`, `targetUser : User`, `post : Post`, `comment : Comment`, `group : Group`, `tag : Tag`, `reportCase : ReportCase` |
 | MutedConversation | [notification](#cd-code-notification) | — | `id : long` | `conversation : Conversation` |
 | MutedPost | [notification](#cd-code-notification) | — | `id : long` | `post : Post` |
 | Notification | [notification](#cd-code-notification) | — | `id : long`, `eventType : NotificationEventType`, `isRead : boolean`, `occurredAt : Instant`, `lastUpdatedAt : Instant`, `appealLink : String`, `/isUpvoteWindowOpen : boolean`, `/otherUpvoterCount : int` | `recipient : User`, `actor : User`, `countedUpvoters : List<CountedUpvoter>`, `post : Post`, `comment : Comment`, `group : Group`, `report : Report`, `warning : Warning`, `ban : Ban`, `appeal : Appeal`, `proposal : Proposal`, `badge : Badge`, `earnedTitle : EarnedTitle` |
@@ -1041,9 +1094,9 @@ Các trường trực tiếp dưới đây đi theo lớp, kể cả field do mo
 
 | Lớp ngoài | Sở hữu code | Lớp cha | Trường đơn/id trực tiếp | Trường đối tượng trực tiếp |
 | --- | --- | --- | --- | --- |
-| AdminLog | [administration](#cd-code-administration) | — | `id : long`, `actionType : AdminActionType`, `reason : String`, `createdAt : Instant`, `isBySystem : boolean` | `actor : User`, `targetUser : User`, `configSwitch : ConfigSwitch`, `banner : Banner`, `post : Post`, `comment : Comment`, `group : Group`, `reportCase : ReportCase`, `appeal : Appeal`, `topic : Topic`, `tag : Tag` |
+| AdminLog | [common](#cd-code-common) | — | `id : long`, `actionType : AdminActionType`, `reason : String`, `createdAt : Instant`, `isBySystem : boolean` | `actor : User`, `targetUser : User`, `configSwitch : ConfigSwitch`, `banner : Banner`, `post : Post`, `comment : Comment`, `group : Group`, `reportCase : ReportCase`, `appeal : Appeal`, `topic : Topic`, `tag : Tag` |
 | Follow | [interaction](#cd-code-interaction) | — | `id : long`, `followedAt : Instant` | `follower : User`, `followedUser : User`, `topic : Topic` |
-| ModerationLog | [administration](#cd-code-administration) | — | `id : long`, `actionType : ModerationActionType`, `reason : String`, `createdAt : Instant`, `isByAi : boolean` | `actor : User`, `targetUser : User`, `post : Post`, `comment : Comment`, `group : Group`, `tag : Tag`, `reportCase : ReportCase` |
+| ModerationLog | [common](#cd-code-common) | — | `id : long`, `actionType : ModerationActionType`, `reason : String`, `createdAt : Instant`, `isByAi : boolean` | `actor : User`, `targetUser : User`, `post : Post`, `comment : Comment`, `group : Group`, `tag : Tag`, `reportCase : ReportCase` |
 | Post | [post](#cd-code-post) | — | `id : long`, `title : String`, `content : String`, `/contentText : String`, `gradeLevel : GradeLevel`, `createdAt : Instant`, `updatedAt : Instant`, `publishState : PublishState`, `modState : ModState`, `lockLevel : LockLevel`, `lockedBy : LockedBy`, `publishedAt : Instant`, `rejectionReason : String`, `violationCategory : ViolationCategory`, `isInReviewQueue : boolean`, `isEditedWhileHidden : boolean`, `deletedAt : Instant`, `publishStateBeforeDelete : PublishState`, `isPermanentlyDeleted : boolean`, `/isPubliclyVisible : boolean`, `/isEdited : boolean`, `/commentCount : int`, `rejectedAt : Instant`, `isAnonymous : boolean`, `scanScore : double`, `isAwaitingGroupReview : boolean`, `lastHolderActionAt : Instant`, `isRemovedFromGroup : boolean`, `isPointsDeducted : boolean`, `deductedPoints : int`, `/upvoteCount : int`, `embedding : float[]`, `needsEmbedding : boolean`, `/bookmarkCount : int` | `mentions : List<Mention>`, `attachments : List<PostAttachment>`, `poll : Poll`, `revisions : List<PostRevision>`, `author : User`, `comments : List<Comment>`, `postTopics : List<PostTopic>`, `postTags : List<PostTag>`, `groupHolder : GroupMember`, `upvotes : List<Upvote>`, `summary : PostSummary` |
 | TagTrendingStat | [discovery](#cd-code-discovery) | Tag | `/score : int`, `/newPostCount : int`, `/rank : int`, `/computedAt : Instant` | — |
 | TopicSuggestionStat | [statistics](#cd-code-statistics) | — | `period : StatPeriod`, `/suggestedCount : int`, `/keptCount : int`, `/retentionRate : double` | — |
@@ -1131,14 +1184,14 @@ Các trường trực tiếp dưới đây đi theo lớp, kể cả field do mo
 
 | Lớp ngoài | Sở hữu code | Lớp cha | Trường đơn/id trực tiếp | Trường đối tượng trực tiếp |
 | --- | --- | --- | --- | --- |
-| AdminLog | [administration](#cd-code-administration) | — | `id : long`, `actionType : AdminActionType`, `reason : String`, `createdAt : Instant`, `isBySystem : boolean` | `actor : User`, `targetUser : User`, `configSwitch : ConfigSwitch`, `banner : Banner`, `post : Post`, `comment : Comment`, `group : Group`, `reportCase : ReportCase`, `appeal : Appeal`, `topic : Topic`, `tag : Tag` |
+| AdminLog | [common](#cd-code-common) | — | `id : long`, `actionType : AdminActionType`, `reason : String`, `createdAt : Instant`, `isBySystem : boolean` | `actor : User`, `targetUser : User`, `configSwitch : ConfigSwitch`, `banner : Banner`, `post : Post`, `comment : Comment`, `group : Group`, `reportCase : ReportCase`, `appeal : Appeal`, `topic : Topic`, `tag : Tag` |
 | AiDecisionLog | [ai](#cd-code-ai) | — | `id : long`, `callType : AiCallType`, `isSuccess : boolean`, `rawOutput : String`, `createdAt : Instant`, `/scanScore : double`, `/violationCategory : ViolationCategory`, `/scoreBand : ScoreBand` | `post : Post`, `comment : Comment` |
 | Appeal | [administration](#cd-code-administration) | — | `id : long`, `type : AppealType`, `explanation : String`, `submittedAt : Instant`, `status : AppealStatus`, `lastHolderActionAt : Instant`, `conclusion : AppealConclusion`, `conclusionReason : String`, `concludedAt : Instant`, `/roleAtAction : UserRole` | `evidences : List<AppealEvidence>`, `appellant : User`, `holder : User`, `concludedBy : User`, `warning : Warning`, `ban : Ban`, `reportCase : ReportCase`, `post : Post` |
 | Bookmark | [interaction](#cd-code-interaction) | — | `id : long`, `savedAt : Instant` | `post : Post` |
 | CommentStat | [statistics](#cd-code-statistics) | — | `period : StatPeriod`, `/newCommentTrend : Map<Instant, Integer>` | — |
 | Group | [group](#cd-code-group) | — | `id : long`, `name : String`, `description : String`, `privacy : GroupPrivacy`, `joinQuestion : String`, `isPreApprovalOn : boolean`, `isAnonymousOn : boolean`, `createdAt : Instant`, `isDeleted : boolean`, `modState : GroupModState`, `inviteLink : String`, `/isInstantJoin : boolean` | `posts : List<Post>`, `creator : User`, `members : List<GroupMember>`, `joinBlocks : List<GroupJoinBlock>`, `joinRequests : List<GroupJoinRequest>` |
 | GroupMember | [group](#cd-code-group) | — | `id : long`, `role : GroupRole`, `joinedAt : Instant`, `modAppointedAt : Instant` | `user : User` |
-| ModerationLog | [administration](#cd-code-administration) | — | `id : long`, `actionType : ModerationActionType`, `reason : String`, `createdAt : Instant`, `isByAi : boolean` | `actor : User`, `targetUser : User`, `post : Post`, `comment : Comment`, `group : Group`, `tag : Tag`, `reportCase : ReportCase` |
+| ModerationLog | [common](#cd-code-common) | — | `id : long`, `actionType : ModerationActionType`, `reason : String`, `createdAt : Instant`, `isByAi : boolean` | `actor : User`, `targetUser : User`, `post : Post`, `comment : Comment`, `group : Group`, `tag : Tag`, `reportCase : ReportCase` |
 | MutedPost | [notification](#cd-code-notification) | — | `id : long` | `post : Post` |
 | Notification | [notification](#cd-code-notification) | — | `id : long`, `eventType : NotificationEventType`, `isRead : boolean`, `occurredAt : Instant`, `lastUpdatedAt : Instant`, `appealLink : String`, `/isUpvoteWindowOpen : boolean`, `/otherUpvoterCount : int` | `recipient : User`, `actor : User`, `countedUpvoters : List<CountedUpvoter>`, `post : Post`, `comment : Comment`, `group : Group`, `report : Report`, `warning : Warning`, `ban : Ban`, `appeal : Appeal`, `proposal : Proposal`, `badge : Badge`, `earnedTitle : EarnedTitle` |
 | PostSearchStat | [discovery](#cd-code-discovery) | Post | `/relevanceScore : double`, `/engagementRaw : double`, `/engagementScore : double`, `/finalScore : double`, `/snippet : String` | — |
@@ -1240,8 +1293,8 @@ Các trường trực tiếp dưới đây đi theo lớp, kể cả field do mo
 
 | Lớp ngoài | Sở hữu code | Lớp cha | Trường đơn/id trực tiếp | Trường đối tượng trực tiếp |
 | --- | --- | --- | --- | --- |
-| AdminLog | [administration](#cd-code-administration) | — | `id : long`, `actionType : AdminActionType`, `reason : String`, `createdAt : Instant`, `isBySystem : boolean` | `actor : User`, `targetUser : User`, `configSwitch : ConfigSwitch`, `banner : Banner`, `post : Post`, `comment : Comment`, `group : Group`, `reportCase : ReportCase`, `appeal : Appeal`, `topic : Topic`, `tag : Tag` |
-| ModerationLog | [administration](#cd-code-administration) | — | `id : long`, `actionType : ModerationActionType`, `reason : String`, `createdAt : Instant`, `isByAi : boolean` | `actor : User`, `targetUser : User`, `post : Post`, `comment : Comment`, `group : Group`, `tag : Tag`, `reportCase : ReportCase` |
+| AdminLog | [common](#cd-code-common) | — | `id : long`, `actionType : AdminActionType`, `reason : String`, `createdAt : Instant`, `isBySystem : boolean` | `actor : User`, `targetUser : User`, `configSwitch : ConfigSwitch`, `banner : Banner`, `post : Post`, `comment : Comment`, `group : Group`, `reportCase : ReportCase`, `appeal : Appeal`, `topic : Topic`, `tag : Tag` |
+| ModerationLog | [common](#cd-code-common) | — | `id : long`, `actionType : ModerationActionType`, `reason : String`, `createdAt : Instant`, `isByAi : boolean` | `actor : User`, `targetUser : User`, `post : Post`, `comment : Comment`, `group : Group`, `tag : Tag`, `reportCase : ReportCase` |
 | Notification | [notification](#cd-code-notification) | — | `id : long`, `eventType : NotificationEventType`, `isRead : boolean`, `occurredAt : Instant`, `lastUpdatedAt : Instant`, `appealLink : String`, `/isUpvoteWindowOpen : boolean`, `/otherUpvoterCount : int` | `recipient : User`, `actor : User`, `countedUpvoters : List<CountedUpvoter>`, `post : Post`, `comment : Comment`, `group : Group`, `report : Report`, `warning : Warning`, `ban : Ban`, `appeal : Appeal`, `proposal : Proposal`, `badge : Badge`, `earnedTitle : EarnedTitle` |
 | Post | [post](#cd-code-post) | — | `id : long`, `title : String`, `content : String`, `/contentText : String`, `gradeLevel : GradeLevel`, `createdAt : Instant`, `updatedAt : Instant`, `publishState : PublishState`, `modState : ModState`, `lockLevel : LockLevel`, `lockedBy : LockedBy`, `publishedAt : Instant`, `rejectionReason : String`, `violationCategory : ViolationCategory`, `isInReviewQueue : boolean`, `isEditedWhileHidden : boolean`, `deletedAt : Instant`, `publishStateBeforeDelete : PublishState`, `isPermanentlyDeleted : boolean`, `/isPubliclyVisible : boolean`, `/isEdited : boolean`, `/commentCount : int`, `rejectedAt : Instant`, `isAnonymous : boolean`, `scanScore : double`, `isAwaitingGroupReview : boolean`, `lastHolderActionAt : Instant`, `isRemovedFromGroup : boolean`, `isPointsDeducted : boolean`, `deductedPoints : int`, `/upvoteCount : int`, `embedding : float[]`, `needsEmbedding : boolean`, `/bookmarkCount : int` | `mentions : List<Mention>`, `attachments : List<PostAttachment>`, `poll : Poll`, `revisions : List<PostRevision>`, `author : User`, `comments : List<Comment>`, `postTopics : List<PostTopic>`, `postTags : List<PostTag>`, `groupHolder : GroupMember`, `upvotes : List<Upvote>`, `summary : PostSummary` |
 | ReportCase | [administration](#cd-code-administration) | — | `id : long`, `targetType : ReportTargetType`, `status : ReportStatus`, `openedAt : Instant`, `/reportCount : int`, `/priorityScore : int`, `isBanRequest : boolean`, `lastHolderActionAt : Instant`, `conclusion : ReportConclusion`, `conclusionReason : String`, `concludedAt : Instant` | `reports : List<Report>`, `post : Post`, `comment : Comment`, `reportedUser : User`, `group : Group`, `holder : User`, `concludedBy : User` |
@@ -1476,14 +1529,11 @@ Các trường trực tiếp dưới đây đi theo lớp, kể cả field do mo
 | Ban | administration.sanction | Có | — | `id : long`, `kind : BanKind`, `duration : int`, `startedAt : Instant`, `/endsAt : Instant`, `reason : String`, `status : BanStatus`, `/appealDeadline : Instant` | `reportCase : ReportCase`, `bannedUser : User`, `bannedBy : User` |
 | Appeal | administration.appeal | Có | — | `id : long`, `type : AppealType`, `explanation : String`, `submittedAt : Instant`, `status : AppealStatus`, `lastHolderActionAt : Instant`, `conclusion : AppealConclusion`, `conclusionReason : String`, `concludedAt : Instant`, `/roleAtAction : UserRole` | `evidences : List<AppealEvidence>`, `appellant : User`, `holder : User`, `concludedBy : User`, `warning : Warning`, `ban : Ban`, `reportCase : ReportCase`, `post : Post` |
 | AppealEvidence | administration.appeal | Có | — | `id : long`, `image : String` | — |
-| AdminLog | administration.system | Có | — | `id : long`, `actionType : AdminActionType`, `reason : String`, `createdAt : Instant`, `isBySystem : boolean` | `actor : User`, `targetUser : User`, `configSwitch : ConfigSwitch`, `banner : Banner`, `post : Post`, `comment : Comment`, `group : Group`, `reportCase : ReportCase`, `appeal : Appeal`, `topic : Topic`, `tag : Tag` |
-| ModerationLog | administration.system | Có | — | `id : long`, `actionType : ModerationActionType`, `reason : String`, `createdAt : Instant`, `isByAi : boolean` | `actor : User`, `targetUser : User`, `post : Post`, `comment : Comment`, `group : Group`, `tag : Tag`, `reportCase : ReportCase` |
-| ConfigSwitch | administration.system | Có | — | `id : long`, `name : ConfigSwitchName`, `status : SwitchStatus` | — |
 | Banner | administration.system | Có | — | `id : long`, `content : String`, `status : BannerStatus` | `dismissals : List<BannerDismissal>` |
 | BannerDismissal | administration.system | Có | — | `id : long` | `user : User` |
 | Proposal | administration.system | Có | — | `id : long`, `type : ProposalType`, `sentAt : Instant`, `status : ProposalStatus` | `sender : User`, `nominee : User` |
 
-**Enum dùng bởi các trường của module:** `UserRole`, `ReportReason`, `ReportTargetType`, `ReportStatus`, `ReportConclusion`, `WarningStatus`, `WarningLevel`, `BanKind`, `BanStatus`, `ModerationActionType`, `AppealType`, `AppealStatus`, `AppealConclusion`, `ProposalType`, `ProposalStatus`, `ConfigSwitchName`, `SwitchStatus`, `BannerStatus`, `AdminActionType`. Giá trị đầy đủ ở mục 2.2.
+**Enum dùng bởi các trường của module:** `UserRole`, `ReportReason`, `ReportTargetType`, `ReportStatus`, `ReportConclusion`, `WarningStatus`, `WarningLevel`, `BanKind`, `BanStatus`, `AppealType`, `AppealStatus`, `AppealConclusion`, `ProposalType`, `ProposalStatus`, `BannerStatus`. Giá trị đầy đủ ở mục 2.2.
 
 #### 6.11.1 Các quan hệ chạm module
 
@@ -1511,13 +1561,7 @@ Các trường trực tiếp dưới đây đi theo lớp, kể cả field do mo
 | R-M08-15 | Comment (0..1) — Warning (0..*) | Kết tập | Xuyên module | Warning.comment : Comment |
 | R-M08-17 | User (1) — Ban (0..*) | Kết tập | Xuyên module | Ban.bannedUser : User |
 | R-M08-18 | User (1) — Ban (0..*) | Kết tập | Xuyên module | Ban.bannedBy : User |
-| R-M08-19 | User (0..1) — ModerationLog (0..*) | Kết tập | Xuyên module | ModerationLog.actor : User |
-| R-M08-20 | User (0..1) — ModerationLog (0..*) | Kết tập | Xuyên module | ModerationLog.targetUser : User |
-| R-M08-21 | Post (0..1) — ModerationLog (0..*) | Kết tập | Xuyên module | ModerationLog.post : Post |
-| R-M08-22 | Comment (0..1) — ModerationLog (0..*) | Kết tập | Xuyên module | ModerationLog.comment : Comment |
-| R-M08-23 | Group (0..1) — ModerationLog (0..*) | Kết tập | Xuyên module | ModerationLog.group : Group |
-| R-M08-24 | Tag (0..1) — ModerationLog (0..*) | Kết tập | Xuyên module | ModerationLog.tag : Tag |
-| R-M08-25 | ReportCase (0..1) — ModerationLog (0..*) | Kết tập | Nội bộ | ModerationLog.reportCase : ReportCase |
+| R-M08-25 | ReportCase (0..1) — ModerationLog (0..*) | Kết tập | Xuyên module | ModerationLog.reportCase : ReportCase |
 | R-M09-01 | AppealEvidence (0..3) — Appeal (1) | Kết tập | Nội bộ | Appeal.evidences : List<AppealEvidence> |
 | R-M09-02 | User (1) — Appeal (0..*) | Kết tập | Xuyên module | Appeal.appellant : User |
 | R-M09-03 | User (0..1) — Appeal (0..*) | Kết tập | Xuyên module | Appeal.holder : User |
@@ -1528,17 +1572,9 @@ Các trường trực tiếp dưới đây đi theo lớp, kể cả field do mo
 | R-M09-08 | Post (0..1) — Appeal (0..*) | Kết tập | Xuyên module | Appeal.post : Post |
 | R-M10-01 | User (1) — Proposal (0..*) | Kết tập | Xuyên module | Proposal.sender : User |
 | R-M10-02 | User (1) — Proposal (0..*) | Kết tập | Xuyên module | Proposal.nominee : User |
-| R-M10-03 | User (0..1) — AdminLog (0..*) | Kết tập | Xuyên module | AdminLog.actor : User |
-| R-M10-04 | User (0..1) — AdminLog (0..*) | Kết tập | Xuyên module | AdminLog.targetUser : User |
-| R-M10-05 | ConfigSwitch (0..1) — AdminLog (0..*) | Kết tập | Nội bộ | AdminLog.configSwitch : ConfigSwitch |
-| R-M10-06 | Banner (0..1) — AdminLog (0..*) | Kết tập | Nội bộ | AdminLog.banner : Banner |
-| R-M10-07 | Post (0..1) — AdminLog (0..*) | Kết tập | Xuyên module | AdminLog.post : Post |
-| R-M10-08 | Comment (0..1) — AdminLog (0..*) | Kết tập | Xuyên module | AdminLog.comment : Comment |
-| R-M10-09 | Group (0..1) — AdminLog (0..*) | Kết tập | Xuyên module | AdminLog.group : Group |
-| R-M10-10 | ReportCase (0..1) — AdminLog (0..*) | Kết tập | Nội bộ | AdminLog.reportCase : ReportCase |
-| R-M10-11 | Appeal (0..1) — AdminLog (0..*) | Kết tập | Nội bộ | AdminLog.appeal : Appeal |
-| R-M10-12 | Topic (0..1) — AdminLog (0..*) | Kết tập | Xuyên module | AdminLog.topic : Topic |
-| R-M10-13 | Tag (0..1) — AdminLog (0..*) | Kết tập | Xuyên module | AdminLog.tag : Tag |
+| R-M10-06 | Banner (0..1) — AdminLog (0..*) | Kết tập | Xuyên module | AdminLog.banner : Banner |
+| R-M10-10 | ReportCase (0..1) — AdminLog (0..*) | Kết tập | Xuyên module | AdminLog.reportCase : ReportCase |
+| R-M10-11 | Appeal (0..1) — AdminLog (0..*) | Kết tập | Xuyên module | AdminLog.appeal : Appeal |
 | R-M10-14 | BannerDismissal (0..*) — Banner (1) | Kết tập | Nội bộ | Banner.dismissals : List<BannerDismissal> |
 | R-M10-15 | User (1) — BannerDismissal (0..*) | Kết tập | Xuyên module | BannerDismissal.user : User |
 | R-M15-04 | ReportStat → Report | Phụ thuộc | Xuyên module | Không sinh field |
@@ -1552,15 +1588,15 @@ Các trường trực tiếp dưới đây đi theo lớp, kể cả field do mo
 
 | Lớp ngoài | Sở hữu code | Lớp cha | Trường đơn/id trực tiếp | Trường đối tượng trực tiếp |
 | --- | --- | --- | --- | --- |
+| AdminLog | [common](#cd-code-common) | — | `id : long`, `actionType : AdminActionType`, `reason : String`, `createdAt : Instant`, `isBySystem : boolean` | `actor : User`, `targetUser : User`, `configSwitch : ConfigSwitch`, `banner : Banner`, `post : Post`, `comment : Comment`, `group : Group`, `reportCase : ReportCase`, `appeal : Appeal`, `topic : Topic`, `tag : Tag` |
 | AppealStat | [statistics](#cd-code-statistics) | — | `period : StatPeriod`, `/countByType : Map<AppealType, Integer>`, `/countByResult : Map<AppealResultGroup, Integer>` | — |
 | BanStat | [statistics](#cd-code-statistics) | — | `period : StatPeriod`, `/banTrend : Map<Instant, Map<BanKind, Integer>>`, `/unbanTrend : Map<Instant, Integer>` | — |
 | Comment | [post](#cd-code-post) | — | `id : long`, `content : String`, `publishedAt : Instant`, `editedAt : Instant`, `modState : CommentModState`, `deletedAt : Instant`, `/isDeleted : boolean`, `/isEdited : boolean`, `/isVisible : boolean`, `/upvoteCount : int`, `scannedAt : Instant`, `/isScannedCurrent : boolean`, `/replyRate : int`, `isRemovedFromGroup : boolean`, `isPointsDeducted : boolean` | `mentions : List<Mention>`, `author : User`, `replies : List<Comment>`, `repliedTo : Comment`, `upvotes : List<Upvote>` |
 | Group | [group](#cd-code-group) | — | `id : long`, `name : String`, `description : String`, `privacy : GroupPrivacy`, `joinQuestion : String`, `isPreApprovalOn : boolean`, `isAnonymousOn : boolean`, `createdAt : Instant`, `isDeleted : boolean`, `modState : GroupModState`, `inviteLink : String`, `/isInstantJoin : boolean` | `posts : List<Post>`, `creator : User`, `members : List<GroupMember>`, `joinBlocks : List<GroupJoinBlock>`, `joinRequests : List<GroupJoinRequest>` |
+| ModerationLog | [common](#cd-code-common) | — | `id : long`, `actionType : ModerationActionType`, `reason : String`, `createdAt : Instant`, `isByAi : boolean` | `actor : User`, `targetUser : User`, `post : Post`, `comment : Comment`, `group : Group`, `tag : Tag`, `reportCase : ReportCase` |
 | Notification | [notification](#cd-code-notification) | — | `id : long`, `eventType : NotificationEventType`, `isRead : boolean`, `occurredAt : Instant`, `lastUpdatedAt : Instant`, `appealLink : String`, `/isUpvoteWindowOpen : boolean`, `/otherUpvoterCount : int` | `recipient : User`, `actor : User`, `countedUpvoters : List<CountedUpvoter>`, `post : Post`, `comment : Comment`, `group : Group`, `report : Report`, `warning : Warning`, `ban : Ban`, `appeal : Appeal`, `proposal : Proposal`, `badge : Badge`, `earnedTitle : EarnedTitle` |
 | Post | [post](#cd-code-post) | — | `id : long`, `title : String`, `content : String`, `/contentText : String`, `gradeLevel : GradeLevel`, `createdAt : Instant`, `updatedAt : Instant`, `publishState : PublishState`, `modState : ModState`, `lockLevel : LockLevel`, `lockedBy : LockedBy`, `publishedAt : Instant`, `rejectionReason : String`, `violationCategory : ViolationCategory`, `isInReviewQueue : boolean`, `isEditedWhileHidden : boolean`, `deletedAt : Instant`, `publishStateBeforeDelete : PublishState`, `isPermanentlyDeleted : boolean`, `/isPubliclyVisible : boolean`, `/isEdited : boolean`, `/commentCount : int`, `rejectedAt : Instant`, `isAnonymous : boolean`, `scanScore : double`, `isAwaitingGroupReview : boolean`, `lastHolderActionAt : Instant`, `isRemovedFromGroup : boolean`, `isPointsDeducted : boolean`, `deductedPoints : int`, `/upvoteCount : int`, `embedding : float[]`, `needsEmbedding : boolean`, `/bookmarkCount : int` | `mentions : List<Mention>`, `attachments : List<PostAttachment>`, `poll : Poll`, `revisions : List<PostRevision>`, `author : User`, `comments : List<Comment>`, `postTopics : List<PostTopic>`, `postTags : List<PostTag>`, `groupHolder : GroupMember`, `upvotes : List<Upvote>`, `summary : PostSummary` |
 | ReportStat | [statistics](#cd-code-statistics) | — | `period : StatPeriod`, `/countByStatus : Map<ReportStatGroup, Integer>`, `/countByReason : Map<ReportTargetType, Map<ReportReason, Integer>>` | — |
-| Tag | [topic](#cd-code-topic) | — | `id : long`, `name : String`, `status : TagStatus`, `createdAt : Instant` | — |
-| Topic | [topic](#cd-code-topic) | — | `id : long`, `name : String`, `deletedAt : Instant` | — |
 | User | [user](#cd-code-user) | — | `id : long`, `email : String`, `password : String`, `username : String`, `displayName : String`, `role : UserRole`, `status : AccountStatus`, `verificationLevel : VerificationLevel`, `googleLink : String`, `deactivatedAt : Instant`, `/deactivationEndsAt : Instant`, `/isGoogleAccount : boolean`, `createdAt : Instant`, `/unreadNotificationCount : int`, `/banCount : int`, `isRoot : boolean`, `totalPoints : int` | `magicLinks : List<MagicLink>`, `reactivationCodes : List<ReactivationCode>`, `loginSessions : List<LoginSession>`, `policyConsents : List<PolicyConsent>`, `profile : Profile`, `bookmarks : List<Bookmark>`, `notificationSetting : NotificationSetting`, `mutedPosts : List<MutedPost>`, `mutedConversations : List<MutedConversation>`, `earnedBadges : List<EarnedBadge>` |
 | WarningStat | [statistics](#cd-code-statistics) | — | `period : StatPeriod`, `/levelTrend : Map<Instant, Map<WarningLevel, Integer>>` | — |
 
@@ -1666,11 +1702,11 @@ Không phát sinh lựa chọn mới về lớp, trường, kiểu hoặc chiề
 - User–Profile, User–UserWarningStatus và các cặp 1–1 khác vẫn là hai lớp sau khi chung owner. Không gộp thành User lớn hơn.
 - Follow chỉ tham chiếu User/Topic; không tự thêm Post theo câu còn lệch ở ADR. Mention thuộc post theo EC, còn gợi ý @mention là truy vấn của discovery.
 - Mọi lớp thống kê và mọi trường dẫn xuất còn nguyên ở CD, kể cả khi DB đã quyết định không lưu. Không lấy kết quả loại dư thừa DB để xóa trường ở CD.
-- common vẫn không nhận thực thể; AdminLog/ModerationLog thuộc administration.system đúng mapping EC. Các phần còn mở của ADR không bị tự sửa trong CD.
+- common sở hữu AdminLog, ModerationLog, ConfigSwitch theo Q&A/ADR-003. Entity có thể ánh xạ xuyên module và có chiều ngược khi cần; không mặc định mọi UML object field thành DTO/JPA association. Service không được dùng graph entity để vượt owner; không cascade xuyên module.
 
 ### 9.2 Giới hạn giữa thiết kế lớp và code modular monolith
 
-Giữ nguyên object field làm lộ các tham chiếu dữ liệu lên tầng hoặc cùng tầng (ví dụ User.bookmarks, User.earnedBadges, AiDecisionLog.post). Bản CD này bảo toàn thiết kế đã có; chưa phải bằng chứng rằng chuyển nguyên field thành entity Java sẽ không có import vòng. Thiết kế API/port, mapper và persistence cần xử lý riêng khi viết code. Không xóa quan hệ hoặc thay field bằng ID/DTO trong bản CD để tuyên bố đã giải quyết ranh giới.
+Giữ các object field phân tích. Theo ADR-003, entity có thể ánh xạ xuyên module/hai chiều khi cần; vòng persistence không bị coi là vòng gọi nghiệp vụ. Service vẫn đọc/ghi qua owner service, không trả entity trong DTO, không cascade xuyên module. Danh sách chiều ngược và mapping cụ thể cần chốt theo use case, không tự biến mọi field UML thành JPA association.
 
 Việc phân nhóm không tự cấp quyền đọc trường nhạy cảm hay quyền ghi dữ liệu của module khác. Ràng buộc nội dung private, trạng thái ban/warn, quyền xem nhật ký và quy tắc thay đổi dữ liệu vẫn theo FR. Các bảng thuộc tính không phải DTO công khai cho frontend.
 
@@ -1678,8 +1714,59 @@ Việc phân nhóm không tự cấp quyền đọc trường nhạy cảm hay q
 
 Các kiểm tra gồm: so sánh đầy đủ từng cột của 74 lớp, 342 trường đơn, 54 enum, 134 quan hệ thành phần–toàn thể, 12 quan hệ giữ nguyên, 134 trường đối tượng với CD-SYS; kiểm tra mapping với EC-CODE-MODULES; đối chiếu 280 thuộc tính và toàn bộ 146 ID, hai đầu, bội số, loại của EC. Mỗi quan hệ thành phần–toàn thể có đúng một field ở bên toàn thể; Kế thừa/Phụ thuộc không sinh field. Hai quan hệ tự thân Comment được đối chiếu theo vai trò gốc.
 
-Sơ đồ do tool sinh từ các bảng, render bằng Java/PlantUML cục bộ; không gửi dữ liệu đến dịch vụ ngoài. Các tệp gốc EC/CD/DB, quy ước và sơ đồ cũ được kiểm tra SHA-256 trước/sau. Chưa sửa DB, mã nguồn sản phẩm hoặc các tài liệu đã chốt.
+Sơ đồ do tool sinh từ các bảng, render bằng Java/PlantUML cục bộ; không gửi dữ liệu đến dịch vụ ngoài. Các tệp gốc EC/CD/DB, quy ước và sơ đồ cũ được kiểm tra SHA-256 trước/sau. Chỉ đồng bộ ownership CODE-MODULES; không sửa DB-SYS, FR hoặc mã nguồn sản phẩm.
 
 Công cụ tái kiểm chứng: [build_cd_module_view.py](../../../../../.gpt/system_analysis/module-regrouping/build_cd_module_view.py) với tham số `--check`. [Báo cáo fingerprint và số lượng](../../../../../.gpt/system_analysis/module-regrouping/verification-cd.json). Kiểm tra cơ học của skill: `python .agent-instructions/skills/designing-entity-classes/tools/check_cd.py --cd .agents/.claude/system_analysis/output/data-model/cd/CD-CODE-MODULES.md --system --final --ec .agents/.claude/system_analysis/output/data-model/ec/EC-SYS.md`.
 
 Kiểu mở rộng float[] và Map<…> có thể tạo WARN trong checker cũ; giữ theo QU-04 đã chốt, không đổi kiểu để làm hết WARN. Đây là cảnh báo kiểu đã có, không phải dữ liệu mới phát sinh từ việc chia module.
+
+## 10. Quyết định triển khai entity sau Q&A, 2026-12-06
+
+Mục này là phần quy định triển khai mới, ưu tiên hơn diễn giải phân tích ở mục
+1–9 khi chuyển sang JPA. Giữ lại bảng/ảnh cũ để truy vết, không sửa EC/CD-SYS hoặc
+DB logic và không tuyên bố đã nghiệm thu persistence bằng việc sửa tài liệu.
+
+### 10.1 Trending: entity độc lập, PK=FK
+
+Ba dòng sau thay quan hệ kế thừa R-M05-15/R-M05-16/R-M14-01 cho code runtime.
+ID Java là Long riêng trong entity trending, không GeneratedValue, giá trị được
+chia sẻ với đối tượng đích bằng MapsId. Mỗi đích có 0..1 snapshot, mỗi snapshot
+có đúng 1 đích. Không tạo ID mới hoặc JPA inheritance hierarchy tại Post/Tag/Topic.
+
+| Entity trending | Entity đích | PK/FK | Field sở hữu | Field ngược | Mapping |
+|---|---|---|---|---|---|
+| TopicTrendingStat | Topic | topic_id | topic | topicTrendingStatByTopic | OneToOne hai chiều, MapsId |
+| TagTrendingStat | Tag | tag_id | tag | tagTrendingStatByTag | OneToOne hai chiều, MapsId |
+| PostTrendingStat | Post | post_id | post | postTrendingStatByPost | OneToOne hai chiều, MapsId |
+
+PostSearchStat vẫn là lớp dẫn xuất không có bảng ở thiết kế DB; không tạo entity
+persistence cho nó. Các lớp/bảng dẫn xuất bị loại khác cũng không được tạo lại.
+
+![Mapping trending hiện tại](diagrams/CD-CODE-trending-mapping.png)
+
+[PlantUML sinh từ bảng 10.1](diagrams/CD-CODE-trending-mapping.puml).
+Generator: tools/gen_trending_mapping.py. Render cục bộ bằng PlantUML,
+không gửi nội dung ra dịch vụ bên ngoài. Không sửa tay Puml/PNG.
+
+### 10.2 Quan hệ và kiểu triển khai
+
+- 65 entity theo 65 bảng còn hiệu lực; 62 entity mới và 3 common.
+- 119 FK ngoài audit hai chiều; chỉ 18 FK AdminLog/ModerationLog một chiều.
+  AiDecisionLog vẫn hai chiều; không thêm collection audit ở User hoặc đích khác.
+- Các field inverse mới được ghi ở register, không sinh thêm cột/FK. Một owning
+  side, mappedBy phía ngược; bảng liên kết có entity vẫn giữ nguyên.
+- Tham chiếu nullable dùng Nullable; số/boolean nullable dùng wrapper thay
+  primitive CD để giữ NULL của PostgreSQL. Long/IDENTITY cho PK độc lập.
+- Enum STRING theo tập giá trị CD; chỉ tạo 43 enum cần trực tiếp cho entity.
+  UserRole/GradeLevel thuộc user; không dồn mọi enum vào common.
+- List không OrderColumn mặc định, view không sửa được và helper đồng bộ hai phía.
+  Không override equals/hashCode toàn bộ; helper so ID tường minh khi cần.
+- LAZY, không cascade/orphan removal mặc định, không enhancement. Helper có thể
+  load collection; query plan và concurrency cần kiểm sau, không suy ra từ CD.
+- Audit DTO chỉ trao đổi ID/scalar, không entity; caller quản quyền/transaction.
+
+Tên field, cột, enum owner và trạng thái source chi tiết nằm tại
+[register](../../architecture/2026-12-06-module-entity-mapping-register.md).
+Các con số kiểm tra ở mục 9.3 là bằng chứng lịch sử cho bản phân tích, không
+chứng minh 119 inverse mapping mới hoặc SQL runtime. Compile/package/source review
+của đợt mới cũng không thay kiểm schema/FK/query trên PostgreSQL.

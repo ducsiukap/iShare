@@ -1,0 +1,36 @@
+@startuml
+title Trending entities - shared primary keys
+hide methods
+skinparam classAttributeIconSize 0
+
+class Topic {
+  id : Long
+  topicTrendingStatByTopic : TopicTrendingStat
+}
+class TopicTrendingStat {
+  id : Long <<PK=topic_id>>
+  topic : Topic <<MapsId>>
+}
+Topic "1" -- "0..1" TopicTrendingStat : topic_id
+
+class Tag {
+  id : Long
+  tagTrendingStatByTag : TagTrendingStat
+}
+class TagTrendingStat {
+  id : Long <<PK=tag_id>>
+  tag : Tag <<MapsId>>
+}
+Tag "1" -- "0..1" TagTrendingStat : tag_id
+
+class Post {
+  id : Long
+  postTrendingStatByPost : PostTrendingStat
+}
+class PostTrendingStat {
+  id : Long <<PK=post_id>>
+  post : Post <<MapsId>>
+}
+Post "1" -- "0..1" PostTrendingStat : post_id
+
+@enduml

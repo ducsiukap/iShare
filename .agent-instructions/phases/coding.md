@@ -2,6 +2,8 @@
 
 This phase focuses on implementing features, fixing bugs, testing, and deploying code that meets quality standards.
 
+Before creating or changing a JPA entity, read the confirmed [data-model conventions](../../.agents/.claude/system_analysis/output/data-model/conventions.md). QU-13 tracks deferred audit FKs: when implementing an owner entity, include its pending audit associations in the same change and update that checklist. The staged audit entities are not evidence of a complete audit writer/query implementation.
+
 ---
 
 ## 🎯 Phase Overview

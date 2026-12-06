@@ -1,9 +1,9 @@
 ---
 ma_tai_lieu: ARCH-001
-phien_ban: 0.5
+phien_ban: 0.11
 ngon_ngu: Tiếng Việt, tiếp nối ARCH-001 v0.1
-trang_thai: Bản thiết kế v0.5 — chờ duyệt triển khai
-ngay: 2026-12-05
+trang_thai: Định hướng backend đã chốt qua Q&A; chi tiết API/NFR và frontend còn mở
+ngay: 2026-12-06
 tac_gia: Phạm Văn Đức
 nguon: ADR-001 (chia module); ADR-002 (bốn layer backend); DEC-134..DEC-137 (tech stack); DB-SYS v1.0; CD-SYS v1.0; module-registry; routes.md v1.0; UI-KIT.md v1.1
 ---
@@ -13,12 +13,24 @@ nguon: ADR-001 (chia module); ADR-002 (bốn layer backend); DEC-134..DEC-137 (t
 |---|---|
 | Dự án | iShare — Nền tảng chia sẻ tri thức dạng forum hỏi đáp, có AI hỗ trợ |
 | Phạm vi | Toàn hệ thống: kiến trúc Client–Server qua HTTP, backend modular monolith (11 module nghiệp vụ + common), frontend SPA |
-| Trạng thái | Bản thiết kế v0.5 — chờ duyệt triển khai |
-| Phiên bản | 0.5 |
-| Ngày | 2026-12-05 |
+| Trạng thái | Định hướng backend đã chốt qua Q&A; chi tiết API/NFR và frontend còn mở |
+| Phiên bản | 0.11 |
+| Ngày | 2026-12-06 |
 | Tác giả | Phạm Văn Đức |
 
-> v0.5 (2026-12-05): Gradle, Spring Boot 4.2.0, package `vn.ishare`. Module khác được import entity để **đọc**, ghi vẫn qua service của module sở hữu; SQL chỉ đọc của `discovery`/`statistics` đã duyệt. Việc gọi AI chạy lâu chuyển sang job theo trạng thái trong DB (`PostScanJob`, `CommentScanJob`, `EmbeddingJob`); job hết hạn/vòng đời chạy theo phút. Cổng chặn kiểm phiên `sid` và vai trò hiện tại từ DB. Quy tắc mã lỗi, thứ tự xử lý lỗi ở frontend, giới hạn tần suất đếm từ DB, tải tệp tạm, cổng cờ có ngoại lệ ADMIN. Các mục module sửa theo lần rà soát với 16 FR. Truy vết: [kế hoạch v0.5](ARCH-001-v0.5-revision-plan.md) mục 3 (A–F, H).
+> v0.11 (2026-12-06): đã dựng package 11 module, 62 entity mới và 43 enum; tổng 65 bảng/405 cột/137 FK được ánh xạ source. 119 quan hệ ngoài audit hai chiều, 18 FK audit một chiều; PK độc lập IDENTITY, ba trending MapsId không kế thừa JPA. Core audit đã có ID contract đầy đủ. Chỉ có source review/compile/package evidence, chưa nghiệm thu PostgreSQL/runtime.
+>
+> v0.10 (2026-12-05): đồng bộ core audit scalar được review bước 1–4 và bàn giao bước 5. Chốt AuditCommandService/AuditQueryService trong common, đóng OPEN-AUDIT-READ về ownership; cách gọi/transaction/lỗi thuộc module sử dụng. QU-13 cho phép ánh xạ scalar trước, 18 FK bổ sung dần cùng entity đích. Chưa có audit đầy đủ actor/target hoặc nghiệm thu PostgreSQL/runtime; không đổi lược đồ logic DB/FR.
+>
+> v0.9 (2026-12-05): đồng bộ SSE core common đã triển khai và được review: registry, encoder/queue/dispatcher, heartbeat/lifecycle, metrics và mười tham số môi trường. Endpoint có xác thực, JWT/session, FE và audit/FK còn chờ. Phân biệt rà soát/đóng gói với kiểm thử runtime chưa thực hiện; không đổi Q-01–Q-20, FR hoặc schema. Xem §5.7.4 và README backend.
+>
+> v0.8 (2026-12-04): người dùng chốt backend giữ thông báo tiếng Việt như hiện tại, không thêm MessageSource hoặc cơ chế chọn locale; DEC-128 về khóa i18n frontend vẫn giữ nguyên. Xem ADR-003 Q-20 và §5.7.
+>
+> v0.7 (2026-12-04): đồng bộ riêng common với implementation: package provider, upload/delete, thời gian thống kê, biên claim và trạng thái kiểm chứng. Không đổi Q&A/FR, không triển khai JWT/SSE/audit; i18n chờ mục tiếp theo. Xem §5.7 và README backend.
+>
+> v0.6 (2026-12-04): yêu cầu sửa tổ chức package thay thế quy tắc chỉ bốn thư mục. Bốn layer là phân tầng logic; config/security/exception/DTO/web helper/util tách khỏi controller/service. Chi tiết tại ADR-002 và ADR-003 Q-19. Không đổi hành vi API hay triển khai thêm bước 4.
+>
+> v0.5 (2026-12-03): đồng bộ quyết định Q&A tại [ADR-003](../adr/ADR-003-backend-implementation-decisions.md). Bản này mô tả đích triển khai, chưa phải chức năng đã có trong scaffold. Lịch sử v0.4 dưới đây không thay thế lựa chọn mới.
 >
 > v0.4 (2026-12-02): repository chỉ là interface Spring Data JPA, không có lớp impl; giữ cặp interface/impl cho service; luồng liên module gọi trực tiếp, không dùng event; viết lại §7 Frontend theo hướng tối giản và chi tiết từng feature. v0.3 chốt gọi trực tiếp cho backend và áp dụng [ADR-001](../adr/ADR-001-chia-module-he-thong.md) và [ADR-002](../adr/ADR-002-four-layer-backend-modules.md). Xem [review và kế hoạch](ARCH-001-review-and-update-plan.md) để truy vết thay đổi.
 >
@@ -45,6 +57,8 @@ Tài liệu này thống nhất **cách dựng hệ thống** trước khi hai t
 4. Skeleton frontend: cấu trúc thư mục, ý nghĩa từng lớp, ánh xạ 75 màn hình vào feature, các hàm nền (gọi API,
    phiên đăng nhập, realtime, giao diện).
 
+Namespace/property hiện tại của scaffold (vn.ishare/app.*) khác ví dụ vn.ishare/ishare.* bên dưới; Q&A chưa chọn đổi tên. Khi code phải đồng bộ theo một quy ước, không tự coi ví dụ là lệnh đổi namespace.
+
 Ngoài phạm vi: đặc tả từng endpoint (sẽ làm ở tài liệu API Contract — Task 3 của skill technical-design), yêu cầu
 phi chức năng có số đo (Phase 7), triển khai lên máy chủ (MS1 không deploy — QA-002).
 
@@ -52,8 +66,8 @@ phi chức năng có số đo (Phase 7), triển khai lên máy chủ (MS1 khôn
 
 | Nguồn | Nội dung dùng trong tài liệu này |
 |---|---|
-| [ADR-001](../adr/ADR-001-chia-module-he-thong.md) | 11 module nghiệp vụ + `common`, phân tầng và gọi service trực tiếp. Package kỹ thuật `workflow` điều phối luồng liên module; upvote ở `post`; gợi ý @mention ở `discovery`; trạng thái hạn chế đọc qua `user`; `group → post` một chiều; audit log ở `common`; frontend tự ghép trang |
-| [ADR-002](../adr/ADR-002-four-layer-backend-modules.md) | Mỗi module backend có bốn layer `controller`, `service`, `repository`, `entity`. Service và repository có cặp interface/implementation ngay trong layer. Module gọi trực tiếp interface service theo thao tác. |
+| [ADR-001](../adr/ADR-001-chia-module-he-thong.md) | 11 module nghiệp vụ + `common`, phân tầng và gọi service trực tiếp. Package kỹ thuật `workflow` điều phối luồng liên module; upvote ở `post`; gợi ý @mention ở `discovery`; trạng thái hạn chế đọc qua `user`; `group → post` một chiều ở lời gọi service; entity có ngoại lệ persistence; audit log ở `common`; frontend tự ghép trang |
+| [ADR-002](../adr/ADR-002-four-layer-backend-modules.md) | Mỗi module backend có bốn layer `controller`, `service`, `repository`, `entity`. Service có cặp interface/implementation; repository chỉ là interface Spring Data JPA. Module gọi trực tiếp interface service theo thao tác. |
 | DEC-134, DEC-137 | Java + Spring Boot; React + Vite SPA, không SSR ở MS1 (OPEN-006); PostgreSQL + pgvector; Cloudinary; OpenAI; Tiptap; JWT + refresh xoay vòng |
 | DEC-135 | SSE cho mọi realtime (chat + thông báo), gửi tin bằng POST; pub/sub trong bộ nhớ, một instance |
 | DEC-136 | Spring Mail qua SMTP |
@@ -85,7 +99,8 @@ flowchart LR
   SPA -- "HTTPS REST JSON /api/v1/**" --> API
   API -- "SSE text/event-stream /api/v1/stream" --> SPA
   SPA -. "ảnh/tài liệu qua URL CDN" .-> CDN
-  SPA -- "lấy Google ID token" --> GG
+  API -- "OAuth redirect/callback qua popup" --> GG
+  API -. "postMessage token, exact FE origin" .-> SPA
   API -- "JDBC" --> DB
   API -- "HTTPS" --> OAI
   API -- "HTTPS upload" --> CDN
@@ -102,21 +117,18 @@ flowchart LR
 | **OpenAI** | Chấm điểm kiểm duyệt, embedding, gợi ý chủ đề, tóm tắt | Chỉ backend gọi; khóa API không bao giờ ra frontend. Có công tắc tắt (DEC-093) và fallback (DEC-099) |
 | **Cloudinary** | Lưu ảnh/tài liệu, trả URL CDN | Backend upload; frontend chỉ hiển thị URL |
 | **SMTP** | Email magic link, mã kích hoạt lại, email thông báo giới hạn (DEC-065) | Mailpit khi phát triển |
-| **Google Identity** | Đăng nhập bằng Google (DEC-010) | Frontend lấy **ID token** từ Google; backend kiểm chữ ký rồi phát token của iShare (xem 6.6) |
+| **Google Identity** | Đăng nhập bằng Google (DEC-010) | Backend điều phối OAuth redirect/callback qua popup và phát token; frontend chỉ tiếp nhận/lưu (6.6) |
 
 ### 3.3 Kênh giao tiếp
 
 | Kênh | Chiều | Dùng cho | Định dạng |
 |---|---|---|---|
-| REST | Client → Server (request/response) | Mọi thao tác đọc/ghi, kể cả **gửi tin nhắn** (POST — DEC-135) | JSON UTF-8; lỗi `application/problem+json` (RFC 9457) |
+| REST | Client → Server (request/response) | Mọi thao tác đọc/ghi, kể cả **gửi tin nhắn** (POST — DEC-135) | JSON UTF-8; envelope `{code, message, data}` cho thành công/lỗi |
 | SSE | Server → Client (luồng một chiều) | Thông báo mới, số chưa đọc, tin nhắn chat, đã đọc, banner | `text/event-stream`, **một luồng cho mỗi tab** (`GET /api/v1/stream`) |
 | Polling | Client hỏi định kỳ | Banner "có bài mới" ở bảng tin (QA-239) | REST |
 | Upload | Client → Server | Avatar, tệp đính kèm (tải tạm trước, gắn khi lưu bài — §6.8), bằng chứng | `multipart/form-data`, **mỗi request một tệp** (trừ bằng chứng báo cáo/khiếu nại) |
 
-**Phát triển cục bộ.** Frontend chạy ở `http://localhost:5173` (Vite dev server) và **proxy** mọi đường dẫn
-`/api/**` sang backend `http://localhost:8080`. Nhờ proxy, trình duyệt thấy frontend và backend **cùng origin**:
-không phải cấu hình CORS phức tạp, cookie refresh token (SameSite=Strict) hoạt động bình thường. Khi có máy chủ
-thật, một reverse proxy (Nginx/Caddy) phục vụ file tĩnh của SPA và chuyển `/api/**` vào backend — vẫn cùng origin.
+**Phát triển cục bộ.** FE `http://localhost:5173`, BE `http://localhost:8080` là hai origin riêng. FE gọi trực tiếp API BE; backend CORS allowlist chính xác origin FE, cho phép Authorization/Content-Type và method cần dùng. Không dùng Vite proxy làm mặc định, không wildcard origin. CORS không phải cơ chế bàn giao OAuth token (xem §6.6). Domain/TLS/reverse proxy và cấu hình triển khai để sau.
 
 ### 3.4 Đường đi của một request
 
@@ -133,34 +145,23 @@ thật, một reverse proxy (Nginx/Caddy) phục vụ file tĩnh của SPA và c
 
 ## 4. Công nghệ và phiên bản
 
-Phiên bản tra cứu ngày 2026-12-01; v0.5 chốt theo `source/backend/build.gradle` (2026-12-05). Nguyên tắc chọn: dòng
-**ổn định, đang được hỗ trợ**; khi code đã chọn phiên bản thì ARCH theo code.
+Bộ backend được người dùng chọn qua Q&A ngày 2026-12-03; không suy ra tính tương thích chỉ từ số phiên bản. Các phiên bản frontend là đề xuất cũ, chưa được Q&A này chốt lại.
 
 ### 4.1 Backend
 
-| Thành phần | Phiên bản đề xuất | Lý do / ghi chú |
+| Thành phần | Lựa chọn | Ghi chú |
 |---|---|---|
-| Java | 21+ (LTS); `build.gradle` hiện đặt toolchain 25 | Virtual threads (nhiều kết nối SSE không tốn thread nền tảng). Chốt một phiên bản ở §10 A-10 |
-| Spring Boot | **4.2.0** (theo `build.gradle`) | Đã chốt (Q1). Thư viện đi kèm kiểm khi dựng lát cắt đầu |
-| Kiểm kiến trúc | ArchUnit (test scope) | Một lớp test kiểm 4 layer và ranh giới module (§5.23). Không dùng Spring Modulith/event |
-| Spring Security | 7.x (theo Boot) | Resource server JWT; tự phát hành access token (HS256) |
-| Hibernate ORM | 7.x (theo Boot) + `hibernate-vector` | Map cột `vector(1536)` |
-| PostgreSQL | 17 + pgvector | Image `pgvector/pgvector:pg17` khi chạy bằng Docker |
-| Flyway | theo Boot (`spring-boot-starter-flyway` + `flyway-database-postgresql`) | Lược đồ DB do migration quản lý; JPA chỉ `validate` |
-| springdoc-openapi | 3.2.x (theo `build.gradle`) | Sinh OpenAPI 3.1 từ controller → frontend sinh kiểu TypeScript |
-| Build | **Gradle** (Groovy DSL, wrapper `gradlew`) | Đã chốt (Q1); dự án đã khởi tạo bằng Gradle |
-| Package gốc | **`vn.ishare`** | Đã chốt (Q1), khớp `group` của `build.gradle` |
+| Java / Spring Boot | Java 25 / Spring Boot 4.2.0 | Giữ bộ scaffold, kiểm bằng build/integration test |
+| Build | Một Gradle project, dùng Gradle Wrapper | Không chuyển Maven |
+| Persistence | Spring Data JPA/Hibernate + hibernate-vector | Hibernate ddl-auto=update; không Flyway |
+| PostgreSQL | PostgreSQL + pgvector, pg_trgm, unaccent | Phiên bản local PG17 như đề xuất trước; extension phải sẵn có trước schema vector |  **Cập nhật Q&A:** chỉ truy vấn owner; dữ liệu ngoài lấy qua service, không có ngoại lệ SQL xuyên module.
+| Mapping | MapStruct + Lombok | Giữ annotation processor/binding; Lombok chọn lọc trên entity |
+| OpenAI | OpenAI Java SDK | Giới hạn retry chung SDK/job, không nhân số lần gọi |
+| HTTP/security | WebMVC, Validation, Spring Security JWT + OAuth2 client | Google OAuth redirect backend, popup |
+| OpenAPI | springdoc, scaffold hiện có 3.2.1 | Kiểm tương thích khi build; không tự hạ theo đề xuất cũ |
+| Khác | Cloudinary SDK, Spring Mail, Actuator, ArchUnit | Giữ theo trách nhiệm đang dùng |
 
-Lưu ý khi khởi tạo với Spring Boot 4: tên starter đổi (`spring-boot-starter-webmvc` thay `-web`,
-`spring-boot-starter-security-oauth2-resource-server` thay `-oauth2-resource-server`), Flyway cần starter riêng,
-Jackson 3 đổi package sang `tools.jackson` (riêng annotation vẫn `com.fasterxml.jackson.annotation`), `@MockBean`
-đổi thành `@MockitoBean`.
-
-**Không dùng:** Lombok (DTO viết bằng `record` của Java; entity sinh getter/setter bằng IDE — tránh phép màu khi
-debug), MapStruct (mapper viết tay, ít lớp), Redis/message broker (một instance, DEC-135; bỏ `starter-rabbitmq`),
-OAuth2 client kiểu chuyển hướng (Google dùng ID token — §9 #7; bỏ `starter-security-oauth2-client`), thư viện JWT
-riêng (Spring Security đã có Nimbus), `@Async` và event nội bộ (việc chạy lâu dùng job — §5.5). `build.gradle` hiện
-còn Lombok, MapStruct, RabbitMQ, OAuth2 client và chưa có Flyway: xem §10 A-10.
+Không RabbitMQ, Redis, outbox, event nội bộ hay Spring Modulith. Một instance dùng SSE/cache/rate limit trong bộ nhớ. Thư viện JWT do Spring Security cung cấp. Đây là đích cập nhật dependency, không tuyên bố build.gradle đã được sửa trong đợt tài liệu này.
 
 ### 4.2 Frontend
 
@@ -187,12 +188,11 @@ riêng, `EventSource` gốc của trình duyệt (không gửi được header A
 
 ### 5.1 Modular monolith và ranh giới module
 
-Backend chạy một ứng dụng Spring Boot với PostgreSQL. Mỗi package nghiệp vụ có bốn layer theo [ADR-002](../adr/ADR-002-four-layer-backend-modules.md). `IshareApplication` nằm tại `vn.ishare`. `workflow` tập hợp các điểm vào cần điều phối nhiều module.
+Backend chạy một ứng dụng Spring Boot với PostgreSQL. Mỗi package nghiệp vụ có bốn layer theo [ADR-002](../adr/ADR-002-four-layer-backend-modules.md). `IShareApplication` nằm tại `vn.ishare`. `workflow` tập hợp các điểm vào cần điều phối nhiều module.
 
 - Dùng constructor injection theo interface của service trực tiếp xử lý thao tác, ví dụ `topic.service.interfaces.ClassificationService`. `ClassificationServiceImpl` là class Spring triển khai ở `topic.service.impl`. Mỗi service có interface riêng trong layer. Luồng gọi thẳng service theo phương thức cần dùng, bỏ lớp bọc tổng cấp module.
-- Chỉ cho phép phụ thuộc từ tầng trên xuống service cần dùng của tầng thấp. Mỗi bảng có một module sở hữu: repository của bảng, luật nghiệp vụ và **mọi thao tác ghi** đi qua service của module đó.
-- **Đọc xuyên module (Q7, X1):** lớp entity được import xuyên module như dữ liệu dùng chung để **đọc**: JPQL join, projection, `@ManyToOne` chỉ đọc (§5.4 mục 4). Không gọi setter trên entity của module khác và không dùng repository của module khác. Ví dụ `discovery` viết JPQL join `Post` với `User`; nhưng đổi trạng thái `User` thì gọi `AccountService`. Truy vấn đọc nhiều bảng phức tạp dùng SQL chỉ đọc đã duyệt ở §5.6.
-- Giữ interface nhỏ ở hai điểm đảo chiều đã có: `GroupPostPolicy` và `AccountGate`. Các interface này mô tả quyết định mà module tầng dưới cần, với implementation ở tầng trên. Kiểm đồ thị và phạm vi import bằng một lớp test ArchUnit (§5.23).
+- Chỉ cho phép gọi nghiệp vụ từ tầng trên xuống service cần dùng của tầng thấp. Repository do owner quản lý; entity có ngoại lệ association JPA xuyên module theo §5.4. Không dùng association để caller service đọc/ghi dữ liệu owner ngoài service công khai. Chia sẻ ID, enum hoặc record kết quả khi cần trao đổi vài trường. Nếu cần dữ liệu bền dùng chung, gán một module sở hữu rồi gọi service của module đó. Ví dụ `ConfigSwitch` thuộc `common.entity`, các module đọc qua `FeatureSwitchService`.
+- Giữ interface nhỏ ở hai điểm đảo chiều đã có: `GroupPostPolicy` và `AccountGate`. Các interface này mô tả truy vấn quyền mà module tầng dưới cần, với implementation ở tầng trên. Kiểm đồ thị và phạm vi import bằng một lớp test ArchUnit (§5.23).
 
 ### 5.2 Phân tầng và phụ thuộc được phép
 
@@ -209,15 +209,15 @@ Các module nghiệp vụ gọi trực tiếp service cần dùng của tầng t
 | 5 | `chat` | `common`, `user` |
 | 6 | `administration` | `common`, `user`, `ai`, `post`, `group` |
 | 7 | `discovery` | `common`, `user`, `ai`, `topic`, `post`, `interaction`, `group` |
-| 7 | `statistics` | `common`, `user`, `post` |
-| 7 | `notification` | `common`, `user`, `post`, `interaction`, `group`, `chat`, `administration` (đọc `Proposal` — Q7) |
+| 7 | `statistics` | `common`, `user`, `post`, `topic`, `administration` (đọc qua service) |
+| 7 | `notification` | `common`, `user`, `post`, `interaction`, `group`, `chat` |
 | Điều phối | `workflow` | Service của các module cần cho luồng ở §5.19. Các module không import `workflow`. |
 
 ```mermaid
 flowchart TB
   workflow --> post & administration & statistics & notification
   workflow --> user & topic & interaction & group & chat
-  statistics --> post & user
+  statistics --> post & user & topic & administration
   notification --> post & user & group & chat
   administration --> post & group & user
   group --> post
@@ -230,125 +230,56 @@ flowchart TB
 
 Mũi tên chỉ chiều phụ thuộc mã nguồn, với các cạnh chính được minh họa. Đọc entity xuyên module (Q7) cũng chỉ theo chiều xuống của bảng này: module tầng thấp cần dữ liệu tầng cao thì module tầng cao ghi bản sao cần thiết vào bảng của tầng thấp qua service (ví dụ mốc hết ban ở `user`). Module tầng thấp có thể khai policy interface để tầng cao cài đặt, ví dụ `GroupPostPolicy` do `post` sở hữu. `workflow` là package điều phối kỹ thuật, không sở hữu bảng hay feature frontend. Danh sách package nghiệp vụ của ADR-001 vẫn gồm 11 module và `common`.
 
-### 5.3 Bốn layer trong mỗi module
+### 5.3 Layer logic và package theo trách nhiệm
 
-```text
-vn.ishare.common/
-├── controller/  PublicConfigController.java
-├── service/
-│   ├── interfaces/
-│   │   └── FeatureSwitchService.java [interface]
-│   └── impl/
-│       └── FeatureSwitchServiceImpl.java [class]
-├── repository/
-│   └── ConfigSwitchRepository.java [interface — Spring Data JPA]
-└── entity/      ConfigSwitch.java
-```
+Giữ controller → service → repository → entity cho luồng nghiệp vụ. Không đồng nhất bốn layer với chỉ bốn thư mục. Controller chỉ chứa lớp xử lý HTTP; service.interfaces/service.impl chứa service/use case, không chứa properties, error model hoặc tiện ích chung.
 
-| Layer | Trách nhiệm | Phụ thuộc trực tiếp trong module |
-|---|---|---|
-| `controller` | Route HTTP, lấy principal, kiểm tra đầu vào, ánh xạ response. DTO HTTP nằm cạnh controller. | `service` |
-| `service` | Use case, kiểm quyền theo dữ liệu, giao dịch, điều phối, mapping kết quả, lỗi nghiệp vụ, job và client tích hợp. | `repository`, `entity` |
-| `repository` | Interface Spring Data JPA (CRUD có sẵn, truy vấn theo tên hàm hoặc `@Query`, kể cả JPQL đọc entity của module khác); class SQL chỉ đọc cho §5.6. | `entity` (của module mình; entity module khác chỉ để đọc) |
-| `entity` | JPA entity, enum lưu trữ nội bộ và bất biến trạng thái đơn giản. | Các kiểu dữ liệu cần cho entity |
+| Package hỗ trợ | Trách nhiệm |
+|---|---|
+| config / config.properties | Bean wiring và binding cấu hình có kiểu |
+| security | Authentication/access-denied handlers, principal, filter, hợp đồng AccountGate |
+| dto.request / dto.response | Dữ liệu HTTP; ApiResponse, CursorPage, PageResponse |
+| exception | ErrorCode, CommonErrorCode, BusinessException, exception advice |
+| web | Helper servlet như ApiResponseWriter; không phải controller |
+| util.time / util.pagination / util.claim | Tiện ích có trách nhiệm rõ, không gom mọi thứ vào một Utils |
+| integration / job | Adapter provider và điểm vào tác vụ nền khi cần |
 
-Dùng constructor injection theo interface của lớp được gọi. Service trả record hoặc giá trị đơn giản cho controller và module khác. Repository và entity độc lập với service và controller. Module khác gọi các service được chọn theo §5.1 để ghi, và được đọc entity theo §5.1.
+Repository là interface Spring Data JPA, không tự tạo XxxRepositoryImpl cho CRUD. DTO public không chứa entity. Hợp đồng xuyên module dùng package có trách nhiệm rõ (service interface, DTO, error), không bắt buộc đặt tất cả ở root. Không cấp quyền import tùy ý config/security/repository của module khác.
 
-**Service:** đặt interface ở `service/interfaces/` và lớp triển khai ở `service/impl/`, ví dụ `common.service.interfaces.FeatureSwitchService` và `common.service.impl.FeatureSwitchServiceImpl` (`@Service`). Java dành riêng từ `interface`, nên dùng tên package `interfaces`. Đặt `@Transactional` ở public method của lớp impl chịu trách nhiệm. Quy ước cặp lớp cũng áp dụng cho các workflow service.
-
-**Repository:** chỉ là **interface Spring Data JPA**, đặt thẳng trong `repository/`, **không có lớp impl**:
-
-```java
-public interface PostRepository extends JpaRepository<Post, Long> {
-    Optional<Post> findByIdAndPublishState(Long id, PublishState state);   // truy vấn suy ra từ tên hàm
-    @Query("select p from Post p where p.authorId = :authorId and p.publishState = :state")
-    List<Post> findByAuthor(Long authorId, PublishState state);            // truy vấn JPQL khi tên hàm quá dài
-}
-```
-
-Spring sinh lớp triển khai lúc chạy. Không đặt lớp tên `XxxRepositoryImpl` cạnh `XxxRepository` (Spring Data sẽ hiểu nhầm là phần mở rộng). Ngoại lệ duy nhất: truy vấn SQL đọc nhiều bảng của §5.6 (`SearchReadRepository`, `FeedReadRepository`, `TrendingReadRepository`, `LeaderboardReadRepository`, `DashboardReadRepository`) là **một class** `@Repository` dùng `JdbcClient`, không cần interface.
-
-Controller, job, client, record và hàm tiện ích là class trực tiếp.
-
-Bốn layer quy định vị trí và chiều phụ thuộc. DTO HTTP, cookie, cấu hình bảo mật HTTP và filter thuộc `controller`. Job, policy nội bộ và client tích hợp thuộc `service`. Projection SQL thuộc `repository`. Kiểu thể hiện trạng thái lưu trữ thuộc `entity` nếu chỉ dùng nội bộ. Số lớp trong từng layer do các luồng nghiệp vụ quyết định. Tách controller khi nhóm endpoint có vai trò hoặc hợp đồng riêng. Tách service theo ranh giới giao dịch, luật và vòng đời, ví dụ xử lý bài, bình luận, upvote và bình chọn. Giữ quy tắc ngắn và ánh xạ nhỏ ngay tại nơi sử dụng. Dùng repository riêng khi có truy vấn, khóa hoặc vòng đời lưu trữ riêng. Dữ liệu con cùng vòng đời có thể được lưu qua repository của đối tượng chính.
-
-Các cây ở §5.7–5.18 bao phủ phạm vi đã chốt và đánh dấu thành phần phụ thuộc quyết định còn mở. Chỉ tạo package hay lớp khi triển khai luồng dùng nó. Module nội bộ có thể thiếu controller. Chỉ tạo package con khi có nhóm lớp cùng trách nhiệm cần tách rõ, ví dụ `administration.service.interfaces.appeal` và `administration.service.impl.appeal`. Lớp hỗ trợ có thể ở layer hoặc package con theo nghiệp vụ. Đặt record kết quả hoặc enum dùng chung gần nơi định nghĩa. Chỉ dùng package gốc khi kiểu được dùng qua nhiều layer hoặc có điểm đảo chiều theo §5.1. Bước mở đầu ở §11 chỉ là lát cắt kiểm tra skeleton.
+Không tạo thư mục/lớp rỗng cho đủ cây. Test đi theo package của thành phần được kiểm. Các cây module nghiệp vụ còn lại mô tả phạm vi chức năng; các tên lớp kỹ thuật trong đó phải áp dụng quy ước package mới này thay vì máy móc đặt vào controller/service.
 
 ### 5.4 Quy ước dữ liệu và JPA
 
-1. **Lược đồ do Flyway quản lý.** `V1__init_schema.sql` sinh nguyên văn từ DB-SYS mục 6.1 (65 bảng, khóa chính,
-   khóa ngoại, NOT NULL, UNIQUE) + bật extension `vector`, `pg_trgm`, `unaccent`. Migration seed thêm dữ liệu tham chiếu (9 công tắc, 5 huy hiệu, 11 Chủ đề ban đầu, chính sách đầu tiên). Thay đổi về sau luôn là
-   migration mới; Hibernate chạy `ddl-auto: validate` để báo lệch giữa entity và bảng.
-2. **Một bảng nghiệp vụ thuộc đúng một module** (Phụ lục A). Đặt JPA entity ở `entity` và repository ở `repository` của module sở hữu. Module khác được import entity để đọc (JPQL, projection), không ghi (§5.1). Các lớp dẫn xuất dùng projection. SQL chỉ đọc nhiều bảng ở §5.6 (đã duyệt).
-3. **Khóa chính** `bigint GENERATED BY DEFAULT AS IDENTITY` ↔ `@Id @GeneratedValue(strategy = IDENTITY) Long id`.
-   Ba bảng thống kê "lớp con" (`post_trending_stats`, `topic_trending_stats`, `tag_trending_stats`) dùng khóa
-   của bảng cha làm khóa chính (không tự tăng).
-4. **Khóa ngoại trong cùng module** → `@ManyToOne(fetch = LAZY)` (ví dụ `Comment.post`, `Warning.reportCase`).
-   **Khóa ngoại sang module khác** → trường ghi được là cột id kiểu `Long` (ví dụ `Post.authorId`, `Bookmark.postId`).
-   Để đọc, ưu tiên JPQL join theo id (`join User u on u.id = p.authorId`) hoặc projection. Chỉ thêm `@ManyToOne(fetch =
-   LAZY) @JoinColumn(insertable = false, updatable = false)` chỉ đọc khi thật cần điều hướng. Không cascade xuyên module,
-   không gọi setter của entity module khác (Hibernate sẽ flush thay đổi đó). Ràng buộc FK vẫn có ở DB.
-5. **Kiểu cột**: `timestamptz` ↔ `Instant` (luôn UTC, DEC-127); `varchar(30)` có kiểu liệt kê ↔
-   `@Enumerated(EnumType.STRING)`; `boolean is_xxx` ↔ trường `xxx` + getter `isXxx()`; `vector(1536)` ↔
-   `@JdbcTypeCode(SqlTypes.VECTOR) @Array(length = 1536) float[]`; `text` ↔ `String`.
-6. **Kiểu liệt kê** (54 kiểu của CD-SYS, Phụ lục B): kiểu chỉ một module dùng đặt ở `<module>.entity`; kiểu xuất
-   hiện trong hợp đồng service liên module đặt ở package gốc của module sở hữu hợp đồng (ví dụ `GradeLevel` dùng ở
-   user, post, statistics → `vn.ishare.user.GradeLevel`).
-7. **Không `open-in-view`**: service đọc đủ dữ liệu trong giao dịch và trả DTO; controller không chạm entity.
-8. **Thời gian**: lấy giờ hiện tại qua `Clock` (bean chung) để test các mốc 7/14/30 ngày bằng `Clock.fixed`.
-   Mốc ngày/tuần/tháng (tuần bắt đầu thứ Hai) tính theo Asia/Ho_Chi_Minh qua `BusinessTime` (5.7.6).
-9. **Xóa mềm/xóa cứng** theo DEC-129: chỉ xóa cứng khi an toàn (dữ liệu người dùng tự xóa, PII khi tài khoản DELETED);
-   log, chat, thông báo giữ vĩnh viễn.
+1. Hibernate `ddl-auto: update` tạo/cập nhật schema từ entity; không Flyway và không dùng script FK riêng làm phương án mặc định. `update` không phải lịch sử migration: phải kiểm schema/FK thực tế trên PostgreSQL khi chạy DB trống và DB đã có dữ liệu.
+2. Giữ thiết kế logic 65 bảng/405 cột/137 FK của DB-SYS; mỗi bảng một owner theo phụ lục A. Common sở hữu ba bảng audit/config; không thêm bảng cho projection đã loại.
+3. Dùng annotation association JPA/Hibernate kể cả xuyên module để tạo FK. Quan hệ entity hai chiều, trừ AdminLog/ModerationLog chỉ tham chiếu một chiều tới đích; chỉ một phía sở hữu FK, inverse dùng mappedBy. Không mặc định biến mọi quan hệ UML/thừa kế phân tích thành association hay @Inheritance.
+4. Không cascade/orphanRemoval xuyên module. Trong module mặc định không cascade, chỉ chọn lọc cho cha–con chung vòng đời. Service vẫn truy cập dữ liệu module khác qua service owner, không đi qua entity graph để vượt ranh giới.
+5. Khóa bigint identity dùng Long; ba bảng trending dùng PK=FK với MapsId, entity độc lập và OneToOne hai chiều; không extends Post/Tag/Topic hoặc JOINED. timestamptz ↔ Instant/UTC, enum dùng EnumType.STRING, vector(1536) dùng Hibernate vector. Không trộn hai mapping có quyền ghi cùng cột FK; nếu giữ scalar ID song song phải có một mapping chỉ đọc.
+6. Entity chỉ chứa persistence và invariant nội tại, không inject service. HTTP/service DTO không trả entity. Entity dùng Lombok chọn lọc; tránh @Data, vòng toString/equals/hashCode và truy cập LAZY ngoài transaction. Dùng MapStruct cho mapping.
+7. Tắt open-in-view; service đọc đủ owner data trong transaction, trả DTO. Public enum/record là hợp đồng root; object field CD là mô hình phân tích, không mặc định làm hợp đồng API.
+8. Clock injectable, UTC lưu trữ, Asia/Ho_Chi_Minh tính mốc nghiệp vụ. Chính sách xóa theo từng dữ liệu/FR: Post hết 7 ngày chỉ gắn cờ không khôi phục, Comment giữ nội dung, User xử lý PII và giữ tham chiếu theo FR, audit append-only, chat thu hồi giữ nội dung. Không áp annotation xóa mềm toàn cục cho mọi bảng. Thời hạn dọn chưa có FR vẫn mở.
 
 ### 5.5 Gọi service và giao dịch
 
-**Một module hoặc chỉ cần gọi xuống.** Gọi trực tiếp interface service trong cùng module hoặc ở tầng thấp hơn. Ví dụ `PostService` gọi `ClassificationService` trong cùng giao dịch gửi bài. Nếu gán Topic thất bại, thao tác gửi bài rollback.
+Module gọi trực tiếp service interface, không event, broker, outbox hay @Async làm cơ chế liên module. Workflow điều phối các ghi bắt buộc: dữ liệu chính, điểm, thông báo bền và email chờ gửi khi FR yêu cầu. Với audit, module gọi quyết định thời điểm, transaction, retry và xử lý lỗi; core không mặc định yêu cầu mọi ghi audit cùng transaction nghiệp vụ. Toàn bộ ghi bắt buộc cùng transaction qua bean transactional riêng hoặc TransactionTemplate; không tự gọi method @Transactional trong cùng bean, không chia thành nhiều transaction độc lập rồi coi là atomic.
 
-**Luồng gọi nhiều module.** Controller của lệnh hoặc điểm vào job gọi service trong `workflow`. Service đó gọi các interface service theo thứ tự rõ ràng và truyền ID hoặc kết quả cần cho bước tiếp theo. Repository, JPA entity và luật nghiệp vụ thuộc module sở hữu. Với hiệu ứng ghi bắt buộc trong PostgreSQL, dùng cùng giao dịch do workflow điều phối, gồm thay đổi chính, điểm, thông báo đã lưu và xếp email nếu use case yêu cầu. Nếu một ghi bắt buộc thất bại, rollback cả lệnh.
+**Gửi bài:** transaction lưu nội dung/phiên bản và trạng thái chờ quét, trả HTTP envelope cho frontend. Request không gọi AI. Job nhận việc bằng khóa/cập nhật có điều kiện, lưu lần thử cho đúng phiên bản; gọi OpenAI Java SDK ngoài transaction ghi; một transaction khác kiểm phiên bản/trạng thái rồi áp kết quả cùng các ghi bắt buộc. Tối đa hai lần gọi AI gồm lần đầu và một lần retry; SDK không retry thêm vượt ngân sách. Sau hai lần lỗi chuyển duyệt thủ công, không để job tiếp tục quét vô hạn. Restart không cấp lại số lần thử. Embedding có trạng thái phục hồi riêng; chính sách retry của từng loại provider call phải tuân FR, không suy ra mọi tác vụ đều có giới hạn quét bài.
 
-**Việc chạy lâu dùng job theo trạng thái trong DB (Q3).** Request không chờ AI. Request chỉ ghi trạng thái "cần làm" trong giao dịch của nó rồi trả về: bài PENDING chưa vào hàng chờ (quét bài mới), `posts.rescan_requested_at` (quét lại khi sửa), bình luận chưa quét trong luồng vượt ngưỡng, `needs_embedding`. Job (§5.20) chọn việc bằng truy vấn có chỉ mục, gọi AI **ngoài** giao dịch, rồi áp kết quả trong một giao dịch riêng có kiểm trạng thái (còn PENDING, `rescan_requested_at`/`updated_at` còn đúng giá trị lúc đọc, chưa bị xóa). Kết quả cũ hoặc chạy lặp không đổi trạng thái lần hai; job chết giữa chừng thì lượt sau làm lại. Hai việc giữ đồng bộ vì màn hình cần kết quả ngay và người dùng chủ động chờ: gợi ý Topic và tóm tắt (có thời gian chờ), embedding câu truy vấn khi tìm kiếm. Mọi job `fixedDelay`, một instance.
+**Sau commit:** chỉ đẩy SSE khi transaction đã commit; SSE best-effort, client tải lại từ DB. Email đã xếp bền trong notification_emails được EmailQueueJob gửi và retry có giới hạn. PendingScanJob/EmbeddingRetryJob khôi phục từ trạng thái DB. Một instance vẫn có thể có request/job chạy đồng thời nên cần khóa, phiên bản và idempotency.
 
-**Job theo lịch** (hết hạn ban/thử thách, xóa tài khoản, xóa hẳn bài, chốt bảng xếp hạng, hoàn/trừ điểm): chọn và khóa hoặc cập nhật có điều kiện theo trạng thái nghiệp vụ để thao tác cùng đối tượng chỉ có hiệu lực một lần. Khi FR tính mốc chính xác (N × 24 giờ), đọc và kiểm quyền so mốc với `now` lúc đọc; job chỉ đưa DB về đúng trạng thái trong vòng một chu kỳ.
-
-**Chính sách truy cập.** `post.service.interfaces.GroupPostPolicy` do `post` sở hữu. `group.service.impl.GroupPostPolicyImpl` đọc dữ liệu nhóm và luôn có mặt (không có bean thay thế khi cờ tắt). `GroupQueueService` gọi `PostModerationService` khi xử lý hàng chờ, tách khỏi bean chính sách. `common.service.interfaces.AccountGate` và `user.service.impl.AccountGateImpl` cùng áp hướng này cho trạng thái tài khoản, phiên và vai trò hiện tại.
-
-**Cờ tính năng (GROUP_ENABLED, CHAT_ENABLED, GAMIFICATION_ENABLED).** Gọi `FeatureSwitchService.requireOn` chỉ ở **điểm vào của người dùng**: controller của `group` và `chat`; các điểm người dùng chạm bài nhóm (`GET /posts/{id}`, bình luận, upvote, poll, bookmark khi bài có `group_id`); `POST /posts|comments/{id}/upvote` và `GET /leaderboards`. Bỏ qua cờ khi vai trò hiện tại là ADMIN. Không đặt cờ trong service được `administration`, `workflow` hay job gọi (ví dụ M08 ẩn/khóa nhóm, kế nhiệm Owner, điểm, huy hiệu, `LeaderboardJob`). Truy vấn danh sách (feed, tìm kiếm, Trending, hồ sơ, bookmark, thông báo) không xét cờ (FR-M11-17, FR-M12-08, FR-M16-15).
-
-**Không dùng event hay `@Async`.** Hiệu ứng phụ đồng bộ (điểm, thông báo, xếp email, SSE) được gọi **trực tiếp** bằng tên service, theo thứ tự viết trong code. Việc chạy lâu (quét AI, embedding) do job đọc trạng thái trong DB. Không có `ApplicationEventPublisher`, listener, bảng event hay `@Async`. Đổi lại, người đọc code thấy ngay một lệnh làm những gì.
-
-**"Sau commit" làm thế nào.** Phương thức điểm vào của workflow (hoặc service chủ) **không** đặt `@Transactional`. Nó gọi bước ghi qua một bean khác có `@Transactional` (hoặc `TransactionTemplate.execute(...)`), bước ghi trả về thì giao dịch đã commit, sau đó mới gọi phần chạy sau commit:
-
-```java
-// PostScanJob (workflow) — @Scheduled(fixedDelay = 5 giây), không @Transactional
-public void runOnce() {
-    for (ScanTask t : postScanService.pickTasks(BATCH)) {          // bài PENDING chưa vào hàng chờ + bài có rescan_requested_at
-        ScanCall call = postScanService.callAi(t);                  // gọi AI ngoài giao dịch (5 giây + thử lại 1 lần sau 2 giây)
-        tx.execute(s -> contentWorkflow.applyScan(t, call));        // một giao dịch: kiểm trạng thái → PostScanService, AiFindingsService,
-                                                                    // PointsService, NotificationService
-        contentWorkflow.pushScanCompleted(t);                       // sau commit: SSE post.scan-completed cho tác giả
-    }
-}
-```
-
-Không gọi một method `@Transactional` khác **trong cùng lớp** (Spring bỏ qua giao dịch khi tự gọi chính mình). Lệnh `submit` commit trạng thái PENDING rồi trả ngay; frontend hiện "Đang kiểm duyệt" tới khi nhận SSE `post.scan-completed` hoặc tải lại bài. Admin được miễn quét hoặc AI tắt lúc gửi thì bài đăng ngay trong request (§8.2).
-
-**SSE và SMTP.** Gọi đường đẩy SSE sau commit từ workflow hoặc service sở hữu thao tác. SSE là best-effort và client tải lại dữ liệu khi kết nối lại. `EmailQueueJob` trong `notification` gửi SMTP từ `notification_emails` sau khi hàng đợi đã commit, dùng quy tắc thử lại của M07. DEC-135 tiếp tục quy định kênh SSE tới trình duyệt.
+GroupPostPolicy và AccountGate vẫn đảo chiều hợp đồng quyền; bean chính sách không gọi vòng sang service đang dùng nó. AccountGate kiểm cả userId/sessionId để phát hiện phiên bị thu hồi. Upvote đặt trạng thái thêm/bỏ; chỉ delta thực tế được dùng tính điểm, huy hiệu và thông báo.
 
 ### 5.6 Truy vấn đọc xuyên module (đã duyệt)
 
-Theo ADR-001, mỗi bảng có đúng một module sở hữu và module đó thực hiện mọi thao tác ghi. Đọc xuyên module theo §5.1: JPQL/projection trên entity của module khác là cách mặc định (Q7). Ba nhóm truy vấn dưới đây **đã duyệt** dùng SQL chỉ đọc xuyên bảng (`JdbcClient`) để lọc, xếp hạng và phân trang trong DB:
+**Đã chốt không có ngoại lệ SQL xuyên module.** Discovery và statistics đọc dữ liệu qua service owner như các module khác. Repository (JPA, @Query hoặc SQL khi cần) chỉ truy vấn bảng module mình. Entity association xuyên module dùng cho mapping FK không cấp quyền JOIN/read/write dữ liệu owner khác trong repository caller.
 
-| Vị trí dự kiến | Mục đích |
-|---|---|
-| `discovery.repository` | Search, feed và trending: lọc, xếp hạng và phân trang keyset trên nguồn post, topic, group, interaction và user. |
-| `statistics.repository.reward` | Tính bảng xếp hạng từ dữ liệu upvote theo chu kỳ của DEC-242/243. |
-| `statistics.repository.dashboard` | Tổng hợp ba trang Admin Stats, gồm tỷ lệ Topic AI được giữ theo DEC-203. |
-
-Ghi allowlist bảng/cột ở đầu mỗi class SQL. Điều kiện "bài hiển thị" và "phạm vi Following" dùng chung một chỗ (`VisiblePostSql`, `FollowingScopeSql` — §5.16), không viết lại ở từng repository. Repo riêng của module vẫn quản các ghi đích như `*_trending_stats`. Test SQL trên PostgreSQL kể cả Guest và thành viên/không thành viên nhóm Private, bài ẩn danh, thứ tự ổn định khi trùng điểm và con trỏ qua nhiều trang. Dùng `EXPLAIN` với dữ liệu đại diện khi chọn chỉ mục. Kiểm tra từng truy vấn trong review vì kiểm ranh giới import Java chỉ thấy phụ thuộc kiểu.
+Owner cung cấp hợp đồng batch/read DTO có kiểm quyền và truy vấn tối ưu trên dữ liệu của mình. Discovery/statistics ghép kết quả qua service, tránh N+1 lời gọi và không lấy toàn bộ dữ liệu rồi lọc trong bộ nhớ như giải pháp mặc định. Định nghĩa thuật toán lọc/xếp hạng/cursor, cách đồng bộ read model nếu cần và đo EXPLAIN/tải cho query owner trước khi kết luận hiệu năng. Query metadata/import test không đủ bắt native SQL sai owner: cần review bảng/cột và test quyền Guest/Private/ẩn danh. Không tạo SearchReadRepository/LeaderboardReadRepository/DashboardReadRepository đọc trực tiếp bảng ngoài; read projection vẫn được giữ, triển khai qua service và repository owner.
 
 ### 5.7 Module `common` — Nền dùng chung (tầng 1)
 
-**Mục đích.** `common` cung cấp bảo mật, lỗi, phân trang, SSE, vận chuyển mail, lưu tệp, rate limit, công tắc cấu hình, audit log, thời gian và cơ chế claim. Các chính sách nghiệp vụ ở module sở hữu. Ví dụ `common.service.interfaces.AccountGate` khai hợp đồng, còn `user.service.impl.AccountGateImpl` dùng trạng thái tài khoản để trả kết quả. Các lớp gọi `common` dùng trực tiếp service kỹ thuật tương ứng.
+**Ngôn ngữ phản hồi backend — đã chốt 2026-12-04 (ADR-003 Q-20):** giữ message tiếng Việt như code hiện tại. Không bổ sung MessageSource/resource bundle hoặc cơ chế chọn ngôn ngữ theo request trong MS1. Giữ envelope `{code, message, data}` với code số HTTP, không thêm businessCode/khóa i18n vào response. Module thêm thông báo/validation phải dùng câu chữ tiếng Việt an toàn. Frontend vẫn quản lý chữ giao diện và nhãn enum qua khóa locale vi theo DEC-128; không so sánh chuỗi message để điều khiển nghiệp vụ. Không dịch nội dung người dùng hoặc tự đổi trách nhiệm template email.
+
+**Mục đích.** `common` cung cấp bảo mật, lỗi, phân trang, SSE, vận chuyển mail, lưu tệp, rate limit, công tắc cấu hình, audit log, thời gian và cơ chế claim. Các chính sách nghiệp vụ ở module sở hữu. Ví dụ `common.security.AccountGate` khai hợp đồng, còn `user.service.impl.AccountGateImpl` dùng trạng thái tài khoản để trả kết quả. Các lớp gọi `common` dùng trực tiếp service kỹ thuật tương ứng.
 
 **Bảng sở hữu:** `config_switches` (ConfigSwitch), `moderation_logs` (ModerationLog), `admin_logs` (AdminLog).
 
@@ -356,122 +287,198 @@ Ghi allowlist bảng/cột ở đầu mỗi class SQL. Điều kiện "bài hi�
 
 ```text
 vn.ishare.common/
-├── ConfigSwitchName, SwitchStatus, ModerationActionType, AdminActionType, StatPeriod, ModerationEntry, AdminEntry, SseMessage, UploadPolicy, StoredFile, RateLimitRule, ErrorCode, CommonErrorCode, BusinessException, CursorPage, PageResponse, CurrentUser, ApiPaths, Cursors
-├── controller/    PublicConfigController, StreamController, ApiExceptionHandler, SecurityConfig, JwtConfig, RequestGateFilter, ProblemAuthenticationEntryPoint, ProblemWriter
+├── config/             CommonConfiguration, SecurityConfig, CloudinaryConfiguration, SseConfiguration;
+│                       JwtConfig khi tích hợp user
+│   └── properties/     FrontendProperties, CorsProperties, MailSenderProperties, CloudinaryProperties, SseProperties
+├── dto/
+│   ├── response/       ApiResponse, CursorPage, PageResponse
+│   ├── sse/            SseMessage
+│   └── audit/          AdminEntry/ModerationEntry, AdminLogQuery/ModerationLogQuery,
+│                       AdminLogView/ModerationLogView, AuditContracts (scalar + ID tham chiếu)
+├── exception/          ErrorCode, CommonErrorCode, BusinessException, ApiExceptionHandler
+├── security/           JsonAuthenticationEntryPoint, JsonAccessDeniedHandler;
+│                       CurrentUser, RequestGateFilter, AccountGate khi có user integration
+├── web/                ApiResponseWriter, ApiPaths
+│   └── sse/            SseConnection, SseConnectionState, SseConnectionRegistry, ManagedSseEmitter,
+│                       SseHttpLifecycleBridge, EncodedSseFrame, SseFrameEncoder, SseOutgoingQueue,
+│                       SseDeliveryDispatcher, SseLifecycle, SseMetrics
+├── util/
+│   ├── time/           BusinessTime
+│   ├── pagination/     Cursors
+│   └── claim/          ClaimRules
+├── controller/         PublicConfigController; StreamController chỉ khi tích hợp auth/session thật
 ├── service/
-│   ├── interfaces/
-│   │   ├── FeatureSwitchService.java [interface]
-│   │   ├── SseService.java [interface]
-│   │   ├── AuditService.java [interface]
-│   │   └── AccountGate.java [interface]
-│   ├── impl/
-│   │   ├── FeatureSwitchServiceImpl.java [class]
-│   │   ├── SseServiceImpl.java [class]
-│   │   └── AuditServiceImpl.java [class]
-│   ├── IshareProperties
-│   ├── SmtpMailGateway
-│   ├── CloudinaryFileStorage
-│   ├── InMemoryRateLimiter
-│   ├── BusinessTime
-│   └── ClaimRules
-├── repository/
-│   ├── ConfigSwitchRepository.java [interface — Spring Data JPA]
-│   ├── ModerationLogRepository.java [interface — Spring Data JPA]
-│   └── AdminLogRepository.java [interface — Spring Data JPA]
-└── entity/        ConfigSwitch, ModerationLog, AdminLog
+│   ├── interfaces/     FeatureSwitchService, RateLimiter, MailGateway, FileStorage, SseService;
+│   │                   AuditCommandService, AuditQueryService
+│   └── impl/           FeatureSwitchServiceImpl, InMemoryRateLimiter, SseServiceImpl,
+│                       AuditCommandServiceImpl, AuditQueryServiceImpl
+├── integration/
+│   ├── mail/           SmtpMailGateway
+│   └── storage/        CloudinaryFileStorage
+├── storage/            UploadPolicy, StoredFile
+├── ratelimit/          RateLimitRule
+├── mapper/             AdminLogMapper, ModerationLogMapper
+├── enums/              ConfigSwitchName, SwitchStatus, StatPeriod, AdminActionType, ModerationActionType
+├── repository/         ConfigSwitchRepository, AdminLogRepository, ModerationLogRepository
+│   └── specification/  AuditLogSpecifications
+└── entity/             ConfigSwitch, AdminLog/ModerationLog (18 FK một chiều)
 ```
 
-**Các lớp phối hợp theo luồng.** Cấu hình: `PublicConfigController → FeatureSwitchService → ConfigSwitchRepository → ConfigSwitch`. Bảo mật và lỗi đi qua bộ lọc và handler HTTP. Các luồng SSE, SMTP, lưu tệp, rate limit và audit có service/adapter theo tài nguyên kỹ thuật mà chúng quản lý. `AuditService` thực hiện đọc và ghi log.
+Cây phân biệt code đã có với phần tích hợp còn chờ. Common đã có nền HTTP/CORS, properties, thời gian, phân trang/cursor, claim rules, ConfigSwitch/seed/cache/API, rate limiter, SMTP/Cloudinary và SSE core một instance. ApiPaths, helper BusinessException, MIME/MB, StatPeriod/BusinessTime.from cũng đã có; guard DTO kế thừa nằm trong test local. Audit đã có 18 association một chiều và DTO/mapper/filter ID tham chiếu; các service đọc/ghi giữ nguyên ownership. Phân quyền và API nghiệp vụ chưa triển khai; log cũ không tự có actor/target. Chưa có JwtConfig, CurrentUser, AccountGate/RequestGateFilter hay endpoint SSE có xác thực; không tạo placeholder để coi đã hoàn tất.
+
+Bằng chứng và lệnh kiểm tra nằm trong [README backend](../../../../../source/backend/README.md#common-sse-core---current-implementation). Năm bước SSE đã được người dùng review phần triển khai/bàn giao. Đợt SSE đã đóng gói bootJar offline và kiểm tra archive; kiểm thử HTTP/concurrency/client chậm/shutdown và regression mới chưa chạy theo yêu cầu không tạo/chạy test khi chưa được yêu cầu. Kết quả Step 1 trước đó chỉ là bằng chứng lịch sử, không chứng minh toàn pipeline hiện tại. Test/fixture vẫn local theo gitignore; clone repo không có các suite này. Không suy ra JWT/audit, provider thật hoặc công suất tải đã được kiểm chứng.
+
+**Các lớp phối hợp theo luồng.** Cấu hình: `PublicConfigController → FeatureSwitchService → ConfigSwitchRepository → ConfigSwitch`. Bảo mật và lỗi đi qua bộ lọc và handler HTTP. Các luồng SSE, SMTP, lưu tệp, rate limit và audit có service/adapter theo tài nguyên kỹ thuật mà chúng quản lý. AuditCommandService/AuditQueryService và implementation đều ở common; administration chỉ điều phối/kiểm quyền. OPEN-AUDIT-READ đã chốt ownership ở §5.7.7; FK và tích hợp nghiệp vụ vẫn còn chờ.
 
 #### 5.7.1 Cấu hình và công tắc hệ thống
 
 | Trách nhiệm | Hành vi và thao tác |
 |---|---|
-| Gom cấu hình riêng của iShare đọc từ `application.yml`/biến môi trường: múi giờ nghiệp vụ, JWT, CORS, mail, OpenAI, Cloudinary. **Hằng số nghiệp vụ không đặt ở đây** (DEC-090: viết cứng ở module sở hữu) | — (record: `security()`, `openai()`…) |
-| Một công tắc: `name` (ConfigSwitchName), `status` (ON/OFF) | getter/setter |
+| Cấu hình từ `application.yml`/biến môi trường; **hằng số nghiệp vụ do module sở hữu** (DEC-090) | Binding đã có: FrontendProperties, CorsProperties, MailSenderProperties, CloudinaryProperties, SseProperties. Clock UTC, BusinessTime theo giờ Việt Nam. JWT/OpenAI có property YAML nhưng chưa đồng nghĩa có JwtConfig/AI implementation; không gom mọi nhóm vào một record lớn. |
+| ConfigSwitch: `id` identity, `name` duy nhất/không null, `status` không null; enum lưu chuỗi | getter, `changeStatus(SwitchStatus)`; không thêm BaseEntity/xóa mềm/cột ngoài bảng đã duyệt |
 | 9 công tắc: AI_ENABLED, AI_SEARCH, AI_MODERATION, AI_TOPIC_SUGGESTION, MAINTENANCE_MODE, REGISTRATION_PAUSED, GROUP_ENABLED, CHAT_ENABLED, GAMIFICATION_ENABLED (CD-M10) | — |
 | Đọc công tắc cho mọi module, có cache trong bộ nhớ (một instance). Chỉ luồng quản trị hệ thống được gọi thao tác đổi công tắc | `boolean isOn(ConfigSwitchName name)`<br>`boolean isAiOn(ConfigSwitchName moduleSwitch)` — công tắc AI hai tầng: tổng AND riêng (DEC-093)<br>`Map<ConfigSwitchName, Boolean> snapshot()`<br>`void set(ConfigSwitchName name, SwitchStatus status)` — cập nhật DB, đồng bộ cache sau commit<br>`void requireOn(ConfigSwitchName name, CurrentUser user)` — ném `FEATURE_DISABLED` nếu đang tắt, **trừ khi** vai trò hiện tại là ADMIN (Group/Chat/Gamification — FR-M11-17, FR-M12-08, FR-M16-15). Chỉ gọi ở điểm vào người dùng (§5.5) |
 | `GET /api/v1/config/public` — frontend nạp khi khởi động để ẩn/hiện tính năng, nút "Gợi ý chủ đề" | `Map<ConfigSwitchName, Boolean> publicConfig()` |
+
+Seed chỉ thêm switch thiếu, không ghi đè ID/trạng thái đã lưu; inventory sai/thiếu sau khởi tạo báo lỗi. Cache bất biến dùng ngoài transaction; đọc trong transaction đi qua repository. `set` tham gia transaction caller; commit chỉ invalidate, rollback giữ cache cũ. Lần tải chậm không cài lại snapshot đã invalidated. Sửa DB trực tiếp không tự làm mới cache. Chưa mở API đổi switch.
 
 #### 5.7.2 Quy ước HTTP chung
 
 | Trách nhiệm | Hành vi và thao tác |
 |---|---|
-| Hằng số tiền tố: `V1 = "/api/v1"`, `MOD = "/api/v1/mod"`, `ADMIN = "/api/v1/admin"` | — |
-| Mã lỗi nghiệp vụ; mỗi module có enum riêng cài đặt (`PostErrorCode`…) | `String code()`, `HttpStatus status()`, `String defaultMessage()` |
+| Hằng số tiền tố: `V1 = "/api/v1"`, `MOD = "/api/v1/mod"`, `ADMIN = "/api/v1/admin"` | `common.web.ApiPaths`; suffix do owner quản lý |
+| Mã lỗi nghiệp vụ; mỗi module có enum riêng cài đặt (`PostErrorCode`…) | `HttpStatus status()`, `String defaultMessage()`; tên lỗi nội bộ không phải code chuỗi trên wire |
 | Mã lỗi dùng chung (bảng ở mục 6.5) | — |
-| Ngoại lệ duy nhất service ném ra khi vi phạm luật | `BusinessException(ErrorCode code)`, `(ErrorCode code, String detail)`<br>`BusinessException with(String key, Object value)` — thêm thuộc tính cho frontend (ví dụ `step`, `retryAfterSeconds`)<br>`static notFound(String what)`, `static notImplemented(String what)` |
-| Đổi mọi lỗi thành `application/problem+json` cùng cấu trúc (6.5) | `handleBusiness(BusinessException)`, `handleAccessDenied(AccessDeniedException)` → 403, `handleMethodArgumentNotValid(...)` → 400 + `errors[]`, `handleUnexpected(Exception)` → 500 (ghi log) |
+| Ngoại lệ duy nhất service ném ra khi vi phạm luật | `BusinessException(ErrorCode code)`, `(ErrorCode code, String detail)`<br>`BusinessException with(String key, Object value)` — thêm thuộc tính cho frontend (ví dụ `step`, `retryAfterSeconds`)<br>`static notFound(@Nullable String what)` → 404; `static notImplemented(@Nullable String what)` → 501. Nhãn an toàn được trim/nối message mặc định; null/trống dùng message mặc định. Không truyền chẩn đoán SQL/provider hoặc dữ liệu nhạy cảm. |
+| Controller trả rõ `{code, message, data}`, status khớp code số (6.5); không tự bọc toàn cục file/SSE/OAuth callback/OpenAPI | `handleBusiness(BusinessException)`, `handleAccessDenied(AccessDeniedException)` → 403, `handleMethodArgumentNotValid(...)` → 400 + `errors[]`, `handleUnexpected(Exception)` → 500 (ghi log) |
 | Trang cuộn vô hạn: `items`, `nextCursor` (null = hết) | `static <T> CursorPage<T> last(List<T> items)` |
 | Trang đánh số cho bảng quản trị: `items, page, size, totalItems, totalPages` | `static <T> PageResponse<T> from(Page<T> page)` |
 | Mã hóa con trỏ keyset → chuỗi base64url mờ đục. Khóa con trỏ = khóa sắp xếp + id (ví dụ Top bình luận: số upvote, thời điểm, id) | `String encode(Instant time, long id)`, `String encode(long score, Instant time, long id)`, `Position decode(String cursor)` |
 
+Cursor hiện encode Base64URL không padding của `v1|Instant|id`, kiểm cấu trúc, thời gian, ID dương/tràn số; lỗi business 400. Không dùng cursor thời gian/ID cho sort theo điểm. PageResponse giữ chỉ số trang từ 0 của Spring Data.
+
 #### 5.7.3 Xác thực, phân quyền, cổng chặn
+
+**Trạng thái hiện tại:** có CORS, JSON entry point/access-denied handler và policy bootstrap. Chỉ GET `/api/v1/config/public` mở công khai; `/api/v1/admin/**` cần ADMIN, `/api/v1/mod/**` cần MODERATOR hoặc ADMIN, request khác yêu cầu xác thực. Chưa bật JWT/OAuth/login thay thế, chưa có RoleHierarchy/JWT converter/CurrentUser/AccountGate/RequestGateFilter; CSRF vẫn bật. Bảng sau là đích tích hợp user/session thật, không phải chức năng đã hoàn tất.
 
 | Trách nhiệm | Hành vi và thao tác |
 |---|---|
-| Chuỗi filter: stateless, JWT resource server, quy tắc đường dẫn (Guest đọc công khai; `/mod/**` cần MODERATOR; `/admin/**` cần ADMIN; còn lại cần đăng nhập), CORS, gắn `RequestGateFilter` sau bước xác thực JWT và trước bước phân quyền. Quy tắc `/mod/**`, `/admin/**` xét **vai trò hiện tại từ gate**, không theo claim trong JWT (BR-M10-08) | `SecurityFilterChain apiSecurity(HttpSecurity …)`<br>`RoleHierarchy roleHierarchy()` — ADMIN ⊃ MODERATOR ⊃ USER<br>`JwtAuthenticationConverter jwtAuthenticationConverter()` — claim `roles` → `ROLE_*` (chỉ là giá trị ban đầu)<br>`CorsConfigurationSource corsConfigurationSource(...)` |
-| Khóa ký HS256 từ `ISHARE_JWT_SECRET` (≥ 32 byte); bean `JwtEncoder`, `JwtDecoder`, `Clock` | `SecretKey jwtSecretKey(...)`, `JwtDecoder jwtDecoder(...)`, `JwtEncoder jwtEncoder(...)`, `Clock clock()` |
+| Chuỗi filter: stateless, JWT resource server, quy tắc đường dẫn (Guest đọc công khai; `/mod/**` cần MODERATOR; `/admin/**` cần ADMIN; còn lại cần đăng nhập), CORS, gắn `RequestGateFilter` sau bước xác thực | `SecurityFilterChain apiSecurity(HttpSecurity …)`<br>`RoleHierarchy roleHierarchy()` — ADMIN ⊃ MODERATOR ⊃ USER<br>`JwtAuthenticationConverter jwtAuthenticationConverter()` — claim `roles` → `ROLE_*`<br>`CorsConfigurationSource corsConfigurationSource(...)` |
+| Đích HS256 (≥ 32 byte); scaffold hiện dùng `app.security.jwt.secret` từ `JWT_SECRET`, chưa có bean ký/giải mã; `ISHARE_JWT_SECRET` là tên ví dụ cũ; bean `JwtEncoder`, `JwtDecoder`, `Clock` | `SecretKey jwtSecretKey(...)`, `JwtDecoder jwtDecoder(...)`, `JwtEncoder jwtEncoder(...)`, `Clock clock()` |
 | `user.service.interfaces.AccessTokenService` phát access token 1 giờ (DEC-017). Claim: `sub` = userId, `roles` = [vai trò], `sid` = id phiên (`login_sessions.id`) | `IssuedToken issue(long userId, String role, long sessionId)` |
 | `user.service.TokenHasher` băm refresh token/magic link token (SHA-256) trước khi lưu DB — DB không giữ token gốc | `String hash(String raw)`, `String newOpaqueToken()` (32 byte ngẫu nhiên, base64url) |
-| `user.controller.RefreshCookies` quản lý cookie refresh token: HttpOnly, Secure, SameSite=Strict, `Path=/api/v1/auth`, 30 ngày | `ResponseCookie issue(String refreshToken)`, `ResponseCookie clear()`, `String name()` |
-| `user.service.GoogleIdTokenVerifier` kiểm ID token Google (chữ ký theo JWKS của Google, `aud` = client id iShare, email đã xác minh) — DEC-010 | `GoogleIdentity verify(String idToken)` → `(googleSubject, email, emailVerified, name)` |
-| Người dùng của request: `id`, `sessionId` (từ JWT) và `role` **lấy từ kết quả gate** (vai trò hiện tại trong DB). Controller lấy rồi truyền `userId` vào service | `static Optional<CurrentUser> find()`, `static CurrentUser require()`, `static Long viewerIdOrNull()`, `boolean isModerator()`, `boolean isAdmin()` |
-| `common` hỏi `user`: phiên còn hiệu lực không, tài khoản còn được đi tiếp không, vai trò hiện tại là gì. Cache ngắn theo userId; xóa cache khi thu hồi phiên, đổi trạng thái, đổi vai trò | `GateResult check(long userId, long sessionId, String path)` → `decision` (`ALLOW, SESSION_REVOKED, BANNED, ONBOARDING_REQUIRED, POLICY_CONSENT_REQUIRED, INVALID_ACCOUNT`) + `role`. Ban tạm có `ends_at ≤ now` coi như hết hiệu lực, không chờ job (FR-M01-05.17) |
-| Cổng chặn chung sau khi xác thực, theo thứ tự: (1) bảo trì — chặn mọi người trừ ADMIN (SCR-SHARED-03); (2) phiên `sid` đã thu hồi hoặc hết hạn → 401 `UNAUTHENTICATED` (FR-M01-09.03, 10.02); (3) thay authorities trong `SecurityContext` bằng vai trò hiện tại; lệch với JWT ở `/mod/**`, `/admin/**` → 403 `FORBIDDEN`, frontend gọi refresh để lấy token mới; (4) `GateDecision` theo bảng allowlist bên dưới. Request **chưa đăng nhập** tạo tài khoản (`/auth/register`, `/auth/google` với email mới) cũng bị chặn khi bảo trì (FR-M01-01.12); các đường chưa đăng nhập mở phiên cho tài khoản có sẵn (`login`, `google`, `refresh`, `password/reset`, `reactivate`) do service kiểm sau khi xác thực: bảo trì và vai trò ≠ ADMIN → `MAINTENANCE`, không mở phiên (FR-M01-05.19) | `doFilterInternal(...)` |
-| 401 dạng ProblemDetail: token hết hạn → `TOKEN_EXPIRED`, thiếu/sai → `UNAUTHENTICATED` | `commence(...)` |
-| Ghi ProblemDetail ra response cho lỗi xảy ra trong filter | `void write(HttpServletResponse, ErrorCode, String detail)` |
+| Frontend lưu access/refresh token trong localStorage; backend trả token trong data, không refresh cookie | `TokenPair` trong data; refresh nhận token trong body, backend chỉ lưu hash |
+| Backend OAuth2 client xử lý authorization redirect, state, callback và Google identity; success handler mở phiên iShare | Callback page gửi TokenPair qua postMessage tới exact FE origin; không token trong URL |
+| Người dùng của request: `id`, `role`, `sessionId` (đọc từ JWT). Controller lấy rồi truyền `userId` vào service | `static Optional<CurrentUser> find()`, `static CurrentUser require()`, `static Long viewerIdOrNull()`, `boolean isModerator()`, `boolean isAdmin()` |
+| `common` hỏi `user`: tài khoản còn được đi tiếp không | `GateDecision check(long userId, long sessionId, String path)` → `ALLOW, BANNED, ONBOARDING_REQUIRED, POLICY_CONSENT_REQUIRED, INVALID_ACCOUNT` |
+| Cổng chặn chung sau khi xác thực, theo thứ tự: (1) bảo trì — chặn mọi người trừ ADMIN (SCR-SHARED-03); (2) `AccountGate` — BANNED chỉ đi qua các thao tác phục vụ màn hình khóa, đăng xuất, đặt lại mật khẩu và khiếu nại lệnh ban hiện tại theo FR-M01/M09; chưa xong bước 2/3 đăng ký (DEC-014); chưa đồng ý chính sách mới (SCR-M01-10) | `doFilterInternal(...)` |
+| 401 envelope code=401; tên lỗi hết hạn/không xác thực chỉ dùng nội bộ, không trả code chuỗi | `commence(...)` |
+| Ghi envelope ra response cho lỗi xảy ra trong filter | `void write(HttpServletResponse, ErrorCode, String detail)` |
 
-Giữ `JwtConfig` ở `common.controller` để gắn các bean bảo mật HTTP. `IssuedToken` và `GoogleIdentity` có thể là record lồng trong lớp ở `user.service` sử dụng chúng. `GateResult` và `GateDecision` nằm trong hợp đồng `AccountGate`.
-
-**Đường được đi qua theo `GateDecision`** (ngoài `/config/public`, `/policies/current`, `/stream` và các đường đọc công khai):
-
-| Quyết định | Mã trả về các đường khác | Đường được đi qua |
-|---|---|---|
-| `BANNED` | 403 `ACCOUNT_BANNED` | `GET /me`, `GET /me/ban`, khiếu nại lệnh ban hiện tại (`POST /appeals`, `GET /appeals/**`), `POST /auth/password/forgot\|reset`, `POST /auth/logout` (FR-M01-05.05–09, 05.18) |
-| `ONBOARDING_REQUIRED` | 403 kèm `step` | `GET /me`, `PUT /me/setup`, `POST /auth/register/resend`, `POST /auth/verify-email`, `POST /auth/logout` (FR-M01-03.08/09) |
-| `POLICY_CONSENT_REQUIRED` | 403 | `GET /me`, `POST /me/policy-consent`, `POST /me/deactivate`, `POST /auth/logout` (FR-M01-16.03, BR-M01-45) |
+Đặt `JwtConfig` ở `common.config` để gắn các bean bảo mật HTTP. `IssuedToken` và `GoogleIdentity` có thể là record lồng trong lớp ở `user.service` sử dụng chúng. `GateDecision` nằm trong hợp đồng `AccountGate`.
 
 #### 5.7.4 Đẩy sự kiện thời gian thực
 
-| Trách nhiệm | Hành vi và thao tác |
+**SSE core đã có code và được review; endpoint có xác thực/phiên và FE chưa triển khai.** Một instance, nhiều kết nối/tab/thiết bị theo người dùng. Đây là vận chuyển best-effort; DB nghiệp vụ đã commit là nguồn tải lại (DEC-069). Không có bảng lưu sự kiện SSE, durable replay, Last-Event-ID hoặc cam kết exactly-once.
+
+| Thành phần/trách nhiệm đã có | Hành vi và hợp đồng |
 |---|---|
-| Giữ kết nối SSE đang mở theo người dùng (`Map<userId, Set<SseEmitter>>`, đa thiết bị — DEC-017). Gửi là best-effort: nguồn sự thật vẫn là DB (DEC-069) | `SseEmitter open(long userId)`<br>`void send(long userId, SseMessage msg)`<br>`void sendToAll(Iterable<Long> userIds, SseMessage msg)`<br>`void broadcast(SseMessage msg)` — ví dụ banner thay đổi<br>`boolean isOnline(long userId)`<br>`heartbeat()` — `@Scheduled` 25 giây gửi comment `ping` để proxy không cắt luồng |
-| `type` (tên sự kiện, ví dụ `chat.message`) + `data` (JSON) | — |
-| `GET /api/v1/stream` (`text/event-stream`) — một luồng/tab cho mọi loại sự kiện | `SseEmitter stream()` |
+| SseService / SseServiceImpl | `SseEmitter open(long userId)`, `send(long userId, SseMessage<?> message)`, `sendToAll(Iterable<Long> userIds, SseMessage<?> message)`, `broadcast(SseMessage<?> message)`, `boolean isOnline(long userId)`. Danh sách người nhận hữu hạn, loại trùng; offline không lưu chờ. Caller kiểm quyền và gọi sau commit; service không tự commit, tạo hook after-commit hoặc retry. |
+| SseConnectionRegistry | UUID riêng mỗi kết nối; index theo ID và userId; giữ/trả suất toàn hệ thống và từng user trong cùng khóa. ID user dương là đầu vào tin cậy từ server, không thay thế xác thực. |
+| SseHttpLifecycleBridge / ManagedSseEmitter | Controller tương lai phải bind emitter vào request trước khi trả về MVC. Kích hoạt sau afterConcurrentHandlingStarted và kiểm trạng thái; mọi overload send công khai bị chặn để không vượt qua hàng đợi vào buffer khởi tạo của Spring. |
+| SseMessage / SseFrameEncoder / EncodedSseFrame | Tên sự kiện ASCII phân biệt hoa/thường; chỉ data được JSON hóa, null là literal null. Encode toàn khung UTF-8 trước fan-out, giới hạn gồm framing; không bọc ApiResponse. Caller không sửa DTO trong lúc encode; nội dung đã encode không đổi theo DTO sau khi hàm trả về. |
+| SseOutgoingQueue / SseDeliveryDispatcher | Hàng đợi riêng mỗi kết nối, giới hạn cả số khung và byte, tính queued/pre-ready/in-flight và comment. Một token xử lý mỗi kết nối; mỗi lượt một khung rồi về cuối hàng chờ. FIFO theo lần enqueue của từng kết nối, không cam kết thứ tự toàn cục giữa các caller đồng thời. |
+| Heartbeat / SseLifecycle | Comment tối thiểu `:\n\n`; lúc ACTIVE và không có business frame chờ thì xếp comment đầu tiên để flush headers. Sau đó chỉ xếp heartbeat khi kết nối rảnh đủ heartbeat-interval kể từ lần ghi thành công. Một ScheduledThreadPoolExecutor do SmartLifecycle quản lý, không dùng @Scheduled trên từng kết nối và không thêm business job. |
+| Dọn kết nối | PREPARING → ACTIVE → CLOSING → CLOSED; callback muộn không tái kích hoạt. Timeout khởi tạo/HTTP yêu cầu đóng; callback terminal dọn idempotent, không xóa tab khác. isOnline không chứng minh người đang hoạt động hoặc phiên hợp lệ. |
+| Shutdown | Dừng nhận kết nối và timer trước graceful shutdown HTTP; đóng qua worker, dùng chung grace đo bằng đồng hồ monotonic. Hết grace yêu cầu interrupt và detach registry khi admission vẫn đóng; không đồng nghĩa cưỡng chế hủy được thao tác ghi socket bị treo. |
+| Metrics | `ishare.sse.connections` với state preparing/active/closing; `ishare.sse.workers.active`, `ishare.sse.dispatch.queued`, `ishare.sse.send.failures`, `ishare.sse.queue.overflows`. Không tag user/event/connection hoặc payload; không tự mở endpoint metrics công khai. |
+| Endpoint đích, chưa có controller | GET /api/v1/stream, text/event-stream, một luồng/tab cho các loại sự kiện; chỉ mở khi có principal và kiểm tài khoản/phiên thật. Không gate giả/mặc định cho phép. |
+
+Các tham số `app.sse.*` lấy từ môi trường/.env và cần restart; không hot reload:
+
+| Biến môi trường | Property suffix | Mặc định |
+|---|---|---|
+| SSE_MAX_CONNECTIONS | max-connections | 500 |
+| SSE_MAX_CONNECTIONS_PER_USER | max-connections-per-user | 5 |
+| SSE_CONNECTION_TIMEOUT | connection-timeout | 30m |
+| SSE_INITIALIZATION_TIMEOUT | initialization-timeout | 10s |
+| SSE_HEARTBEAT_INTERVAL | heartbeat-interval | 25s |
+| SSE_MAX_PENDING_EVENTS_PER_CONNECTION | max-pending-events-per-connection | 64 |
+| SSE_MAX_PENDING_BYTES_PER_CONNECTION | max-pending-bytes-per-connection | 262144 (256 KiB) |
+| SSE_MAX_EVENT_BYTES | max-event-bytes | 16384 (16 KiB) |
+| SSE_SEND_CONCURRENCY | send-concurrency | 16 |
+| SSE_SHUTDOWN_GRACE | shutdown-grace | 10s |
+
+Số/byte phải dương, max-event-bytes tối thiểu 3 byte và vừa ngân sách pending; tổng pending cấu hình không tràn long. Duration là số nguyên millisecond dương, không tràn miền hỗ trợ; heartbeat/init ngắn hơn lifetime. Cả hai hạn mức kết nối cùng áp dụng, kể cả PREPARING/CLOSING. Worker có kích thước min(send-concurrency, max-connections); nhịp timer dẫn xuất min(1000ms, initialization-timeout, heartbeat-interval), có thể trễ khi tải cao. Đổi max-connections không có nghĩa đổi số sự kiện chờ.
+
+Hết suất user trả 429 với Retry-After: 1; hết suất tổng/dừng hệ thống/kết nối đóng trước bind trả 503. Khung quá cỡ trả business 413 trước fan-out. Lỗi trước stream commit dùng envelope JSON/status số; sau commit không nối JSON lỗi vào luồng SSE.
+
+Khi queue đầy, chỉ kết nối đó chuyển CLOSING, bỏ phần chờ và yêu cầu đóng qua worker. Không âm thầm bỏ sự kiện cũ rồi giữ luồng như khỏe mạnh. Vẫn tính byte/frame đang ghi và giữ suất transport đã bind đến callback terminal; không trả suất sớm khi socket có thể còn dùng tài nguyên. Detach khi shutdown là giải phóng logic sau khi admission đã đóng. Mặc định 500 × 256 KiB = 125 MiB pending logic; chưa gồm object, DTO, encoder/copy, servlet/network buffer và bộ nhớ backend khác, không phải giới hạn heap.
+
+Worker bị kẹt không trực tiếp chặn business caller trên socket; nếu mọi worker đều kẹt thì gửi/heartbeat cho kết nối khác vẫn có thể chậm. Lifetime/interrupt không phải deadline hủy write đã được chứng minh. Chưa đo throughput, độ trễ hoặc công suất tải; không diễn giải đóng gói thành công như kiểm thử runtime.
+
+**Bàn giao tích hợp còn lại:**
+
+- User/auth: JwtConfig, principal/CurrentUser, kiểm account/session thật, correlate phiên với kết nối, đóng khi logout/thu hồi/hết hạn/khóa tài khoản; sau đó mới nối controller /stream. Core hiện chỉ giữ userId.
+- FE: localStorage token theo lựa chọn đã chốt; native EventSource không tự gắn Authorization header, dùng fetch streaming hoặc client SSE phù hợp. Parser xử lý UTF-8 theo chunk, comment/multiline, JSON lỗi trước stream, cancel và reconnect có backoff/jitter/Retry-After.
+- Chat/notification/banner: owner định nghĩa DTO, tên sự kiện, người nhận đã kiểm quyền và xử lý sau commit. Đọc API rồi mới kết nối có khoảng trống; cần kết nối/readiness + buffer hữu hạn trong khi đọc API rồi hợp nhất theo ID/version, hoặc catch-up API sau reconnect. Không phục hồi được dữ liệu tạm chưa được owner lưu/truy vấn lại.
+- Kiểm chứng còn hoãn: HTTP thật của pipeline hiện tại, client ngắt/chậm, tranh suất/enqueue/cleanup/shutdown, full regression và PostgreSQL. Đợt SSE không tạo/chạy test mới theo yêu cầu; chỉ có source review, bootJar offline và kiểm tra archive. Xem README để phân biệt với bằng chứng Step 1 trước đây.
 
 #### 5.7.5 Vận chuyển email, lưu tệp và giới hạn tần suất
 
 | Trách nhiệm | Hành vi và thao tác |
 |---|---|
 | Gửi email qua SMTP (DEC-136). Chỉ là đường ống: `user` gửi magic link/mã kích hoạt trực tiếp; email thông báo đi qua hàng đợi của `notification` (DEC-068) | `void send(String to, String subject, String text)` |
-| Lưu tệp lên Cloudinary (DEC-021, DEC-035; không quét virus — DEC-130) | `StoredFile store(MultipartFile file, UploadPolicy policy, String folder)`, `void delete(String publicId)` |
+| Lưu tệp lên Cloudinary (DEC-021, DEC-035; không quét virus — DEC-130) | `StoredFile store(MultipartFile file, UploadPolicy policy, String folder)`, `void delete(StoredFile file)` — dùng publicId cùng resourceType, không suy đoán loại tài nguyên khi xóa |
 | Ràng buộc do **module gọi** truyền vào (luật nghiệp vụ): `maxBytes`, `contentTypes`. Hằng: `IMAGE_TYPES` (JPEG/PNG/WebP), `DOCUMENT_TYPES` (PDF/DOCX/XLSX/PPTX), `MB` | — |
-| `url, publicId, bytes, contentType, originalName` | — |
-| Cài đặt: kiểm `UploadPolicy` (rỗng, quá dung lượng → `PAYLOAD_TOO_LARGE`, sai định dạng) rồi upload | `store(...)`, `delete(...)` |
-| Giới hạn tần suất có hai loại (Q6). (a) **Giới hạn nghiệp vụ FR đã chốt, đếm từ DB** khi bảng đã có cột thời điểm — module sở hữu tự đếm bằng truy vấn có chỉ mục, đúng cả sau khi khởi động lại: chat 30 tin/60 giây theo (người gửi, cuộc) trên `messages.sent_at` (FR-M16-05.05); gửi lại email xác minh 60 giây trên `magic_links.sent_at`; gửi lại mã kích hoạt 60 giây trên `reactivation_codes.sent_at` (FR-M01-11.09); tạo nhóm 5 trong 24 giờ trượt trên `groups.created_at` theo `creator_id`, tính cả nhóm đã xóa, áp cả Admin (BR-M11-03). (b) **Chống lạm dụng, trong bộ nhớ** (một instance) | (a) truy vấn đếm ở service sở hữu, ném `BusinessException(RATE_LIMITED).with("retryAfterSeconds", …)`<br>(b) `void check(String key, RateLimitRule rule)` → ném `RATE_LIMITED` kèm `retryAfterSeconds`; `boolean tryAcquire(String key, RateLimitRule rule)` |
-| `limit`, `window` cho loại (b). Module khai hằng của mình: tìm kiếm Guest 30/10 mỗi phút, User 45/20 (DEC-063); gợi ý chủ đề 10/60 giây (DEC-100, DEC-144) | — |
+| StoredFile: `url, publicId, resourceType, bytes, contentType, originalName` | URL HTTPS; originalName chỉ là metadata đã bỏ đường dẫn/ký tự điều khiển, không chọn đường dẫn hoặc public ID từ tên client |
+| Kiểm UploadPolicy/file trước provider | File rỗng → 400; quá dung lượng → 413; MIME khai báo không được phép → 415; lỗi đọc/provider hoặc thiếu credentials → 503. Không xác minh nội dung MIME/quét virus. Xóa chấp nhận `ok`/`not found`; kết quả khác báo lỗi. |
+| Giới hạn tần suất cửa sổ trượt, trong bộ nhớ (một instance) | `void check(String key, RateLimitRule rule)` → ném `RATE_LIMITED` kèm `retryAfterSeconds`<br>`boolean tryAcquire(String key, RateLimitRule rule)` |
+| `limit`, `window`. Module khai hằng của mình: tìm kiếm Guest 30/10 mỗi phút, User 45/20 (DEC-063); gợi ý chủ đề 10/60 giây (DEC-100, DEC-144); tạo nhóm 5/ngày (DEC-101) | — |
+
+SMTP gửi plain text UTF-8 qua JavaMailSender, không gửi lúc startup/không tự retry; lỗi transport chuẩn hóa 503. Template/token/queue thuộc module gọi. Cloudinary client chỉ tạo từ properties Spring khi đủ credentials; trống toàn bộ vẫn có adapter nhưng thao tác trả 503, cấu hình một phần báo thiếu trường. Chưa có upload/mail controller hay transaction DB bao provider; test chỉ mock provider.
+
+Nhóm MIME của UploadPolicy là tập bất biến; `MB = 1_000_000L` byte. Multipart cap của Spring có phép quy đổi riêng, không tự thay upload policy. Rate limiter tính budget theo `(key, rule)`, chỉ ghi lượt nhận, loại lượt đúng mốc `now - window`, trả 429/Retry-After/data.retryAfterSeconds; quét key hết hạn khi có hoạt động tối đa một lần/phút. Chưa tự gắn limiter vào endpoint hoặc đo benchmark; RAM/chi phí scan tăng theo key/lượt còn hiệu lực.
 
 #### 5.7.6 Mốc thời gian
 
 | Trách nhiệm | Hành vi và thao tác |
 |---|---|
-| Mọi mốc ngày/tuần/tháng theo **Asia/Ho_Chi_Minh** (DEC-127), không DST. Dùng cho bảng xếp hạng tuần/tháng (M12), bộ lọc Hôm nay/7/30 ngày (M15), "tuần" của Ngôi sao tuần | `ZoneId zone()`<br>`LocalDate today()`<br>`Instant startOfDay(Instant t)`<br>`Instant startOfWeek(Instant t)` — thứ Hai 00:00 giờ VN<br>`Instant startOfMonth(Instant t)`<br>`Instant from(StatPeriod period)` — mốc bắt đầu của bộ lọc |
-| TODAY, LAST_7_DAYS, LAST_30_DAYS, ALL_TIME (CD-M13). `from` = `startOfDay(hôm nay − (n − 1) ngày)` theo giờ VN (7 ngày gồm hôm nay), `to` = now; ALL_TIME không có `from`. Đơn vị cột xu hướng: giờ (TODAY), ngày (7/30 ngày), tháng (ALL_TIME, từ tháng của tài khoản đầu tiên) (FR-M15) | `Instant from(StatPeriod)`, `ChronoUnit bucket(StatPeriod)` |
+| Mọi mốc ngày/tuần/tháng theo **Asia/Ho_Chi_Minh** (DEC-127), không DST. Dùng cho bảng xếp hạng tuần/tháng (M12), bộ lọc Hôm nay/7/30 ngày (M15), "tuần" của Ngôi sao tuần | `ZoneId zone()`<br>`LocalDate today()`<br>`Instant startOfDay(Instant t)`<br>`Instant startOfWeek(Instant t)` — thứ Hai 00:00 giờ VN<br>`Instant startOfMonth(Instant t)`<br>`@Nullable Instant from(StatPeriod period)` — cận dưới bao gồm; ALL_TIME trả null để query bỏ điều kiện cận dưới |
+| TODAY, LAST_7_DAYS, LAST_30_DAYS, ALL_TIME (CD-M13), code tại `common.enums.StatPeriod` | FR-M15-01.18/BR-M15-04: TODAY từ 00:00 hôm nay; LAST_7_DAYS trừ 6 ngày; LAST_30_DAYS trừ 29 ngày, theo giờ Việt Nam, không phải cửa sổ giờ trượt. Owner xử lý cận trên tới lúc xem và timestamp của chỉ số. Null period là lỗi caller, không mặc định ALL_TIME. |
 
 #### 5.7.7 Nhật ký thao tác (append-only)
 
-Đặt ở `common` vì nhiều module cùng ghi (DEC-146: `topic` và `post` ghi khi Mod đổi Topic/Tag, vô hiệu hóa Tag).
-Màn hình xem nhật ký (`/mod/logs`, `/admin/logs`) thuộc `administration.system`.
+**Đã ánh xạ core audit cùng 18 FK ở source; chưa nghiệm thu DB/runtime.**
 
-| Trách nhiệm | Hành vi và thao tác |
+AdminLog có 11 FK, ModerationLog có 7 FK tới entity thật; tất cả nullable,
+ManyToOne LAZY, updatable=false, không cascade và không có collection ngược.
+Immutable/getter/constructor không thay thế cơ chế chống sửa/xóa trực tiếp DB.
+
+| Thành phần | Hợp đồng hiện tại |
 |---|---|
-| Bảng `moderation_logs` — thao tác kiểm duyệt của Mod/Admin/AI (DEC-081) | getter |
-| Bảng `admin_logs` — thao tác Admin (DEC-094), chỉ xem, không sửa/xóa | getter |
-| 12 và 27 loại thao tác (CD-M08, CD-M10) | — |
-| Dữ liệu một dòng log: actor, loại thao tác, lý do, đối tượng (target user/post/comment/group/tag/case...), `byAi`/`bySystem` | builder tĩnh: `ModerationEntry.of(actorId, type, reason).post(postId)`… |
-| Hợp đồng đọc log cho `administration.service.interfaces.system.AuditQueryService` | Trả projection theo bộ lọc đã kiểm quyền, triển khai trong `common.service` |
-| Ghi log trong **cùng giao dịch** với thao tác (thao tác rollback thì log cũng rollback) | `void moderation(ModerationEntry e)`<br>`void admin(AdminEntry e)`<br>`void both(ModerationEntry m, AdminEntry a)` — thao tác kiểm duyệt do ADMIN làm ghi cả hai log (DEC-146) |
+| Command | AuditCommandService.admin(AdminEntry), moderation(ModerationEntry); entry có scalar và ID nullable tương ứng toàn bộ FK, ID có mặt phải dương; createdAt từ Clock |
+| Query | PageResponse<View>, detail Optional; DTO chứa ID thay entity, không làm giàu tên từ owner khác |
+| Filter | AND actionType, cờ false/true, UTC [from,to), ID theo từng vai trò; sort createdAt DESC,id DESC, page từ 0, mặc định 20, size 1..100 |
+| Mapping | MapStruct strict source/target; AuditReferenceMapper dùng EntityManager.getReference và identifier-only conversion, không lookup/foreign repository |
+| Persistence | Repo nội bộ common; Specifications dùng property cố định, không explicit join hoặc display enrichment; SQL sinh thực tế chưa kiểm |
+| Quyền | Module gọi xác thực context, quyền và phạm vi đọc; null filter không có nghĩa được đọc tất cả; chưa mở API audit |
+| Dữ liệu cũ | Không tự khôi phục/backfill actor/target; nullable FK giữ được các dòng lịch sử chưa có reference |
+
+**Transaction và lỗi:** module/workflow sử dụng quyết định cách gọi, thời điểm và
+xử lý lỗi. Core không thêm transaction/retry/async/event/after-commit, repository
+save có thể tham gia transaction caller và không commit thay outer transaction.
+Reference không kiểm quyền hoặc bảo đảm entity tồn tại; FK DB dự kiến kiểm tại flush.
+
+Checklist [QU-13](../data-model/conventions.md#qu-13---checklist-fk-audit-khi-triển-khai-entity-khác)
+đã đánh dấu source cho đủ 18 FK, tách riêng schema chưa kiểm. Khi thay đổi entity
+đích vẫn rà DTO/reference/mapper/filter/view và retention. Không cascade xóa log
+hoặc SET NULL để làm xóa owner chạy được.
+
+Đã đối chiếu source/generated mapper, compile offline; source review không phát
+hiện lỗi nghiêm trọng/quan trọng trong phạm vi đọc. Không tạo/chạy test, backend,
+DB/provider hoặc đo SQL/N+1/concurrency. Xem [plan module/entity](2026-12-06-module-packages-entities-plan.md)
+và [register](2026-12-06-module-entity-mapping-register.md).
 
 #### 5.7.8 Hàng đợi "nhận xử lý" (claim)
 
@@ -482,14 +489,8 @@ duyệt bài hệ thống và duyệt bài nhóm (`posts`). Mỗi bảng có s�
 |---|---|
 | Luật chung: tự nhả sau **30 phút** không thao tác | `static final Duration TIMEOUT = 30 phút`<br>`static boolean isHeldByOther(Long holderId, Instant lastActionAt, long me, Instant now)`<br>`static boolean isExpired(Instant lastActionAt, Instant now)` |
 
-Không cần job nhả claim: "hết hạn" được tính lúc đọc hàng đợi (`last_holder_action_at < now − 30 phút` coi như
-không ai giữ). Nhận xử lý dùng cập nhật có điều kiện (`… WHERE holder_id IS NULL OR last_holder_action_at < :cutoff`).
-
-**Luật "chỉ một" chặn bằng DB.** Các luật chỉ cho phép một bản ghi đang mở dùng chỉ mục duy nhất một phần, không dựa
-vào kiểm trong code: một vụ OPEN cho mỗi đối tượng; một báo cáo của mỗi người trong một vụ; một khiếu nại cho mỗi biện
-pháp (khiếu nại gộp chiếm cả khóa bài và khóa cảnh cáo AI); một yêu cầu PENDING cho mỗi (cuộc chat/nhóm, người); một ban
-ACTIVE mỗi tài khoản. Lệnh đưa người vào nhóm chat khóa dòng `conversations` (`SELECT … FOR UPDATE`) rồi mới đếm 100
-thành viên. Vi phạm → 409 `CONFLICT` (FR-M08-01, FR-M09-01, FR-M16-08).
+Không cần job nhả claim: "hết hạn" được tính lúc đọc hàng đợi (`last_holder_action_at <= now − 30 phút` coi như
+không ai giữ). ClaimRules chỉ tính điều kiện: claim của caller không phải người khác giữ; chưa có holder không chặn; holder hiện hữu thiếu thời điểm thao tác báo dữ liệu sai. Owner phải nhận/cập nhật claim nguyên tử ở DB; tiện ích không tự ghi DB.
 
 ### 5.8 Module `user` — Tài khoản & Hồ sơ (tầng 2)
 
@@ -508,8 +509,8 @@ trạng thái hạn chế** (mức cảnh cáo, ban) để mọi module đọc (
 
 ```text
 vn.ishare.user/
-├── UserSummary, PublicAuthor, UserRestriction, UserAdminView, UserSearchCriteria, ProfileUpdate, UserRole, AccountStatus, GradeLevel, WarningLevel
-├── controller/    AuthController, MeController, UserProfileController, PolicyController, RefreshCookies và DTO HTTP
+├── UserSummary, UserRestriction, UserAdminView, UserSearchCriteria, UserRole, AccountStatus, GradeLevel, WarningLevel
+├── controller/    AuthController, MeController, UserProfileController, PolicyController, OAuthPopupCallback và DTO HTTP
 ├── service/
 │   ├── interfaces/
 │   │   ├── AuthService.java [interface]
@@ -533,7 +534,7 @@ vn.ishare.user/
 │   │   ├── AccountGateImpl.java [class]
 │   │   └── AccessTokenServiceImpl.java [class]
 │   ├── TokenHasher
-│   ├── GoogleIdTokenVerifier
+│   ├── GoogleOAuthSuccessHandler
 │   └── UserErrorCode
 ├── repository/
 │   ├── UserRepository.java [interface — Spring Data JPA]
@@ -572,11 +573,11 @@ Các kết quả lệnh dùng trong điều phối trực tiếp xem §5.19.
 
 | Trách nhiệm | Hành vi và thao tác |
 |---|---|
-| Không cần đăng nhập. Cookie refresh chỉ gửi tới đường dẫn này | `POST /register`, `POST /register/resend`, `POST /verify-email`, `POST /login`, `POST /google`, `POST /refresh`, `POST /logout`, `POST /password/forgot`, `POST /password/reset`, `POST /reactivate/request`, `POST /reactivate` |
-| Thao tác của chính người dùng | `GET /me`, `PUT /me/setup` (bước 3, multipart có avatar tùy chọn — SC-M01-001), `PATCH /me/profile`, `PUT /me/avatar`, `PUT /me/password`, `POST /me/deactivate`, `POST /me/policy-consent`, `GET /me/warning-status` (SCR-M08-05), `GET /me/sessions`, `DELETE /me/sessions/{id}` |
+| Nhóm auth có quy tắc riêng: login/register/refresh công khai theo token đầu vào; logout thu hồi phiên. Không refresh cookie | `POST /register`, `POST /register/resend`, `POST /verify-email`, `POST /login`, OAuth authorization endpoint + callback BE (không POST idToken), `POST /refresh`, `POST /logout`, `POST /password/forgot`, `POST /password/reset`, `POST /reactivate/request`, `POST /reactivate` |
+| Thao tác của chính người dùng | `GET /me`, `PUT /me/setup` (bước 3), `PATCH /me/profile`, `PUT /me/avatar`, `PUT /me/password`, `POST /me/deactivate`, `POST /me/policy-consent`, `GET /me/warning-status` (SCR-M08-05), `GET /me/sessions`, `DELETE /me/sessions/{id}` |
 | Hồ sơ công khai | `GET /api/v1/users/{username}` |
 | Chính sách hiện hành (SCR-M01-09) | `GET /api/v1/policies/current` |
-| Bước 1 đăng ký, đăng nhập | `RegisterResult register(email, password, policyVersionId)` — bắt buộc đồng ý chính sách (DEC-138), chặn khi REGISTRATION_PAUSED hoặc bảo trì<br>`LoginResult login(email, password, device)` — cổng: DELETED bị từ chối; DEACTIVATED bị từ chối, giữ trạng thái, trả gợi ý tới `/reactivate` (FR-M01-05.04); BANNED có phiên giới hạn theo allowlist §5.7.3; ACTIVE chưa hoàn tất xác minh thì tiếp tục bước còn thiếu (BR-M01-18, DEC-085); bảo trì và vai trò ≠ ADMIN → `MAINTENANCE`<br>`LoginResult loginWithGoogle(idToken, acceptedPolicyVersionId?, device)` — kiểm ID token, tự liên kết email đã xác minh (DEC-010). Hai pha: email mới chưa kèm đồng ý → `SIGNUP_CONSENT_REQUIRED`, không ghi gì; gửi lại kèm `acceptedPolicyVersionId` thì tạo tài khoản ở EMAIL_VERIFIED (DEC-014, FR-M01-04.07/12/13) |
+| Bước 1 đăng ký, đăng nhập | `RegisterResult register(email, password, policyVersionId)` — bắt buộc đồng ý chính sách (DEC-138), chặn khi REGISTRATION_PAUSED<br>`LoginResult login(email, password, device)` — cổng: DELETED bị từ chối, DEACTIVATED đi qua luồng kích hoạt lại, BANNED có phiên giới hạn cho màn hình khóa và khiếu nại lệnh ban hiện tại, ACTIVE chưa hoàn tất xác minh thì tiếp tục bước còn thiếu (BR-M01-18, DEC-085)<br>`LoginResult loginWithGoogle(GoogleIdentity identity, device)` — chỉ được gọi sau backend OAuth callback đã xác minh, tự liên kết email đã xác minh (DEC-010), tài khoản mới bắt đầu ở EMAIL_VERIFIED (DEC-014) |
 | Phiên đăng nhập + refresh token xoay vòng (DEC-017) | `IssuedSession open(userId, device)` — tạo `login_sessions`, lưu **băm** refresh token<br>`IssuedSession rotate(rawRefreshToken)` — đổi token mới, vô hiệu token cũ; token cũ dùng lại → thu hồi cả phiên (phát hiện đánh cắp)<br>`void revoke(sessionId)`, `void revokeAllExcept(userId, keepSessionId)` (quên mật khẩu — DEC-016), `void revokeAll(userId)` (ban) — sau commit đẩy SSE `session.revoked` tới các tab của người đó |
 | Bước 2: magic link 1 giờ, gửi lại sau 60 giây đếm từ `magic_links.sent_at` (DEC-016) | `void sendVerification(userId)`, `void resend(email)` (chưa có phiên ở bước này), `void verify(rawToken)` |
 | Quên/đặt lại/đổi mật khẩu | `ResetRequestOutcome requestReset(email)` → `SENT_OR_UNKNOWN` (câu chung, kể cả email không tồn tại), `GOOGLE_ACCOUNT`, `DEACTIVATED`; trả 200 kèm `outcome`, không dùng mã lỗi (FR-M01-09.13–15); magic link 15 phút<br>`LoginResult reset(rawToken, newPassword)` — thu hồi phiên khác, tự đăng nhập (bảo trì → `MAINTENANCE` trừ ADMIN)<br>`void change(userId, oldPassword, newPassword)` — không thu hồi phiên; tài khoản Google không có mật khẩu → lỗi hướng dẫn |
@@ -641,9 +642,9 @@ TOPIC_SUGGESTION (ánh xạ sang công tắc AI_SEARCH/AI_MODERATION/AI_TOPIC_SU
 | Đổi điểm 4 nhóm → `ViolationCategory` + `ScoreBand`; ngưỡng 0.9/0.5 là hằng có tên (`HIGH_THRESHOLD`, `SUSPICIOUS_THRESHOLD`) để chỉnh sau khi có dữ liệu thật | `ModerationResult score(String text, AiSubject s)` |
 | Gọi embedding | `Optional<float[]> embed(String text, AiSubject s)` |
 | Dựng prompt, đối chiếu kết quả với danh mục | `TopicSuggestionResult suggest(title, content, catalog, s)` |
-| Tóm tắt và lưu | `SummaryResult summarize(postId, title, contentText)`, `void invalidate(postId)` (bài đổi tiêu đề/nội dung) |
-| Ghi nhật ký (DEC-133, FR-M13-08): chỉ cho `MODERATION_SCAN`, `POST_EMBEDDING`, `TOPIC_SUGGESTION`; mỗi lời gọi logic **một** bản ghi (gộp lần thử lại; thành công nếu một trong hai lần có kết quả); không ghi khi `AI_OFF`; quét luồng bình luận ghi mỗi bình luận một bản ghi. `summarize`, `embedQuery` không ghi | `void log(AiCallType type, AiSubject s, boolean success, String rawOutput, ScoreBand band)` |
-| HTTP tới OpenAI bằng `RestClient`; timeout 5 giây cho Moderation/Embedding, 10 giây cho LLM; thử lại đúng 1 lần sau 2 giây (DEC-099) | `ModerationResponse moderate(String text)`, `float[] embedding(String text)`, `String chat(String system, String user)` |
+| Tóm tắt và lưu | `Optional<String> summarize(postId, content)`, `void invalidate(postId)` (bài sửa nội dung) |
+| Ghi **mọi** lần gọi (thành công/thất bại, đầu ra thô, băng điểm) — dữ liệu để chỉnh ngưỡng và làm bằng chứng khi khiếu nại (DEC-133) | `void log(AiCallType type, AiSubject s, boolean success, String rawOutput, ScoreBand band)` |
+| Gọi OpenAI bằng Java SDK; timeout 5 giây cho Moderation/Embedding, 10 giây cho LLM; thử lại đúng 1 lần sau 2 giây (DEC-099) | `ModerationResponse moderate(String text)`, `float[] embedding(String text)`, `String chat(String system, String user)` |
 
 ### 5.10 Module `topic` — Chủ đề & Tag (tầng 3)
 
@@ -730,8 +731,8 @@ quét theo tốc độ trả lời; **upvote** bài và bình luận (ADR-001 §
 
 ```text
 vn.ishare.post/
-├── PostRef, CommentRef, ContentKind, PublishState, ModState, ReviewView
-├── controller/    PostController, CommentController, PollController, AttachmentController, UserPostsController, ModPostController và DTO HTTP
+├── PostRef, CommentRef, ContentKind, PublishState, ModState
+├── controller/    PostController, CommentController, PollController, UserPostsController, ModPostController và DTO HTTP
 ├── service/
 │   ├── interfaces/
 │   │   ├── PostService.java [interface]
@@ -777,11 +778,8 @@ vn.ishare.post/
 
 **Các lớp phối hợp theo luồng.** `PostService` quản lý nháp, nội dung và trạng thái bài. `PostQueryService` đọc dữ liệu hiển thị, `PostModerationService` xử lý lệnh kiểm duyệt liên module. `CommentService`, `UpvoteService`, `PollService` và `AttachmentService` có luật và dữ liệu riêng. `PostScanService` và `CommentScanService` chọn việc, gọi AI và áp kết quả khi `PostScanJob`/`CommentScanJob` của `workflow` gọi (§5.5). Luồng xuất bản hoặc đổi nội dung chữ chỉ đánh dấu `needs_embedding` trong giao dịch ghi; `EmbeddingJob` tạo embedding. Các job trong `workflow` gọi `PostService` dọn bài hết cửa sổ khôi phục hoặc `PollService` đóng bình chọn hết hạn rồi xử lý điểm/thông báo theo kết quả.
 
-**Quy tắc hiển thị.** Bài hiển thị khi `publish_state = PUBLISHED`, `mod_state = NORMAL` (DEC-033), không
-`is_removed_from_group`, tác giả không DEACTIVATED **hoặc** DELETED (DEC-019, FR-M01-13), cộng điều kiện nhóm. Trong Java
-là `PostQueryService.canView` (dùng `GroupPostPolicy`); trong SQL danh sách là `VisiblePostSql` (§5.16) — hai nơi cùng một
-định nghĩa và có test đối chiếu. Mod/Admin xem được bài của tác giả DEACTIVATED (FR-M01-13.07). Tên/avatar tác giả
-qua `UserQueryService.publicAuthor`.
+**Quy tắc hiển thị** (service/policy thống nhất, entity chỉ kiểm trạng thái nội tại): `publish_state = PUBLISHED` và
+`mod_state = NORMAL` (DEC-033), cộng điều kiện nhóm (qua SPI) và tác giả không bị ẩn do DEACTIVATED (DEC-019).
 
 **Phương thức service được module khác gọi** (group, administration, interaction, discovery, notification)
 
@@ -831,17 +829,18 @@ Các kết quả lệnh dùng trong điều phối trực tiếp xem §5.19.
 | Bình luận | `GET /api/v1/posts/{id}/comments?sort=top\|newest\|oldest&cursor=`, `POST /api/v1/posts/{id}/comments`, `PATCH /api/v1/comments/{id}`, `DELETE /api/v1/comments/{id}`, `POST /api/v1/comments/{id}/upvote`, `GET /api/v1/comments/{id}` (SCR-M04-02) |
 | Bình chọn | `POST /{id}/votes`, `POST /{id}/options` (thêm lựa chọn), `POST /{id}/close` (qua workflow), `PATCH /{id}` (gia hạn) |
 | Tab Bài viết và tab Đã xóa trên hồ sơ | `GET /api/v1/users/{username}/posts?cursor=`, `GET /api/v1/me/posts?state=deleted` |
-| Vòng đời bài (DEC-031, DEC-034, DEC-038) | `long createDraft(authorId, PostDraft)` — kiểm `UserRestriction.canCreatePost()` (DEC-079), quyền nhóm qua SPI. `PostDraft.poll` (null = bỏ poll) chỉ nhận khi bài DRAFT; sau khi gửi mà có `poll` → `VALIDATION_FAILED`<br>`void update(authorId, postId, PostDraft)` — bài REJECTED, PUBLISHED, HIDDEN: ghi `post_revisions` chứa nội dung trước khi sửa (DEC-037, FR-M03-11); DRAFT không ghi; PENDING, DELETED, `mod_state = HIDDEN` → `POST_NOT_EDITABLE`. Bài PUBLISHED (tác giả khác Admin, `isAiOn(AI_MODERATION)`) đặt `rescan_requested_at` (DEC-013, BR-M03-26); bài HIDDEN chỉ đặt `is_edited_while_hidden`; đổi chữ thì `needs_embedding` và `SummaryService.invalidate`; ghi feedback gợi ý Topic (§5.10)<br>`SubmitResult submit(authorId, postId)` — kiểm `canCreatePost()` (cả gửi lại bài Bị từ chối — FR-M03-04.10), 1–3 Chủ đề. Admin được miễn quét hoặc AI tắt → đăng ngay (hoặc chờ nhóm duyệt) trong request; còn lại lưu PENDING chưa vào hàng chờ và trả `PENDING_SCAN` — `PostScanJob` quét sau<br>`void hide(authorId, postId)`; `void unhide(authorId, postId)` — nếu `is_edited_while_hidden` thì đặt `rescan_requested_at` như trên rồi xóa cờ<br>`void softDelete(authorId, postId)` — lưu `publish_state_before_delete`; bài PENDING bỏ `is_in_review_queue`/`is_awaiting_group_review` và người giữ<br>`void restore(authorId, postId)` — kiểm `now < deleted_at + 7×24h` (không dựa cờ xóa hẳn) và `mod_state ≠ HIDDEN`; PENDING → DRAFT, trạng thái khác về giá trị cũ (DEC-011, FR-M03-15/16)<br>`void setCommentLock(actorId, postId, boolean locked)` — tác giả; `locked_by = MOD` → `POST_LOCKED` |
-| Quét bài qua `AiService`, áp ma trận §8.2 (DEC-098/099/104, FR-M11) | `List<ScanTask> pickTasks(int n)` — bài PENDING chưa vào hàng chờ và chưa xóa; bài PUBLISHED có `rescan_requested_at`<br>`ScanCall callAi(ScanTask t)` — ngoài giao dịch<br>`ScanApplied apply(ScanTask t, ScanCall c)` — trong giao dịch của workflow, chỉ ghi khi bài còn đúng trạng thái và `updated_at`/`rescan_requested_at` lúc đọc; nếu không thì bỏ kết quả (nhật ký AI vẫn giữ). Bài mới: theo §8.2; `AI_OFF` lúc job chạy coi như lỗi (vào hàng chờ, không tự đăng — BR-M03-21). Quét lại: < 0.5 giữ nguyên; ≥ 0.5 → `mod_state = FLAGGED` và trả finding cho `AiFindingsService` (không tự từ chối); lỗi/`AI_OFF` giữ nguyên, không quét bù; cả ba trường hợp xóa `rescan_requested_at` (FR-M03-05) |
-| Đọc chi tiết bài, lịch sử sửa, bài của một người | `PostDetail getDetail(postId, viewerId)` — ghép Chủ đề/Tag, tác giả (`publicAuthor`, ẩn khi ẩn danh), đính kèm, bình chọn, số upvote, đã upvote chưa, `commentPermission`, `summarizable` (≥ 300 từ, kể cả khi AI tắt). Trả `NOT_FOUND` với bài đã xóa hẳn, và khi người xem không phải tác giả (kể cả Mod/Admin) mở bài DRAFT, REJECTED, HIDDEN, DELETED; Mod/Admin đọc các bài đó qua `getForModeration` (FR-M03-07, 17)<br>`ReviewView getOwnForReview(postId, authorId)` — tác giả xem chỉ đọc bài của mình ở mọi trạng thái, kể cả đã xóa hẳn, không kèm người báo cáo (FR-M03-17.03/04)<br>`List<RevisionView> revisions(postId, viewerId)`<br>`CursorPage<PostCardView> byAuthor(username, viewerId, cursor)` |
-| Bình luận 2 cấp (DEC-040, DEC-043) | `CommentCreated create(authorId, postId, Long replyToCommentId, String content)` — trả lời bình luận con thì gắn vào bình luận gốc, ghi `replied_to`; kiểm khóa bình luận, `canComment()`, `GroupPostPolicy.canComment`; lưu và hiện ngay, **không quét lúc đăng** (FR-M08-08.02); trả kết quả cho workflow (thông báo, mention, đếm tốc độ)<br>`void edit(authorId, commentId, content)` — không giới hạn, cập nhật `edited_at`, bỏ `is_scanned_current`<br>`void delete(authorId, commentId)` — xóa mềm theo FR-M04-05; trả dữ kiện để xử lý điểm<br>`CursorPage<CommentView> list(postId, sort, viewerId, cursor)` — chỉ lấy gốc hiển thị hoặc còn trả lời hiển thị; gốc đã xóa/ẩn còn trả lời → `placeholder = true`, `content = null` ("[Bình luận đã bị xóa]"); `repliedTo {authorName, excerpt} \| {deleted: true}` dựng lúc đọc; trả lời tải kèm gốc theo thời gian; Top dùng cursor `(score, time, id)` (FR-M04-01) |
-| Quét theo tốc độ (DEC-077, BR-M08-20): không làm gì trong request đăng bình luận | `List<ThreadScanTask> pickThreads(int n)` — `CommentScanJob` gọi; truy vấn tìm luồng có số trả lời trong cửa sổ trượt đạt ngưỡng và còn bình luận chưa quét với nội dung hiện tại (`scanned_at` null hoặc sớm hơn `edited_at`)<br>`CommentScanApplied apply(...)` — chỉ gửi bình luận chưa xóa, `mod_state = NORMAL`, tác giả không phải ADMIN (vai trò lúc quét — BR-M04-12, BR-M13-16); ≥ 0.9 → ẩn, trả dữ kiện trừ điểm và COMMENT_HIDDEN; 0.5–< 0.9 → ẩn và trả finding để `AiFindingsService` thêm mục AI vào vụ; < 0.5 giữ nguyên; đặt `scanned_at` (FR-M08-08) |
-| Upvote bài/bình luận | `UpvoteState toggle(voterId, ContentKind kind, long id)` — kiểm `canView` của bài, bình luận còn hiển thị (không xem được → 404) và `GroupPostPolicy.canInteract(UPVOTE)`; cấm tự upvote (DEC-120); FULLY_LOCKED (của bài, hoặc bài cha với bình luận) chặn cả thêm và rút (DEC-033, FR-M12-01.10–12); rút được (DEC-119); trả loại và chiều thay đổi điểm |
-| Bình chọn (DEC-036) | `void createFor(postId, PollDraft)` — 2–10 lựa chọn, bắt buộc hạn; chỉ khi bài DRAFT<br>`void addOption(authorId, pollId, String label)` — khi poll đang mở, tối đa 10 (FR-M03-09.06–08)<br>`void vote(voterId, pollId, Set<Long> optionIds)` — tập rỗng = bỏ phiếu; `expires_at ≤ now` hoặc đã đóng → `POLL_CLOSED`; FULLY_LOCKED → `POST_LOCKED`; kiểm `canView`, `canInteract(POLL_VOTE)`; kết quả chỉ trả cho người được xem (BR-M03-15)<br>`PollClosed close(authorId, pollId)` (không mở lại; workflow gửi POLL_ENDED), `void extend(authorId, pollId, Instant newExpiresAt)` |
-| Đính kèm (DEC-035) | `UploadView uploadTemp(userId, MultipartFile)` — lưu Cloudinary và `post_attachment_uploads`, chưa gắn bài<br>Lưu bài nhận `attachments {keep[], add[uploadId]}`: kiểm upload thuộc người gửi, chưa dùng; ảnh ≤ 5MB tối đa 10, tài liệu ≤ 20MB tối đa 3 tính trên kết quả cuối; tệp bỏ khỏi bài thì xóa (SC-M03-001 E4/E7)<br>`AttachmentUploadCleanupJob` xóa upload chưa dùng quá 24 giờ |
+| Mod đổi Chủ đề/Tag bài (SCR-M05-05) | `PUT /{id}/classification` |
+| Vòng đời bài (DEC-031, DEC-034, DEC-038) | `long createDraft(authorId, PostDraft)` — kiểm `UserRestriction.canCreatePost()` (DEC-079), quyền nhóm qua SPI<br>`void update(authorId, postId, PostDraft)` — bài đã đăng: lưu `post_revisions` (DEC-037), đánh dấu gợi ý lỗi thời, quét lại nền (DEC-013)<br>`SubmitResult submit(authorId, postId)` — kiểm 1–3 Chủ đề. Nếu cần quét, lưu PENDING ở trạng thái chưa vào hàng duyệt và trả trạng thái cần quét để workflow gọi `PostScanService` từ job sau khi dữ liệu chờ đã commit<br>`void hide/unhide(authorId, postId)`<br>`void softDelete(authorId, postId)` / `restore(authorId, postId)` — trong 7 ngày (DEC-011)<br>`void setCommentLock(actorId, postId, boolean locked)` |
+| Quét bài qua `AiService`, áp ma trận §8.2 (DEC-098/099/104, FR-M11) | Workflow gọi `PostScanService` từ job sau khi dữ liệu chờ đã commit. `PostScanService.scanPending(postId)` thực hiện bước quét. Khi cần khôi phục tác vụ sau gián đoạn, quét lại bài còn PENDING và chưa vào hàng duyệt hệ thống hoặc nhóm. Bước gọi AI trả kết quả cho workflow. Bước ghi kiểm trạng thái và lần gửi hiện tại trước khi cập nhật để kết quả cũ hoặc chạy lặp không làm đổi trạng thái lần hai. |
+| Đọc chi tiết bài, lịch sử sửa, bài của một người | `PostDetail getDetail(postId, viewerId)` — ghép Chủ đề/Tag (ClassificationService), tác giả (UserQueryService, ẩn khi ẩn danh), đính kèm, bình chọn, số upvote, đã upvote chưa<br>`List<RevisionView> revisions(postId, viewerId)`<br>`CursorPage<PostCardView> byAuthor(username, viewerId, cursor)` |
+| Bình luận 2 cấp (DEC-040, DEC-043) | `long create(authorId, postId, Long replyToCommentId, String content)` — trả lời bình luận con thì gắn vào bình luận gốc, ghi `replied_to`; kiểm khóa bình luận, `canComment()`, quyền nhóm<br>`void edit(authorId, commentId, content)` — không giới hạn, cập nhật `edited_at`<br>`void delete(authorId, commentId)` — gốc có trả lời → để dấu "[Bình luận đã bị xóa]"; còn lại gắn cờ xóa và bỏ khỏi luồng; luôn giữ nội dung theo FR-M04-05.07; trả delta trạng thái để xử lý điểm<br>`CursorPage<CommentView> list(postId, sort, viewerId, cursor)` — con luôn theo thời gian |
+| Quét theo tốc độ (DEC-077): đếm trả lời trong cửa sổ trượt, vượt ngưỡng → quét cả luồng chưa quét | `void onReply(postId, rootCommentId)`, `void scanThread(rootCommentId)` — vi phạm → ẩn và trả kết quả quét cho workflow |
+| Upvote bài/bình luận | `UpvoteState setUpvoted(voterId, ContentKind kind, long id, boolean desired)` — cấm tự upvote (DEC-120), cấm khi FULLY_LOCKED (DEC-033), rút được (DEC-119); trả loại và chiều thay đổi điểm |
+| Bình chọn (DEC-036) | `void createFor(postId, PollDraft)` — 2–10 lựa chọn, bắt buộc hạn<br>`void vote(voterId, pollId, Set<Long> optionIds)`<br>`void close(authorId, pollId)` (không mở lại), `void extend(authorId, pollId, Instant newExpiresAt)` |
+| Đính kèm (DEC-035) | `AttachmentView upload(authorId, postId, MultipartFile)` — ảnh ≤ 5MB tối đa 10; tài liệu ≤ 20MB tối đa 3<br>`void remove(authorId, postId, attachmentId)` |
 | Tách nút mention trong nội dung Tiptap (lưu user id — DEC-020), lưu bảng `mentions`, trả ID người mới được nhắc | `void sync(ContentKind kind, long contentId, long actorId, String contentJson)` |
 | Tiện ích đọc JSON Tiptap | `static String plainText(String contentJson)` (dùng cho AI, tìm kiếm, đếm từ), `static Set<Long> mentionedUserIds(String contentJson)` |
-| Mỗi giờ: bài xóa mềm quá 7 × 24 giờ → xóa hẳn (`is_permanently_deleted`) và trả dữ kiện để trừ điểm và bỏ bookmark | `purgeExpiredSoftDeletes()` |
+| Hằng ngày: bài xóa mềm quá 7 ngày → đánh dấu không khôi phục (`is_permanently_deleted`), giữ dữ liệu và trả dữ kiện để tính điểm | `purgeExpiredSoftDeletes()` |
 | Mỗi phút: bình chọn hết hạn → đóng và trả ID poll vừa đóng | `closeExpiredPolls()` |
 | Tạo embedding cho phiên bản chữ hiện tại | Khi bài sang PUBLISHED hoặc đổi tiêu đề/nội dung chữ, đánh dấu `needs_embedding` trong cùng giao dịch. `EmbeddingJob` (mỗi phút) nhặt bài cần tạo, bỏ lượt khi `isAiOn(AI_SEARCH)` sai (giữ cờ để tạo bù khi bật lại — BR-M10-16), chỉ xóa cờ khi đã lưu kết quả cho phiên bản hiện hành (FR-M13-03) |
 | Tóm tắt (SCR-M13-01) | `GET /posts/{id}/summary` đồng bộ: kiểm đăng nhập, `canView`, ≥ 300 từ rồi gọi `SummaryService.summarize`; AI tắt/lỗi → 503 `AI_UNAVAILABLE` (FR-M13-06/07) |
@@ -960,11 +959,10 @@ vn.ishare.interaction/
 | **`InteractionQueryService`** | `Set<Long> followerIds(long userId)` (notification: báo người theo dõi khi có bài mới); `Set<Long> followedUserIds(long userId)`, `Set<Long> followedTopicIds(long userId)` (ưu tiên @mention; tab Following dùng `FollowingScopeSql` — §5.16); `boolean isFollowing(long followerId, long userId)`; `FollowCounts counts(long userId)` (hồ sơ — công khai, DEC-025); `Set<Long> bookmarkedAmong(long userId, Collection<Long> postIds)` (đánh dấu "đã lưu" trong danh sách). `counts`, `followers`, `following` chỉ tính tài khoản ACTIVE (join `users.status`, đếm lúc đọc; người DEACTIVATED/BANNED hiện lại khi ACTIVE — BR-M02-27) |
 | Endpoint theo dõi | `POST\|DELETE /api/v1/users/{username}/follow`, `GET /api/v1/users/{username}/followers?cursor=`, `GET /api/v1/users/{username}/following?cursor=` (hộp thoại SCR-M02-02), `POST\|DELETE /api/v1/topics/{id}/follow` |
 | Endpoint lưu bài | `POST\|DELETE /api/v1/posts/{id}/bookmark`, `GET /api/v1/me/bookmarks?cursor=` (tab Đã lưu — chỉ chủ hồ sơ, DEC-024) |
-| Quản lý lượt theo dõi | `void followUser(followerId, targetUserId)` (không tự theo dõi mình; trả kết quả theo dõi mới), `void unfollowUser(...)`, `void followTopic(userId, topicId)`, `void unfollowTopic(...)`, `CursorPage<UserSummary> followers(userId, cursor)`, `CursorPage<UserSummary> following(userId, cursor)` — hồ sơ DEACTIVATED/DELETED → `NOT_FOUND` |
-| Quản lý bài đã lưu | `void save(userId, postId)` — bài phải xem được (`PostQueryService.canView`); `void remove(userId, postId)` (kể cả bài không còn xem được); `CursorPage<BookmarkItem> listMine(userId, cursor)` — `BookmarkItem{postId, savedAt, post: PostCard \| null}`, `post = null` khi `canView` sai (frontend hiện "Nội dung không tồn tại" đúng vị trí), mới lưu trước (FR-M02-07) |
-| Đồng bộ lượt theo dõi khi đổi Chủ đề | `moveTopicFollows(sourceId, targetId)` — chuyển sang Chủ đề đích, ai đã theo dõi đích thì giữ nguyên; `removeTopicFollows(topicId)` (DEC-141) |
-| Dọn khi tài khoản DELETED hoặc bài bị xóa hẳn (workflow gọi) | `FollowService.removeAllOf(userId)` — theo dõi đi và đến, kể cả Topic; `BookmarkService.removeAllOf(userId)`, `removeByPostAuthor(authorId)`, `removeByPost(postId)` (FR-M01-12.08, FR-M02-07.06) |
-| Mã lỗi nghiệp vụ (§6.5) | Không có mã riêng: tự theo dõi dùng `VALIDATION_FAILED`, bài không lưu được dùng `NOT_FOUND` |
+| Quản lý lượt theo dõi | `void followUser(followerId, targetUserId)` (không tự theo dõi mình; trả kết quả theo dõi mới), `void unfollowUser(...)`, `void followTopic(userId, topicId)`, `void unfollowTopic(...)`, `CursorPage<UserSummary> followers(userId, cursor)`, `CursorPage<UserSummary> following(userId, cursor)` |
+| Quản lý bài đã lưu | `void save(userId, postId)` — bài phải xem được (`PostQueryService.canView`); `void remove(userId, postId)`; `CursorPage<Long> listMine(userId, cursor)` (frontend lấy thẻ bài qua post) |
+| Đồng bộ lượt theo dõi khi đổi Chủ đề | `moveFollowers(sourceTopicId, targetTopicId)` — chuyển lượt theo dõi sang Chủ đề đích, ai đã theo dõi đích thì giữ nguyên; `removeTopicFollowers(topicId)` — xóa lượt theo dõi (DEC-141) |
+| Mã lỗi nghiệp vụ | `CANNOT_FOLLOW_SELF`, `POST_NOT_BOOKMARKABLE` |
 
 ### 5.14 Module `chat` — Nhắn tin (tầng 5)
 
@@ -992,9 +990,8 @@ vn.ishare.chat/
 │   ├── impl/
 │   │   ├── ConversationServiceImpl.java [class]
 │   │   ├── GroupChatAdminServiceImpl.java [class]
-│   │   ├── MessageServiceImpl.java [class]
-│   │   └── ChatQueryServiceImpl.java [class]
-│   ├── ChatRealtime
+│   │   └── MessageServiceImpl.java [class]
+│   ├── ChatRealtimeService [interface; implementation ở service.impl]
 │   └── ChatErrorCode
 ├── repository/
 │   ├── ConversationRepository.java [interface — Spring Data JPA]
@@ -1005,7 +1002,7 @@ vn.ishare.chat/
 └── entity/        Conversation, ConversationMember, Message, ChatJoinRequest, ChatMemberProposal, ConversationType, ChatRole, ConversationMemberStatus, ChatRequestStatus
 ```
 
-**Các lớp phối hợp theo luồng.** `ConversationService` xử lý luồng hội thoại, `GroupChatAdminService` quản lý thành viên/yêu cầu nhóm chat, `MessageService` kiểm thành viên và lưu tin, thu hồi hoặc đánh dấu đã đọc. `ChatWorkflowService` gọi thẳng `ChatRealtime` để đẩy SSE sau commit. `MessageService` chỉ lưu và trả kết quả của lệnh gửi.
+**Các lớp phối hợp theo luồng.** `ConversationService` xử lý luồng hội thoại, `GroupChatAdminService` quản lý thành viên/yêu cầu nhóm chat, `MessageService` kiểm thành viên và lưu tin, thu hồi hoặc đánh dấu đã đọc. `ChatWorkflowService` gọi thẳng `ChatRealtimeService` để đẩy SSE sau commit. `MessageService` chỉ lưu và trả kết quả của lệnh gửi.
 
 | Hợp đồng hoặc trách nhiệm | Hành vi |
 |---|---|
@@ -1203,22 +1200,11 @@ vn.ishare.discovery/
 │   ├── PostTrendingStatRepository.java [interface — Spring Data JPA]
 │   ├── TopicTrendingStatRepository.java [interface — Spring Data JPA]
 │   ├── TagTrendingStatRepository.java [interface — Spring Data JPA]
-│   ├── SearchReadRepository.java [class — SQL chỉ đọc, JdbcClient] (§5.6)
-│   ├── FeedReadRepository.java [class — SQL chỉ đọc, JdbcClient] (§5.6)
-│   ├── TrendingReadRepository.java [class — SQL chỉ đọc, JdbcClient] (§5.6)
-│   ├── VisiblePostSql, FollowingScopeSql
 │   └── PostSearchStat
 └── entity/        PostTrendingStat, TopicTrendingStat, TagTrendingStat
 ```
 
-**Các lớp phối hợp theo luồng.** `SearchService` xử lý tìm kiếm, xếp hạng và fallback; `EntitySuggestService` và `MentionSuggestService` xử lý hai luồng gợi ý có quy tắc khác nhau. `FeedService` và `TrendingService` triển khai tab đọc. `TrendingJob` gọi service để tính lại số liệu. Repository SQL chỉ đọc xuyên owner theo §5.6.
-
-**Điều kiện dùng chung (FR-M14-04, FR-M06-02, BR-M14-04..08).**
-
-- `VisiblePostSql` — đoạn SQL "bài hiển thị" cho Search/Feed/Trending: `publish_state = PUBLISHED AND mod_state = NORMAL`, tác giả không DEACTIVATED/DELETED, không `is_removed_from_group`, nhóm không xóa/Bị ẩn; điều kiện nhóm: không nhóm, nhóm Public, hoặc nhóm Private mà viewer là thành viên. Đọc thẳng bảng nhóm, **không** qua SPI, không phụ thuộc GROUP_ENABLED (FR-M14-02.08, 04.12, 05.08).
-- `FollowingScopeSql` — dùng chung cho tab Following và bộ lọc `following=true` của tìm kiếm: `(tác giả ∈ người đang theo dõi AND không ẩn danh) OR EXISTS(Topic của bài ∈ Topic đang theo dõi)`, loại bài nhóm Private (kể cả khi là thành viên), mỗi bài một lần.
-- Phạm vi tab: Newest = bài không nhóm; Group = nhóm viewer đang là thành viên (cả Private); Trending Post = không nhóm + nhóm Public; Following theo `FollowingScopeSql`.
-- Snapshot (Trending theo `computedAt`, danh sách ứng viên tìm kiếm) chỉ ghim **id + thứ tự**; mỗi lần tải trang lọc lại bằng `VisiblePostSql`.
+**Các lớp phối hợp theo luồng.** `SearchService` xử lý tìm kiếm, xếp hạng và fallback; `EntitySuggestService` và `MentionSuggestService` xử lý hai luồng gợi ý có quy tắc khác nhau. `FeedService` và `TrendingService` triển khai tab đọc. `TrendingJob` gọi service để tính lại số liệu. Repository chỉ quản ba bảng Trending của discovery. Search/feed/suggest lấy dữ liệu owner qua service batch theo §5.6, không SQL xuyên module.
 
 | Trách nhiệm | Hành vi và thao tác |
 |---|---|
@@ -1241,9 +1227,8 @@ vn.ishare.discovery/
 ### 5.17 Module `statistics` — Thống kê (tầng 7)
 
 **Mục đích.** Hai phần cho hai nhóm người dùng (ADR-001): `reward` — điểm, huy hiệu, Ngôi sao tuần, bảng xếp hạng
-(mọi người xem; cờ GAMIFICATION_ENABLED chỉ chặn upvote và `GET /leaderboards`, ngoại lệ ADMIN — §5.5); `dashboard` — 3 trang
-thống kê chỉ ADMIN xem.
-**Nguồn BA:** M12, M15. **Phụ thuộc:** `common`, `user`, `post`. `workflow` gọi `PointsService`, `BadgeService` hoặc `LeaderboardService`.
+(mọi người xem; chịu cờ GAMIFICATION_ENABLED); `dashboard` — 3 trang thống kê chỉ ADMIN xem.
+**Nguồn BA:** M12, M15. **Phụ thuộc:** `common`, `user`, `post`, `topic`, `administration` (chỉ service đọc cần cho dashboard). `workflow` gọi `PointsService`, `BadgeService` hoặc `LeaderboardService`.
 
 **Bảng sở hữu:** `badges` (Badge), `earned_badges` (EarnedBadge), `earned_titles` (EarnedTitle), `leaderboards`
 (Leaderboard), `leaderboard_entries` (LeaderboardEntry). Lớp dẫn xuất (không bảng): `UserStat`, `PostStat`,
@@ -1285,16 +1270,15 @@ vn.ishare.statistics/
 │   │   ├── EarnedBadgeRepository.java [interface — Spring Data JPA]
 │   │   ├── EarnedTitleRepository.java [interface — Spring Data JPA]
 │   │   ├── LeaderboardRepository.java [interface — Spring Data JPA]
-│   │   └── LeaderboardReadRepository.java [class — SQL chỉ đọc, JdbcClient] (§5.6)
+│   │   └── LeaderboardEntryRepository.java [interface — Spring Data JPA]
 │   └── dashboard/
-│       ├── DashboardReadRepository.java [class — SQL chỉ đọc, JdbcClient] (§5.6)
 │       └── Projection theo Phụ lục A
 └── entity/
     ├── reward/ Badge, EarnedBadge, EarnedTitle, Leaderboard, LeaderboardEntry, LeaderboardPeriod
     └── dashboard/ UserStatGroup, GradeLevelGroup, WarningLevelGroup, PostStateGroup, ReportStatGroup, AppealResultGroup
 ```
 
-**Các lớp phối hợp theo luồng.** `reward` có service cập nhật điểm, nghiệp vụ huy hiệu, đọc và chốt bảng xếp hạng, và job chu kỳ. `dashboard` có service tổng hợp ba trang ADMIN và các projection đọc, gồm tỷ lệ Topic gợi ý được giữ. Các truy vấn xuyên owner vẫn theo §5.6.
+**Các lớp phối hợp theo luồng.** `reward` có service cập nhật điểm, nghiệp vụ huy hiệu, đọc và chốt bảng xếp hạng, và job chu kỳ. `dashboard` có service tổng hợp ba trang ADMIN và các projection đọc, gồm tỷ lệ Topic gợi ý được giữ. Dữ liệu owner khác lấy qua service theo §5.6; không SQL xuyên owner.
 
 Các kết quả lệnh dùng trong điều phối trực tiếp xem §5.19.
 
@@ -1386,8 +1370,8 @@ Thông báo đề xuất vai trò mang `proposalState` (đọc `Proposal` theo Q
 | Tắt thông báo | `GET\|PUT\|DELETE /api/v1/posts/{id}/mute`, `PUT\|DELETE /api/v1/conversations/{id}/mute` (trạng thái đọc qua `ConversationView.muted`), `GET\|PUT /api/v1/me/notification-settings` (tắt toàn bộ chat) |
 | Tạo và đẩy qua `NotificationService` | `void notify(long recipientId, NotificationEventType type, NotificationRefs refs)` — lưu, sau commit đẩy `"notification.created"` và `"notification.unread-count"` qua `SseService`<br>`void markRead(userId, id)`, `void markAllRead(userId)` |
 | Danh sách để hiển thị: ghép tên người, tiêu đề bài, tên nhóm (gọi API theo lô) | `CursorPage<NotificationView> list(userId, cursor)`, `long unreadCount(userId)` |
-| Gộp upvote (DEC-066): cửa sổ = `notifications.occurred_at + 5 phút` tính từ upvote mở cửa sổ, **không** kéo dài theo lượt sau; gộp thì cập nhật `last_updated_at`, `other_upvoter_count`, `is_read = false`, ghi người upvote vào `counted_upvoters`; một người thì hiện tên (FR-M07-02.03/04) | `void onUpvote(UpvoteToggled e)` |
-| DEC-070 | `void mutePost/unmutePost(userId, postId)`, `void muteConversation/unmuteConversation(userId, convId)` (rời/bị xóa khỏi nhóm chat → workflow gọi `unmuteConversation` cùng giao dịch — FR-M07-09.08), `void setAllChatMuted(userId, boolean)`, `boolean isPostMuted(userId, postId)`, `boolean isChatMuted(userId, conversationId)` |
+| Gộp upvote (DEC-066): trong 5 phút từ thông báo gần nhất của cùng nội dung thì cập nhật dòng cũ ("A và N người khác"), ghi người upvote vào `counted_upvoters`; một người thì hiện tên | `void applyUpvoteChange(UpvoteChange result)` |
+| DEC-070 | `void mutePost/unmutePost(userId, postId)`, `void muteConversation/unmute(...)`, `void setAllChatMuted(userId, boolean)`, `boolean isPostMuted(userId, postId)`, `boolean isChatMuted(userId, conversationId)` |
 | Xếp email vào hàng đợi (không gửi trực tiếp) | `void enqueue(long recipientId, EmailEventType type, String appealLink)` |
 | Mỗi phút (DEC-068) | `sendPending()` — gửi qua `SmtpMailGateway`, tăng `retry_count` khi lỗi, quá số lần thì STOPPED |
 | Nội dung tiếng Việt từng loại email; email ban kèm link thẳng tới `/appeal` (DEC-085) | `MailContent render(EmailEventType type, UserSummary user, String appealLink)` |
@@ -1431,77 +1415,69 @@ Controller trong `workflow` đăng ký các lệnh bên dưới qua cùng URL t�
 | Content | Gửi bài, `PostScanJob`, bình luận/mention, `CommentScanJob`, upvote/rút, xóa nội dung, đóng poll (tay hoặc `PollCloseJob`), `PostPurgeJob` | Request: `PostService.submit` chỉ lưu trạng thái (đăng ngay khi Admin miễn quét hoặc AI tắt, khi đó chạy luồng xuất bản). `PostScanJob`: `PostScanService.callAi` ngoài giao dịch, rồi một giao dịch gồm `PostScanService.apply` → `AiFindingsService.apply` khi có finding → `NotificationService` (gồm thông báo gộp DEC-198) → sau commit SSE `post.scan-completed`. Bình luận: `CommentService.create` → `MentionService` → `NotificationService`; `CommentScanJob` tự tìm luồng vượt ngưỡng, áp kết quả, gọi `AiFindingsService` (0.5–< 0.9), `PointsService.deductForContent` (ẩn ≥ 0.9) và COMMENT_HIDDEN cùng giao dịch. Upvote: `UpvoteService` → `PointsService` → `BadgeService.checkThresholds` → `UpvoteBatchService`/`NotificationService`. Đóng poll: `PollService.close` → POLL_ENDED cho mọi lần poll chuyển sang Đã đóng. Xóa hẳn: `PostService.purgeExpiredSoftDeletes` → `PointsService` → `BookmarkService.removeByPost`. Luồng xuất bản chỉ đặt `needs_embedding`. |
 | Group | Mời, xin tham gia, duyệt, bổ nhiệm, kick, chuyển Owner, gỡ nội dung, đổi cài đặt | Gọi `JoinService`, `MembershipService`, `GroupService` hoặc `GroupQueueService`. `GroupQueueService` gọi `PostModerationService` để xử lý bài. `updateSettings` trả người vừa được nhận → GROUP_JOIN_APPROVED cho từng người. Gọi `NotificationService` khi kết quả cần báo theo FR-M11/M07. Với bài vừa xuất bản, xử lý thông báo theo luồng Content. |
 | Interaction | Theo dõi người dùng | `FollowService` → `NotificationService` gửi một lần cho mỗi cặp theo DEC-215. |
-| Chat | Gửi tin nhắn, rời/xóa thành viên, `ChatAdminRecoveryJob` | Gửi: `MessageService` kiểm và lưu tin; sau commit `ChatRealtime` đẩy tới thành viên hiện tại; `MuteService` kiểm thiết lập, rồi `NotificationService` đẩy `notification.chat` nếu đủ điều kiện. Rời/bị xóa khỏi nhóm chat: `ConversationService`/`GroupChatAdminService` → `MuteService.unmuteConversation` cùng giao dịch (FR-M07-09.08). `ChatAdminRecoveryJob`: SQL chỉ đọc tìm nhóm chat đang bật duyệt có Admin DELETED, có ban vĩnh viễn ACTIVE quá hạn khiếu nại mà không khiếu nại, hoặc khiếu nại ban đó bị Từ chối → `GroupChatAdminService.releaseApproval` và gỡ vai trò Admin nhóm chat; không tự chuyển quyền (FR-M16-17). |
-| Moderation | Duyệt bài, biện pháp trong vụ, kết luận vụ, thao tác trực tiếp (gỡ ban, bỏ cảnh cáo AI, mở khóa nhóm), khiếu nại, đề xuất vai trò | Gọi `SystemReviewService`, `CaseResolutionService`, `SanctionService`, `AppealDecisionService` hoặc `RoleService` theo lệnh. Từ kết quả, gọi `OwnerSuccessionService`, `PointsService` (trừ khi vi phạm, hoàn khi khiếu nại được chấp nhận, kèm `BadgeService` khi điểm tăng), `NotificationService` và `EmailQueueService` khi cần. Thông báo chi tiết cho người bị báo cáo gửi lúc kết luận vụ. Khiếu nại bài bị AI từ chối được chấp nhận: `publishAfterAppeal` → luồng xuất bản như Content. Đây là luồng gửi thông báo ban/gỡ ban. |
-| Reward | `LeaderboardJob` chốt kỳ và trao Ngôi sao tuần | `LeaderboardService` chốt kỳ và trả danh sách vừa được trao danh hiệu → `NotificationService` lưu WEEKLY_STAR_EARNED, cùng giao dịch. |
+| Chat | Gửi tin nhắn | `MessageService` kiểm thành viên và lưu tin. Sau commit, `ChatRealtimeService` đẩy vào cuộc trò chuyện. `MuteService` kiểm thiết lập, rồi `NotificationService` đẩy popup/số chưa đọc nếu đủ điều kiện. |
+| Moderation | Duyệt, kết luận vụ, cảnh cáo/ban/gỡ ban, khiếu nại và đề xuất vai trò | Gọi `SystemReviewService`, `CaseResolutionService`, `SanctionService`, `AppealDecisionService` hoặc `RoleService` theo lệnh. Từ kết quả, gọi `OwnerSuccessionService`, `PointsService`, `NotificationService` và `EmailQueueService` khi cần. Đây là luồng gửi thông báo ban/gỡ ban. |
+| Reward | Chốt bảng xếp hạng và trao Ngôi sao tuần | `LeaderboardService` chốt kỳ và trả danh sách vừa được trao danh hiệu → `NotificationService` lưu thông báo. Hai module vẫn ở tầng 7. |
 
 ### 5.20 Job định kỳ
 
-Một instance nên không cần khóa phân tán. Mọi job chu kỳ dùng `fixedDelay` (lượt sau bắt đầu khi lượt trước xong); job theo
-mốc dùng cron giờ VN (`zone = "Asia/Ho_Chi_Minh"`). Mỗi job chọn việc bằng truy vấn có chỉ mục và áp kết quả có kiểm trạng
-thái (§5.5), nên chạy lặp an toàn. FR không quy định chu kỳ cho job AI (FR-M13 chỉ quy định 5 giây mỗi lần gọi và một lần
-thử lại sau 2 giây); chu kỳ dưới đây chọn theo mức người dùng đang chờ (X2). Job hết hạn và vòng đời chạy theo phút vì FR
-tính mốc N × 24 giờ chính xác; đọc và kiểm quyền vẫn so mốc với `now`.
+Lịch dưới đây là đề xuất ban đầu, chưa phải lịch/batch/concurrency mới được Q&A chốt. Một instance không cần khóa phân tán nhưng vẫn cần claim chống request/job trùng. Mốc giờ trong cron tính theo giờ VN (`zone = "Asia/Ho_Chi_Minh"`).
 
 | Job | Vị trí | Lịch | Việc |
 |---|---|---|---|
 | `SseService.heartbeat` | common | 25 giây | Giữ kết nối SSE |
-| `PostScanJob` | workflow | 5 giây | Bài PENDING chưa vào hàng chờ (gửi mới) và bài PUBLISHED có `rescan_requested_at` (sửa bài đã đăng, hiện lại bài Tự ẩn đã sửa — BR-M03-26). Gọi AI, áp kết quả, `AiFindingsService`, thông báo, SSE `post.scan-completed` cho tác giả |
-| `CommentScanJob` | workflow | 30 giây | Luồng vượt ngưỡng tốc độ còn bình luận chưa quét (bình luận đã hiện, không quét lúc đăng — FR-M08-08.02, FR-M04-02.02) |
-| `EmbeddingJob` | post | 1 phút | Bài `needs_embedding`; bỏ lượt khi AI_SEARCH tắt (BR-M10-16) |
-| `AccountLifecycleJob` | workflow | 1 phút | Cảnh báo 24 giờ trước mốc xóa (một lần); `deactivation_ends_at ≤ now` → DELETED theo thứ tự §5.19 (FR-M01-12) |
-| `SanctionExpiryJob` | workflow | 1 phút | Hết thử thách cảnh cáo; hết ban tạm → ACTIVE (FR-M01-05.17, FR-M08-12) |
-| `PollCloseJob` | workflow | 1 phút | Đóng bình chọn hết hạn, gửi POLL_ENDED |
-| `PostPurgeJob` | workflow | 1 giờ | Gắn cờ xóa hẳn cho bài xóa mềm quá 7 × 24 giờ; trừ điểm; bỏ bookmark (khôi phục và tab "Đã xóa" đã so mốc lúc đọc) |
-| `ChatAdminRecoveryJob` | workflow | 1 giờ | Tự tắt duyệt tham gia khi Admin nhóm chat không thể khôi phục; chạy cả khi CHAT tắt (FR-M16-17, 15.08) |
-| `AttachmentUploadCleanupJob` | post | 1 giờ | Xóa tệp tạm chưa gắn bài quá 24 giờ (DB + Cloudinary) |
+| `AccountLifecycleJob` | workflow | hằng ngày 02:00 | DEACTIVATED quá 14 ngày → DELETED; cảnh báo sắp xóa |
+| `PostPurgeJob` | workflow | hằng ngày 02:30 | Gắn cờ không khôi phục cho bài xóa mềm đủ 7 ngày; giữ toàn bộ dữ liệu |
+| `PollCloseJob` | workflow | 1 phút | Đóng bình chọn hết hạn |
+| `PendingScanJob` | workflow | 1 phút | Gọi `PostScanService` với bài PENDING chưa vào hàng duyệt để khôi phục luồng quét bị gián đoạn. |
+| `EmbeddingRetryJob` | post | 10 phút | Tính lại embedding còn thiếu |
+| `SanctionExpiryJob` | workflow | 1 giờ | Hết thử thách cảnh cáo; hết ban tạm |
 | `TrendingJob` | discovery | 15 phút | Tính lại Trending Bài/Chủ đề/Tag |
 | `LeaderboardJob` | workflow | cron `0 0 * * * *` | Bảng xếp hạng; chốt tuần/tháng vừa kết thúc; Ngôi sao tuần (§5.17) |
 | `EmailQueueJob` | notification | 1 phút | Gửi email trong hàng đợi |
 
-### 5.21 Migration cơ sở dữ liệu
+### 5.21 Khởi tạo schema và dữ liệu tham chiếu
 
-| Tệp | Nội dung |
-|---|---|
-| `V1__init_schema.sql` | Extension `vector`, `pg_trgm`, `unaccent`; 65 bảng sinh nguyên văn từ DB-SYS mục 6.1 (cột, kiểu, NOT NULL, UNIQUE, khóa chính); 137 khóa ngoại thêm ở cuối bằng `ALTER TABLE` (không phụ thuộc thứ tự tạo bảng). Có thể sinh lại bằng script đọc bảng 6.1 |
-| `V2__seed_reference_data.sql` (dự kiến) | 9 dòng `config_switches` (đề xuất mặc định: AI và 3 cờ tính năng bật; bảo trì và tạm dừng đăng ký tắt); 5 huy hiệu (`badges`: 25/100/300/600/1000 — DEC-114 bảng tên ở M12); 11 Chủ đề ban đầu (DEC-048); phiên bản chính sách đầu tiên |
-| Migration chỉ mục | Chỉ mục phục vụ truy vấn (DB-SYS chưa có): HNSW trên `posts.embedding` (DEC-095); trigram trên `users.display_name`, `users.username`, `tags.name`, `topics.name`, `groups.name`; full-text tiếng Việt không dấu trên tiêu đề + nội dung bài (DEC-057, cần hàm `immutable_unaccent`); chỉ mục chọn việc của job (bài PENDING chưa vào hàng chờ, `rescan_requested_at`, `needs_embedding`, `deactivation_ends_at`, `probation_ends_at`, `bans.ends_at`); chỉ mục duy nhất một phần của §5.7.8; chỉ mục cho hàng chờ, bảng tin, thông báo. **Danh sách chi tiết chốt khi viết truy vấn** |
-| Migration thay đổi lược đồ v0.5 | Cột, bảng, ràng buộc mới theo `review-v0.5/downstream-changes.md` (sau khi DB-Mxx được cập nhật) |
+Không Flyway/V1/V2 migration. Hibernate update tạo/cập nhật bảng và FK qua entity association. PostgreSQL local cần pgvector, pg_trgm, unaccent sẵn sàng trước khi tạo bảng vector; bootstrap extension là hạ tầng local, không phải script FK thay association.
+
+Seed dữ liệu tham chiếu chạy có điều kiện/idempotent qua owner service, theo transaction phù hợp: config thuộc common, badge thuộc statistics, topic thuộc topic, policy/root admin thuộc user. Giá trị seed chưa chốt không được tự xác nhận là quyết định người dùng. Dữ liệu demo tách khỏi seed bắt buộc.
+
+Chỉ mục HNSW/trigram/full-text/hàng chờ chốt theo query thực tế. Hibernate update không tự giải quyết mọi extension/index đặc thù; thiết kế bootstrap chỉ mục cần ghi riêng khi truy vấn được triển khai. Không thay đổi 65 bảng/405 cột logic trong đợt tài liệu.
 
 ### 5.22 Cấu hình (`application.yml`)
 
 | Khóa | Giá trị mặc định / nguồn | Ghi chú |
 |---|---|---|
-| `spring.threads.virtual.enabled` | `true` | Java 21 virtual threads |
+| `spring.threads.virtual.enabled` | `true` | Java 25 virtual threads; kiểm pool/giới hạn thực tế |
 | `spring.datasource.*` | biến `ISHARE_DB_URL/USER/PASSWORD` | |
 | `spring.jpa.open-in-view` | `false` | |
-| `spring.jpa.hibernate.ddl-auto` | `validate` | Lược đồ do Flyway quản |
+| `spring.jpa.hibernate.ddl-auto` | `update` | Hibernate quản schema từ entity |
 | `spring.jpa.properties.hibernate.jdbc.time_zone` | `UTC` | DEC-127 |
 | `spring.servlet.multipart.max-file-size` | `20MB` | Tệp lớn nhất (tài liệu — DEC-035), upload từng tệp |
 | `spring.mail.*` | biến `ISHARE_SMTP_*` | Dev: Mailpit cổng 1025 |
-| `spring.mvc.problemdetails.enabled` | `true` | RFC 9457 |
+| `spring.mvc.problemdetails.enabled` | `false` | Handler/filter trả envelope code/message/data |
 | `ishare.business-zone` | `Asia/Ho_Chi_Minh` | |
 | `ishare.security.jwt-secret` | biến `ISHARE_JWT_SECRET` (≥ 32 byte) | Không commit secret thật |
 | `ishare.security.access-token-ttl` / `refresh-token-ttl` | `1h` / `30d` | DEC-017 |
-| `ishare.security.google-client-id` | biến `ISHARE_GOOGLE_CLIENT_ID` | Kiểm `aud` của ID token |
-| `ishare.cors.allowed-origins` | `http://localhost:5173` | Chỉ dùng khi không qua proxy |
+| OAuth2 client registration Google | client-id/client-secret từ env | Backend authorization/callback, redirect URI BE local |
+| `ishare.cors.allowed-origins` | `http://localhost:5173` | FE khác origin, CORS allowlist local bắt buộc |
 | `ishare.openai.*` | `OPENAI_API_KEY`; timeout 5s/10s; thử lại sau 2s | DEC-099 |
 | `ishare.cloudinary.url` | biến `CLOUDINARY_URL` | |
 | `ishare.root-admin.*` | biến `ISHARE_ROOT_ADMIN_EMAIL/PASSWORD` | Tạo root lần đầu (DEC-007) |
 
 Phát triển cục bộ: `compose.yaml` gồm `pgvector/pgvector:pg17` (cổng 5432) và Mailpit (SMTP 1025, giao diện 8025).
-Chạy: `docker compose up -d` → `./gradlew bootRun --args='--spring.profiles.active=dev'` (Windows: `gradlew.bat`). Swagger UI:
+Chạy: `docker compose up -d` → chạy Gradle Wrapper `gradlew.bat bootRun` (Windows), `./gradlew bootRun` (POSIX) với profile local. Swagger UI:
 `http://localhost:8080/swagger-ui.html`.
 
 ### 5.23 Kiểm thử kiến trúc và module
 
 | Kiểm tra | Tiêu chí đạt |
 |---|---|
-| Kiến trúc module (ArchUnit, một lớp `ArchitectureTest`) | Import liên module chỉ vào `service.interfaces`, kiểu ở package gốc và `entity` (để đọc — Q7) của module tầng thấp hơn. Không vòng phụ thuộc giữa các package module; không truy cập `repository` của module khác; không gọi method `set*` trên entity của module khác; không module nào import `workflow`; không dùng `@Async`, `ApplicationEventPublisher`, `@EventListener`. |
-| Bốn layer | Chỉ bốn package layer trực tiếp dưới mỗi module. Controller không truy cập repository hoặc entity. Repository và entity không phụ thuộc controller hoặc service. Hợp đồng HTTP và liên module không trả entity. |
-| Smoke test PostgreSQL | DB trống chạy Flyway, Hibernate validate, ứng dụng start, `GET /api/v1/config/public` đọc được seed qua bốn layer. |
-| Đường đi liên module | Submit bài gọi `UserQueryService` và `ClassificationService`; lỗi đồng bộ rollback; kiểm cờ GROUP bật/tắt và ngoại lệ ADMIN. Kiểm trạng thái tài khoản, phiên đã thu hồi (`sid`), vai trò đổi giữa phiên và allowlist của gate. |
-| Đọc và giao dịch | Test phân trang và quyền riêng tư; `VisiblePostSql` cho cùng kết quả với `canView`. Gây lỗi khi ghi điểm hoặc thông báo để xác nhận rollback toàn bộ lệnh. Job: chạy lặp, kết quả cũ (bài đã sửa/xóa trong lúc quét), chết giữa chừng — không ghi trùng; SSE chỉ gửi dữ liệu đã commit. |
+| Kiến trúc module (ArchUnit, một lớp `ArchitectureTest`) | Kiểm gọi nghiệp vụ chỉ qua service interface và hợp đồng DTO/error được công bố, không vòng gọi service và không repository caller đọc bảng ngoài. Cho phép entity-to-entity association xuyên module, kể cả hai chiều; không dùng kiểm cycle mọi import. Service không đi qua association để vượt owner. Cấm cascade/orphanRemoval xuyên module, không module nào import workflow. |
+| Bốn layer | Kiểm trách nhiệm package: controller chỉ controller; service chỉ service/use case; hỗ trợ kỹ thuật tách riêng theo §5.3. Controller không truy cập repository hoặc entity. Repository và entity không phụ thuộc controller hoặc service. Hợp đồng HTTP và liên module không trả entity. |
+| Smoke test PostgreSQL | DB trống chạy Hibernate update, kiểm bảng/FK/seed thực tế, ứng dụng start, `GET /api/v1/config/public` đọc được seed qua bốn layer. |
+| Đường đi liên module | Submit bài gọi `UserQueryService` và `ClassificationService`; lỗi đồng bộ rollback; kiểm quyền nhóm có cờ bật và tắt. Kiểm trạng thái tài khoản, phiên hết hạn/đã thu hồi và lối vào khiếu nại. |
+| Đọc và giao dịch | Test phân trang và quyền riêng tư. Gây lỗi khi ghi điểm hoặc thông báo để xác nhận rollback toàn bộ lệnh. Kiểm lần chạy lại của job không ghi trùng và SSE chỉ gửi dữ liệu đã commit. |
 | Luật nghiệp vụ | Test các mốc chính trong FR, gồm AI tắt so với lỗi, thành viên so với Owner/Admin, lượt upvote/rút, thời hạn xóa và chu kỳ bảng xếp hạng. |
 
 ---
@@ -1542,25 +1518,7 @@ backend sinh ra (6.11) và tài liệu API Contract.
 
 ### 6.2 Phương thức và mã trạng thái
 
-| Phương thức | Dùng | Thành công |
-|---|---|---|
-| `GET` | Đọc, không thay đổi dữ liệu | `200` |
-| `POST` | Tạo mới / hành động | `201` + body (tạo mới) hoặc `200`/`204` (hành động) |
-| `PUT` | Thay toàn bộ một giá trị (avatar, cài đặt, khóa bình luận) | `200`/`204` |
-| `PATCH` | Sửa một phần | `200` |
-| `DELETE` | Xóa / bỏ (bookmark, theo dõi) — lặp lại vẫn `204` | `204` |
-
-| Mã lỗi HTTP | Khi nào |
-|---|---|
-| `400` | Dữ liệu không hợp lệ (`VALIDATION_FAILED` + `errors[]`) |
-| `401` | Chưa đăng nhập (`UNAUTHENTICATED`) hoặc access token hết hạn (`TOKEN_EXPIRED`) |
-| `403` | Không đủ quyền; tài khoản bị khóa; chưa xong đăng ký; chưa đồng ý chính sách; tính năng tắt |
-| `404` | Không có, **hoặc** có nhưng người xem không được thấy (không lộ sự tồn tại — ví dụ bài nhóm riêng tư) |
-| `409` | Xung đột trạng thái (vụ đã có người nhận, bài đã đăng, tên trùng) |
-| `413` | Tệp quá dung lượng |
-| `429` | Vượt giới hạn tần suất, kèm header `Retry-After` |
-| `501` | Chức năng chưa cài đặt (giai đoạn skeleton) |
-| `503` | Bảo trì (`MAINTENANCE`); AI tắt hoặc lỗi ở thao tác người dùng chờ kết quả (`AI_UNAVAILABLE`) |
+GET/PATCH/PUT/DELETE thành công thường trả 200 với envelope; tạo mới POST trả 201. DELETE bỏ upvote/bookmark/follow lặp lại vẫn trả cùng trạng thái kết quả, không đảo trạng thái. Không dùng 204 cho endpoint cần JSON envelope vì 204 không có body. Lỗi dùng 400/401/403/404/409/413/429/500/501/503 phù hợp; HTTP status luôn bằng code số. 404 cũng dùng khi cần che sự tồn tại nội dung không có quyền xem; 429 kèm Retry-After. SSE/file/OAuth redirect/callback page là transport chuyên biệt, không bọc frame/binary/redirect thành JSON.
 
 ### 6.3 Định dạng dữ liệu JSON
 
@@ -1582,7 +1540,7 @@ backend sinh ra (6.11) và tài liệu API Contract.
 GET /api/v1/feed?tab=newest&cursor=MTczMzA0NjQwMDAwMDo0Mg
 ```
 ```json
-{ "items": [ { "id": 42, "title": "…" } ], "nextCursor": "MTczMzA0NjQwMDAwMDozOQ" }
+{ "code": 200, "message": "Thành công", "data": { "items": [ { "id": 42, "title": "…" } ], "nextCursor": "MTczMzA0NjQwMDAwMDozOQ" } }
 ```
 `nextCursor = null` là hết. Cursor là chuỗi mờ đục — frontend chỉ chuyển lại, không tự tạo.
 
@@ -1592,86 +1550,31 @@ GET /api/v1/feed?tab=newest&cursor=MTczMzA0NjQwMDAwMDo0Mg
 GET /api/v1/admin/users?page=0&size=20&role=MODERATOR
 ```
 ```json
-{ "items": [ … ], "page": 0, "size": 20, "totalItems": 134, "totalPages": 7 }
+{ "code": 200, "message": "Thành công", "data": { "items": [], "page": 0, "size": 20, "totalItems": 134, "totalPages": 7 } }
 ```
 
-### 6.5 Định dạng lỗi (RFC 9457 — `application/problem+json`)
+### 6.5 Envelope JSON thành công và lỗi
+
+Mọi JSON API trả `{code, message, data}` với code **số HTTP**, không dùng ProblemDetail hay business code chuỗi trên wire.
 
 ```json
-{
-  "type": "about:blank",
-  "title": "Dữ liệu gửi lên không hợp lệ",
-  "status": 400,
-  "detail": "Dữ liệu gửi lên không hợp lệ",
-  "instance": "/api/v1/posts",
-  "code": "VALIDATION_FAILED",
-  "errors": [ { "field": "title", "message": "Tiêu đề tối đa 150 ký tự" } ]
-}
+{"code":400,"message":"Dữ liệu gửi lên không hợp lệ","data":{"errors":[{"field":"title","message":"Tiêu đề tối đa 150 ký tự"}]}}
 ```
 
-- `code` là **khóa chính** frontend dựa vào; chữ hiển thị lấy từ i18n `errors.<code>`, `detail` chỉ để dự phòng.
-- Thuộc tính thêm tùy mã: `retryAfterSeconds` (429), `maxBytes` (413), `step` (ONBOARDING_REQUIRED:
-  `"VERIFY_EMAIL"`/`"SETUP"`), `allowedTypes`.
-
-| Mã chung | HTTP | Frontend xử lý tập trung |
-|---|---|---|
-| `TOKEN_EXPIRED` | 401 | Gọi `/auth/refresh` một lần rồi gửi lại request |
-| `UNAUTHENTICATED` | 401 | Query đọc: xóa phiên, chuyển `/login?next=…`. Mutation: mở hộp đăng nhập, giữ bản nháp (Q5) |
-| `ACCOUNT_BANNED` | 403 | Chuyển `/banned` (SCR-SHARED-05) |
-| `ONBOARDING_REQUIRED` | 403 | Chuyển `/register/verify` hoặc `/register/setup` theo `step` |
-| `POLICY_CONSENT_REQUIRED` | 403 | Hiện màn đồng ý lại (SCR-M01-10) |
-| `FEATURE_DISABLED` | 403 | Ẩn tính năng, hiện `detail` theo ngữ cảnh (chat: "Hệ thống đang bận…"). ADMIN không nhận mã này (§5.5) |
-| `MAINTENANCE` | 503 | Hiện trang bảo trì (SCR-SHARED-03) |
-| `RATE_LIMITED` | 429 | Toast "thao tác quá nhanh", khóa nút theo `retryAfterSeconds` |
-| `NOT_FOUND` | 404 | Trang lỗi chung (SCR-SHARED-04) khi là tài nguyên chính của trang |
-| `VALIDATION_FAILED` | 400 | Hiện lỗi dưới từng ô theo `errors[].field` |
-| `FORBIDDEN` | 403 | Màn hình gọi tự xử lý; không xử lý thì trang lỗi chung. Vai trò đổi giữa phiên: gọi refresh một lần |
-| `CONFLICT` | 409 | Màn hình tải lại dữ liệu và báo "đã có thay đổi" |
-| Mã riêng module (`POST_LOCKED`…) | 4xx/503 | Do màn hình gọi tự xử lý |
-
-**Quy tắc chọn mã (Q4).** Dùng mã chung (`VALIDATION_FAILED`, `NOT_FOUND`, `FORBIDDEN`, `CONFLICT`, `RATE_LIMITED`) trừ
-khi frontend phải làm khác đi (mở hộp thoại khác, chuyển trang, đổi nút). Mỗi mã riêng ghi lý do frontend cần ở bảng mã
-lỗi của module (§5.8–5.18), ví dụ `SIGNUP_CONSENT_REQUIRED` (mở hộp thoại đồng ý), `CHAT_ADMIN_TRANSFER_REQUIRED` (mở hộp
-chọn người nhận quyền), `BAN_REQUIRED` (mở bước ban), `AI_UNAVAILABLE` (ngăn tóm tắt hiện "Hệ thống đang bận", vẫn đọc bài
-được). `detail` mang câu theo ngữ cảnh khi cùng một mã cần lời khác nhau (ví dụ `FEATURE_DISABLED` của chat: "Hệ thống đang
-bận…"). Mã nào chưa có lý do thì gộp về mã chung khi viết OpenAPI.
-
-**Thứ tự xử lý lỗi ở frontend (Q5).** (1) `apiFetch` gặp `TOKEN_EXPIRED` → refresh một lần rồi gửi lại. (2) Màn hình gọi
-tự xử lý trước: query/mutation khai `meta.handledCodes`; `onError` của màn hình hiện lỗi tại chỗ. (3) Mã không được màn
-hình xử lý mới rơi xuống handler toàn cục (`QueryCache`/`MutationCache` `onError`): mã toàn hệ thống (`MAINTENANCE`,
-`ACCOUNT_BANNED`, `ONBOARDING_REQUIRED`, `POLICY_CONSENT_REQUIRED`) chuyển cho `AppGate`; `UNAUTHENTICATED` của query đọc
-thì xóa phiên và về `/login?next=…`; `UNAUTHENTICATED` của **mutation** không tự chuyển trang — mở hộp đăng nhập để màn
-hình giữ bản nháp; còn lại hiện `Toast` chung.
+Thành công tương tự: `{"code":200,"message":"Thành công","data":{...}}`. Không có dữ liệu thì data=null. Error details (errors, retryAfterSeconds, step…) nằm trong data theo API Contract từng endpoint; không thêm field top-level. Tên lỗi nội bộ như POST_LOCKED có thể dùng để tổ chức code/log nhưng không phải giá trị code trả API. Không điều khiển frontend bằng so sánh message; payload để phân biệt các lỗi cùng status còn phải đặc tả ở API Contract. Handler, Spring Security entry point/access denied và validation đều phải giữ cùng envelope, lỗi 500 không lộ stack trace.
 
 ### 6.6 Xác thực và phiên đăng nhập
 
-| Thành phần | Nơi lưu | Thời hạn | Gửi thế nào |
-|---|---|---|---|
-| Access token (JWT HS256) | **Bộ nhớ** của tab (biến trong `tokenStore`), không lưu localStorage | 1 giờ | Header `Authorization: Bearer …` |
-| Refresh token (chuỗi ngẫu nhiên) | Cookie `ISHARE_RT`: HttpOnly, Secure, SameSite=Strict, `Path=/api/v1/auth`; DB lưu bản băm | 30 ngày, xoay vòng | Trình duyệt tự gửi tới `/api/v1/auth/*` |
+| Thành phần | Nơi lưu | Thời hạn / vận chuyển |
+|---|---|---|
+| Access JWT HS256 | localStorage | 1 giờ; Authorization: Bearer |
+| Refresh token opaque | localStorage; backend chỉ lưu hash/trạng thái phiên | 30 ngày; body POST /auth/refresh, xoay vòng mỗi lần thành công |
 
-Luồng chính:
+Login/password-reset trả TokenPair trong data của envelope; logout thu hồi phiên backend và FE xóa localStorage. Backend kiểm sid/trạng thái phiên để access token của phiên đã thu hồi không tiếp tục sử dụng. Token cũ bị dùng lại thì thu hồi phiên theo quy tắc reuse. Frontend khóa refresh liên tab (Web Locks), sau khi có lock đọc lại token mới nhất trong localStorage rồi gọi refresh; lỗi không được tạo vòng lặp refresh. Chưa chốt lại cách tính thời hạn 30 ngày cố định/trượt ở Q&A, phải đối chiếu FR/API trước khi code.
 
-1. **Đăng nhập** `POST /auth/login {email, password, device}` → `200 { accessToken, expiresAt, user, nextStep }` +
-   `Set-Cookie: ISHARE_RT=…`. `nextStep` ≠ null khi chưa xong đăng ký (DEC-014).
-2. **Google**: frontend lấy ID token bằng Google Identity Services → `POST /auth/google {idToken, device}` → như trên
-   (backend kiểm chữ ký, `aud`, email đã xác minh; tự liên kết nếu email trùng — DEC-010). Email mới chưa đồng ý chính
-   sách → `SIGNUP_CONSENT_REQUIRED`, không ghi gì; frontend mở `GoogleSignupConsentDialog` rồi gửi lại kèm
-   `acceptedPolicyVersionId` (FR-M01-04.07/12/13).
-3. **Mở lại trang / access token hết hạn**: `POST /auth/refresh` (chỉ cookie) → token mới + cookie mới; cookie cũ hết
-   hiệu lực. Dùng lại cookie cũ → thu hồi cả phiên (phát hiện token bị đánh cắp).
-4. **Nhiều tab**: cookie dùng chung giữa các tab, nên tab nào refresh sau sẽ tự gửi cookie mới nhất. Để hai tab không
-   refresh **cùng lúc** bằng một cookie (backend sẽ hiểu là dùng lại token và thu hồi phiên), frontend bọc lời gọi
-   refresh trong `navigator.locks.request("ishare-refresh", …)` — các tab xếp hàng gọi lần lượt, không cần backend đổi gì.
-5. **Đăng xuất** `POST /auth/logout` → thu hồi phiên, xóa cookie. Frontend xóa lịch sử tìm kiếm trong `localStorage` (BR-M06-20).
-6. **Quên mật khẩu**: `POST /auth/password/forgot` → email magic link 15 phút → trang `/reset-password?token=` →
-   `POST /auth/password/reset {token, newPassword}` → thu hồi phiên khác, tự đăng nhập (DEC-016).
-7. **Thu hồi có hiệu lực ngay**: mỗi request, cổng chặn kiểm `sid` của access token còn hiệu lực (§5.7.3). Đặt lại mật
-   khẩu, đăng xuất phiên khác, vô hiệu hóa, ban → request kế tiếp của phiên đó nhận 401 `UNAUTHENTICATED`, không chờ
-   access token hết hạn; SSE `session.revoked` chỉ giúp tab phản ứng sớm.
+**Google OAuth qua popup:** frontend mở authorization endpoint BE. Backend quản OAuth state/correlation, redirect Google, nhận callback và kiểm danh tính (chữ ký/issuer/audience/email verified theo OAuth/OIDC client), liên kết tài khoản theo FR, tạo phiên và cấp TokenPair. Callback page backend gọi window.opener.postMessage(payload, exactFrontendOrigin), không token trong URL, không targetOrigin='*'. FE chỉ tiếp nhận sau khi kiểm event.origin bằng BE origin, event.source bằng popup đã mở và cấu trúc payload, rồi lưu hai token, cập nhật phiên và đóng popup. Không yêu cầu FE lấy Google ID token hoặc đổi mã lấy JWT. Xử lý popup bị chặn/đóng/thất bại và dọn listener. State/cookie ngắn hạn của OAuth correlation không phải refresh cookie, phải bảo vệ login CSRF và xóa sau callback.
 
-Chống CSRF: API dùng header Bearer (trình duyệt không tự gửi); endpoint duy nhất dùng cookie là `/auth/refresh` —
-được bảo vệ bởi SameSite=Strict + kiểm header `Origin`.
+Hai token trong localStorage là lựa chọn người dùng đã chốt: JavaScript/XSS có thể đọc cả hai; xoay vòng không loại bỏ rủi ro. Nội dung rich text cần render an toàn. API dùng Bearer và refresh body, không tự nhận token từ cookie; không vì vậy bỏ kiểm OAuth state hoặc coi CORS là xác thực. TTL 1 giờ/30 ngày và xoay vòng giữ nguyên.
 
 ### 6.7 Phân quyền
 
@@ -1717,14 +1620,9 @@ Chống CSRF: API dùng header Bearer (trình duyệt không tự gửi); endpoi
 
 ### 6.10 Giới hạn tần suất
 
-Trả `429` + `Retry-After` + `code: RATE_LIMITED` + `retryAfterSeconds`. Hai loại (Q6, §5.7.5):
-
-| Loại | Giới hạn | Đếm ở đâu |
-|---|---|---|
-| Nghiệp vụ FR | Chat 30 tin/60 giây theo (người gửi, cuộc) (FR-M16-05.05); gửi lại email xác minh 60 giây (DEC-016); gửi lại mã kích hoạt 60 giây (FR-M01-11.09); tạo nhóm 5 trong 24 giờ trượt (DEC-101, BR-M11-03) | DB (`messages.sent_at`, `magic_links.sent_at`, `reactivation_codes.sent_at`, `groups.created_at`) |
-| Chống lạm dụng | Tìm kiếm (Guest theo IP 30 gợi ý/10 lần tìm mỗi phút; User 45/20 — DEC-063); gợi ý Chủ đề 10 lần/60 giây (DEC-100, DEC-144) | Bộ nhớ, một instance |
-
-FR không đặt giới hạn cho báo cáo và đăng bài; chỉ thêm nếu NFR yêu cầu (§10 A-07).
+Trả `429` + `Retry-After` + `code: RATE_LIMITED`. Các giới hạn đã chốt: tìm kiếm (Guest theo IP 30 gợi ý/10 lần
+tìm mỗi phút; User 45/20 — DEC-063), gợi ý Chủ đề 10 lần/60 giây (DEC-100, DEC-144), tạo nhóm 5/ngày (DEC-101),
+gửi lại email xác minh 60 giây (DEC-016). Chat đã chốt 30 tin/60 giây theo (người gửi, cuộc trò chuyện) tại FR-M16-05.05. Chỉ giới hạn còn thiếu mới chốt ở NFR.
 
 ### 6.11 OpenAPI và kiểu TypeScript dùng chung
 
@@ -1737,14 +1635,12 @@ FR không đặt giới hạn cho báo cáo và đăng bài; chỉ thêm nếu N
 
 ### 6.12 CORS và môi trường
 
-| Môi trường | Frontend | Backend | Cách nối |
-|---|---|---|---|
-| Dev | `localhost:5173` (Vite) | `localhost:8080` | Vite proxy `/api` → 8080 (cùng origin; proxy truyền luồng SSE bình thường) |
-| Demo/máy chủ (sau MS1) | file tĩnh `dist/` | cùng máy | Reverse proxy: `/` → SPA (mọi đường dẫn lạ trả `index.html`), `/api` → backend; tắt buffer cho `/api/v1/stream` |
+| Thành phần local | Origin |
+|---|---|
+| Frontend | http://localhost:5173 |
+| Backend/API/OAuth callback | http://localhost:8080 |
 
-CORS chỉ bật cho danh sách `ishare.cors.allowed-origins` khi buộc phải chạy khác origin.
-
----
+FE gọi URL BE trực tiếp. CORS allowlist chính xác FE origin, chỉ method/header cần thiết, expose Retry-After nếu FE cần đọc. API xác thực bằng Bearer, không mặc định bật cookie credentials cho mọi request. OAuth state correlation xử lý riêng phía BE. Không Vite proxy/cùng-origin mặc định. CORS không áp dụng thay kiểm origin/source của postMessage và không thay phân quyền API. Cấu hình domain/TLS/proxy/production để sau.
 
 ## 7. Frontend
 
@@ -1792,7 +1688,7 @@ OpenAPI là **tùy chọn** (§6.11); bắt đầu bằng `types.ts` viết tay.
 ```text
 source/frontend/
 ├── index.html                <html lang="vi" data-theme="light">
-├── vite.config.ts            alias "@" → src; proxy "/api" → http://localhost:8080
+├── vite.config.ts            alias "@" → src; API base URL http://localhost:8080; không proxy mặc định
 ├── package.json              scripts: dev, build, lint, sync:design
 └── src/
     ├── main.tsx              nạp CSS, i18n; render <App/>
@@ -1806,7 +1702,7 @@ source/frontend/
     │   └── pages/            ErrorPage.tsx, MaintenancePage.tsx, BannedPage.tsx
     ├── shared/
     │   ├── api.ts            apiFetch, ApiError, refresh tự động
-    │   ├── auth.ts           phiên đăng nhập (token trong bộ nhớ)
+    │   ├── auth.ts           phiên đăng nhập (access/refresh token trong localStorage)
     │   ├── sse.ts            luồng SSE + hook nghe sự kiện
     │   ├── i18n.ts, vi.json  chữ giao diện, mã lỗi, nhãn kiểu liệt kê
     │   ├── format.ts         ngày giờ VN, ghép class
@@ -1820,10 +1716,10 @@ source/frontend/
 
 | Tệp | Ý nghĩa | Hàm chính |
 |---|---|---|
-| `api.ts` | Một cửa gọi backend: tiền tố `/api/v1`, gắn `Authorization: Bearer`, đổi lỗi `problem+json` thành `ApiError`. Gặp `TOKEN_EXPIRED` thì gọi refresh **một lần** rồi gửi lại. Lỗi khác ném cho màn hình gọi; handler toàn cục của `QueryClient` chỉ nhận mã màn hình không khai trong `meta.handledCodes` (thứ tự §6.5) | `apiFetch<T>(path, { method?, query?, body?, timeoutMs? }): Promise<T>`<br>`apiUpload<T>(path, file): Promise<T>` (multipart, kiểm loại/dung lượng trước)<br>`class ApiError { status; code; detail; errors? }`<br>`onGlobalError(cb)` — `AppGate` đăng ký |
-| `auth.ts` | Phiên đăng nhập: access token **trong biến bộ nhớ**, refresh token nằm trong cookie (backend đặt) | `bootstrapSession()` — mở app gọi `/auth/refresh`<br>`login(email, password)`, `loginWithGoogle(idToken)`, `logout()`<br>`refreshOnce()` — dùng bởi `api.ts`, bọc trong `navigator.locks` để các tab không refresh cùng lúc (§6)<br>`getToken()`<br>`useSession(): { user, role, status }` |
+| `api.ts` | Một cửa gọi backend: tiền tố `/api/v1`, gắn `Authorization: Bearer`, đọc envelope số code, unwrap data; lỗi thành ApiError. 401 ở API được thử refresh tối đa một lần, không áp lặp lên auth/refresh; trạng thái 403 cần payload/API Contract, không so sánh message | `apiFetch<T>(path, { method?, query?, body? }): Promise<T>`<br>`apiUpload<T>(path, file): Promise<T>` (multipart, kiểm loại/dung lượng trước)<br>`class ApiError { status; code: number; message; data? }`<br>`onGlobalError(cb)` |
+| `auth.ts` | Phiên đăng nhập: access/refresh token trong localStorage, BE quản phiên | `bootstrapSession()` — mở app gọi `/auth/refresh`<br>`login(email, password)`, `loginWithGooglePopup()`, `logout()`<br>`refreshOnce()` — dùng bởi `api.ts`, bọc trong `navigator.locks` để các tab không refresh cùng lúc (§6)<br>`getToken()`<br>`useSession(): { user, role, status }` |
 | `sse.ts` | Luồng `GET /api/v1/stream` đọc bằng `fetch` (gửi được header), tự nối lại 1→30 giây; nối lại xong thì làm mới dữ liệu đang xem | `SseProvider` (bọc app, mở luồng khi đã đăng nhập)<br>`useSseEvent<T>(name, handler)` |
-| `i18n.ts` + `vi.json` | i18next một locale; khóa `common.*`, `errors.<MÃ_LỖI>`, `enums.<Kiểu>.<GIÁ_TRỊ>` | `t(key)`, `tEnum(type, value)` |
+| `i18n.ts` + `vi.json` | i18next một locale, khóa common/enums và lỗi theo HTTP/ngữ cảnh; code số không đủ nhận diện mọi lỗi nghiệp vụ | `t(key)`, `tEnum(type, value)` |
 | `format.ts` | Hiển thị giờ theo Asia/Ho_Chi_Minh (DEC-127) | `formatDateTime(iso)`, `formatDate(iso)`, `formatRelative(iso)`, `cx(...classes)` |
 | `ui/` | 68 component trình bày theo UI-KIT mục 4: tên PascalCase, render đúng class `is-*`, chỉ nhận props, **không gọi API** | `Button`, `IconButton`, `TextField`, `Dialog`, `Drawer`, `Tabs`, `PostCard`, `Comment`, `UpvoteButton`, `DataTable`, `Pagination`, `PageLayout`, `AppHeader`, `NavBar`, `AdminShell`, `Toast`, `EmptyState`, `Skeleton`… |
 | `styles/` | Chép nguyên từ `docs/specs/design/handoff/css/` (`npm run sync:design`); `app.css` chỉ dùng `var(--…)` | — |
@@ -1834,7 +1730,7 @@ source/frontend/
 |---|---|---|
 | `router.tsx` | — | Gom `routes` từ 10 feature; mỗi trang lazy load. Trang người dùng trong `UserLayout`, `/mod/*` và `/admin/*` trong `ConsoleLayout`, trang đăng nhập/đăng ký trong `CenterLayout` |
 | `RequireAuth.tsx` | — | `<RequireAuth role?="MODERATOR"\|"ADMIN">`: chưa đăng nhập → `/login?next=…`; thiếu vai trò → `ErrorPage`. Trang chỉ dành cho khách (đăng nhập, đăng ký) tự chuyển về `/` nếu đã có phiên |
-| `AppGate.tsx` | — | Chỉ nhận lỗi màn hình không xử lý (§6.5): `MAINTENANCE` → `MaintenancePage`; `ACCOUNT_BANNED` → `/banned`; `ONBOARDING_REQUIRED` → `/register/verify` hoặc `/register/setup`; `POLICY_CONSENT_REQUIRED` → `PolicyConsentGate`; `UNAUTHENTICATED` của query → xóa phiên, về `/login` (của mutation → hộp đăng nhập) |
+| `AppGate.tsx` | — | Dựa vào trạng thái phiên/config và payload đã đặc tả của từng API để hiển thị bảo trì, bị ban, onboarding, consent. Không phân nhánh bằng code chuỗi hoặc so sánh message; code wire là số HTTP (§6.5). |
 | `layouts/UserLayout.tsx` | SCR-SHARED-01 | AppHeader (ô tìm kiếm, chuông, biểu tượng Tin nhắn, menu tài khoản) + NavBar + nội dung |
 | `layouts/ConsoleLayout.tsx` | SCR-SHARED-06 | AdminShell cho khu Mod/Admin |
 | `layouts/CenterLayout.tsx` | — | PageLayout `--center` |
@@ -1872,8 +1768,7 @@ Ký hiệu cột "Hook": `use…` đọc dữ liệu (React Query), `use…Mutat
 | Thành phần (`components/`) | Dùng ở | Ý nghĩa |
 |---|---|---|
 | `PolicyConsentGate` | AppGate (SCR-M01-10) | Chặn mọi trang tới khi đồng ý chính sách mới |
-| `GoogleLoginButton` | Login, Register | Lấy ID token từ Google rồi gọi `loginWithGoogle` |
-| `GoogleSignupConsentDialog` | Login, Register (SCR-M01-01/04) | Nhận `SIGNUP_CONSENT_REQUIRED`: hiện chính sách, đồng ý thì gọi lại kèm `acceptedPolicyVersionId` |
+| `GoogleLoginButton` | Login, Register | Mở popup OAuth BE; kiểm postMessage origin/source rồi lưu token |
 | `ProfileHeader` | ProfilePage | Avatar, tên, bio, khối lớp, số theo dõi (từ `interaction`), điểm/huy hiệu (`statistics.RewardSummary`) |
 
 | Hàm `api.ts` | HTTP | Hook |
@@ -1950,8 +1845,8 @@ Ký hiệu cột "Hook": `use…` đọc dữ liệu (React Query), `use…Mutat
 | `hidePost(id)` / `unhidePost(id)` | `POST /posts/{id}/hide` / `…/unhide` | `use…Mutation` |
 | `setCommentLock(id, locked)` / `setLockLevel(id, level)` (Mod) | `PUT /posts/{id}/comment-lock` / `PUT /mod/posts/{id}/lock` | `useSetCommentLockMutation`, `useSetLockLevelMutation` |
 | `getRevisions(id)` | `GET /posts/{id}/revisions` | `useRevisions(id)` |
-| `uploadTemp(file)` | `POST /attachments` → `uploadId` (gắn khi lưu bài qua `attachments {keep, add}`) | `useUploadTempMutation` |
-| `toggleUpvote(kind, id)` | `POST /posts/{id}/upvote` hoặc `POST /comments/{id}/upvote` | `useToggleUpvoteMutation` |
+| `uploadAttachment(postId, file)` / `removeAttachment(postId, attId)` | `POST /posts/{id}/attachments` / `DELETE …/{attId}` | `use…Mutation` |
+| `setUpvoted(kind, id, desired)` | `PUT /posts/{id}/upvote` để thêm, `DELETE /posts/{id}/upvote` để bỏ; tương tự comments | `useSetUpvoteMutation` |
 | `getComments(postId, sort, cursor)` | `GET /posts/{id}/comments` | `useComments(postId, sort)` (cuộn vô hạn) |
 | `createComment(postId, input)` / `editComment(id, content)` / `deleteComment(id)` | `POST /posts/{id}/comments` / `PATCH /comments/{id}` / `DELETE /comments/{id}` | `use…Mutation` |
 | `getComment(id)` | `GET /comments/{id}` | `useComment(id)` |
@@ -2158,19 +2053,19 @@ SSE: `notification.created`, `notification.unread-count`, `notification.chat` �
   bản máy tính (DD-UI-02).
 - **Trình soạn:** Tiptap — bài đủ định dạng DEC-029, bình luận rút gọn DEC-039; @mention lưu user id (DEC-020);
   công thức bằng KaTeX. Nội dung gửi là chuỗi JSON Tiptap (§6.3).
-- **Lỗi và trạng thái tải:** lỗi ô nhập lấy từ `errors[].field`; lỗi nghiệp vụ hiện `t("errors.<code>")` bằng
-  `InlineAlert` hoặc `Toast`; màn hình xử lý lỗi của mình trước, lỗi không xử lý mới tới `AppGate` (§6.5); đang tải dùng
-  `Skeleton`; danh sách rỗng dùng `EmptyState`.
+- **Lỗi và trạng thái tải:** lỗi ô nhập lấy từ `data.errors[].field`; lỗi nghiệp vụ hiện message hoặc khóa i18n theo HTTP/context đã đặc tả bằng
+  `InlineAlert` hoặc `Toast`; lỗi toàn cục do `AppGate` xử lý; đang tải dùng `Skeleton`; danh sách rỗng dùng
+  `EmptyState`.
 - **Quy ước tên:** component PascalCase không tiền tố; trang `<Tên>Page`, hộp thoại `<Tên>Dialog`, ngăn
-  `<Tên>Drawer`; hook `useXxx`. Không lưu token vào localStorage; localStorage chỉ dùng cho theme và lịch sử tìm kiếm
+  `<Tên>Drawer`; hook `useXxx`. Token lưu localStorage theo §6.6; localStorage còn dùng cho theme và lịch sử tìm kiếm
   (tối đa 10 — DEC-059).
 
 ### 7.7 Biến môi trường và script
 
 | Mục | Giá trị |
 |---|---|
-| `VITE_GOOGLE_CLIENT_ID` | Client id Google cho nút đăng nhập Google |
-| `npm run dev` | Vite dev server cổng 5173, proxy `/api` sang 8080 |
+| `VITE_API_BASE_URL` | http://localhost:8080; Google client credentials chỉ ở backend |
+| `npm run dev` | Vite dev server cổng 5173, gọi trực tiếp BE 8080 với CORS |
 | `npm run build` | `tsc -b && vite build` → `dist/` |
 | `npm run lint` | oxlint |
 | `npm run sync:design` | Chép CSS, font từ `docs/specs/design/handoff/css/` vào `src/shared/styles/` |
@@ -2186,93 +2081,68 @@ Các luồng dưới đây kiểm lại rằng skeleton đủ lớp/hàm và đ�
 2. [BE:user] `AuthService.register` kiểm REGISTRATION_PAUSED, email trùng, bắt đồng ý chính sách → lưu `users`
    (NONE) → `EmailVerificationService.sendVerification` → `TokenHasher` + `SmtpMailGateway` (magic link 1 giờ).
 3. [FE] chuyển `/register/verify`. Người dùng bấm link → `/verify-email?token=` → `POST /auth/verify-email` →
-   `EMAIL_VERIFIED`, mở phiên (`SessionService.open`) → trả access token + cookie refresh.
+   `EMAIL_VERIFIED`, mở phiên (`SessionService.open`) → trả TokenPair trong data để FE lưu localStorage.
 4. [FE] `AppGate` nhận `ONBOARDING_REQUIRED` → `/register/setup` → `completeSetup` → `PUT /me/setup` → `SETUP_COMPLETED`.
-5. Lần sau mở trang: `bootstrapSession()` (`shared/auth.ts`) → `POST /auth/refresh` → token mới (xoay vòng cookie).
+5. Lần sau mở trang: `bootstrapSession()` (`shared/auth.ts`) → `POST /auth/refresh` → TokenPair mới (xoay refresh token trong localStorage).
 
 ### 8.2 Đăng bài viết
 
-1. Frontend gọi `POST /posts`. `post.controller.PostController` gọi `post.service.interfaces.PostService` để tạo nháp, kiểm quyền qua `UserQueryService` và `GroupPostPolicy` nếu có nhóm.
-2. Khi yêu cầu gợi ý, `POST /posts/{id}/topic-suggestions` gọi `TopicSuggestionService`. `topic.service` kiểm điều kiện, giới hạn tần suất và gọi `AiService` theo FR-M05/M13.
-3. `POST /posts/{id}/submit` kiểm `canCreatePost()` và 1–3 Chủ đề; `ClassificationService` lưu phân loại và `TopicSuggestionService.recordFeedback` ghi phản hồi, cùng giao dịch. Admin được miễn quét hoặc AI_MODERATION tắt → áp ma trận ngay (đăng hoặc chờ nhóm) và chạy luồng xuất bản ở bước 5. Còn lại lưu PENDING chưa vào hàng chờ, commit và trả `PENDING_SCAN`; frontend hiện "Đang kiểm duyệt".
-4. `PostScanJob` (5 giây) chọn bài đó, gọi `AiService.scan` ngoài giao dịch (tiêu đề, chữ, poll, ảnh). Một giao dịch: `PostScanService.apply` kiểm bài còn PENDING, chưa xóa, `updated_at` đúng lúc đọc, rồi ghi trạng thái theo ma trận bên dưới (vào hàng chờ hệ thống/nhóm qua cờ của `posts`); `AI_OFF` lúc này coi như lỗi (BR-M03-21). Có finding thì `AiFindingsService.apply` (cảnh cáo AI, mục AI); thông báo gộp nếu bài bị AI từ chối kèm cảnh cáo (DEC-198).
-5. Luồng xuất bản (cùng giao dịch với thay đổi trạng thái): đặt `published_at` lần đầu, `needs_embedding`; `NotificationService` gửi POST_PUBLISHED cho tác giả và FOLLOWED_USER_NEW_POST cho follower đủ điều kiện theo DEC-215 (loại bài ẩn danh, người nhận thiếu quyền xem nội dung Private), chỉ khi xuất bản lần đầu.
-6. Sau commit: SSE `post.scan-completed` cho tác giả và SSE thông báo. `EmbeddingJob` tạo embedding sau; Trending chạy theo lịch của `discovery`.
-7. Sửa bài đã đăng: `update` đặt `rescan_requested_at`; `PostScanJob` quét lại; ≥ 0.5 → FLAGGED và mục AI vào vụ của bài (không tự từ chối); kết quả cũ (tác giả sửa tiếp trong lúc quét) bị bỏ.
+1. FE tạo/cập nhật nháp qua PostService. Owner service kiểm quyền qua UserQueryService/GroupPostPolicy và phân loại qua ClassificationService.
+2. Submit mở một transaction ghi nội dung/phiên bản và trạng thái chờ quét, trả envelope ngay. Không gọi AI trong request gửi bài.
+3. PendingScanJob nhận việc an toàn, gọi OpenAI SDK ngoài write transaction; tối đa hai lần quét mỗi phiên bản. Hết retry lỗi thì chuyển đúng hàng chờ thủ công theo FR, không quét vô hạn.
+4. Workflow mở bước transactional riêng, kiểm phiên bản/trạng thái trước khi áp kết quả. Ghi trạng thái, biện pháp/cảnh cáo nếu có, điểm, notification/emails bắt buộc cùng transaction; không để xuất bản đã commit nhưng thông báo bền chưa được ghi. Việc gọi AuditCommandService và phối hợp transaction/lỗi audit do module/workflow này quyết định, không do core áp đặt.
+5. Sau commit đẩy SSE. Embedding có trạng thái phục hồi riêng; Trending chạy lịch. Không thông báo trùng khi job chạy lại, chỉ gửi bài mới lần xuất bản đầu và người nhận đủ quyền/không lộ tác giả ẩn danh theo FR.
 
-| Ngữ cảnh | Điểm dưới 0.5 | 0.5 đến dưới 0.9 hoặc lỗi sau retry | Từ 0.9 | AI tắt hoặc Admin được miễn quét |
-|---|---|---|---|---|
-| Ngoài nhóm | Đăng | Chờ Mod hệ thống | Từ chối | Đăng |
-| Owner trong nhóm của mình | Đăng | Chờ Mod hệ thống | Từ chối | Đăng |
-| Người gửi trong nhóm, khác Owner | Theo công tắc duyệt trước | Chờ nhóm duyệt | Từ chối | Theo công tắc duyệt trước |
-
-Cột cuối xét **lúc gửi**. Bài đã PENDING mà tới lúc job chạy công tắc bị tắt thì đi theo cột "lỗi sau retry". Nguồn: FR-M03, FR-M08, FR-M11 (BR-M11-18/19/40), FR-M13. Kiểm quyền duyệt theo FR-M11.
+Ma trận FR giữ nguyên: ngoài nhóm/Owner điểm <0.5 thì đăng, 0.5–<0.9 hoặc lỗi hết retry vào hàng chờ hệ thống, >=0.9 từ chối; thành viên khác Owner theo duyệt nhóm khi điểm thấp và hàng chờ nhóm ở dải giữa; Admin được miễn theo FR. Không đổi luật nghiệp vụ khi chuyển sang job.
 
 ### 8.3 Upvote → điểm → huy hiệu → thông báo
 
-1. Controller của lệnh kiểm cờ GAMIFICATION_ENABLED (ngoại lệ ADMIN — §5.5) rồi chuyển request cho `ContentWorkflowService`.
-2. Workflow gọi `UpvoteService.toggle` kiểm quyền xem, khóa và lưu thêm/rút lượt. `PointsService` luôn cập nhật ±2 cho bài, ±1 cho bình luận nếu lượt thay đổi (không phụ thuộc cờ — FR-M12-08). Khi điểm tăng, `BadgeService.checkThresholds` với tổng mới trả huy hiệu vừa cấp.
-3. Workflow gọi `UpvoteBatchService` cho lượt đủ điều kiện, và `NotificationService` cho huy hiệu mới. `UpvoteBatchService` giữ cửa sổ 5 phút tính từ upvote mở cửa sổ (DEC-216). Ghi dữ liệu bắt buộc trong cùng giao dịch và đẩy SSE sau commit.
-4. `LeaderboardJob` (đầu mỗi giờ) gọi flow Reward ở §5.19. All-time làm mới mỗi giờ. Tuần/tháng hiển thị kỳ đã đóng gần nhất (DEC-242/243).
+1. Controller của lệnh chuyển request cho `ContentWorkflowService`.
+2. Workflow gọi `UpvoteService.setUpvoted` kiểm quyền và lưu thêm/rút lượt. Khi bật gamification, `PointsService` cập nhật ±2 cho bài, ±1 cho bình luận nếu lượt thay đổi. `BadgeService` trả huy hiệu vừa cấp nếu có.
+3. Workflow gọi `UpvoteBatchService` cho lượt đủ điều kiện, và `NotificationService` cho huy hiệu mới. `UpvoteBatchService` giữ cửa sổ 5 phút (DEC-216). Ghi dữ liệu bắt buộc trong cùng giao dịch và đẩy SSE sau commit.
+4. Job chốt kỳ gọi trực tiếp flow Reward ở §5.19. All-time làm mới mỗi 60 phút. Tuần/tháng hiển thị kỳ đã đóng gần nhất (DEC-242/243).
 
 ### 8.4 Báo cáo → xử lý → khiếu nại
 
 1. Gửi báo cáo qua `administration`. `ReportService` kiểm đối tượng qua service của module sở hữu và gom vào vụ OPEN.
-2. Mod nhận vụ rồi áp từng biện pháp bằng lệnh riêng (ẩn nội dung, xét cờ, cảnh cáo, ban, khóa/ẩn nhóm); mỗi lệnh một giao dịch qua `ModerationWorkflowService` → `CaseResolutionService`/`SanctionService` → `PostModerationService`, `AccountService`, `GroupService`, ghi audit. Vụ vẫn OPEN. Cảnh cáo người đang HEAVY → `BAN_REQUIRED`, Mod chuyển sang bước ban.
-3. Từ kết quả mỗi biện pháp, workflow gọi `PointsService` để trừ điểm nếu vi phạm trực tiếp (qua `markPointsDeducted`, DEC-113/241) và gửi thông báo cần ngay (ban, cảnh cáo). `conclude` chỉ nhận kết luận và lý do; lúc đó mới gửi REPORT_RESULT và thông báo chi tiết cho người bị báo cáo (SC-M08-004).
+2. Khi Mod kết luận vụ, `ModerationWorkflowService` gọi `CaseResolutionService`. `administration` gọi `PostModerationService` để cập nhật nội dung, `AccountService` để cập nhật hạn chế. Module/workflow gọi AuditCommandService theo transaction/thời điểm và cách xử lý lỗi mà luồng đó lựa chọn; core không buộc audit rollback cùng mọi nghiệp vụ.
+3. Từ kết quả trả về, workflow gọi `PointsService` để trừ điểm nếu vi phạm trực tiếp và gọi `NotificationService` để lưu thông báo đúng đối tượng. Mỗi nội dung chỉ trừ khi trạng thái cho phép (DEC-113/241).
 4. Khi duyệt khiếu nại, workflow gọi `AppealDecisionService` đảo biện pháp nếu được chấp nhận. Gọi `PointsService` hoàn điểm khi đủ điều kiện và `NotificationService` báo kết quả. Quyền nhận và thời hạn theo FR-M09. Các thao tác ghi bắt buộc commit cùng nhau.
 
 ### 8.5 Gửi tin nhắn
 
 1. Frontend giữ `POST /conversations/{id}/messages`. Controller của lệnh chuyển request cho `ChatWorkflowService`.
-2. Workflow gọi `MessageService` kiểm người gửi là thành viên hiện tại, đếm 30 tin/60 giây từ DB, lưu tin và đưa mốc đã đọc của người gửi tới tin này. Sau commit, gọi trực tiếp `ChatRealtime` để đẩy `chat.message` và `chat.read` tới thành viên hiện tại.
+2. Workflow gọi `MessageService` kiểm thành viên và lưu tin. Sau commit, gọi trực tiếp `ChatRealtimeService` để đẩy `chat.message`.
 3. Workflow gọi `MuteService` kiểm thiết lập, rồi gọi `NotificationService` để đẩy `notification.chat` nếu đủ điều kiện. Tin nhắn đã lưu được tải lại khi kết nối lại.
 4. `POST /conversations/{id}/read` cập nhật trạng thái đọc (không lùi mốc) qua service của `chat` và đẩy `chat.read` sau commit.
 
 ### 8.6 Bị ban giữa phiên
 
 1. `ModerationWorkflowService` gọi `SanctionService`. `SanctionService` cập nhật BANNED qua `AccountService`; `AccountService` gọi `SessionService` để thu hồi phiên. Workflow gọi `OwnerSuccessionService` chuyển quyền nếu cần và `NotificationService` lưu thông báo/xếp email ban.
-2. Thay đổi trạng thái xóa cache gate. Request tiếp theo của mọi phiên bị chặn ngay ở `RequestGateFilter` (phiên đã thu hồi → 401; khi người dùng đăng nhập lại thì BANNED theo allowlist §5.7.3). Sau commit, đẩy `session.revoked` và thông báo SSE phù hợp.
-3. Frontend (`AppGate` nhận `ACCOUNT_BANNED`) chuyển `/banned` (`BannedPage` đọc `GET /me/ban`). Tài khoản có thể đăng nhập vào màn hình này và gửi khiếu nại lệnh ban đang hiệu lực khi còn hạn (FR-M01/M09). Ban tạm hết hạn có hiệu lực ngay ở cổng chặn, `SanctionExpiryJob` đưa DB về ACTIVE trong vòng một phút.
+2. Sau commit, đẩy `session.revoked` và thông báo SSE phù hợp. Request tiếp theo đi qua `RequestGateFilter` và `AccountGate`.
+3. Frontend (`AppGate` đọc trạng thái BANNED của phiên/tài khoản theo API Contract, không code chuỗi trên wire) chuyển `/banned` (`BannedPage`). Tài khoản có thể đăng nhập vào màn hình này và gửi khiếu nại lệnh ban đang hiệu lực khi còn hạn (FR-M01/M09).
 
 ---
 
 ## 9. Quyết định kiến trúc và đề xuất còn mở
 
-Mục 1 và 6 đã được giải quyết bằng hướng gọi trực tiếp ở §5.19. Mục 2, 3, 9–13 đã chốt (v0.5, người dùng duyệt 2026-12-05). Mục 4, 5, 7, 8 là đề xuất đang áp dụng, chốt khi triển khai lát cắt tương ứng.
+Các lựa chọn backend được chốt ở [ADR-003](../adr/ADR-003-backend-implementation-decisions.md): Gradle/Java25/Boot4.2, Hibernate update, association/FK xuyên module, cascade hạn chế, common sở hữu ba bảng, chỉ đọc qua service, envelope HTTP code số, MapStruct/Lombok, OpenAI SDK/job hai lần, JWT/localStorage, Google popup, SSE và local hai origin/CORS. Không còn đề xuất ngoại lệ SQL hay quét AI trong request.
 
-| # | Nội dung | So với | Lý do |
-|---|---|---|---|
-| 2 | 10 bảng và một projection đổi module sở hữu trong code (Phụ lục A cột "Đổi?"): `upvotes`, `mentions` → post; `follows`, `bookmarks` → interaction; `user_warning_statuses` → user; `config_switches`, `moderation_logs`, `admin_logs` → common; `topic_trending_stats`, `tag_trending_stats` → discovery; `TopicSuggestionStat` → statistics | DB-SYS cột "Sở hữu" | Đã áp dụng. Xem vị trí entity/projection ở Phụ lục A. |
-| 3 | **Đã chốt (Q7).** SQL chỉ đọc cho `discovery`, `statistics.reward` (job bảng xếp hạng), `statistics.dashboard` | ADR-001 quy tắc 3 (addendum) | Mục 5.6 |
-| 4 | Một luồng SSE cho mỗi tab `GET /api/v1/stream` cho mọi loại sự kiện | QA-046 (`/chat/:id/stream`) | Giới hạn ~6 kết nối HTTP/1.1 mỗi máy chủ của trình duyệt; DEC-135 đã gom chat + thông báo vào SSE |
-| 5 | Đề xuất cho hàng chờ hệ thống: `administration` sở hữu nghiệp vụ duyệt và đọc hàng chờ, dữ liệu ở `posts`. Lệnh duyệt tích hợp đi qua `workflow`. | routes.md xếp màn hình vào M03 | Mod duyệt bài có thể kèm cảnh cáo — cả hai việc trong một giao dịch ở `administration`, `post` không phải gọi lên trên |
-| 7 | Đăng nhập Google bằng **ID token** (frontend lấy từ Google, backend kiểm) thay vì luồng chuyển hướng OAuth phía máy chủ | — (chưa có quyết định) | Hợp với SPA + JWT stateless, không cần session phía máy chủ |
-| 8 | Access token giữ trong bộ nhớ, refresh token trong cookie HttpOnly SameSite=Strict | DEC-017 chưa nói nơi lưu | An toàn trước XSS đánh cắp token dài hạn |
-| 9 | **Đã chốt (Q3, X2).** Việc gọi AI chạy lâu chuyển sang job theo trạng thái trong DB: `PostScanJob` 5 giây (gồm quét lại), `CommentScanJob` 30 giây, `EmbeddingJob` 1 phút. Request không chờ AI. Giữ đồng bộ: gợi ý Topic, tóm tắt, embedding câu truy vấn | DEC-034/099 chưa nói cơ chế chạy; v0.4 quét trong request | Request không bị giữ tới ~12 giây; chạy lặp an toàn nhờ kiểm trạng thái; vẫn không dùng event/`@Async` |
-| 10 | **Đã chốt (Q7, X1).** Entity được import xuyên module để **đọc** (JPQL join, projection, `@ManyToOne` chỉ đọc); ghi chỉ qua service của module sở hữu | ADR-001 quy tắc 3, v0.4 §5.4 mục 4 | Bỏ lớp record trung gian cho mọi lần đọc; luật nghiệp vụ vẫn không bị lách vì ghi đi qua owner |
-| 11 | **Đã chốt (X3, D1).** Cổng chặn đọc vai trò hiện tại và trạng thái phiên `sid` từ DB (cache ngắn, xóa khi đổi) | JWT 1 giờ mang vai trò | Giáng quyền, ban, đặt lại mật khẩu có hiệu lực ở request kế tiếp (BR-M10-08, FR-M01-09.03) |
-| 12 | **Đã chốt (Q1, Q2).** Gradle, Spring Boot 4.2.0, package `vn.ishare`; bỏ RabbitMQ và OAuth2 client | v0.4: Maven, Boot 4.1, package gốc cũ | Theo code đã khởi tạo |
-| 13 | **Đã chốt (Q4, Q5, Q6).** Mã lỗi riêng chỉ khi frontend xử lý khác; màn hình xử lý lỗi trước `AppGate`; giới hạn FR đếm từ DB | — | §6.5, §6.10 |
-
----
+Phạm vi còn mở: NFR/tải định lượng; batch/concurrency/lịch job; seed default; full-text/index đặc thù; payload lỗi chi tiết; association chiều ngược theo use case; TTL dọn dữ liệu chưa có FR; namespace/config naming; cấu hình triển khai. Quy tắc business đã có FR không mở lại vì đổi cơ chế kỹ thuật.
 
 ## 10. Các điểm rà soát và rủi ro
 
 | Mã | Nội dung | Đề xuất |
 |---|---|---|
 | OPEN-007 | Thư viện headless cho Dialog/Menu/Combobox… | Chọn giữa Base UI và React Aria khi dựng `shared/ui` |
-| A-01 | `posts.content` (DB-SYS) là một cột: lưu JSON Tiptap thì full-text cần chữ thuần | Hoặc chỉ mục biểu thức trên hàm tách chữ, hoặc thêm cột `content_text` bằng migration mới — cần chốt khi viết migration chỉ mục |
-| A-02 | Chỉ mục (HNSW, trigram, full-text, hàng chờ) chưa có trong DB-SYS | Viết Migration chỉ mục cùng lúc viết truy vấn |
+| A-01 | `posts.content` (DB-SYS) là một cột: lưu JSON Tiptap thì full-text cần chữ thuần | Hoặc chỉ mục biểu thức trên hàm tách chữ, hoặc đề xuất thêm content_text qua entity update hoặc bootstrap index riêng — cần chốt cùng truy vấn |
+| A-02 | Chỉ mục (HNSW, trigram, full-text, hàng chờ) chưa có trong DB-SYS | Chốt bootstrap chỉ mục đặc thù cùng truy vấn; không dùng Flyway |
 | A-03 | Giá trị mặc định 9 công tắc cấu hình khi khởi tạo | Đề xuất ở 5.21 — cần chốt |
 | A-04 | Đã đối chiếu với DEC-203 và QA-243 | `TopicSuggestionStat` là tỷ lệ Topic gợi ý được giữ, hạch toán theo thời điểm ghi feedback, hiển thị trên Admin Content Stats. |
 | A-05 | Đã đối chiếu với DEC-215, thay QA-043 | Theo dõi chỉ áp dụng cho người dùng và Topic. Chỉ theo dõi người dùng có thể sinh thông báo bài mới. |
 | A-06 | Chỗ chọn theme sáng/tối (UI-KIT để phase Coding quyết) | Theo hệ điều hành + công tắc trong menu tài khoản |
-| A-07 | Giới hạn gửi tin nhắn đã chốt theo FR (§6.10, đếm từ DB). FR không đặt giới hạn cho gửi báo cáo và đăng bài | Chỉ thêm nếu Phase 7 (NFR) yêu cầu |
-| A-08 | **Đóng.** Spring Boot 4.2.0 theo `build.gradle` (Q1). TypeScript 7 của template Vite: hạ về 6.x nếu công cụ nào chưa hỗ trợ | — |
-| A-10 | `build.gradle` lệch ARCH: toolchain Java 25 (ARCH ghi 21), có Lombok và MapStruct (§4.1 ghi không dùng), có `starter-rabbitmq`, `starter-security-oauth2-client` (Q2: bỏ), chưa có Flyway, `flyway-database-postgresql` | Sửa ở nhánh code: bỏ RabbitMQ/OAuth2 client, thêm Flyway. Java 25 hay 21, giữ hay bỏ Lombok/MapStruct: nhóm chốt khi dựng lát cắt đầu (xem `review-v0.5/downstream-changes.md`) |
-| A-11 | `PostScanJob` xử lý tuần tự: nhiều bài chờ cùng lúc thì bài cuối chờ lâu (mỗi lần gọi AI tới ~12 giây khi thử lại) | Lấy lô nhỏ mỗi lượt; nếu đo thấy chậm, gọi AI song song có giới hạn bằng executor virtual thread trong job (không phải `@Async`) |
-| A-12 | Hai route mới chưa có trong `routes.md`: `/p/:id/review`, `/mod/users/:id` | Bổ sung khi sửa bàn giao UI (`downstream-changes.md`) |
+| A-07 | Giới hạn chưa có FR cần NFR; chat đã chốt 30 tin/60 giây theo người gửi–cuộc trò chuyện | Giữ FR-M16-05.05, không mở lại |
+| A-08 | Backend đã chốt Java25/Boot4.2.0; frontend version ngoài Q&A | Kiểm bộ dependency bằng build, không hạ backend theo đề xuất cũ |
 | A-09 | SSE hub, rate limiter, cache công tắc đều trong bộ nhớ → chỉ đúng với **một** instance | Đã chấp nhận ở DEC-135; nhiều instance thì thay bằng Redis/Postgres LISTEN-NOTIFY, không đổi ranh giới module |
 | OPEN-003/004/005/006/008 | Chặn/báo cáo chat; xuất CSV; theo dõi sự kiện; SSR; chính sách riêng tư chi tiết | Giữ nguyên trạng thái OPEN, skeleton không chặn việc thêm sau |
 | R-01 | Tài liệu này là **thiết kế**, chưa có code chạy thử | Khi khởi tạo dự án, test kiến trúc ArchUnit (§5.23) và smoke test `GET /api/v1/config/public` là chốt kiểm đầu tiên |
@@ -2281,15 +2151,12 @@ Mục 1 và 6 đã được giải quyết bằng hướng gọi trực tiếp �
 
 ## 11. Trình tự triển khai
 
-Lát cắt đọc config dùng lời gọi trực tiếp qua bốn layer. Một lát cắt mở đầu dùng để kiểm tra cách chạy. Cây lớp ở §5.7–5.18 định hướng triển khai đầy đủ theo từng luồng.
-
-1. Duyệt phiên bản này và chốt riêng những đề xuất ảnh hưởng đến slice sắp làm ở §9. Viết OpenAPI cho các luồng ưu tiên dựa trên FR và §6.
-2. Dùng project Gradle đã có tại `source/backend` (`vn.ishare`). Sửa `build.gradle` theo §10 A-10. Dùng PostgreSQL/pgvector, Flyway và JPA validate. Tạo `common` theo nhu cầu của lát cắt đầu tiên. Chạy `GET /api/v1/config/public` từ controller đến dữ liệu seed. Thêm kiểm ranh giới và ghi lại kết quả `./gradlew test` (Windows: `gradlew.bat test`).
-3. Làm tiếp một luồng xác thực (gồm cổng chặn kiểm `sid` và vai trò) và một luồng tạo nháp/gửi bài qua `user`, `topic` và `post`, với `PostScanJob`; bổ sung `ai` theo luồng thực tế và giả lập nhà cung cấp trong test local. Xác nhận rollback, chạy lặp job, quyền nhóm tùy chọn và luật đọc entity/ghi qua owner.
-4. Triển khai `workflow` cùng lệnh đầu tiên có tác động qua nhiều module. Hoàn thiện chức năng Must của `interaction`, `administration`, tìm kiếm của `discovery` và thông báo của `notification`. Tiếp theo thực hiện nhóm, chat, bảng tin/trending và thống kê theo MoSCoW và phụ thuộc thực tế. Kiểm chứng rollback chung và việc chạy lại tác vụ nền trước khi nối các luồng điểm, kiểm duyệt và thông báo.
-5. Dựng frontend theo §7 khi có hợp đồng API của lát cắt tương ứng; bàn giao theo chiều dọc FE/BE. Thực hiện Phase 7 (NFR) song song. Báo cáo kết quả chạy trên DB trống ở đợt triển khai mã nguồn.
-
----
+1. Dùng ADR-003 làm baseline đã chốt; cụ thể hóa OpenAPI từng use case với envelope và DTO riêng. Không coi cập nhật tài liệu là code đã triển khai.
+2. Giữ source/backend một Gradle project Java25/Boot4.2.0. Đồng bộ dependencies/env với các quyết định (bỏ broker/outbox, giữ SDK/Lombok/MapStruct/OAuth client), chưa tự đổi namespace/property naming.
+3. PostgreSQL local có extension cần thiết; Hibernate update tạo bảng/FK từ annotation. Seed theo owner và chạy GET /api/v1/config/public qua bốn layer; gradlew.bat test hoặc ./gradlew test kiểm schema và ranh giới entity/service riêng.
+4. Làm xác thực/OAuth popup, localStorage/CORS hai origin và luồng nháp/gửi bài trạng thái chờ. Giả lập OpenAI SDK trong test, kiểm tối đa hai lần, kết quả cũ, race và phục hồi job.
+5. Thêm workflow xuyên module; gây lỗi điểm/notification để chứng minh rollback chung, idempotent upvote và SSE sau commit. Discovery/statistics chỉ đọc qua service batch, không SQL xuyên owner.
+6. Nối FE theo envelope, popup postMessage exact origin/source và token refresh liên tab. Đo tải bằng dữ liệu demo/người dùng ảo sau khi định lượng NFR. Domain/TLS/deploy để sau.
 
 ## Phụ lục
 

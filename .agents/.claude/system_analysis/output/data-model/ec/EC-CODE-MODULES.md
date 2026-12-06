@@ -1,12 +1,12 @@
 ---
 ma_tai_lieu: EC-CODE-MODULES
-phien_ban: 0.1
-trang_thai: Bản đề xuất — chưa chốt
-ngay: 2026-12-01
-nguon: ADR-001 (Proposed, 2026-12-01); EC-SYS v1.0; CD-SYS v1.0; DB-SYS v1.0
+phien_ban: 0.2
+trang_thai: Ownership đã chốt theo ADR-003; góc nhìn phân tích, chưa phải code
+ngay: 2026-12-03
+nguon: ADR-001 và ADR-003 (Q&A, 2026-12-03); EC-SYS v1.0; CD-SYS v1.0; DB-SYS v1.0
 pham_vi: Phân nhóm EC theo module code; đối chiếu CD và DB; không sửa mô hình gốc
 ---
-# Đề xuất phân chia lớp thực thể theo module code của iShare
+# Phân chia lớp thực thể theo module code của iShare
 
 <!-- [Vietnamese Doc] Tài liệu theo yêu cầu của người dùng; các bảng dữ liệu được lấy từ mô hình đã chốt. -->
 
@@ -14,11 +14,11 @@ pham_vi: Phân nhóm EC theo module code; đối chiếu CD và DB; không sửa
 
 Tài liệu này tạo một góc nhìn EC theo module code của modular monolith, để dùng khi tổ chức package và trình bày báo cáo. Chỉ thay cách nhóm và nhãn sở hữu code. Tên lớp, nhóm lớp, thuộc tính, thuộc tính dẫn xuất, ràng buộc, các đầu quan hệ, bội số, loại quan hệ và mã truy vết đều lấy nguyên từ EC đã chốt. Không trích danh từ lại, không gộp hoặc tách thực thể và không thêm lớp kỹ thuật.
 
-Phần thực hiện lần này là **bản đề xuất EC**. CD và DB được đọc để kiểm tra tính liên tục và lập bảng ánh xạ; chưa viết lại các tài liệu CD/DB hay sửa EC-Mxx/EC-SYS. Các trạng thái đã chốt và quyết định cũ được giữ nguyên.
+Góc nhìn CODE-MODULES đồng bộ ownership với CD/DB và ADR-003. Giữ nguyên dữ liệu phân tích EC/CD/DB-SYS và Mxx; chỉ đổi nhãn owner code.
 
 | Nguồn | Vai trò |
 | --- | --- |
-| [ADR-001](../../../../../../../Report/ADR-001-chia-module-he-thong.md) | Đầu vào kiến trúc mới, trạng thái Proposed; không coi là bằng chứng code đã thực thi |
+| [ADR-001](../../adr/ADR-001-chia-module-he-thong.md) | Đầu vào kiến trúc đã chốt, cập nhật ADR-003; không là bằng chứng code đã thực thi |
 | [EC-SYS v1.0](EC-SYS.md) | Nguồn chính của 74 lớp, 280 thuộc tính, 16 lớp liên kết và 146 quan hệ sau hợp nhất |
 | [CD-SYS v1.0](../cd/CD-SYS.md) | 74 lớp; 342 dòng thuộc tính có kiểu, 54 enum, 134 thuộc tính đối tượng; 134 quan hệ thành phần–toàn thể và 12 quan hệ giữ nguyên |
 | [DB-SYS v1.0](../db/DB-SYS.md) | 74 bảng ứng viên; loại 9, còn 65 bảng và 405 dòng cột trong lược đồ cuối |
@@ -27,29 +27,17 @@ Phần thực hiện lần này là **bản đề xuất EC**. CD và DB đượ
 
 Các bảng EC-M01…EC-M16 v1.1 đã được hợp nhất ở EC-SYS. Chọn bản hệ thống làm tập dữ liệu chuẩn để không đưa trở lại các lớp/quan hệ trùng trước hợp nhất. Các mã `FR-Mxx`, `BR-Mxx`, `R-Mxx-nn` vẫn mang mã BA; không đổi chúng sang tên package code.
 
-**Giới hạn xác minh code:** tại thời điểm đọc workspace, `source/backend/src` và `source/frontend` đều có 0 file nguồn. Các tệp build/bin hiện có không chứng minh ranh giới module trong source. Vì vậy, tài liệu chỉ kết luận về mô hình và đề xuất phân chia; chưa khẳng định implementation tuân thủ ADR.
+**Giới hạn xác minh code:** đây là góc nhìn phân tích và ownership; scaffold đã có nhưng chưa chứng minh các module tuân thủ thiết kế này. Không dùng số file nguồn của lần khảo sát cũ làm trạng thái workspace hiện tại.
 
 ## 2. Nhận xét kiến trúc và các phương án
 
-### 2.1 Những điểm chưa thể suy ra chỉ từ việc đổi module
+### 2.1 Quyết định Q&A cập nhật 2026-12-03
 
-- ADR §2.2 liệt kê **12 package tổng cộng: 11 module nghiệp vụ và common**. Cụm “12 module + common” ở §3 không khớp danh sách; tài liệu này dùng đúng 12 tên thực sự được liệt kê.
-- Quan hệ dữ liệu xuyên module vẫn tồn tại trong modular monolith. Không xóa quan hệ hoặc FK để làm sơ đồ trông như không có phụ thuộc vòng. Quan hệ EC/CD không phải mũi tên gọi service.
-- Giữ nguyên mọi thuộc tính CD rồi chuyển nguyên các lớp sang Java package **không tự bảo đảm** phân tầng ADR. Ví dụ User.bookmarks → interaction, User.notificationSetting → notification và User.earnedBadges → statistics đều đi lên tầng; AiDecisionLog.post → post cũng đi lên tầng. Đây là xung đột với cách hiện thực trực tiếp mô hình, không phải lý do sửa EC.
-- ADR chưa quy định đủ chiều phối hợp: post → topic khi gán phân loại nhưng topic cũng cần dữ liệu Post; ai lưu liên kết nội dung nhưng post gọi ai; notification nhận event từ statistics/chat nhưng có quan hệ tới chúng. Quy tắc DIP hiện nêu riêng post–group chưa bao phủ hết các trường hợp.
-- Không có căn cứ “mọi quan hệ 1–1 sau khi cùng module thì phải gộp”: User–Profile và các cặp khác đã được chốt tách riêng ở MD-14. Giữ nguyên kể cả sau khi cùng chủ sở hữu code.
+11 module nghiệp vụ + common, workflow kỹ thuật. Common sở hữu ba lớp AdminLog/ModerationLog/ConfigSwitch; không đổi thuộc tính/quan hệ gốc. Entity được tham chiếu xuyên module để Hibernate update tạo FK, chỉ hai chiều khi cần; cascade hạn chế trong module, không xuyên module. Đồ thị entity khác đồ thị gọi service, service vẫn chỉ truy cập dữ liệu owner khác qua service. Không event/outbox/broker và không SQL xuyên module. Xem [ADR-003](../../adr/ADR-003-backend-implementation-decisions.md).
 
-### 2.2 Các cách phân chia đã cân nhắc
+### 2.2 Phương án đã cân nhắc
 
-| Phương án | Hiệu năng | Độ phức tạp / bảo trì | Phân quyền và ranh giới | Kết luận |
-| --- | --- | --- | --- | --- |
-| A. Giữ nhóm 16 BA; thêm mapping ở ngoài | Không đổi truy vấn hay lưu trữ | Ít thay tài liệu nhưng sơ đồ báo cáo và package khó đối chiếu; vote/follow vẫn tản mạn | Cần kiểm soát truy cập chéo như hiện tại; chưa giải quyết ownership code | Giữ làm lịch sử/truy vết, không chọn làm góc nhìn code mới |
-| B. Một bản phân nhóm EC theo ownership code, bảo toàn dữ liệu; common chỉ có cổng kỹ thuật | Không đổi schema hoặc thuật toán; chưa có phép đo để kết luận nhanh/chậm hơn | Có thêm mapping và adapter/port, nhưng mỗi lớp một owner; không nhân bản mô hình | Luật audit, email, config nằm ở chủ nghiệp vụ; cổng common không cho caller vượt quyền | Đề xuất dùng trong tài liệu này |
-| C. Chuyển cả lớp audit/config/email vào common theo tiện ích dùng chung | Không có lợi ích hiệu năng được chứng minh từ đổi package | Ít cổng trung gian ban đầu; common chứa nhiều quan hệ tới module tầng trên và trở thành điểm kết dính | Dễ trộn luật xem audit, quyền chỉnh config và quy tắc email với hạ tầng; trái nguyên tắc common chỉ kỹ thuật nếu bê nguyên nghiệp vụ vào | Không chọn trong bản đề xuất; ADR cần làm rõ writer và data owner |
-
-**Quy tắc đọc đề xuất:** module sở hữu dữ liệu chịu trách nhiệm repository và thay đổi trạng thái; module phát sinh nghiệp vụ có thể đề nghị thay đổi qua API/port. Không suy ra rằng statistics được ghi trực tiếp users.total_points hoặc administration được ghi trực tiếp user_warning_statuses. common cung cấp hợp đồng kỹ thuật không có import lớp nghiệp vụ tầng trên; adapter của module sở hữu thực thi hợp đồng. Đây là hướng phối hợp được đề xuất, chưa phải adapter đã triển khai.
-
-**Giới hạn của yêu cầu bảo toàn:** báo cáo EC/CD/DB có thể giữ nguyên toàn bộ mô hình và chỉ đổi nhóm. Chưa thể đồng thời tuyên bố chuyển nguyên mọi object field CD vào entity Java và bảo đảm đồ thị import không vòng theo ADR. Cách biểu diễn runtime qua API, port, ID/DTO hay mapping persistence cần một thiết kế triển khai riêng; bản này không tự thay thế các thuộc tính CD bằng ID/DTO.
+Owner audit/config ở administration giúp tập trung quản trị nhưng cần cổng đảo chiều; Q&A chọn common để giữ truy cập tầng dưới trực tiếp. Đổi owner không chứng minh hiệu năng tăng. Giữ nguyên mô hình BA SYS/Mxx, chỉ cập nhật góc nhìn CODE-MODULES; không gộp User/Profile hay tái tạo bảng dẫn xuất đã loại.
 
 ## 3. Danh sách module code và truy vết BA
 
@@ -57,7 +45,7 @@ Các số quan hệ ngoài dưới đây đếm số quan hệ chạm module, v�
 
 | Module | Tên | Lớp | Thuộc tính EC | Quan hệ nội bộ | Quan hệ ngoài | Bảng DB cuối | Các lớp sở hữu |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| [common](#ec-code-common) | Nền kỹ thuật dùng chung | 0 | 0 | 0 | 0 | 0 | Không có lớp nghiệp vụ |
+| [common](#ec-code-common) | Nền kỹ thuật dùng chung | 3 | 10 | 1 | 17 | 3 | AdminLog, ModerationLog, ConfigSwitch |
 | [user](#ec-code-user) | Tài khoản và hồ sơ | 8 | 42 | 7 | 47 | 8 | User, Profile, LoginSession, MagicLink, ReactivationCode, PolicyVersion, PolicyConsent, UserWarningStatus |
 | [topic](#ec-code-topic) | Chủ đề, Tag và gán phân loại | 8 | 8 | 7 | 11 | 8 | Topic, Tag, PostTopic, PostTag, TopicSuggestion, TopicSuggestionFeedback, SuggestedTopic, ChosenTopic |
 | [post](#ec-code-post) | Bài viết, bình luận và upvote | 9 | 65 | 12 | 30 | 9 | Post, Comment, PostAttachment, PostRevision, Poll, PollOption, PollSelection, Upvote, Mention |
@@ -67,10 +55,10 @@ Các số quan hệ ngoài dưới đây đếm số quan hệ chạm module, v�
 | [notification](#ec-code-notification) | Thông báo | 6 | 13 | 1 | 19 | 6 | Notification, NotificationEmail, NotificationSetting, CountedUpvoter, MutedPost, MutedConversation |
 | [chat](#ec-code-chat) | Nhắn tin | 5 | 14 | 5 | 6 | 5 | Conversation, ConversationMember, Message, ChatMemberProposal, ChatJoinRequest |
 | [ai](#ec-code-ai) | Tích hợp và kết quả AI | 2 | 9 | 0 | 3 | 2 | AiDecisionLog, PostSummary |
-| [administration](#ec-code-administration) | Quản trị và kiểm duyệt | 13 | 56 | 14 | 42 | 13 | Report, ReportCase, ReportEvidence, Warning, Ban, Appeal, AppealEvidence, AdminLog, ModerationLog, ConfigSwitch, Banner, BannerDismissal, Proposal |
+| [administration](#ec-code-administration) | Quản trị và kiểm duyệt | 10 | 46 | 9 | 33 | 10 | Report, ReportCase, ReportEvidence, Warning, Ban, Appeal, AppealEvidence, Banner, BannerDismissal, Proposal |
 | [statistics](#ec-code-statistics) | Khen thưởng và thống kê | 13 | 39 | 2 | 13 | 5 | Badge, EarnedBadge, EarnedTitle, Leaderboard, LeaderboardEntry, UserStat, PostStat, CommentStat, ReportStat, WarningStat, BanStat, AppealStat, TopicSuggestionStat |
 
-**Tổng:** 74 lớp, 280 thuộc tính EC; 51 quan hệ nội bộ + 95 quan hệ xuyên module = 146 quan hệ; 65 bảng DB cuối. Phân nhóm lại không nhằm làm số lớp của mọi module bằng nhau: số lớp không đo được đầy đủ khối lượng code, kiểm thử hoặc độ khó nghiệp vụ.
+**Tổng:** 74 lớp, 280 thuộc tính EC; 47 quan hệ nội bộ + 99 quan hệ xuyên module = 146 quan hệ; 65 bảng DB cuối. Phân nhóm lại không nhằm làm số lớp của mọi module bằng nhau: số lớp không đo được đầy đủ khối lượng code, kiểm thử hoặc độ khó nghiệp vụ.
 
 | Module BA | Lớp sở hữu cũ | Đích theo lớp |
 | --- | --- | --- |
@@ -81,9 +69,9 @@ Các số quan hệ ngoài dưới đây đếm số quan hệ chạm module, v�
 | [M05](EC-M05.md) | 10 | discovery: TagTrendingStat, TopicTrendingStat; topic: ChosenTopic, PostTag, PostTopic, SuggestedTopic, Tag, Topic, TopicSuggestion, TopicSuggestionFeedback |
 | [M06](EC-M06.md) | 1 | discovery: PostSearchStat |
 | [M07](EC-M07.md) | 7 | interaction: Follow; notification: CountedUpvoter, MutedConversation, MutedPost, Notification, NotificationEmail, NotificationSetting |
-| [M08](EC-M08.md) | 7 | administration: Ban, ModerationLog, Report, ReportCase, ReportEvidence, Warning; user: UserWarningStatus |
+| [M08](EC-M08.md) | 7 | administration: Ban, Report, ReportCase, ReportEvidence, Warning; common: ModerationLog; user: UserWarningStatus |
 | [M09](EC-M09.md) | 2 | administration: Appeal, AppealEvidence |
-| [M10](EC-M10.md) | 5 | administration: AdminLog, Banner, BannerDismissal, ConfigSwitch, Proposal |
+| [M10](EC-M10.md) | 5 | administration: Banner, BannerDismissal, Proposal; common: AdminLog, ConfigSwitch |
 | [M11](EC-M11.md) | 4 | group: Group, GroupJoinBlock, GroupJoinRequest, GroupMember |
 | [M12](EC-M12.md) | 6 | post: Upvote; statistics: Badge, EarnedBadge, EarnedTitle, Leaderboard, LeaderboardEntry |
 | [M13](EC-M13.md) | 3 | ai: AiDecisionLog, PostSummary; statistics: TopicSuggestionStat |
@@ -93,7 +81,7 @@ Các số quan hệ ngoài dưới đây đếm số quan hệ chạm module, v�
 
 ## 4. Các quyết định phân nhóm cần đọc trước
 
-Đây là đề xuất của tài liệu, không ghi đè các MD/DD đã chốt và không tự sửa ADR.
+Ownership áp dụng quyết định Q&A/ADR-003, không ghi đè dữ liệu nghiệp vụ MD/DD.
 
 | Mã đề xuất | Phân nhóm | Căn cứ, giới hạn và cách bảo toàn |
 | --- | --- | --- |
@@ -103,8 +91,8 @@ Các số quan hệ ngoài dưới đây đếm số quan hệ chạm module, v�
 | P-04 | Mention → post; gợi ý @mention → discovery | Giữ Mention.notifiedAt và R-M01-06/07/08: người được nhắc và vị trí trong bài/bình luận. Không tạo lớp MentionSuggestion, không xóa quan hệ tới User. |
 | P-05 | TopicSuggestion/Feedback/SuggestedTopic/ChosenTopic → topic | AI cung cấp kết quả; dữ liệu gợi ý đã được dùng, trạng thái stale và phản hồi lựa chọn gắn với phân loại. Không chuyển các liên kết này sang ai chỉ vì có AI tham gia. |
 | P-06 | TopicTrendingStat/TagTrendingStat/PostTrendingStat/PostSearchStat → discovery | Giữ kế thừa R-M05-15/16, R-M14-01, R-M06-01 và thuộc tính dẫn xuất. PostSearchStat vẫn có ở EC/CD nhưng bảng đã bị loại ở DB. |
-| P-07 | AdminLog/ModerationLog → administration.system; common cung cấp cổng append | ADR định vị thao tác ghi audit ở common, chưa chỉ rõ chủ sở hữu hai lớp hiện có. Đề xuất phân biệt writer kỹ thuật với data owner để giữ common không chứa mô hình nghiệp vụ. Giữ riêng hai lớp, mọi quan hệ đích và quyền xem theo FR; không gộp thành AuditLog mới. |
-| P-08 | ConfigSwitch/Banner/BannerDismissal/Proposal → administration.system | common chỉ có cổng đọc config; không sở hữu quyền chỉnh, lời mời vai trò hoặc lượt đóng banner. User và các module tầng dưới không gọi trực tiếp administration để đọc config. |
+| P-07 | AdminLog/ModerationLog → common theo ADR-003 | Q&A đã chốt common là owner; administration giữ quyền đọc log và nghiệp vụ quản trị. Giữ riêng hai lớp, mọi quan hệ đích và quyền xem theo FR; không gộp thành AuditLog mới. |
+| P-08 | ConfigSwitch → common; Banner/BannerDismissal/Proposal → administration.system | common sở hữu config và cung cấp service; administration kiểm quyền chỉnh. Lời mời vai trò và lượt đóng banner vẫn ở administration. User và các module tầng dưới không gọi trực tiếp administration để đọc config. |
 | P-09 | NotificationEmail và NotificationSetting → notification | SMTP/cron ở common là cơ chế gửi, không đổi owner của bản ghi hàng đợi hay cài đặt. Không thêm EmailQueue thay NotificationEmail, không chuyển mute sang interaction/chat. |
 | P-10 | TopicSuggestionStat → statistics.dashboard | Lớp tổng hợp đo tỷ lệ được giữ lại phục vụ thống kê; quan hệ phụ thuộc R-M13-04 tới TopicSuggestionFeedback giữ nguyên. Đây là lựa chọn bổ sung chi tiết cho ADR; không phải đổi cách tính hoặc sinh bảng mới. |
 | P-11 | PostSummary/AiDecisionLog → ai; embedding vẫn ở Post | Giữ R-M13-01/02/03. Liên kết dữ liệu ai–post không có nghĩa ai service phải gọi trực tiếp post tầng trên. Cần port/adapter hoặc thiết kế mapping khi hiện thực; không đổi mô hình ở bản này. |
@@ -122,23 +110,72 @@ Mỗi thuộc tính được định nghĩa đầy đủ đúng một lần tạ
 
 ### 5.1 `common` — Nền kỹ thuật dùng chung
 
-Cung cấp upload, SSE, SMTP/cron, rate limit, tiện ích thời gian và các cổng kỹ thuật ghi audit, đọc cấu hình, claim. Đề xuất không gán lớp nghiệp vụ hiện có cho common; không tạo lớp mới cho từng tiện ích.
+Sở hữu AdminLog, ModerationLog, ConfigSwitch theo ADR-003; cung cấp upload/SSE/SMTP/rate limit/claim. Quyền chỉnh cấu hình và xem log thuộc administration; không tạo thực thể mới cho tiện ích.
 
 #### 5.1.1 Lớp sở hữu
 
-Không có lớp thuộc tập EC đã chốt được gán cho module này. Không tạo thêm Upload, SseHub, RateLimit, ClaimQueue hay AuditLog như thực thể. Các tiện ích/cổng kỹ thuật là thành phần code, không phải lớp EC được phát hiện mới.
+| Lớp | Tên tiếng Việt | Nhóm | Sở hữu | Mô tả | Thuộc tính | Nguồn | Module tham chiếu | Sở hữu code | Package đề xuất |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| AdminLog | Mục nhật ký thao tác Admin | Thực thể | M10 | Một thao tác làm đổi dữ liệu của Admin hoặc một lần đổi vai trò; chỉ ghi thêm, giữ vĩnh viễn | actionType, reason, createdAt, isBySystem | M10: FR-M10-14.01, FR-M10-14.06, FR-M10-14.07 | M05 | common | common |
+| ModerationLog | Dòng nhật ký kiểm duyệt | Thực thể | M08 | Một thao tác kiểm duyệt của Mod, Admin hoặc AI, giữ vĩnh viễn | actionType, reason, createdAt, isByAi | M08: FR-M08-16.01, FR-M08-16.02, FR-M08-16.05 | M05, M15 | common | common |
+| ConfigSwitch | Công tắc cấu hình | Thực thể | M10 | Một trong chín công tắc của cấu hình hệ thống (công tắc AI tổng, ba công tắc AI riêng, chế độ bảo trì, tạm dừng đăng ký, ba cờ tính năng), Admin bật, tắt lúc hệ thống đang chạy; các module khác đọc trạng thái | name, status | M10: FR-M10-09.01, FR-M10-10.01, FR-M10-11.01, FR-M10-12.01 | — | common | common |
 
 #### 5.1.2 Thuộc tính của các lớp sở hữu
 
-Không có thuộc tính EC.
+| Lớp | Thuộc tính | Tên tiếng Việt | Tính chất | Căn cứ | Ràng buộc nguồn nêu | Nguồn | Ghi chú | Ý nghĩa |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| AdminLog | actionType | Thao tác | Lưu | Nguồn nêu | Gửi đề xuất làm Mod, làm Admin; chấp nhận đề xuất; giáng cấp Mod; thu hồi vai trò Admin; tự từ chức; thu hồi vai trò Mod do bị ban; đổi mỗi công tắc cấu hình; đặt, sửa, gỡ banner; cảnh cáo, bỏ cảnh cáo AI, ban, gỡ ban, ẩn nội dung, ẩn, khóa, mở khóa nhóm, kết luận vụ báo cáo, kết luận khiếu nại; thêm, gộp, xóa Topic; vô hiệu hóa, kích hoạt lại Tag; đổi Topic, Tag trên bài người khác (FR-M10-14.02, FR-M10-14.06, FR-M10-14.07); không ghi việc xem, nhận, nhả vụ hay khiếu nại, việc Admin làm như người dùng thường và quyết định của AI (FR-M10-14.05, FR-M10-14.08) | M10: FR-M10-14.01, FR-M10-14.02, FR-M10-15.05 | Lọc theo loại thao tác (FR-M10-15.05); M05 ghi thêm, gộp, xóa Topic (EC-M05); M09 đọc các mục đổi vai trò để tính Appeal.roleAtAction (EC-M09) | Loại thao tác Admin (đề xuất, giáng cấp, thu hồi vai trò, đổi cấu hình…) |
+| AdminLog | reason | Lý do | Lưu | Nguồn nêu | Tùy chọn; với thao tác mà module gốc bắt buộc lý do thì lấy đúng lý do đó (BR-M10-23, FR-M10-14.09) | M10: FR-M10-14.01, FR-M10-14.09 | — | Lý do kèm thao tác, nếu có |
+| AdminLog | createdAt | Thời điểm | Lưu | Nguồn nêu | Lúc thao tác hoàn tất và được ghi nhận (TN:Thời điểm (của mục nhật ký)); hiển thị theo giờ Việt Nam, mục mới nhất trước (BR-M10-23); không sửa, không xóa, giữ vĩnh viễn (BR-M10-22) | M10: FR-M10-14.01, FR-M10-15.01, FR-M10-15.04 | Tên createdAt như ModerationLog.createdAt của EC-M08 | Thời điểm thao tác được ghi |
+| AdminLog | isBySystem | Người làm là Hệ thống | Lưu | Nguồn nêu | Đúng khi Mod mất vai trò do bị ban (FR-M10-14.07, BR-M10-21) | M10: FR-M10-14.07, BR-M10-21 | Khi đúng thì mục nhật ký không có người làm là tài khoản (bước 3); cùng cách ModerationLog.isByAi của EC-M08 | Do hệ thống tự làm (Mod mất vai trò vì bị ban) |
+| ModerationLog | actionType | Loại thao tác | Lưu | Nguồn nêu | Cảnh cáo, bỏ cảnh cáo do AI ra, ban, gỡ ban, ẩn nội dung, ẩn nhóm, khóa nhóm, mở khóa nhóm, kết luận vụ, vô hiệu hóa Tag, kích hoạt lại Tag, đổi Topic hoặc Tag trên bài người khác (BR-M08-39); không ghi việc nhận, nhả vụ (FR-M08-16.07) | M08: FR-M08-16.01, FR-M08-16.02, FR-M08-16.05, BR-M08-39 | Tên actionType như EC-M05 đã tham chiếu | Loại thao tác kiểm duyệt (cảnh cáo, ban, ẩn, khóa…) |
+| ModerationLog | reason | Lý do | Lưu | Nguồn nêu | — | M08: FR-M08-16.01 | — | Lý do thao tác |
+| ModerationLog | createdAt | Thời điểm | Lưu | Nguồn nêu | Dòng nhật ký giữ vĩnh viễn, không sửa, không xóa (BR-M08-40) | M08: FR-M08-16.01, FR-M08-16.03, FR-M08-16.06 | Tên createdAt như EC-M05 đã tham chiếu | Thời điểm thao tác |
+| ModerationLog | isByAi | Người làm là AI | Lưu | Nguồn nêu | Người làm là Mod, Admin hoặc AI (BR-M08-39) | M08: FR-M08-16.01, BR-M08-39 | Khi đúng thì dòng nhật ký không có người làm là tài khoản (bước 3) | Do AI thực hiện |
+| ConfigSwitch | name | Tên công tắc | Lưu | Nguồn nêu | Đúng chín công tắc: công tắc AI tổng; ba công tắc AI riêng Search, Moderation, Topic suggestion; chế độ bảo trì; tạm dừng đăng ký; ba cờ tính năng Group, Chat, Gamification (FR-M10-09.01, FR-M10-12.03, BR-M10-12, BR-M10-19); không có công tắc dịch vụ email, công tắc riêng cho tóm tắt AI, cờ cho module khác (BR-M10-12, BR-M10-15, BR-M10-19); không tạo thêm, không xóa (ma trận CRUD) | M10: FR-M10-09.01, FR-M10-12.03, BR-M10-12, BR-M10-19 | Phân biệt các công tắc; M01, M03, M04, M05, M06, M08, M11, M12, M13, M16 đọc đúng công tắc của mình (mục Giao tiếp) | Tên công tắc |
+| ConfigSwitch | status | Trạng thái | Lưu | Nguồn nêu | Bật, Tắt (TN:Trạng thái của công tắc cấu hình); khởi tạo: công tắc AI và ba cờ tính năng Bật, chế độ bảo trì và tạm dừng đăng ký Tắt (BR-M10-26); áp dụng cho mọi thao tác sau thời điểm đổi (BR-M10-13); công tắc AI riêng vẫn được lưu khi công tắc AI tổng tắt và chỉ có tác dụng khi công tắc tổng bật (FR-M10-09.06, BR-M10-14) | M10: FR-M10-09.01, FR-M10-09.02, FR-M10-10.01, FR-M10-11.01, FR-M10-12.01 | — | Bật hoặc Tắt |
 
 #### 5.1.3 Quan hệ nội bộ
 
-Không có quan hệ giữa hai lớp cùng thuộc module này trong EC-SYS. Không thêm quan hệ cho đủ sơ đồ.
+| ID | Lớp A | Bội số A | Lớp B | Bội số B | Dạng | Loại | Bên chính | Căn cứ | Nguồn | Ý nghĩa |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| R-M10-05 | ConfigSwitch | 0..1 | AdminLog | 0..* | 1-n | Kết tập | AdminLog | Đối tượng là công tắc cấu hình: mục nhật ký ghi lại công tắc được đổi ("đổi mỗi công tắc cấu hình"); công tắc tồn tại độc lập, không bị xóa. Mỗi mục có nhiều nhất một đối tượng trong R-M10-04 đến R-M10-13 | M10: FR-M10-14.02 | Công tắc cấu hình được đổi |
 
 #### 5.1.4 Lớp ngoài được tham chiếu và quan hệ ngoài
 
-Không có quan hệ EC chạm một lớp thuộc module khác. Điều này không kết luận common không có phụ thuộc kỹ thuật từ các module khác.
+| Lớp ngoài | Sở hữu code | Toàn bộ thuộc tính EC | Định nghĩa đầy đủ |
+| --- | --- | --- | --- |
+| Appeal | administration | type, explanation, submittedAt, status, lastHolderActionAt, conclusion, conclusionReason, concludedAt, /roleAtAction | [administration](#ec-code-administration) |
+| Banner | administration | content, status | [administration](#ec-code-administration) |
+| Comment | post | content, publishedAt, editedAt, modState, deletedAt, /isDeleted, /isEdited, /isVisible, /upvoteCount, scannedAt, /isScannedCurrent, /replyRate, isRemovedFromGroup, isPointsDeducted | [post](#ec-code-post) |
+| Group | group | name, description, privacy, joinQuestion, isPreApprovalOn, isAnonymousOn, createdAt, isDeleted, modState, inviteLink, /isInstantJoin | [group](#ec-code-group) |
+| Post | post | title, content, /contentText, gradeLevel, createdAt, updatedAt, publishState, modState, lockLevel, lockedBy, publishedAt, rejectionReason, violationCategory, isInReviewQueue, isEditedWhileHidden, deletedAt, publishStateBeforeDelete, isPermanentlyDeleted, /isPubliclyVisible, /isEdited, /commentCount, rejectedAt, isAnonymous, scanScore, isAwaitingGroupReview, lastHolderActionAt, isRemovedFromGroup, isPointsDeducted, deductedPoints, /upvoteCount, embedding, needsEmbedding, /bookmarkCount | [post](#ec-code-post) |
+| ReportCase | administration | targetType, status, openedAt, /reportCount, /priorityScore, isBanRequest, lastHolderActionAt, conclusion, conclusionReason, concludedAt | [administration](#ec-code-administration) |
+| Tag | topic | name, status, createdAt | [topic](#ec-code-topic) |
+| Topic | topic | name, deletedAt | [topic](#ec-code-topic) |
+| User | user | email, password, username, displayName, role, status, verificationLevel, googleLink, deactivatedAt, /deactivationEndsAt, /isGoogleAccount, createdAt, /unreadNotificationCount, /banCount, isRoot, totalPoints | [user](#ec-code-user) |
+
+| Mã tra | Đầu A | Đầu B | Module ngoài | Ý nghĩa |
+| --- | --- | --- | --- | --- |
+| R-M08-19 | User (0..1) | ModerationLog (0..*) | user | Người làm thao tác kiểm duyệt; AI làm thì không có |
+| R-M08-20 | User (0..1) | ModerationLog (0..*) | user | Tài khoản là đối tượng của thao tác kiểm duyệt |
+| R-M08-21 | Post (0..1) | ModerationLog (0..*) | post | Bài viết là đối tượng của thao tác kiểm duyệt |
+| R-M08-22 | Comment (0..1) | ModerationLog (0..*) | post | Bình luận là đối tượng của thao tác kiểm duyệt |
+| R-M08-23 | Group (0..1) | ModerationLog (0..*) | group | Nhóm là đối tượng của thao tác kiểm duyệt |
+| R-M08-24 | Tag (0..1) | ModerationLog (0..*) | topic | Tag là đối tượng của thao tác kiểm duyệt |
+| R-M08-25 | ReportCase (0..1) | ModerationLog (0..*) | administration | Vụ báo cáo là đối tượng của thao tác kết luận vụ |
+| R-M10-03 | User (0..1) | AdminLog (0..*) | user | Người làm thao tác Admin; hệ thống làm thì không có |
+| R-M10-04 | User (0..1) | AdminLog (0..*) | user | Tài khoản là đối tượng của thao tác Admin |
+| R-M10-06 | Banner (0..1) | AdminLog (0..*) | administration | Banner được đặt, sửa, gỡ |
+| R-M10-07 | Post (0..1) | AdminLog (0..*) | post | Bài viết bị Admin xử lý |
+| R-M10-08 | Comment (0..1) | AdminLog (0..*) | post | Bình luận bị Admin ẩn |
+| R-M10-09 | Group (0..1) | AdminLog (0..*) | group | Nhóm bị Admin ẩn, khóa, mở khóa |
+| R-M10-10 | ReportCase (0..1) | AdminLog (0..*) | administration | Vụ báo cáo Admin kết luận |
+| R-M10-11 | Appeal (0..1) | AdminLog (0..*) | administration | Khiếu nại Admin kết luận |
+| R-M10-12 | Topic (0..1) | AdminLog (0..*) | topic | Topic Admin thêm, gộp, xóa |
+| R-M10-13 | Tag (0..1) | AdminLog (0..*) | topic | Tag Admin vô hiệu hóa, kích hoạt lại |
+
+Loại, bên chính, căn cứ và nguồn đầy đủ của các mã này nằm ở [mục 6](#cross-module-relations); không tạo thêm quan hệ khi liệt kê lại ở đây.
 
 <a id="ec-code-user"></a>
 
@@ -222,7 +259,7 @@ Gộp M01 với hồ sơ M02; chuyển UserWarningStatus từ M08 sang nơi lưu
 
 | Lớp ngoài | Sở hữu code | Toàn bộ thuộc tính EC | Định nghĩa đầy đủ |
 | --- | --- | --- | --- |
-| AdminLog | administration | actionType, reason, createdAt, isBySystem | [administration](#ec-code-administration) |
+| AdminLog | common | actionType, reason, createdAt, isBySystem | [common](#ec-code-common) |
 | Appeal | administration | type, explanation, submittedAt, status, lastHolderActionAt, conclusion, conclusionReason, concludedAt, /roleAtAction | [administration](#ec-code-administration) |
 | Ban | administration | kind, duration, startedAt, /endsAt, reason, status, /appealDeadline | [administration](#ec-code-administration) |
 | BannerDismissal | administration | — | [administration](#ec-code-administration) |
@@ -242,7 +279,7 @@ Gộp M01 với hồ sơ M02; chuyển UserWarningStatus từ M08 sang nơi lưu
 | LeaderboardEntry | statistics | periodPoints, rank, gradeLevel, /isWeeklyStar | [statistics](#ec-code-statistics) |
 | Mention | post | notifiedAt | [post](#ec-code-post) |
 | Message | chat | content, sentAt, isRecalled | [chat](#ec-code-chat) |
-| ModerationLog | administration | actionType, reason, createdAt, isByAi | [administration](#ec-code-administration) |
+| ModerationLog | common | actionType, reason, createdAt, isByAi | [common](#ec-code-common) |
 | MutedConversation | notification | — | [notification](#ec-code-notification) |
 | MutedPost | notification | — | [notification](#ec-code-notification) |
 | Notification | notification | eventType, isRead, occurredAt, lastUpdatedAt, appealLink, /isUpvoteWindowOpen, /otherUpvoterCount | [notification](#ec-code-notification) |
@@ -283,15 +320,15 @@ Gộp M01 với hồ sơ M02; chuyển UserWarningStatus từ M08 sang nơi lưu
 | R-M08-13 | User (0..1) | Warning (0..*) | administration | Người ra cảnh cáo; cảnh cáo do AI ra thì không có |
 | R-M08-17 | User (1) | Ban (0..*) | administration | Người bị ban |
 | R-M08-18 | User (1) | Ban (0..*) | administration | Mod, Admin ra lệnh ban |
-| R-M08-19 | User (0..1) | ModerationLog (0..*) | administration | Người làm thao tác kiểm duyệt; AI làm thì không có |
-| R-M08-20 | User (0..1) | ModerationLog (0..*) | administration | Tài khoản là đối tượng của thao tác kiểm duyệt |
+| R-M08-19 | User (0..1) | ModerationLog (0..*) | common | Người làm thao tác kiểm duyệt; AI làm thì không có |
+| R-M08-20 | User (0..1) | ModerationLog (0..*) | common | Tài khoản là đối tượng của thao tác kiểm duyệt |
 | R-M09-02 | User (1) | Appeal (0..*) | administration | Người gửi khiếu nại |
 | R-M09-03 | User (0..1) | Appeal (0..*) | administration | Mod, Admin đang giữ khiếu nại |
 | R-M09-04 | User (0..1) | Appeal (0..*) | administration | Mod, Admin kết luận khiếu nại |
 | R-M10-01 | User (1) | Proposal (0..*) | administration | Người gửi đề xuất |
 | R-M10-02 | User (1) | Proposal (0..*) | administration | Người được đề xuất |
-| R-M10-03 | User (0..1) | AdminLog (0..*) | administration | Người làm thao tác Admin; hệ thống làm thì không có |
-| R-M10-04 | User (0..1) | AdminLog (0..*) | administration | Tài khoản là đối tượng của thao tác Admin |
+| R-M10-03 | User (0..1) | AdminLog (0..*) | common | Người làm thao tác Admin; hệ thống làm thì không có |
+| R-M10-04 | User (0..1) | AdminLog (0..*) | common | Tài khoản là đối tượng của thao tác Admin |
 | R-M10-15 | User (1) | BannerDismissal (0..*) | administration | Người đóng banner (nửa n-n Banner – User) |
 | R-M11-01 | User (1) | Group (0..*) | group | Người tạo nhóm |
 | R-M11-02 | User (1) | GroupMember (0..*) | group | Người dùng là thành viên nhóm (nửa n-n User – Group) |
@@ -358,9 +395,9 @@ Giữ danh mục, liên kết phân loại bài và dữ liệu vòng đời g�
 
 | Lớp ngoài | Sở hữu code | Toàn bộ thuộc tính EC | Định nghĩa đầy đủ |
 | --- | --- | --- | --- |
-| AdminLog | administration | actionType, reason, createdAt, isBySystem | [administration](#ec-code-administration) |
+| AdminLog | common | actionType, reason, createdAt, isBySystem | [common](#ec-code-common) |
 | Follow | interaction | followedAt | [interaction](#ec-code-interaction) |
-| ModerationLog | administration | actionType, reason, createdAt, isByAi | [administration](#ec-code-administration) |
+| ModerationLog | common | actionType, reason, createdAt, isByAi | [common](#ec-code-common) |
 | Post | post | title, content, /contentText, gradeLevel, createdAt, updatedAt, publishState, modState, lockLevel, lockedBy, publishedAt, rejectionReason, violationCategory, isInReviewQueue, isEditedWhileHidden, deletedAt, publishStateBeforeDelete, isPermanentlyDeleted, /isPubliclyVisible, /isEdited, /commentCount, rejectedAt, isAnonymous, scanScore, isAwaitingGroupReview, lastHolderActionAt, isRemovedFromGroup, isPointsDeducted, deductedPoints, /upvoteCount, embedding, needsEmbedding, /bookmarkCount | [post](#ec-code-post) |
 | TagTrendingStat | discovery | /score, /newPostCount, /rank, /computedAt | [discovery](#ec-code-discovery) |
 | TopicSuggestionStat | statistics | period, /suggestedCount, /keptCount, /retentionRate | [statistics](#ec-code-statistics) |
@@ -376,9 +413,9 @@ Giữ danh mục, liên kết phân loại bài và dữ liệu vòng đời g�
 | R-M05-15 | Topic (—) | TopicTrendingStat (—) | discovery | TopicTrendingStat kế thừa Topic, thêm số liệu Trending |
 | R-M05-16 | Tag (—) | TagTrendingStat (—) | discovery | TagTrendingStat kế thừa Tag, thêm số liệu Trending |
 | R-M07-17 | Topic (0..1) | Follow (0..*) | interaction | Topic được theo dõi |
-| R-M08-24 | Tag (0..1) | ModerationLog (0..*) | administration | Tag là đối tượng của thao tác kiểm duyệt |
-| R-M10-12 | Topic (0..1) | AdminLog (0..*) | administration | Topic Admin thêm, gộp, xóa |
-| R-M10-13 | Tag (0..1) | AdminLog (0..*) | administration | Tag Admin vô hiệu hóa, kích hoạt lại |
+| R-M08-24 | Tag (0..1) | ModerationLog (0..*) | common | Tag là đối tượng của thao tác kiểm duyệt |
+| R-M10-12 | Topic (0..1) | AdminLog (0..*) | common | Topic Admin thêm, gộp, xóa |
+| R-M10-13 | Tag (0..1) | AdminLog (0..*) | common | Tag Admin vô hiệu hóa, kích hoạt lại |
 | R-M13-04 | TopicSuggestionStat (—) | TopicSuggestionFeedback (—) | statistics | Thống kê gợi ý Topic tính từ các phản hồi gợi ý |
 
 Loại, bên chính, căn cứ và nguồn đầy đủ của các mã này nằm ở [mục 6](#cross-module-relations); không tạo thêm quan hệ khi liệt kê lại ở đây.
@@ -494,14 +531,14 @@ Gộp bài và bình luận; nhận Upvote từ M12 vì quy tắc vote phụ thu
 
 | Lớp ngoài | Sở hữu code | Toàn bộ thuộc tính EC | Định nghĩa đầy đủ |
 | --- | --- | --- | --- |
-| AdminLog | administration | actionType, reason, createdAt, isBySystem | [administration](#ec-code-administration) |
+| AdminLog | common | actionType, reason, createdAt, isBySystem | [common](#ec-code-common) |
 | AiDecisionLog | ai | callType, isSuccess, rawOutput, createdAt, /scanScore, /violationCategory, /scoreBand | [ai](#ec-code-ai) |
 | Appeal | administration | type, explanation, submittedAt, status, lastHolderActionAt, conclusion, conclusionReason, concludedAt, /roleAtAction | [administration](#ec-code-administration) |
 | Bookmark | interaction | savedAt | [interaction](#ec-code-interaction) |
 | CommentStat | statistics | period, /newCommentTrend | [statistics](#ec-code-statistics) |
 | Group | group | name, description, privacy, joinQuestion, isPreApprovalOn, isAnonymousOn, createdAt, isDeleted, modState, inviteLink, /isInstantJoin | [group](#ec-code-group) |
 | GroupMember | group | role, joinedAt, modAppointedAt | [group](#ec-code-group) |
-| ModerationLog | administration | actionType, reason, createdAt, isByAi | [administration](#ec-code-administration) |
+| ModerationLog | common | actionType, reason, createdAt, isByAi | [common](#ec-code-common) |
 | MutedPost | notification | — | [notification](#ec-code-notification) |
 | Notification | notification | eventType, isRead, occurredAt, lastUpdatedAt, appealLink, /isUpvoteWindowOpen, /otherUpvoterCount | [notification](#ec-code-notification) |
 | PostSearchStat | discovery | /relevanceScore, /engagementRaw, /engagementScore, /finalScore, /snippet | [discovery](#ec-code-discovery) |
@@ -534,11 +571,11 @@ Gộp bài và bình luận; nhận Upvote từ M12 vì quy tắc vote phụ thu
 | R-M08-05 | Comment (0..1) | ReportCase (0..*) | administration | Đối tượng bị báo cáo là bình luận |
 | R-M08-14 | Post (0..1) | Warning (0..*) | administration | Bài viết khiến AI ra cảnh cáo |
 | R-M08-15 | Comment (0..1) | Warning (0..*) | administration | Bình luận khiến AI ra cảnh cáo |
-| R-M08-21 | Post (0..1) | ModerationLog (0..*) | administration | Bài viết là đối tượng của thao tác kiểm duyệt |
-| R-M08-22 | Comment (0..1) | ModerationLog (0..*) | administration | Bình luận là đối tượng của thao tác kiểm duyệt |
+| R-M08-21 | Post (0..1) | ModerationLog (0..*) | common | Bài viết là đối tượng của thao tác kiểm duyệt |
+| R-M08-22 | Comment (0..1) | ModerationLog (0..*) | common | Bình luận là đối tượng của thao tác kiểm duyệt |
 | R-M09-08 | Post (0..1) | Appeal (0..*) | administration | Bài bị AI từ chối được khiếu nại |
-| R-M10-07 | Post (0..1) | AdminLog (0..*) | administration | Bài viết bị Admin xử lý |
-| R-M10-08 | Comment (0..1) | AdminLog (0..*) | administration | Bình luận bị Admin ẩn |
+| R-M10-07 | Post (0..1) | AdminLog (0..*) | common | Bài viết bị Admin xử lý |
+| R-M10-08 | Comment (0..1) | AdminLog (0..*) | common | Bình luận bị Admin ẩn |
 | R-M11-09 | GroupMember (0..1) | Post (0..*) | group | Owner, Group Mod đang giữ bài trong hàng chờ của nhóm |
 | R-M12-01 | User (0..1) | Upvote (0..*) | user | Người upvote; bỏ liên kết khi tài khoản bị xóa |
 | R-M13-01 | Post (0..1) | AiDecisionLog (0..*) | ai | Bài viết của bản ghi quyết định AI |
@@ -640,8 +677,8 @@ Giữ bốn lớp của M11. Các trạng thái pre-moderation đã nằm trên 
 
 | Lớp ngoài | Sở hữu code | Toàn bộ thuộc tính EC | Định nghĩa đầy đủ |
 | --- | --- | --- | --- |
-| AdminLog | administration | actionType, reason, createdAt, isBySystem | [administration](#ec-code-administration) |
-| ModerationLog | administration | actionType, reason, createdAt, isByAi | [administration](#ec-code-administration) |
+| AdminLog | common | actionType, reason, createdAt, isBySystem | [common](#ec-code-common) |
+| ModerationLog | common | actionType, reason, createdAt, isByAi | [common](#ec-code-common) |
 | Notification | notification | eventType, isRead, occurredAt, lastUpdatedAt, appealLink, /isUpvoteWindowOpen, /otherUpvoterCount | [notification](#ec-code-notification) |
 | Post | post | title, content, /contentText, gradeLevel, createdAt, updatedAt, publishState, modState, lockLevel, lockedBy, publishedAt, rejectionReason, violationCategory, isInReviewQueue, isEditedWhileHidden, deletedAt, publishStateBeforeDelete, isPermanentlyDeleted, /isPubliclyVisible, /isEdited, /commentCount, rejectedAt, isAnonymous, scanScore, isAwaitingGroupReview, lastHolderActionAt, isRemovedFromGroup, isPointsDeducted, deductedPoints, /upvoteCount, embedding, needsEmbedding, /bookmarkCount | [post](#ec-code-post) |
 | ReportCase | administration | targetType, status, openedAt, /reportCount, /priorityScore, isBanRequest, lastHolderActionAt, conclusion, conclusionReason, concludedAt | [administration](#ec-code-administration) |
@@ -652,8 +689,8 @@ Giữ bốn lớp của M11. Các trạng thái pre-moderation đã nằm trên 
 | R-M03-06 | Group (0..1) | Post (0..*) | post | Bài nhóm thuộc một nhóm; bài ngoài nhóm thì không |
 | R-M07-07 | Group (0..1) | Notification (0..*) | notification | Nhóm liên quan của thông báo |
 | R-M08-07 | Group (0..1) | ReportCase (0..*) | administration | Đối tượng bị báo cáo là nhóm |
-| R-M08-23 | Group (0..1) | ModerationLog (0..*) | administration | Nhóm là đối tượng của thao tác kiểm duyệt |
-| R-M10-09 | Group (0..1) | AdminLog (0..*) | administration | Nhóm bị Admin ẩn, khóa, mở khóa |
+| R-M08-23 | Group (0..1) | ModerationLog (0..*) | common | Nhóm là đối tượng của thao tác kiểm duyệt |
+| R-M10-09 | Group (0..1) | AdminLog (0..*) | common | Nhóm bị Admin ẩn, khóa, mở khóa |
 | R-M11-01 | User (1) | Group (0..*) | user | Người tạo nhóm |
 | R-M11-02 | User (1) | GroupMember (0..*) | user | Người dùng là thành viên nhóm (nửa n-n User – Group) |
 | R-M11-04 | User (1) | GroupJoinBlock (0..*) | user | Người bị chặn tham gia (nửa n-n User – Group) |
@@ -914,7 +951,7 @@ Loại, bên chính, căn cứ và nguồn đầy đủ của các mã này nằ
 
 ### 5.11 `administration` — Quản trị và kiểm duyệt
 
-Gộp M08, M09, M10 thành bốn sub-package của ADR. Chuyển riêng UserWarningStatus sang user. Đề xuất giữ hai lớp nhật ký nghiệp vụ tại administration.system, để common chỉ cung cấp cổng append; đây là diễn giải cần làm rõ khi hoàn thiện ADR, chưa phải quyết định đã chốt.
+Gộp M08, M09, M10 thành bốn sub-package của ADR. Chuyển riêng UserWarningStatus sang user. Chuyển AdminLog, ModerationLog và ConfigSwitch sang common theo ADR-003; administration vẫn kiểm quyền chỉnh cấu hình/xem log.
 
 #### 5.11.1 Lớp sở hữu
 
@@ -927,9 +964,6 @@ Gộp M08, M09, M10 thành bốn sub-package của ADR. Chuyển riêng UserWarn
 | Ban | Lần ban | Thực thể | M08 | Một lần Mod hoặc Admin khóa tài khoản, tạm thời hoặc vĩnh viễn | kind, duration, startedAt, /endsAt, reason, status, /appealDeadline | M08: FR-M08-14.01, FR-M08-14.02, FR-M08-15.01 | M01, M07, M09, M15 | administration | administration.sanction |
 | Appeal | Khiếu nại | Thực thể | M09 | Một yêu cầu người bị xử lý gửi để phản đối một xử lý kiểm duyệt; được Mod, Admin giữ và kết luận một lần, không bị xóa | type, explanation, submittedAt, status, lastHolderActionAt, conclusion, conclusionReason, concludedAt, /roleAtAction | M09: FR-M09-01.01, FR-M09-04.01, FR-M09-07.01, FR-M09-07.02 | M07, M10, M15 | administration | administration.appeal |
 | AppealEvidence | Bằng chứng khiếu nại | Thực thể | M09 | Một ảnh người khiếu nại đính kèm khiếu nại | image | M09: FR-M09-01.01, BR-M09-03 | — | administration | administration.appeal |
-| AdminLog | Mục nhật ký thao tác Admin | Thực thể | M10 | Một thao tác làm đổi dữ liệu của Admin hoặc một lần đổi vai trò; chỉ ghi thêm, giữ vĩnh viễn | actionType, reason, createdAt, isBySystem | M10: FR-M10-14.01, FR-M10-14.06, FR-M10-14.07 | M05 | administration | administration.system |
-| ModerationLog | Dòng nhật ký kiểm duyệt | Thực thể | M08 | Một thao tác kiểm duyệt của Mod, Admin hoặc AI, giữ vĩnh viễn | actionType, reason, createdAt, isByAi | M08: FR-M08-16.01, FR-M08-16.02, FR-M08-16.05 | M05, M15 | administration | administration.system |
-| ConfigSwitch | Công tắc cấu hình | Thực thể | M10 | Một trong chín công tắc của cấu hình hệ thống (công tắc AI tổng, ba công tắc AI riêng, chế độ bảo trì, tạm dừng đăng ký, ba cờ tính năng), Admin bật, tắt lúc hệ thống đang chạy; các module khác đọc trạng thái | name, status | M10: FR-M10-09.01, FR-M10-10.01, FR-M10-11.01, FR-M10-12.01 | — | administration | administration.system |
 | Banner | Banner thông báo toàn trang | Thực thể | M10 | Thông báo văn bản do Admin đặt, hiện trên mọi trang cho mọi người; nhiều nhất một banner đang hiện | content, status | M10: FR-M10-13.01, FR-M10-13.02, FR-M10-13.09 | — | administration | administration.system |
 | BannerDismissal | Lượt đóng banner | Liên kết | M10 | Một người dùng đã đóng một banner; tách từ quan hệ n-n User – Banner | — | M10: FR-M10-13.07, FR-M10-13.08 | — | administration | administration.system |
 | Proposal | Đề xuất | Thực thể | M10 | Lời mời một tài khoản nhận vai trò Mod hoặc Admin; người được đề xuất trả lời một lần, quá hạn hoặc bị đề xuất mới cùng loại thay thì hết hiệu lực; không bị xóa | type, sentAt, status | M10: FR-M10-02.01, FR-M10-07.05, FR-M10-03.02, FR-M10-03.03 | M07 | administration | administration.system |
@@ -979,16 +1013,6 @@ Gộp M08, M09, M10 thành bốn sub-package của ADR. Chuyển riêng UserWarn
 | Appeal | concludedAt | Thời điểm kết luận | Lưu | Nguồn nêu | — | M09: FR-M09-07.01, FR-M09-07.02 | Cho biết khiếu nại nào được Chấp nhận trước khi một cảnh cáo, ban ra cùng lần gỡ bài có cả khiếu nại riêng và khiếu nại bài (BR-M09-29) | Thời điểm kết luận |
 | Appeal | roleAtAction | Vai trò lúc bị xử lý | Dẫn xuất | Nguồn nêu | USER hoặc MODERATOR (Admin không có khiếu nại, BR-M09-01); là vai trò của người khiếu nại tại thời điểm có xử lý, vẫn là MODERATOR khi người khiếu nại đã mất vai trò Mod vì bị ban (FR-M09-03.08); MODERATOR thì chỉ Admin thấy, nhận, xét khiếu nại (BR-M09-12) | M09: TN:Vai trò lúc bị xử lý, FR-M09-03.08, BR-M09-12 | Không đọc từ User.role được, vì vai trò Mod bị thu hồi ngay lúc ban. Tính từ thời điểm có xử lý và các mục thay đổi vai trò trong nhật ký thao tác Admin của M10 (FR-M10 ghi mọi thay đổi vai trò, kể cả mất vai trò Mod do bị ban) | Vai trò của người khiếu nại lúc bị xử lý; quyết định ai được xét |
 | AppealEvidence | image | Ảnh | Lưu | Nguồn nêu | Tùy chọn; mỗi khiếu nại tối đa 3 ảnh; mỗi ảnh tối đa 5MB, định dạng JPEG, PNG hoặc WebP, cùng giới hạn với bằng chứng của báo cáo (BR-M09-03); không sửa sau khi gửi (BR-M09-27) | M09: FR-M09-01.01, FR-M09-01.11, FR-M09-01.12, BR-M09-03 | — | Ảnh bằng chứng |
-| AdminLog | actionType | Thao tác | Lưu | Nguồn nêu | Gửi đề xuất làm Mod, làm Admin; chấp nhận đề xuất; giáng cấp Mod; thu hồi vai trò Admin; tự từ chức; thu hồi vai trò Mod do bị ban; đổi mỗi công tắc cấu hình; đặt, sửa, gỡ banner; cảnh cáo, bỏ cảnh cáo AI, ban, gỡ ban, ẩn nội dung, ẩn, khóa, mở khóa nhóm, kết luận vụ báo cáo, kết luận khiếu nại; thêm, gộp, xóa Topic; vô hiệu hóa, kích hoạt lại Tag; đổi Topic, Tag trên bài người khác (FR-M10-14.02, FR-M10-14.06, FR-M10-14.07); không ghi việc xem, nhận, nhả vụ hay khiếu nại, việc Admin làm như người dùng thường và quyết định của AI (FR-M10-14.05, FR-M10-14.08) | M10: FR-M10-14.01, FR-M10-14.02, FR-M10-15.05 | Lọc theo loại thao tác (FR-M10-15.05); M05 ghi thêm, gộp, xóa Topic (EC-M05); M09 đọc các mục đổi vai trò để tính Appeal.roleAtAction (EC-M09) | Loại thao tác Admin (đề xuất, giáng cấp, thu hồi vai trò, đổi cấu hình…) |
-| AdminLog | reason | Lý do | Lưu | Nguồn nêu | Tùy chọn; với thao tác mà module gốc bắt buộc lý do thì lấy đúng lý do đó (BR-M10-23, FR-M10-14.09) | M10: FR-M10-14.01, FR-M10-14.09 | — | Lý do kèm thao tác, nếu có |
-| AdminLog | createdAt | Thời điểm | Lưu | Nguồn nêu | Lúc thao tác hoàn tất và được ghi nhận (TN:Thời điểm (của mục nhật ký)); hiển thị theo giờ Việt Nam, mục mới nhất trước (BR-M10-23); không sửa, không xóa, giữ vĩnh viễn (BR-M10-22) | M10: FR-M10-14.01, FR-M10-15.01, FR-M10-15.04 | Tên createdAt như ModerationLog.createdAt của EC-M08 | Thời điểm thao tác được ghi |
-| AdminLog | isBySystem | Người làm là Hệ thống | Lưu | Nguồn nêu | Đúng khi Mod mất vai trò do bị ban (FR-M10-14.07, BR-M10-21) | M10: FR-M10-14.07, BR-M10-21 | Khi đúng thì mục nhật ký không có người làm là tài khoản (bước 3); cùng cách ModerationLog.isByAi của EC-M08 | Do hệ thống tự làm (Mod mất vai trò vì bị ban) |
-| ModerationLog | actionType | Loại thao tác | Lưu | Nguồn nêu | Cảnh cáo, bỏ cảnh cáo do AI ra, ban, gỡ ban, ẩn nội dung, ẩn nhóm, khóa nhóm, mở khóa nhóm, kết luận vụ, vô hiệu hóa Tag, kích hoạt lại Tag, đổi Topic hoặc Tag trên bài người khác (BR-M08-39); không ghi việc nhận, nhả vụ (FR-M08-16.07) | M08: FR-M08-16.01, FR-M08-16.02, FR-M08-16.05, BR-M08-39 | Tên actionType như EC-M05 đã tham chiếu | Loại thao tác kiểm duyệt (cảnh cáo, ban, ẩn, khóa…) |
-| ModerationLog | reason | Lý do | Lưu | Nguồn nêu | — | M08: FR-M08-16.01 | — | Lý do thao tác |
-| ModerationLog | createdAt | Thời điểm | Lưu | Nguồn nêu | Dòng nhật ký giữ vĩnh viễn, không sửa, không xóa (BR-M08-40) | M08: FR-M08-16.01, FR-M08-16.03, FR-M08-16.06 | Tên createdAt như EC-M05 đã tham chiếu | Thời điểm thao tác |
-| ModerationLog | isByAi | Người làm là AI | Lưu | Nguồn nêu | Người làm là Mod, Admin hoặc AI (BR-M08-39) | M08: FR-M08-16.01, BR-M08-39 | Khi đúng thì dòng nhật ký không có người làm là tài khoản (bước 3) | Do AI thực hiện |
-| ConfigSwitch | name | Tên công tắc | Lưu | Nguồn nêu | Đúng chín công tắc: công tắc AI tổng; ba công tắc AI riêng Search, Moderation, Topic suggestion; chế độ bảo trì; tạm dừng đăng ký; ba cờ tính năng Group, Chat, Gamification (FR-M10-09.01, FR-M10-12.03, BR-M10-12, BR-M10-19); không có công tắc dịch vụ email, công tắc riêng cho tóm tắt AI, cờ cho module khác (BR-M10-12, BR-M10-15, BR-M10-19); không tạo thêm, không xóa (ma trận CRUD) | M10: FR-M10-09.01, FR-M10-12.03, BR-M10-12, BR-M10-19 | Phân biệt các công tắc; M01, M03, M04, M05, M06, M08, M11, M12, M13, M16 đọc đúng công tắc của mình (mục Giao tiếp) | Tên công tắc |
-| ConfigSwitch | status | Trạng thái | Lưu | Nguồn nêu | Bật, Tắt (TN:Trạng thái của công tắc cấu hình); khởi tạo: công tắc AI và ba cờ tính năng Bật, chế độ bảo trì và tạm dừng đăng ký Tắt (BR-M10-26); áp dụng cho mọi thao tác sau thời điểm đổi (BR-M10-13); công tắc AI riêng vẫn được lưu khi công tắc AI tổng tắt và chỉ có tác dụng khi công tắc tổng bật (FR-M10-09.06, BR-M10-14) | M10: FR-M10-09.01, FR-M10-09.02, FR-M10-10.01, FR-M10-11.01, FR-M10-12.01 | — | Bật hoặc Tắt |
 | Banner | content | Nội dung | Lưu | Nguồn nêu | Bắt buộc; 1–200 ký tự đếm sau khi bỏ khoảng trắng ở đầu và cuối (TN:Ký tự của banner); hiện dưới dạng văn bản thuần (BR-M10-20, FR-M10-13.05, FR-M10-13.06) | M10: FR-M10-13.01, FR-M10-13.05, FR-M10-13.06, FR-M10-13.09 | Admin sửa nội dung thì banner hiện lại với cả người đã đóng (FR-M10-13.08) | Nội dung banner (1–200 ký tự) |
 | Banner | status | Trạng thái | Lưu | Nguồn nêu | Đang hiện, Không hiện (TN:Trạng thái của công tắc cấu hình); khởi tạo không có banner (BR-M10-26); nhiều nhất một banner Đang hiện (BR-M10-20); đặt banner mới thì banner đang hiện được thay (FR-M10-13.04) | M10: FR-M10-13.01, FR-M10-13.02, FR-M10-13.04, FR-M10-13.10 | — | Đang hiện hoặc Không hiện |
 | Proposal | type | Loại đề xuất | Lưu | Nguồn nêu | Làm Mod, Làm Admin (TN:Đề xuất); đề xuất làm Mod gửi cho tài khoản USER (FR-M10-02.07), đề xuất làm Admin gửi cho tài khoản USER hoặc MODERATOR (FR-M10-07.02, BR-M10-11); mỗi người được đề xuất có nhiều nhất một đề xuất Chưa trả lời cho mỗi loại (BR-M10-27) | M10: FR-M10-02.01, FR-M10-07.05, BR-M10-27 | Quyết định vai trò mới khi chấp nhận: MODERATOR hoặc ADMIN (FR-M10-03.01, FR-M10-03.09) | Làm Mod hoặc Làm Admin |
@@ -1003,30 +1027,25 @@ Gộp M08, M09, M10 thành bốn sub-package của ADR. Chuyển riêng UserWarn
 | R-M08-02 | Report | 1 | ReportEvidence | 0..3 | 1-n | Kết tập | Report | Báo cáo gồm các ảnh bằng chứng. Không có căn cứ cho điều (iii): báo cáo không bị xóa, không sửa được (FR-M08-01.18, ma trận CRUD), nên không ghi hợp thành | M08: FR-M08-01.02, BR-M08-03 | Báo cáo có tối đa 3 ảnh bằng chứng |
 | R-M08-10 | ReportCase | 0..1 | Warning | 0..* | 1-n | Kết tập | Warning | Cảnh cáo do Mod, Admin ra ghi lại vụ liên quan (FR-M08-10.01); vụ tồn tại độc lập. Đầu vụ là 0..1 vì cảnh cáo do AI ra có thể không có vụ (bình luận từ 0,9 bị ẩn mà không vào hàng chờ, FR-M08-08.04) | M08: FR-M08-10.01, FR-M08-10.04, FR-M08-09.01 | Cảnh cáo ra trong một vụ báo cáo |
 | R-M08-11 | ReportCase | 1 | Ban | 0..* | 1-n | Liên kết | — | Vụ báo cáo có thể dẫn tới ban (mục Dữ liệu nghiệp vụ của FR); mọi ban được tạo trong một vụ người ban đang giữ (BR-M08-48), nên đầu vụ là 1. FR không nói ban chứa hay ghi lại vụ (FR-M08-14.01 không liệt kê vụ), nên ghi liên kết, không ghi kết tập | M08: FR-M08-14.01, FR-M08-14.14, BR-M08-48 | Mỗi ban được tạo trong một vụ báo cáo |
-| R-M08-25 | ReportCase | 0..1 | ModerationLog | 0..* | 1-n | Kết tập | ModerationLog | Đối tượng là vụ báo cáo: dòng nhật ký ghi lại vụ được kết luận; vụ tồn tại độc lập. Mỗi dòng nhật ký có đúng một đối tượng trong sáu quan hệ R-M08-20 đến R-M08-25 (mục Dữ liệu nghiệp vụ của FR) | M08: FR-M08-16.01 | Vụ báo cáo là đối tượng của thao tác kết luận vụ |
 | R-M09-01 | Appeal | 1 | AppealEvidence | 0..3 | 1-n | Kết tập | Appeal | Khiếu nại gồm các ảnh bằng chứng. Đủ điều (i), (ii) nhưng không có căn cứ cho điều (iii): khiếu nại không bao giờ bị xóa (BR-M09-22, ma trận CRUD) và không sửa được (BR-M09-27), nên không ghi hợp thành; cùng cách với R-M08-02 | M09: FR-M09-01.01, FR-M09-01.11, BR-M09-03, BR-M09-22 | Khiếu nại có tối đa 3 ảnh bằng chứng |
 | R-M09-05 | Warning | 0..1 | Appeal | 0..1 | 1-1 | Kết tập | Appeal | Khiếu nại ghi lại xử lý bị khiếu nại là cảnh cáo (FR-M09-01.01); cảnh cáo tồn tại độc lập và được giữ cả khi bị lật (FR-M09-08.04). Khiếu nại gộp cũng ghi lại cảnh cáo AI ra cùng lần từ chối, nên cảnh cáo đó không có khiếu nại riêng (FR-M09-01.20, FR-M09-01.21); mỗi cảnh cáo nhiều nhất một khiếu nại (BR-M09-06). Mỗi khiếu nại có đúng một xử lý bị khiếu nại qua R-M09-05 đến R-M09-08 (khiếu nại gộp có thêm cảnh cáo AI đi kèm), khớp Appeal.type | M09: FR-M09-01.01, FR-M09-01.20, FR-M09-01.21, BR-M09-06 | Cảnh cáo bị khiếu nại |
 | R-M09-06 | Ban | 0..1 | Appeal | 0..1 | 1-1 | Kết tập | Appeal | Khiếu nại ghi lại xử lý bị khiếu nại là ban (FR-M09-01.01); ban tồn tại độc lập và được giữ cả khi bị lật (FR-M09-08.01); mỗi ban nhiều nhất một khiếu nại (BR-M09-06). Mỗi khiếu nại có đúng một xử lý bị khiếu nại qua R-M09-05 đến R-M09-08, khớp Appeal.type | M09: FR-M09-01.01, FR-M09-08.01, BR-M09-06 | Ban bị khiếu nại; mỗi ban tối đa một khiếu nại |
 | R-M09-07 | ReportCase | 0..1 | Appeal | 0..1 | 1-1 | Kết tập | Appeal | Khiếu nại bài bị gỡ ghi lại lần gỡ là vụ báo cáo trong đó bài bị ẩn (Q-01); vụ tồn tại độc lập và cho biết bài bị gỡ (R-M08-04) cùng các cảnh cáo, ban ra cùng lần gỡ (R-M08-10, R-M08-11) mà FR-M09-08.10 lật. Mỗi vụ nhiều nhất một khiếu nại (BR-M09-06). Mỗi khiếu nại có đúng một xử lý bị khiếu nại qua R-M09-05 đến R-M09-08, khớp Appeal.type | M09: FR-M09-01.03, FR-M09-08.08, FR-M09-08.10, BR-M09-06 | Vụ báo cáo đã gỡ bài bị khiếu nại |
-| R-M10-05 | ConfigSwitch | 0..1 | AdminLog | 0..* | 1-n | Kết tập | AdminLog | Đối tượng là công tắc cấu hình: mục nhật ký ghi lại công tắc được đổi ("đổi mỗi công tắc cấu hình"); công tắc tồn tại độc lập, không bị xóa. Mỗi mục có nhiều nhất một đối tượng trong R-M10-04 đến R-M10-13 | M10: FR-M10-14.02 | Công tắc cấu hình được đổi |
-| R-M10-06 | Banner | 0..1 | AdminLog | 0..* | 1-n | Kết tập | AdminLog | Đối tượng là banner: mục nhật ký ghi lại banner được đặt, sửa, gỡ; banner tồn tại độc lập. Mỗi mục có nhiều nhất một đối tượng trong R-M10-04 đến R-M10-13 | M10: FR-M10-14.02 | Banner được đặt, sửa, gỡ |
-| R-M10-10 | ReportCase | 0..1 | AdminLog | 0..* | 1-n | Kết tập | AdminLog | Đối tượng là vụ báo cáo: mục nhật ký ghi lại vụ Admin kết luận; vụ tồn tại độc lập. Cùng cách với R-M08-25. Mỗi mục có nhiều nhất một đối tượng trong R-M10-04 đến R-M10-13 | M10: FR-M10-14.02, FR-M10-14.03 | Vụ báo cáo Admin kết luận |
-| R-M10-11 | Appeal | 0..1 | AdminLog | 0..* | 1-n | Kết tập | AdminLog | Đối tượng là khiếu nại: mục nhật ký ghi lại khiếu nại Admin kết luận; khiếu nại không bị xóa (EC-M09). Mỗi mục có nhiều nhất một đối tượng trong R-M10-04 đến R-M10-13 | M10: FR-M10-14.02 | Khiếu nại Admin kết luận |
 | R-M10-14 | Banner | 1 | BannerDismissal | 0..* | 1-n | Liên kết | — | Nửa của quan hệ n-n Banner – User đã tách (mục 3.3) | M10: FR-M10-13.07, FR-M10-13.08 | Banner được đóng (nửa n-n Banner – User) |
 
 #### 5.11.4 Lớp ngoài được tham chiếu và quan hệ ngoài
 
 | Lớp ngoài | Sở hữu code | Toàn bộ thuộc tính EC | Định nghĩa đầy đủ |
 | --- | --- | --- | --- |
+| AdminLog | common | actionType, reason, createdAt, isBySystem | [common](#ec-code-common) |
 | AppealStat | statistics | period, /countByType, /countByResult | [statistics](#ec-code-statistics) |
 | BanStat | statistics | period, /banTrend, /unbanTrend | [statistics](#ec-code-statistics) |
 | Comment | post | content, publishedAt, editedAt, modState, deletedAt, /isDeleted, /isEdited, /isVisible, /upvoteCount, scannedAt, /isScannedCurrent, /replyRate, isRemovedFromGroup, isPointsDeducted | [post](#ec-code-post) |
 | Group | group | name, description, privacy, joinQuestion, isPreApprovalOn, isAnonymousOn, createdAt, isDeleted, modState, inviteLink, /isInstantJoin | [group](#ec-code-group) |
+| ModerationLog | common | actionType, reason, createdAt, isByAi | [common](#ec-code-common) |
 | Notification | notification | eventType, isRead, occurredAt, lastUpdatedAt, appealLink, /isUpvoteWindowOpen, /otherUpvoterCount | [notification](#ec-code-notification) |
 | Post | post | title, content, /contentText, gradeLevel, createdAt, updatedAt, publishState, modState, lockLevel, lockedBy, publishedAt, rejectionReason, violationCategory, isInReviewQueue, isEditedWhileHidden, deletedAt, publishStateBeforeDelete, isPermanentlyDeleted, /isPubliclyVisible, /isEdited, /commentCount, rejectedAt, isAnonymous, scanScore, isAwaitingGroupReview, lastHolderActionAt, isRemovedFromGroup, isPointsDeducted, deductedPoints, /upvoteCount, embedding, needsEmbedding, /bookmarkCount | [post](#ec-code-post) |
 | ReportStat | statistics | period, /countByStatus, /countByReason | [statistics](#ec-code-statistics) |
-| Tag | topic | name, status, createdAt | [topic](#ec-code-topic) |
-| Topic | topic | name, deletedAt | [topic](#ec-code-topic) |
 | User | user | email, password, username, displayName, role, status, verificationLevel, googleLink, deactivatedAt, /deactivationEndsAt, /isGoogleAccount, createdAt, /unreadNotificationCount, /banCount, isRoot, totalPoints | [user](#ec-code-user) |
 | WarningStat | statistics | period, /levelTrend | [statistics](#ec-code-statistics) |
 
@@ -1050,25 +1069,16 @@ Gộp M08, M09, M10 thành bốn sub-package của ADR. Chuyển riêng UserWarn
 | R-M08-15 | Comment (0..1) | Warning (0..*) | post | Bình luận khiến AI ra cảnh cáo |
 | R-M08-17 | User (1) | Ban (0..*) | user | Người bị ban |
 | R-M08-18 | User (1) | Ban (0..*) | user | Mod, Admin ra lệnh ban |
-| R-M08-19 | User (0..1) | ModerationLog (0..*) | user | Người làm thao tác kiểm duyệt; AI làm thì không có |
-| R-M08-20 | User (0..1) | ModerationLog (0..*) | user | Tài khoản là đối tượng của thao tác kiểm duyệt |
-| R-M08-21 | Post (0..1) | ModerationLog (0..*) | post | Bài viết là đối tượng của thao tác kiểm duyệt |
-| R-M08-22 | Comment (0..1) | ModerationLog (0..*) | post | Bình luận là đối tượng của thao tác kiểm duyệt |
-| R-M08-23 | Group (0..1) | ModerationLog (0..*) | group | Nhóm là đối tượng của thao tác kiểm duyệt |
-| R-M08-24 | Tag (0..1) | ModerationLog (0..*) | topic | Tag là đối tượng của thao tác kiểm duyệt |
+| R-M08-25 | ReportCase (0..1) | ModerationLog (0..*) | common | Vụ báo cáo là đối tượng của thao tác kết luận vụ |
 | R-M09-02 | User (1) | Appeal (0..*) | user | Người gửi khiếu nại |
 | R-M09-03 | User (0..1) | Appeal (0..*) | user | Mod, Admin đang giữ khiếu nại |
 | R-M09-04 | User (0..1) | Appeal (0..*) | user | Mod, Admin kết luận khiếu nại |
 | R-M09-08 | Post (0..1) | Appeal (0..*) | post | Bài bị AI từ chối được khiếu nại |
 | R-M10-01 | User (1) | Proposal (0..*) | user | Người gửi đề xuất |
 | R-M10-02 | User (1) | Proposal (0..*) | user | Người được đề xuất |
-| R-M10-03 | User (0..1) | AdminLog (0..*) | user | Người làm thao tác Admin; hệ thống làm thì không có |
-| R-M10-04 | User (0..1) | AdminLog (0..*) | user | Tài khoản là đối tượng của thao tác Admin |
-| R-M10-07 | Post (0..1) | AdminLog (0..*) | post | Bài viết bị Admin xử lý |
-| R-M10-08 | Comment (0..1) | AdminLog (0..*) | post | Bình luận bị Admin ẩn |
-| R-M10-09 | Group (0..1) | AdminLog (0..*) | group | Nhóm bị Admin ẩn, khóa, mở khóa |
-| R-M10-12 | Topic (0..1) | AdminLog (0..*) | topic | Topic Admin thêm, gộp, xóa |
-| R-M10-13 | Tag (0..1) | AdminLog (0..*) | topic | Tag Admin vô hiệu hóa, kích hoạt lại |
+| R-M10-06 | Banner (0..1) | AdminLog (0..*) | common | Banner được đặt, sửa, gỡ |
+| R-M10-10 | ReportCase (0..1) | AdminLog (0..*) | common | Vụ báo cáo Admin kết luận |
+| R-M10-11 | Appeal (0..1) | AdminLog (0..*) | common | Khiếu nại Admin kết luận |
 | R-M10-15 | User (1) | BannerDismissal (0..*) | user | Người đóng banner (nửa n-n Banner – User) |
 | R-M15-04 | ReportStat (—) | Report (—) | statistics | ReportStat tính từ các báo cáo |
 | R-M15-05 | WarningStat (—) | Warning (—) | statistics | WarningStat tính từ các cảnh cáo |
@@ -1188,7 +1198,7 @@ Loại, bên chính, căn cứ và nguồn đầy đủ của các mã này nằ
 
 ## 6. Quan hệ xuyên module — danh mục đầy đủ
 
-95 quan hệ dưới đây cộng với 51 quan hệ nội bộ ở §5 tạo đúng tập 146 quan hệ của EC-SYS. Mỗi ID xuất hiện một lần trong hai tập chuẩn này; bảng “Mã tra” chỉ là chỉ mục. Cột Module A/B được suy ra từ chủ sở hữu lớp; toàn bộ cột quan hệ gốc được giữ nguyên. Với Kế thừa/Phụ thuộc, dấu “—” ở bội số vẫn được giữ, không đổi thành 1–n. Các quan hệ cùng một cặp lớp nhưng khác vai trò không bị khử trùng.
+99 quan hệ dưới đây cộng với 47 quan hệ nội bộ ở §5 tạo đúng tập 146 quan hệ của EC-SYS. Mỗi ID xuất hiện một lần trong hai tập chuẩn này; bảng “Mã tra” chỉ là chỉ mục. Cột Module A/B được suy ra từ chủ sở hữu lớp; toàn bộ cột quan hệ gốc được giữ nguyên. Với Kế thừa/Phụ thuộc, dấu “—” ở bội số vẫn được giữ, không đổi thành 1–n. Các quan hệ cùng một cặp lớp nhưng khác vai trò không bị khử trùng.
 
 | ID | Lớp A | Bội số A | Lớp B | Bội số B | Dạng | Loại | Bên chính | Căn cứ | Nguồn | Module A | Module B | Ý nghĩa |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -1241,25 +1251,29 @@ Loại, bên chính, căn cứ và nguồn đầy đủ của các mã này nằ
 | R-M08-15 | Comment | 0..1 | Warning | 0..* | 1-n | Kết tập | Warning | Cảnh cáo do AI ra ghi lại nội dung liên quan; mỗi bình luận có điểm từ 0,9 cho một cảnh cáo (FR-M08-09.12); bình luận tồn tại độc lập | M08: FR-M08-09.01, FR-M08-09.12 | post | administration | Bình luận khiến AI ra cảnh cáo |
 | R-M08-17 | User | 1 | Ban | 0..* | 1-n | Kết tập | Ban | Người bị ban: lần ban ghi lại tài khoản bị ban; tài khoản tồn tại độc lập. Cùng loại và chiều với R-M01-15; mỗi tài khoản có nhiều nhất một ban Đang hiệu lực (BR-M08-52). Cũng được khai ở R-M01-15, gộp theo MD-08 | M08: FR-M08-14.01, BR-M08-52 | user | administration | Người bị ban |
 | R-M08-18 | User | 1 | Ban | 0..* | 1-n | Kết tập | Ban | Người ban: lần ban ghi lại Mod, Admin tạo nó (FR-M08-14.01); đầu User là 1 vì AI không tạo ban (BR-M08-33) | M08: FR-M08-14.01, BR-M08-33 | user | administration | Mod, Admin ra lệnh ban |
-| R-M08-19 | User | 0..1 | ModerationLog | 0..* | 1-n | Kết tập | ModerationLog | Người làm: dòng nhật ký ghi lại Mod, Admin làm thao tác; đầu User là 0..1 vì người làm có thể là AI (ModerationLog.isByAi); người làm đã xóa tài khoản vẫn tra được (BR-M08-40) | M08: FR-M08-16.01, FR-M08-16.04, BR-M08-39 | user | administration | Người làm thao tác kiểm duyệt; AI làm thì không có |
-| R-M08-20 | User | 0..1 | ModerationLog | 0..* | 1-n | Kết tập | ModerationLog | Đối tượng là tài khoản: dòng nhật ký ghi lại tài khoản bị cảnh cáo, ban, gỡ ban. Mỗi dòng nhật ký có đúng một đối tượng trong sáu quan hệ R-M08-20 đến R-M08-25 (mục Dữ liệu nghiệp vụ của FR) | M08: FR-M08-16.01, FR-M08-16.05 | user | administration | Tài khoản là đối tượng của thao tác kiểm duyệt |
-| R-M08-21 | Post | 0..1 | ModerationLog | 0..* | 1-n | Kết tập | ModerationLog | Đối tượng là bài viết: dòng nhật ký ghi lại bài bị ẩn hoặc bị đổi Topic, Tag; bài viết tồn tại độc lập. Mỗi dòng nhật ký có đúng một đối tượng trong sáu quan hệ R-M08-20 đến R-M08-25 (mục Dữ liệu nghiệp vụ của FR) | M08: FR-M08-16.01, FR-M08-16.02 | post | administration | Bài viết là đối tượng của thao tác kiểm duyệt |
-| R-M08-22 | Comment | 0..1 | ModerationLog | 0..* | 1-n | Kết tập | ModerationLog | Đối tượng là bình luận: dòng nhật ký ghi lại bình luận bị ẩn; bình luận tồn tại độc lập. Mỗi dòng nhật ký có đúng một đối tượng trong sáu quan hệ R-M08-20 đến R-M08-25 (mục Dữ liệu nghiệp vụ của FR) | M08: FR-M08-16.01 | post | administration | Bình luận là đối tượng của thao tác kiểm duyệt |
-| R-M08-23 | Group | 0..1 | ModerationLog | 0..* | 1-n | Kết tập | ModerationLog | Đối tượng là nhóm: dòng nhật ký ghi lại nhóm bị ẩn, khóa, mở khóa; nhóm tồn tại độc lập. Mỗi dòng nhật ký có đúng một đối tượng trong sáu quan hệ R-M08-20 đến R-M08-25 (mục Dữ liệu nghiệp vụ của FR) | M08: FR-M08-16.05 | group | administration | Nhóm là đối tượng của thao tác kiểm duyệt |
-| R-M08-24 | Tag | 0..1 | ModerationLog | 0..* | 1-n | Kết tập | ModerationLog | Đối tượng là Tag: dòng nhật ký ghi lại Tag bị vô hiệu hóa, kích hoạt lại; Tag không bị xóa. Cùng loại, chiều và bội số với R-M05-14. Mỗi dòng nhật ký có đúng một đối tượng trong sáu quan hệ R-M08-20 đến R-M08-25 (mục Dữ liệu nghiệp vụ của FR). Cũng được khai ở R-M05-14, gộp theo MD-08 | M08: FR-M08-16.02 | topic | administration | Tag là đối tượng của thao tác kiểm duyệt |
+| R-M08-19 | User | 0..1 | ModerationLog | 0..* | 1-n | Kết tập | ModerationLog | Người làm: dòng nhật ký ghi lại Mod, Admin làm thao tác; đầu User là 0..1 vì người làm có thể là AI (ModerationLog.isByAi); người làm đã xóa tài khoản vẫn tra được (BR-M08-40) | M08: FR-M08-16.01, FR-M08-16.04, BR-M08-39 | user | common | Người làm thao tác kiểm duyệt; AI làm thì không có |
+| R-M08-20 | User | 0..1 | ModerationLog | 0..* | 1-n | Kết tập | ModerationLog | Đối tượng là tài khoản: dòng nhật ký ghi lại tài khoản bị cảnh cáo, ban, gỡ ban. Mỗi dòng nhật ký có đúng một đối tượng trong sáu quan hệ R-M08-20 đến R-M08-25 (mục Dữ liệu nghiệp vụ của FR) | M08: FR-M08-16.01, FR-M08-16.05 | user | common | Tài khoản là đối tượng của thao tác kiểm duyệt |
+| R-M08-21 | Post | 0..1 | ModerationLog | 0..* | 1-n | Kết tập | ModerationLog | Đối tượng là bài viết: dòng nhật ký ghi lại bài bị ẩn hoặc bị đổi Topic, Tag; bài viết tồn tại độc lập. Mỗi dòng nhật ký có đúng một đối tượng trong sáu quan hệ R-M08-20 đến R-M08-25 (mục Dữ liệu nghiệp vụ của FR) | M08: FR-M08-16.01, FR-M08-16.02 | post | common | Bài viết là đối tượng của thao tác kiểm duyệt |
+| R-M08-22 | Comment | 0..1 | ModerationLog | 0..* | 1-n | Kết tập | ModerationLog | Đối tượng là bình luận: dòng nhật ký ghi lại bình luận bị ẩn; bình luận tồn tại độc lập. Mỗi dòng nhật ký có đúng một đối tượng trong sáu quan hệ R-M08-20 đến R-M08-25 (mục Dữ liệu nghiệp vụ của FR) | M08: FR-M08-16.01 | post | common | Bình luận là đối tượng của thao tác kiểm duyệt |
+| R-M08-23 | Group | 0..1 | ModerationLog | 0..* | 1-n | Kết tập | ModerationLog | Đối tượng là nhóm: dòng nhật ký ghi lại nhóm bị ẩn, khóa, mở khóa; nhóm tồn tại độc lập. Mỗi dòng nhật ký có đúng một đối tượng trong sáu quan hệ R-M08-20 đến R-M08-25 (mục Dữ liệu nghiệp vụ của FR) | M08: FR-M08-16.05 | group | common | Nhóm là đối tượng của thao tác kiểm duyệt |
+| R-M08-24 | Tag | 0..1 | ModerationLog | 0..* | 1-n | Kết tập | ModerationLog | Đối tượng là Tag: dòng nhật ký ghi lại Tag bị vô hiệu hóa, kích hoạt lại; Tag không bị xóa. Cùng loại, chiều và bội số với R-M05-14. Mỗi dòng nhật ký có đúng một đối tượng trong sáu quan hệ R-M08-20 đến R-M08-25 (mục Dữ liệu nghiệp vụ của FR). Cũng được khai ở R-M05-14, gộp theo MD-08 | M08: FR-M08-16.02 | topic | common | Tag là đối tượng của thao tác kiểm duyệt |
+| R-M08-25 | ReportCase | 0..1 | ModerationLog | 0..* | 1-n | Kết tập | ModerationLog | Đối tượng là vụ báo cáo: dòng nhật ký ghi lại vụ được kết luận; vụ tồn tại độc lập. Mỗi dòng nhật ký có đúng một đối tượng trong sáu quan hệ R-M08-20 đến R-M08-25 (mục Dữ liệu nghiệp vụ của FR) | M08: FR-M08-16.01 | administration | common | Vụ báo cáo là đối tượng của thao tác kết luận vụ |
 | R-M09-02 | User | 1 | Appeal | 0..* | 1-n | Kết tập | Appeal | Người khiếu nại: khiếu nại ghi lại tài khoản gửi nó, "thuộc một Tài khoản" (mục Dữ liệu nghiệp vụ của FR); người gửi phải là người bị xử lý (FR-M09-01.09). Tài khoản tồn tại độc lập và khiếu nại còn lại khi tài khoản bị xóa (BR-M09-22), nên không ghi hợp thành | M09: FR-M09-01.01, FR-M09-01.09, BR-M09-22 | user | administration | Người gửi khiếu nại |
 | R-M09-03 | User | 0..1 | Appeal | 0..* | 1-n | Kết tập | Appeal | Người đang giữ: khiếu nại ghi lại Mod, Admin đang giữ (FR-M09-04.01); không có khi chưa ai giữ hoặc đã tự nhả (FR-M09-04.06); một khiếu nại có nhiều nhất một người giữ (BR-M09-11). Cùng cách với R-M08-08 | M09: FR-M09-04.01, FR-M09-04.06, BR-M09-11 | user | administration | Mod, Admin đang giữ khiếu nại |
 | R-M09-04 | User | 0..1 | Appeal | 0..* | 1-n | Kết tập | Appeal | Người kết luận: khiếu nại ghi lại Mod, Admin kết luận nó (FR-M09-07.01, FR-M09-07.02); chỉ có khi khiếu nại Đã kết luận; AI không kết luận (FR-M09-07.09). Cùng cách với R-M08-09 | M09: FR-M09-07.01, FR-M09-07.02, FR-M09-07.09 | user | administration | Mod, Admin kết luận khiếu nại |
 | R-M09-08 | Post | 0..1 | Appeal | 0..* | 1-n | Kết tập | Appeal | Khiếu nại gộp ghi lại bài bị AI tự từ chối (FR-M09-01.20, Q-01); bài tồn tại độc lập. Nhiều nhất một khiếu nại cho mỗi lần từ chối, nhận ra bằng Post.rejectedAt (FR-M09-01.14). Mỗi khiếu nại có đúng một xử lý bị khiếu nại qua R-M09-05 đến R-M09-08 (khiếu nại gộp có thêm cảnh cáo AI đi kèm), khớp Appeal.type | M09: FR-M09-01.03, FR-M09-01.14, FR-M09-01.20, BR-M09-24 | post | administration | Bài bị AI từ chối được khiếu nại |
 | R-M10-01 | User | 1 | Proposal | 0..* | 1-n | Kết tập | Proposal | Người gửi: đề xuất ghi lại tài khoản gửi nó (mục Dữ liệu nghiệp vụ, dòng Đề xuất); tài khoản tồn tại độc lập, đề xuất không bị xóa (ma trận CRUD) nên không ghi hợp thành. Đề xuất làm Admin chỉ do tài khoản ADMIN gốc gửi (BR-M10-11) | M10: FR-M10-02.01, FR-M10-07.05, BR-M10-11 | user | administration | Người gửi đề xuất |
 | R-M10-02 | User | 1 | Proposal | 0..* | 1-n | Kết tập | Proposal | Người được đề xuất: đề xuất ghi lại tài khoản nhận nó; chỉ người này trả lời được (FR-M10-03.07); nhiều nhất một đề xuất Chưa trả lời cho mỗi loại (BR-M10-27). Tài khoản tồn tại độc lập | M10: FR-M10-02.01, FR-M10-07.05, FR-M10-03.07, BR-M10-27 | user | administration | Người được đề xuất |
-| R-M10-03 | User | 0..1 | AdminLog | 0..* | 1-n | Kết tập | AdminLog | Người làm: mục nhật ký ghi lại tài khoản làm thao tác, kể cả người được đề xuất khi chấp nhận và người tự từ chức (FR-M10-14.06); đầu User là 0..1 vì người làm có thể là Hệ thống (AdminLog.isBySystem). Mục giữ vĩnh viễn (BR-M10-22) nên không ghi hợp thành. Cùng cách với R-M08-19 | M10: FR-M10-14.01, FR-M10-14.06, FR-M10-14.07 | user | administration | Người làm thao tác Admin; hệ thống làm thì không có |
-| R-M10-04 | User | 0..1 | AdminLog | 0..* | 1-n | Kết tập | AdminLog | Đối tượng là tài khoản: mục nhật ký ghi lại tài khoản được đề xuất, bị giáng cấp, bị thu hồi vai trò, bị cảnh cáo, ban, gỡ ban ("là người làm hoặc đối tượng trong nhật ký thao tác Admin", mục Dữ liệu nghiệp vụ). Mỗi mục có nhiều nhất một đối tượng trong các quan hệ R-M10-04 đến R-M10-13 | M10: FR-M10-14.01, FR-M10-14.02 | user | administration | Tài khoản là đối tượng của thao tác Admin |
-| R-M10-07 | Post | 0..1 | AdminLog | 0..* | 1-n | Kết tập | AdminLog | Đối tượng là bài viết: mục nhật ký ghi lại bài bị Admin ẩn hoặc bị đổi Topic, Tag; bài viết tồn tại độc lập. Cùng cách với R-M08-21. Mỗi mục có nhiều nhất một đối tượng trong R-M10-04 đến R-M10-13 | M10: FR-M10-14.02, FR-M10-14.03 | post | administration | Bài viết bị Admin xử lý |
-| R-M10-08 | Comment | 0..1 | AdminLog | 0..* | 1-n | Kết tập | AdminLog | Đối tượng là bình luận: mục nhật ký ghi lại bình luận bị Admin ẩn; bình luận tồn tại độc lập. Cùng cách với R-M08-22. Mỗi mục có nhiều nhất một đối tượng trong R-M10-04 đến R-M10-13 | M10: FR-M10-14.02, FR-M10-14.03 | post | administration | Bình luận bị Admin ẩn |
-| R-M10-09 | Group | 0..1 | AdminLog | 0..* | 1-n | Kết tập | AdminLog | Đối tượng là nhóm: mục nhật ký ghi lại nhóm bị Admin ẩn, khóa, mở khóa; nhóm tồn tại độc lập. Cùng cách với R-M08-23. Mỗi mục có nhiều nhất một đối tượng trong R-M10-04 đến R-M10-13 | M10: FR-M10-14.02, FR-M10-14.03 | group | administration | Nhóm bị Admin ẩn, khóa, mở khóa |
-| R-M10-12 | Topic | 0..1 | AdminLog | 0..* | 1-n | Kết tập | AdminLog | Đối tượng là Topic: mục nhật ký ghi lại Topic Admin thêm, gộp, xóa; nhật ký giữ vĩnh viễn, độc lập với Topic. Cùng loại, chiều và bội số với R-M05-13 của EC-M05 (lượt gộp khử trùng). Mỗi mục có nhiều nhất một đối tượng trong R-M10-04 đến R-M10-13. Cũng được khai ở R-M05-13, gộp theo MD-08 | M10: FR-M10-14.02, FR-M10-14.03 | topic | administration | Topic Admin thêm, gộp, xóa |
-| R-M10-13 | Tag | 0..1 | AdminLog | 0..* | 1-n | Kết tập | AdminLog | Đối tượng là Tag: mục nhật ký ghi lại Tag Admin vô hiệu hóa, kích hoạt lại; Tag không bị xóa. Cùng cách với R-M08-24. Mỗi mục có nhiều nhất một đối tượng trong R-M10-04 đến R-M10-13 | M10: FR-M10-14.02, FR-M10-14.03 | topic | administration | Tag Admin vô hiệu hóa, kích hoạt lại |
+| R-M10-03 | User | 0..1 | AdminLog | 0..* | 1-n | Kết tập | AdminLog | Người làm: mục nhật ký ghi lại tài khoản làm thao tác, kể cả người được đề xuất khi chấp nhận và người tự từ chức (FR-M10-14.06); đầu User là 0..1 vì người làm có thể là Hệ thống (AdminLog.isBySystem). Mục giữ vĩnh viễn (BR-M10-22) nên không ghi hợp thành. Cùng cách với R-M08-19 | M10: FR-M10-14.01, FR-M10-14.06, FR-M10-14.07 | user | common | Người làm thao tác Admin; hệ thống làm thì không có |
+| R-M10-04 | User | 0..1 | AdminLog | 0..* | 1-n | Kết tập | AdminLog | Đối tượng là tài khoản: mục nhật ký ghi lại tài khoản được đề xuất, bị giáng cấp, bị thu hồi vai trò, bị cảnh cáo, ban, gỡ ban ("là người làm hoặc đối tượng trong nhật ký thao tác Admin", mục Dữ liệu nghiệp vụ). Mỗi mục có nhiều nhất một đối tượng trong các quan hệ R-M10-04 đến R-M10-13 | M10: FR-M10-14.01, FR-M10-14.02 | user | common | Tài khoản là đối tượng của thao tác Admin |
+| R-M10-06 | Banner | 0..1 | AdminLog | 0..* | 1-n | Kết tập | AdminLog | Đối tượng là banner: mục nhật ký ghi lại banner được đặt, sửa, gỡ; banner tồn tại độc lập. Mỗi mục có nhiều nhất một đối tượng trong R-M10-04 đến R-M10-13 | M10: FR-M10-14.02 | administration | common | Banner được đặt, sửa, gỡ |
+| R-M10-07 | Post | 0..1 | AdminLog | 0..* | 1-n | Kết tập | AdminLog | Đối tượng là bài viết: mục nhật ký ghi lại bài bị Admin ẩn hoặc bị đổi Topic, Tag; bài viết tồn tại độc lập. Cùng cách với R-M08-21. Mỗi mục có nhiều nhất một đối tượng trong R-M10-04 đến R-M10-13 | M10: FR-M10-14.02, FR-M10-14.03 | post | common | Bài viết bị Admin xử lý |
+| R-M10-08 | Comment | 0..1 | AdminLog | 0..* | 1-n | Kết tập | AdminLog | Đối tượng là bình luận: mục nhật ký ghi lại bình luận bị Admin ẩn; bình luận tồn tại độc lập. Cùng cách với R-M08-22. Mỗi mục có nhiều nhất một đối tượng trong R-M10-04 đến R-M10-13 | M10: FR-M10-14.02, FR-M10-14.03 | post | common | Bình luận bị Admin ẩn |
+| R-M10-09 | Group | 0..1 | AdminLog | 0..* | 1-n | Kết tập | AdminLog | Đối tượng là nhóm: mục nhật ký ghi lại nhóm bị Admin ẩn, khóa, mở khóa; nhóm tồn tại độc lập. Cùng cách với R-M08-23. Mỗi mục có nhiều nhất một đối tượng trong R-M10-04 đến R-M10-13 | M10: FR-M10-14.02, FR-M10-14.03 | group | common | Nhóm bị Admin ẩn, khóa, mở khóa |
+| R-M10-10 | ReportCase | 0..1 | AdminLog | 0..* | 1-n | Kết tập | AdminLog | Đối tượng là vụ báo cáo: mục nhật ký ghi lại vụ Admin kết luận; vụ tồn tại độc lập. Cùng cách với R-M08-25. Mỗi mục có nhiều nhất một đối tượng trong R-M10-04 đến R-M10-13 | M10: FR-M10-14.02, FR-M10-14.03 | administration | common | Vụ báo cáo Admin kết luận |
+| R-M10-11 | Appeal | 0..1 | AdminLog | 0..* | 1-n | Kết tập | AdminLog | Đối tượng là khiếu nại: mục nhật ký ghi lại khiếu nại Admin kết luận; khiếu nại không bị xóa (EC-M09). Mỗi mục có nhiều nhất một đối tượng trong R-M10-04 đến R-M10-13 | M10: FR-M10-14.02 | administration | common | Khiếu nại Admin kết luận |
+| R-M10-12 | Topic | 0..1 | AdminLog | 0..* | 1-n | Kết tập | AdminLog | Đối tượng là Topic: mục nhật ký ghi lại Topic Admin thêm, gộp, xóa; nhật ký giữ vĩnh viễn, độc lập với Topic. Cùng loại, chiều và bội số với R-M05-13 của EC-M05 (lượt gộp khử trùng). Mỗi mục có nhiều nhất một đối tượng trong R-M10-04 đến R-M10-13. Cũng được khai ở R-M05-13, gộp theo MD-08 | M10: FR-M10-14.02, FR-M10-14.03 | topic | common | Topic Admin thêm, gộp, xóa |
+| R-M10-13 | Tag | 0..1 | AdminLog | 0..* | 1-n | Kết tập | AdminLog | Đối tượng là Tag: mục nhật ký ghi lại Tag Admin vô hiệu hóa, kích hoạt lại; Tag không bị xóa. Cùng cách với R-M08-24. Mỗi mục có nhiều nhất một đối tượng trong R-M10-04 đến R-M10-13 | M10: FR-M10-14.02, FR-M10-14.03 | topic | common | Tag Admin vô hiệu hóa, kích hoạt lại |
 | R-M10-15 | User | 1 | BannerDismissal | 0..* | 1-n | Liên kết | — | Nửa của quan hệ n-n Banner – User đã tách (mục 3.3); người xem là Guest không có lượt đóng được lưu (BR-M10-20) | M10: FR-M10-13.07, BR-M10-20 | user | administration | Người đóng banner (nửa n-n Banner – User) |
 | R-M11-01 | User | 1 | Group | 0..* | 1-n | Kết tập | Group | Người tạo: nhóm ghi lại tài khoản tạo nó (mục Dữ liệu nghiệp vụ, dòng Nhóm); dùng để đếm giới hạn tạo nhóm, kể cả nhóm đã xóa (BR-M11-03). Tài khoản tồn tại độc lập, nhóm không bị xóa theo tài khoản (BR-M11-26) | M11: FR-M11-01.02, FR-M11-01.03, BR-M11-03 | user | group | Người tạo nhóm |
 | R-M11-02 | User | 1 | GroupMember | 0..* | 1-n | Liên kết | — | Nửa thứ nhất của quan hệ n-n User – Group (thành viên) đã tách qua GroupMember | M11: FR-M11-01.02, FR-M11-04.01, FR-M11-06.02 | user | group | Người dùng là thành viên nhóm (nửa n-n User – Group) |
@@ -1294,15 +1308,19 @@ Loại, bên chính, căn cứ và nguồn đầy đủ của các mã này nằ
 
 | Module thứ nhất | Module thứ hai | Số quan hệ EC |
 | --- | --- | --- |
-| administration | group | 3 |
+| administration | common | 4 |
+| administration | group | 1 |
 | administration | notification | 5 |
-| administration | post | 9 |
+| administration | post | 5 |
 | administration | statistics | 4 |
-| administration | topic | 3 |
-| administration | user | 18 |
+| administration | user | 14 |
 | ai | post | 3 |
 | chat | notification | 1 |
 | chat | user | 5 |
+| common | group | 2 |
+| common | post | 4 |
+| common | topic | 3 |
+| common | user | 4 |
 | discovery | post | 2 |
 | discovery | topic | 2 |
 | group | notification | 1 |
@@ -1350,7 +1368,7 @@ Giữ nguyên cách tách các quan hệ n–n đã chốt. Không coi cặp li�
 
 | Phần | Giữ nguyên | Chỉ thay ở góc nhìn module mới |
 | --- | --- | --- |
-| EC | 74 lớp, 280 thuộc tính, 16 lớp liên kết, 146 quan hệ; mô tả, nguồn và ràng buộc | Nhóm lớp và nhãn owner code; phân loại 51 nội bộ/95 ngoài |
+| EC | 74 lớp, 280 thuộc tính, 16 lớp liên kết, 146 quan hệ; mô tả, nguồn và ràng buộc | Nhóm lớp và nhãn owner code; phân loại 47 nội bộ/99 ngoài |
 | CD | 74 lớp, id, kiểu và null/bắt buộc, 342 dòng thuộc tính, 54 enum, 134 thuộc tính đối tượng, loại/chiều của 146 quan hệ CD | Áp cùng owner theo lớp; không dùng lại loại Liên kết ở EC để ghi đè quan hệ đã chuyển ở CD |
 | DB | 65 bảng cuối, 405 dòng cột, PK/FK, kiểu, null, duy nhất và quyết định loại/giữ dẫn xuất | Owner của bảng theo lớp sinh ra; giữ FK xuyên owner, không đổi tên bảng hay chuyển cột giữa bảng |
 
@@ -1360,6 +1378,9 @@ Bảng đối chiếu dưới đây chỉ là kiểm kê để triển khai ti�
 
 | Lớp EC/CD | BA gốc | Module code | Package đề xuất | CD gốc | DB ứng viên | Trạng thái DB cuối |
 | --- | --- | --- | --- | --- | --- | --- |
+| AdminLog | M10 | common | common | [M10](../cd/CD-M10.md) | admin_logs | Giữ bảng |
+| ModerationLog | M08 | common | common | [M08](../cd/CD-M08.md) | moderation_logs | Giữ bảng |
+| ConfigSwitch | M10 | common | common | [M10](../cd/CD-M10.md) | config_switches | Giữ bảng |
 | User | M01 | user | user | [M01](../cd/CD-M01.md) | users | Giữ bảng |
 | Profile | M02 | user | user | [M02](../cd/CD-M02.md) | profiles | Giữ bảng |
 | LoginSession | M01 | user | user | [M01](../cd/CD-M01.md) | login_sessions | Giữ bảng |
@@ -1415,9 +1436,6 @@ Bảng đối chiếu dưới đây chỉ là kiểm kê để triển khai ti�
 | Ban | M08 | administration | administration.sanction | [M08](../cd/CD-M08.md) | bans | Giữ bảng |
 | Appeal | M09 | administration | administration.appeal | [M09](../cd/CD-M09.md) | appeals | Giữ bảng |
 | AppealEvidence | M09 | administration | administration.appeal | [M09](../cd/CD-M09.md) | appeal_evidences | Giữ bảng |
-| AdminLog | M10 | administration | administration.system | [M10](../cd/CD-M10.md) | admin_logs | Giữ bảng |
-| ModerationLog | M08 | administration | administration.system | [M08](../cd/CD-M08.md) | moderation_logs | Giữ bảng |
-| ConfigSwitch | M10 | administration | administration.system | [M10](../cd/CD-M10.md) | config_switches | Giữ bảng |
 | Banner | M10 | administration | administration.system | [M10](../cd/CD-M10.md) | banners | Giữ bảng |
 | BannerDismissal | M10 | administration | administration.system | [M10](../cd/CD-M10.md) | banner_dismissals | Giữ bảng |
 | Proposal | M10 | administration | administration.system | [M10](../cd/CD-M10.md) | proposals | Giữ bảng |
@@ -1468,16 +1486,7 @@ Khi dựng lại sơ đồ phân tích theo code, tạo package theo §3, đặt
 
 Ví dụ: `Upvote` chuyển nhãn owner M12 → post, giữ `upvotedAt` và ba quan hệ R-M12-01/02/03. Hai quan hệ tới Post/Comment trở thành nội bộ post; quan hệ tới User vẫn xuyên module. Đến DB, bảng vẫn là `upvotes` với các cột/khóa hiện có; không tạo bảng điểm thay cho lượt vote.
 
-Các điểm kiến trúc còn cần chốt trước hiện thực ranh giới code:
-
-1. Thống nhất số module ở ADR: danh sách hiện có là 11 nghiệp vụ + common.
-2. Làm rõ audit writer trong common và owner của `AdminLog`/`ModerationLog`. Bản này đề xuất owner administration.system; không coi cách diễn giải đó là ADR đã sửa.
-3. Giải quyết câu “follow post” của ADR so với Follow chỉ có User/Topic trong EC đã chốt. Bản này bảo toàn EC; không lén bổ sung quan hệ.
-4. Làm rõ vị trí tính `TopicSuggestionStat` và vòng đời `Mention`, hai lớp ADR chưa phân owner trực tiếp. Đề xuất lần lượt statistics.dashboard và post.
-5. Bổ sung cách phối hợp post–topic, post–ai, user–interaction/notification/statistics, các event cùng tầng và các tham chiếu audit. Kiểm tra quyền và khả năng đọc nội dung private vẫn ở module nghiệp vụ, không giao cho common.
-6. Event sau giao dịch, độ bền sự kiện, retry/idempotency và việc dùng Spring Modulith còn mở trong ADR. Không thêm Outbox/Inbox/EventRecord vào EC/DB của bản này. Chưa có bằng chứng kiểm thử cho cam kết không mất sự kiện.
-
-Các mục trên giới hạn kết luận về architecture; chúng không ngăn lập bản phân nhóm bảo toàn EC này. Không cần thay đổi yêu cầu nghiệp vụ để sử dụng bản đề xuất như một góc nhìn báo cáo.
+Các quyết định kiến trúc tại ADR-003 đã thay thế phần còn mở cũ: common sở hữu ba lớp audit/config, Follow chỉ User/Topic, Mention ở post, TopicSuggestionStat ở statistics.dashboard. Gọi trực tiếp/job, không event/Modulith/outbox và không SQL xuyên module. NFR, batch job và retention chưa có FR vẫn mở; không khẳng định runtime đã được triển khai.
 
 ## 10. Kiểm chứng và trạng thái bàn giao
 
@@ -1488,9 +1497,9 @@ Các mục trên giới hạn kết luận về architecture; chúng không ngă
 | Quan hệ | 146/146 dòng quan hệ gốc bằng nhau theo mọi cột, gồm ID, hai đầu, bội số, dạng, loại, bên chính, căn cứ và nguồn |
 | Lớp liên kết | 16/16 dòng lớp liên kết giữ nguyên |
 | Truy vết CD/DB | Tập lớp CD trùng EC; 74 ánh xạ bảng ứng viên, 65 bảng cuối; 9 bảng loại không phục hồi |
-| Bảo toàn đầu vào | SHA-256 của 51 EC/CD/DB gốc, conventions và ADR trước/sau không đổi |
+| Bảo toàn đầu vào | SHA-256 của mô hình BA EC/CD/DB gốc và conventions không đổi; ADR được cập nhật trước khi sinh góc nhìn mới |
 | Đường dẫn | Các liên kết tệp cục bộ tồn tại; anchor module có đích |
 
 Tài liệu do công cụ [build_ec_module_proposal.py](../../../../../.gpt/system_analysis/module-regrouping/build_ec_module_proposal.py) sinh từ các bảng đã chốt, không phải tool check_ec.py thông thường cho một EC-Mxx. Có thể tái kiểm chứng bằng `python .agents/.gpt/system_analysis/module-regrouping/build_ec_module_proposal.py --check` từ gốc repository. Báo cáo đối chiếu và fingerprint đầu vào lưu ở [verification.json](../../../../../.gpt/system_analysis/module-regrouping/verification.json).
 
-**Trạng thái:** bản đề xuất 0.1 để người dùng xem xét; kiểm tra cơ học không thay thế việc người dùng chốt phương án. Không đổi module registry, FR, conventions, các bản EC/CD/DB cũ hay ADR gốc. Không sửa code hoặc tạo migration trong lượt này.
+**Trạng thái:** ownership code 0.2 theo Q&A/ADR-003. Kiểm tra bảo toàn không phải kiểm chứng runtime. Không sửa FR, mô hình BA SYS/Mxx hoặc mã nguồn sản phẩm.
