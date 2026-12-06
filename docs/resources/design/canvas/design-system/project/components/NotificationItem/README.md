@@ -10,7 +10,7 @@ Một thông báo: ai hoặc hệ thống, việc gì, lúc nào; bấm đi tớ
 
 - Chưa đọc: chữ đậm 600 + chấm `primary` có nhãn "Chưa đọc"; đã đọc: chữ thường.
 - Thông báo của hệ thống (kiểm duyệt, huy hiệu): ô icon trung tính thay avatar.
-- Đề xuất làm Mod/Admin: hai nút Chấp nhận / Từ chối ngay trên dòng; hết hạn: chữ "Đề xuất đã hết hạn" thay nút (SCR-M07-02).
+- Đề xuất làm Mod/Admin: hai nút Chấp nhận / Từ chối ngay trên dòng khi còn hạn; các trạng thái khác theo `proposalState` (H47, quyết định 2026-12-05 #1).
 - Thông báo xử lý (cảnh cáo, ẩn bài): giọng tôn trọng, có lý do và nút Khiếu nại khi được phép (PRODUCT.md mục 8).
 
 ## Cần cung cấp

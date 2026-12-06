@@ -1,8 +1,8 @@
 ---
 ma_tai_lieu: UI-KIT
-phien_ban: 1.1
+phien_ban: 1.2
 trang_thai: Đã chốt
-ngay: 2026-11-28
+ngay: 2026-12-05
 tac_gia: Phạm Văn Đức
 ---
 # Đặc tả UI Kit — iShare
@@ -13,8 +13,8 @@ tac_gia: Phạm Văn Đức
 | Tài nguyên | Vị trí |
 |---|---|
 | Design system "iShare Design System" | https://claude.ai/artifact/VhNBYBjrD4Rng8CtynS7pp — mỗi component có `components/<Tên>/README.md` và `preview.html` (mọi trạng thái, cả hai theme); bản trong repo: `docs/resources/design/canvas/design-system/project/` |
-| Canvas "iShare — Giao diện" | https://claude.ai/artifact/HAykztXFcJbkAiSCXKvift — 75 màn hình, 356 artboard; bản trong repo: `docs/resources/design/canvas/giao-dien/project/` |
-| Figma "iShare — UI" | https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m — 5 page (đợt A–E), 356 frame; chỉ là bản lưu của canvas, không sửa trên Figma (DD-UI-41) |
+| Canvas "iShare — Giao diện" | https://claude.ai/artifact/HAykztXFcJbkAiSCXKvift — 76 màn hình, 500 artboard (424 sáng + 76 tối); bản trong repo: `docs/resources/design/canvas/giao-dien/project/` |
+| Figma "iShare — UI" | https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m — 5 page (đợt A–E), 500 frame; chỉ là bản lưu của canvas, không sửa trên Figma (DD-UI-41) |
 | Tokens | `tokens/tokens.json` (nguồn), `handoff/css/tokens.vars.css` (nạp vào app) |
 | CSS component | `handoff/css/components.css` (class `is-*`, chỉ dùng biến từ tokens) |
 | Font | `handoff/css/fonts/` (7 tệp woff2 và 2 giấy phép OFL) |
@@ -97,7 +97,7 @@ tac_gia: Phạm Văn Đức
 
 ## 4. Component
 
-68 component, xếp theo nhóm của design system. Tên component (PascalCase, không tiền tố) trùng tên thư mục `components/<Tên>/` trong design system; props là đề xuất, kiểu dữ liệu nghiệp vụ (`PostSummary`, `UserSummary`…) chốt theo API ở phase Coding. "Dùng ở" lấy từ các artboard sáng trên canvas (màn hình mở trên trang khác chỉ tính phần hộp thoại, ngăn hoặc ô nổi của nó); "Figma" là một frame ví dụ có component đó.
+69 component, xếp theo nhóm của design system. Tên component (PascalCase, không tiền tố) trùng tên thư mục `components/<Tên>/` trong design system; props là đề xuất, kiểu dữ liệu nghiệp vụ (`PostSummary`, `UserSummary`…) chốt theo API ở phase Coding. "Dùng ở" lấy từ các artboard sáng trên canvas (màn hình mở trên trang khác chỉ tính phần hộp thoại, ngăn hoặc ô nổi của nó); "Figma" là một frame ví dụ có component đó.
 
 | Nhóm | Component |
 |---|---|
@@ -292,7 +292,7 @@ tac_gia: Phạm Văn Đức
 - **Class CSS** (`components.css`): `is-status`, `is-status--success|warning|danger|info|plain`
 - **Token:** `success`, `warning`, `danger`, `info` và `*-soft`, `surface-hover`, `ink-muted`, `icon-xs`
 - **Dùng ở:** SCR-M02-01, SCR-M03-01, SCR-M03-02, SCR-M03-03, SCR-M03-04, SCR-M04-01, SCR-M04-02, SCR-M05-04, SCR-M07-01, SCR-M07-02, SCR-M08-02, SCR-M08-03, SCR-M08-05, SCR-M09-02, SCR-M09-03, SCR-M09-04, SCR-M10-01, SCR-M10-02, SCR-M10-05, SCR-M11-01, SCR-M11-03, SCR-M11-05, SCR-M11-06, SCR-M11-10, SCR-M11-11, SCR-M14-01, SCR-M16-02
-- **Preview:** design system › `components/StatusLabel/preview.html` · **Figma:** [SCR-M03-01--default--desktop](https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m?node-id=194-2)
+- **Preview:** design system › `components/StatusLabel/preview.html` · **Figma:** [SCR-M03-01--default--desktop](https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m?node-id=817-2)
 
 ### 4.2 Nội dung
 
@@ -424,7 +424,8 @@ tac_gia: Phạm Văn Đức
   | `options` | `PollOption[]` | — | 2–10 lựa chọn: nhãn, số phiếu |
   | `multiple` | `boolean` | `true` | Checkbox khi chọn nhiều, radio khi chọn một |
   | `endsAt` | `Date` | — | Hạn kết thúc |
-  | `state` | `'open' \| 'voted' \| 'closed'` | `'open'` | `voted`: thanh kết quả, "Bạn đã chọn"; `closed`: "Đã kết thúc", chỉ còn kết quả |
+  | `state` | `'open' \| 'voted' \| 'closed'` | `'open'` | `voted`: thanh kết quả, "Bạn đã chọn", nút Đổi phiếu và Bỏ chọn khi poll còn mở (FR-M03-08.06–.10); `closed`: "Đã kết thúc", kết quả phần trăm cho mọi người |
+  | `disabled` | `boolean` | `false` | Bài bị khóa toàn bộ: tắt bình chọn, đổi phiếu (FR-M03-14) |
   | `showResultsBeforeVote` | `boolean` | `false` | Tác giả bật thì hiện kết quả khi chưa bình chọn |
   | `isAuthor` | `boolean` | `false` | Nút Quản lý bình chọn |
   | `onVote` | `(ids: string[]) => void` | — |  |
@@ -494,7 +495,7 @@ tac_gia: Phạm Văn Đức
 - **Class CSS** (`components.css`): `is-att`, `is-att__thumb`, `is-att__name`, `is-att__meta`, `is-progress`, `is-imgph`
 - **Token:** `line`, `surface-hover`, `primary`, `danger`
 - **Dùng ở:** SCR-M03-01, SCR-M03-02
-- **Preview:** design system › `components/Attachment/preview.html` · **Figma:** [SCR-M03-01--default--desktop](https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m?node-id=194-2)
+- **Preview:** design system › `components/Attachment/preview.html` · **Figma:** [SCR-M03-01--default--desktop](https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m?node-id=817-2)
 
 #### Comment
 
@@ -510,7 +511,11 @@ tac_gia: Phạm Văn Đức
   | `isPostAuthor` | `boolean` | `false` | Nhãn "Tác giả" cạnh tên |
   | `own` | `boolean` | `false` | Menu "…" có Sửa, Xóa; Upvote tắt |
   | `removed` | `boolean` | `false` | `--removed`: chữ nghiêng thay nội dung, không có thao tác |
-  | `canReply` | `boolean` | `true` | Tắt khi bình luận bị khóa |
+  | `canReply` | `boolean` | `true` | Tắt khi bình luận bị khóa; dấu "[Bình luận đã bị xóa]" không có Trả lời |
+  | `blockedReason` | `string?` | — | Khóa bình luận hoặc khóa toàn bộ: tắt Trả lời, Upvote (khóa toàn bộ), Sửa (bình luận của mình); Xóa vẫn dùng |
+  | `editing` | `boolean` | `false` | Thay nội dung bằng CommentComposer (đếm từ, Lưu, Hủy) |
+  | `menuItems` | `MenuItem[]` | — | Theo người xem: của mình Sửa, Xóa; người khác Báo cáo (không có với bình luận của Admin); Mod thêm Ẩn bình luận; Owner/Group Mod của nhóm thêm Gỡ khỏi nhóm |
+  | `onSubmit` | `(v: string) => void` | — | Lưu khi sửa; cùng tên với CommentComposer |
   | `children` | `ReactNode` | — | Các trả lời |
 
 - **Biến thể và trạng thái:**
@@ -621,7 +626,7 @@ tac_gia: Phạm Văn Đức
 - **Class CSS** (`components.css`): `is-link`, `is-link--quiet`
 - **Token:** `primary`, `ink`, `focus`
 - **Dùng ở:** SCR-SHARED-06, SCR-M01-01, SCR-M01-04, SCR-M01-05, SCR-M01-10, SCR-M02-01, SCR-M02-02, SCR-M03-01, SCR-M03-02, SCR-M03-03, SCR-M05-01, SCR-M06-01, SCR-M06-02, SCR-M07-01, SCR-M07-03, SCR-M08-02, SCR-M08-05, SCR-M08-06, SCR-M09-02, SCR-M09-03, SCR-M10-01, SCR-M11-05, SCR-M11-07, SCR-M11-11, SCR-M12-01
-- **Preview:** design system › `components/Link/preview.html` · **Figma:** [SCR-SHARED-06--default--desktop](https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m?node-id=516-2)
+- **Preview:** design system › `components/Link/preview.html` · **Figma:** [SCR-SHARED-06--default--desktop](https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m?node-id=866-2)
 
 #### GoogleButton
 
@@ -790,7 +795,7 @@ tac_gia: Phạm Văn Đức
 - **Class CSS** (`components.css`): `is-fieldset`, `is-check`
 - **Token:** `primary`
 - **Dùng ở:** SCR-M03-01, SCR-M08-01, SCR-M08-04, SCR-M09-04, SCR-M11-02, SCR-M11-08
-- **Preview:** design system › `components/Radio/preview.html` · **Figma:** [SCR-M08-01--default--desktop](https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m?node-id=684-2)
+- **Preview:** design system › `components/Radio/preview.html` · **Figma:** [SCR-M08-01--default--desktop](https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m?node-id=885-2)
 
 #### Switch
 
@@ -836,6 +841,7 @@ tac_gia: Phạm Văn Đức
 - **Biến thể và trạng thái:**
   - Mặc định (viền nét đứt), đang kéo tệp vào (`is-dragover`, nền `primary-soft`), lỗi (viền `danger` + câu lỗi).
   - Tệp đã thêm hiện bằng Attachment ngay dưới vùng, có nút gỡ.
+  - Lỗi báo ngay tại vùng, mỗi tệp một dòng: sai định dạng, quá dung lượng, vượt số lượng (ảnh bằng chứng của báo cáo, khiếu nại: tối đa 3 ảnh JPEG/PNG/WebP ≤5 MB — FR-M08-01, FR-M09-01.11, .12).
 - **Dữ liệu cần có:**
   - Giới hạn theo FR ngay trong vùng: ảnh JPEG/PNG/WebP ≤5 MB, tối đa 10 ảnh; tài liệu PDF/DOCX/XLSX/PPTX ≤20 MB, tối đa 3 tệp.
   - Câu lỗi nói rõ tệp nào và vì sao ("anh-bai-tap.gif: chỉ nhận JPEG, PNG hoặc WebP").
@@ -844,7 +850,7 @@ tac_gia: Phạm Văn Đức
 - **Class CSS** (`components.css`): `is-drop`, `is-drop.is-dragover`, `is-drop__ic`
 - **Token:** `line-strong`, `primary`, `primary-soft`, `danger`
 - **Dùng ở:** SCR-M03-01, SCR-M08-01, SCR-M09-01
-- **Preview:** design system › `components/FileDrop/preview.html` · **Figma:** [SCR-M03-01--default--desktop](https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m?node-id=194-2)
+- **Preview:** design system › `components/FileDrop/preview.html` · **Figma:** [SCR-M03-01--default--desktop](https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m?node-id=817-2)
 
 #### SearchField
 
@@ -884,15 +890,17 @@ tac_gia: Phạm Văn Đức
   | `mode` | `'tag' \| 'topic'` | `'tag'` |  |
   | `value` | `string[]` | `[]` |  |
   | `max` | `number` | — | Tag ≤5, Chủ đề 1–3 |
-  | `suggestions` | `Option[]` | — | Gợi ý khi gõ; Chủ đề: gợi ý của AI |
+  | `suggestions` | `Option[]` | — | Gợi ý khi gõ; Chủ đề: gợi ý của AI được chọn sẵn (tối đa 3), người viết bỏ chọn được (FR-M05-02.03) |
+  | `suggestState` | `'idle' \| 'loading' \| 'suggested' \| 'too-short' \| 'stale' \| 'rate-limited' \| 'error'` | `'idle'` | Dưới 20 từ thì không gợi ý; sửa chữ sau khi gợi ý thì cảnh báo nhẹ và Gợi ý lại; quá 10 lần/60 giây thì từ chối |
   | `aiEnabled` | `boolean` | `true` | Ẩn dòng Gợi ý chủ đề khi AI tắt |
   | `error` | `string?` | — |  |
 
 - **Biến thể và trạng thái:**
   - Chế độ Tag: chip Tag có nút gỡ, ô gõ còn lại; gõ ra danh sách gợi ý (Combobox).
-  - Chế độ Chủ đề: chip TopicChip; dòng "Gợi ý chủ đề" với chip nét đứt bấm để thêm — ẩn khi AI tắt (FR-M05).
+  - Chế độ Chủ đề: chip TopicChip; nút "Gợi ý chủ đề" (ẩn khi AI tắt); Chủ đề AI gợi ý được chọn sẵn, có dấu "· gợi ý", người viết bỏ chọn được; sửa chữ sau khi gợi ý thì cảnh báo nhẹ và nút "Gợi ý lại" (FR-M05-02, SCR-M03-01 `topic-*`).
   - Đã đủ số lượng: ô gõ tắt, gợi ý "Đã đủ 5 Tag"; lỗi thiếu Chủ đề: viền `danger` + câu lỗi.
   - Chip không rộng quá ô; tên dài ("Khoa học tự nhiên (Lý/Hóa/Sinh)") xuống dòng trong chip, không tràn ô (QA-F-02).
+  - Nhập tên một Tag đang bị vô hiệu hóa: phần chữ giữ như chữ thường, không thành chip (FR-M05-03.09, BR-M05-27).
 - **Dữ liệu cần có:**
   - Danh sách đã chọn, giới hạn theo FR, nguồn gợi ý.
 - **A11y:**
@@ -900,7 +908,7 @@ tac_gia: Phạm Văn Đức
 - **Class CSS** (`components.css`): `is-taginput`, `is-tag`, `is-tag__x`, `is-topic`, `is-topic--suggest`
 - **Token:** `line-strong`, `focus`, `primary`, `primary-soft`, `danger`
 - **Dùng ở:** SCR-M03-01, SCR-M05-05, SCR-M16-03
-- **Preview:** design system › `components/TagInput/preview.html` · **Figma:** [SCR-M03-01--default--desktop](https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m?node-id=194-2)
+- **Preview:** design system › `components/TagInput/preview.html` · **Figma:** [SCR-M03-01--default--desktop](https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m?node-id=817-2)
 
 #### SegmentedControl
 
@@ -1090,7 +1098,7 @@ tac_gia: Phạm Văn Đức
 - **Class CSS** (`components.css`): `is-group`, `is-group__name`, `is-group__desc`, `is-group__foot`
 - **Token:** `surface`, `line`, `radius-sm`
 - **Dùng ở:** SCR-M11-01
-- **Preview:** design system › `components/GroupCard/preview.html` · **Figma:** [SCR-M11-01--default--desktop](https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m?node-id=698-2)
+- **Preview:** design system › `components/GroupCard/preview.html` · **Figma:** [SCR-M11-01--default--desktop](https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m?node-id=984-2)
 
 #### LeaderboardRow
 
@@ -1105,20 +1113,42 @@ tac_gia: Phạm Văn Đức
   | `user` | `UserSummary` | — | Tên hiển thị, username |
   | `points` | `number` | — | Điểm trong chu kỳ |
   | `weeklyStar` | `boolean` | `false` | Chỉ tab Tuần |
-  | `me` | `boolean` | `false` | Dòng của người đang xem |
   | `deleted` | `boolean` | `false` | "[Người dùng đã xóa]" |
 
 - **Biến thể và trạng thái:**
-  - Đồng hạng hiện cùng số; dòng của người đang xem nền `primary-soft`.
-  - Tài khoản đã xóa sau khi chốt: "[Người dùng đã xóa]", chữ `ink-muted` (BR-M12-21).
+  - Đồng hạng hiện cùng số. Không tô dòng của người đang xem, không hiện Lớp/Khối trên dòng (BR-M12-29).
+  - Tài khoản đã xóa sau khi chốt: "[Người dùng đã xóa]", cả dòng chữ `ink-muted` (BR-M12-21).
+  - Tải 20 dòng mỗi lần cuộn; cờ Gamification tắt giữa lúc cuộn thì giữ các dòng đã tải, cuối danh sách hiện "Hệ thống đang bận, vui lòng thử lại sau".
 - **Dữ liệu cần có:**
   - Thứ hạng, tên hiển thị, username, điểm trong chu kỳ, có Ngôi sao tuần không.
 - **A11y:**
   - Danh sách có thứ tự `<ol>`; điểm có chữ "điểm".
-- **Class CSS** (`components.css`): `is-rank`, `is-rank__n`, `is-rank__score`, `is-rank--me`, `is-rank--deleted`, `is-star`
-- **Token:** `primary-soft`, `primary`, `ink-muted`
+- **Class CSS** (`components.css`): `is-rank`, `is-rank__n`, `is-rank__score`, `is-rank--deleted`, `is-star`
+- **Token:** `primary`, `ink-muted`
 - **Dùng ở:** SCR-M12-01
-- **Preview:** design system › `components/LeaderboardRow/preview.html` · **Figma:** [SCR-M12-01--default--desktop](https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m?node-id=223-2)
+- **Preview:** design system › `components/LeaderboardRow/preview.html` · **Figma:** [SCR-M12-01--default--desktop](https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m?node-id=848-2)
+
+#### TrendingRow
+
+- **Mục đích:** Một dòng Trending Chủ đề hoặc Trending Tag ở tab Thịnh hành: hạng, tên, điểm (FR-M14-02.06, .10; BR-M14-24, BR-M05-31).
+- **Dùng khi:** mục con Chủ đề và Tag của tab Thịnh hành (SCR-M14-01 `trending-topics`); thứ tự và điểm do M05 cung cấp.
+- **Không dùng khi:** bảng xếp hạng người dùng (dùng LeaderboardRow); danh sách Chủ đề để theo dõi (dùng ListItem).
+- **Props đề xuất:**
+
+  | Prop | Kiểu | Mặc định | Ghi chú |
+  |---|---|---|---|
+  | `rank` | `number` | — | Mỗi mục một hạng riêng |
+  | `kind` | `'topic' \| 'tag'` | — | Chủ đề có icon Chủ đề; Tag hiện "#tên" |
+  | `name` | `string` | — | Bấm mở `/search?topic=` hoặc `?tag=` |
+  | `points` | `number` | — | Điểm Trending (>0) |
+
+- **Biến thể và trạng thái:**
+  - Chỉ mục có điểm lớn hơn 0; 20 mục mỗi lần tải, cuộn tải thêm.
+- **A11y:**
+  - Danh sách có thứ tự `<ol>`; điểm có chữ "điểm".
+- **Class CSS** (`components.css`): ghép từ `is-list`, `is-li`, `is-li__lead`, `is-li__main`, `is-li__title`, `is-rank__n`, `is-rank__score` — không thêm class mới
+- **Token:** `ink`, `ink-muted`
+- **Dùng ở:** SCR-M14-01
 
 ### 4.6 Thông báo và chat
 
@@ -1134,12 +1164,12 @@ tac_gia: Phạm Văn Đức
   | `notification` | `NotificationData` | — | Người gây sự kiện hoặc hệ thống, nội dung, thời điểm, đích |
   | `unread` | `boolean` | `false` |  |
   | `actions` | `ReactNode?` | — | Chấp nhận/Từ chối đề xuất vai trò; Khiếu nại |
-  | `expired` | `boolean` | `false` | "Đã hết hạn" |
+  | `proposalState` | `'open' \| 'answered' \| 'superseded' \| 'expired' \| 'invalid'` | `'open'` | Đề xuất vai trò: `answered` chỉ còn nhãn lựa chọn; `superseded` không nút, không nhãn; `expired` câu "Đề xuất này đã hết hạn" và nhãn; `invalid` "Đề xuất không còn hiệu lực", hai nút tắt |
 
 - **Biến thể và trạng thái:**
   - Chưa đọc: chữ đậm 600 + chấm `primary` có nhãn "Chưa đọc"; đã đọc: chữ thường.
   - Thông báo của hệ thống (kiểm duyệt, huy hiệu): ô icon trung tính thay avatar.
-  - Đề xuất làm Mod/Admin: hai nút Chấp nhận / Từ chối ngay trên dòng; hết hạn: chữ "Đề xuất đã hết hạn" thay nút (SCR-M07-02).
+  - Đề xuất làm Mod/Admin: hai nút Chấp nhận / Từ chối ngay trên dòng khi còn hạn; các trạng thái khác theo `proposalState` (H47, quyết định 2026-12-05 #1).
   - Thông báo xử lý (cảnh cáo, ẩn bài): giọng tôn trọng, có lý do và nút Khiếu nại khi được phép (PRODUCT.md mục 8).
 - **Dữ liệu cần có:**
   - Chủ thể, hành động, đối tượng, thời điểm, đã đọc chưa, đích liên kết.
@@ -1148,11 +1178,11 @@ tac_gia: Phạm Văn Đức
 - **Class CSS** (`components.css`): `is-noti`, `is-noti--unread`, `is-noti__ic`, `is-noti__text`, `is-noti__time`, `is-noti__acts`, `is-dot`
 - **Token:** `primary`, `surface-hover`, `ink-muted`
 - **Dùng ở:** SCR-M07-01, SCR-M07-02
-- **Preview:** design system › `components/NotificationItem/preview.html` · **Figma:** [SCR-M07-01--default--desktop](https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m?node-id=340-2)
+- **Preview:** design system › `components/NotificationItem/preview.html` · **Figma:** [SCR-M07-01--default--desktop](https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m?node-id=973-2)
 
 #### ConversationItem
 
-- **Mục đích:** Một cuộc trò chuyện trong Hộp thư Chat: tên (người hoặc nhóm chat), tin gần nhất, thời điểm, số tin chưa đọc.
+- **Mục đích:** Một cuộc trò chuyện trong Hộp thư Chat: tên (người hoặc nhóm chat), tin gần nhất, thời điểm, dấu chưa đọc.
 - **Dùng khi:** Hộp thư Chat (SCR-M16-01), mới nhất ở trên.
 - **Không dùng khi:** thông báo (dùng NotificationItem).
 - **Props đề xuất:**
@@ -1160,21 +1190,22 @@ tac_gia: Phạm Văn Đức
   | Prop | Kiểu | Mặc định | Ghi chú |
   |---|---|---|---|
   | `conversation` | `ConversationSummary` | — | Tên, avatar, tin gần nhất ("Bạn: …"), thời điểm |
-  | `unread` | `number` | `0` | Counter |
+  | `unread` | `boolean` | `false` | Dấu chấm `is-dot` và chữ đậm; không có số (FR-M16-03.06, DEC-220) |
   | `current` | `boolean` | `false` | `aria-current` |
-  | `muted` | `boolean` | `false` | Đã tắt popup cuộc này |
+  | `muted` | `boolean` | `false` | Đã bật "Tắt thông báo cuộc trò chuyện này": icon chuông gạch, `aria-label="Đã tắt thông báo"` |
 
 - **Biến thể và trạng thái:**
-  - Có tin chưa đọc: tin gần nhất đậm + Counter; đang mở: nền `primary-soft`; đã tắt popup cuộc này: icon chuông gạch.
-  - Tên và tin gần nhất mỗi thứ một dòng, dài thì cắt bằng dấu "…", không chạy vào cột thời điểm và số chưa đọc (QA-F-03).
+  - Có tin chưa đọc: tin gần nhất đậm + dấu chấm; đang mở: nền `primary-soft`; đã tắt thông báo cuộc này: icon chuông gạch.
+  - Trò chuyện 1-1 chưa có tin nào không có dòng trong hộp thư (FR-M16-03.07). Tin gần nhất đã thu hồi hiện "Tin nhắn đã bị thu hồi".
+  - Tên và tin gần nhất mỗi thứ một dòng, dài thì cắt bằng dấu "…", không chạy vào cột thời điểm và dấu chưa đọc (QA-F-03).
 - **Dữ liệu cần có:**
-  - Tên, avatar (nhóm chat: chữ cái đầu tên nhóm), tin gần nhất ("Bạn: …" nếu của mình), thời điểm, số chưa đọc.
+  - Tên, avatar (nhóm chat: chữ cái đầu tên nhóm), tin gần nhất ("Bạn: …" nếu của mình), thời điểm, có tin chưa đọc không.
 - **A11y:**
-  - Mỗi dòng là liên kết; số chưa đọc có nhãn đầy đủ.
-- **Class CSS** (`components.css`): `is-convo`, `is-convo--unread`, `is-convo__main`, `is-convo__name`, `is-convo__last`, `is-convo__end`
+  - Mỗi dòng là liên kết; dấu chưa đọc có `role="img"` và nhãn "Có tin chưa đọc".
+- **Class CSS** (`components.css`): `is-convo`, `is-convo--unread`, `is-convo__main`, `is-convo__name`, `is-convo__last`, `is-convo__end`, `is-dot`
 - **Token:** `primary-soft`, `primary`, `ink-muted`
 - **Dùng ở:** SCR-M16-01, SCR-M16-02
-- **Preview:** design system › `components/ConversationItem/preview.html` · **Figma:** [SCR-M16-01--default--desktop](https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m?node-id=701-2)
+- **Preview:** design system › `components/ConversationItem/preview.html` · **Figma:** [SCR-M16-01--default--desktop](https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m?node-id=1018-2)
 
 #### MessageBubble
 
@@ -1188,23 +1219,24 @@ tac_gia: Phạm Văn Đức
   | `message` | `Message` | — | Người gửi, nội dung, thời điểm |
   | `mine` | `boolean` | `false` | Tin của mình (`--out`) |
   | `showSender` | `boolean` | `false` | Nhóm chat: tên người gửi ở tin đầu chuỗi |
-  | `recalled` | `boolean` | `false` | "Tin nhắn đã được thu hồi", khung nét đứt |
-  | `seen` | `boolean` | `false` | "Đã xem" dưới tin mới nhất của mình |
-  | `system` | `boolean` | `false` | Tin hệ thống căn giữa |
+  | `recalled` | `boolean` | `false` | "Tin nhắn đã bị thu hồi", khung nét đứt |
+  | `receipt` | `'sent' \| User[] \| null` | `null` | Chỉ ở tin mới nhất: "Đã gửi" khi chưa ai khác người gửi đọc tới; nếu có thì avatar người đã đọc (trừ người gửi và người xem), gộp khi nhiều (FR-M16-07.06–.08) |
+  | `menuItems` | `MenuItem[]?` | — | Tin của mình: Thu hồi trong 5 phút; quá hạn thì mục tắt kèm dòng giải thích (FR-M16-06.01–.06) |
 
 - **Biến thể và trạng thái:**
   - Nhóm chat: tên người gửi trên tin đầu của chuỗi; 1-1: không có tên.
-  - "Đã xem" dưới tin mới nhất của mình; tin đã thu hồi (trong 5 phút): khung nét đứt, chữ nghiêng "Tin nhắn đã được thu hồi".
-  - Tin hệ thống (thêm thành viên, đổi tên nhóm) căn giữa; dải ngày ngăn theo ngày.
+  - Dưới tin mới nhất: "Đã gửi" hoặc avatar người đã đọc; tin cũ hơn không có trạng thái. Tin đã thu hồi: khung nét đứt, chữ nghiêng "Tin nhắn đã bị thu hồi".
+  - Người gửi đã xóa tài khoản: "[Người dùng đã xóa]"; đang vô hiệu hóa: "Tài khoản tạm thời vô hiệu hoá", avatar mặc định; đang bị ban: như tài khoản thường (FR-M16-04.07, .11, .12).
+  - Không có tin hệ thống (FR không quy định); dải ngày ngăn theo ngày.
   - Đang đọc tin cũ mà có tin mới: nút "Tin mới" để nhảy xuống (SC-M16-003).
 - **Dữ liệu cần có:**
-  - Nội dung, người gửi, thời điểm, đã xem, đã thu hồi.
+  - Nội dung, người gửi (và trạng thái tài khoản), thời điểm, mốc đã đọc của các thành viên, đã thu hồi.
 - **A11y:**
   - Danh sách tin có `role="log"` và `aria-live="polite"`; thời điểm đọc được.
-- **Class CSS** (`components.css`): `is-msgs`, `is-msg`, `is-msg--out`, `is-bubble`, `is-msg__meta`, `is-msg--recalled`, `is-sysmsg`, `is-datesep`
+- **Class CSS** (`components.css`): `is-msgs`, `is-msg`, `is-msg--out`, `is-bubble`, `is-msg__meta`, `is-msg--recalled`, `is-datesep` (`is-sysmsg` còn trong CSS nhưng không dùng)
 - **Token:** `primary-soft`, `surface`, `line`, `bg`, `body-comment`
 - **Dùng ở:** SCR-M16-01, SCR-M16-02
-- **Preview:** design system › `components/MessageBubble/preview.html` · **Figma:** [SCR-M16-01--default--desktop](https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m?node-id=701-2)
+- **Preview:** design system › `components/MessageBubble/preview.html` · **Figma:** [SCR-M16-01--default--desktop](https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m?node-id=1018-2)
 
 #### NewMessagePopup
 
@@ -1261,7 +1293,7 @@ tac_gia: Phạm Văn Đức
 - **Class CSS** (`components.css`): `is-tablebox`, `is-table`, `is-table--compact`, `is-num`, `is-trunc`, `is-sort`, `is-tablefoot`
 - **Token:** `row-h`, `row-h-sm`, `bg`, `line`, `surface-hover`, `primary-soft`
 - **Dùng ở:** SCR-M05-02, SCR-M05-04, SCR-M08-02, SCR-M08-03, SCR-M08-05, SCR-M08-06, SCR-M09-02, SCR-M09-03, SCR-M10-01, SCR-M10-06, SCR-M15-01, SCR-M15-02, SCR-M15-03
-- **Preview:** design system › `components/DataTable/preview.html` · **Figma:** [SCR-M05-02--default--desktop](https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m?node-id=529-2)
+- **Preview:** design system › `components/DataTable/preview.html` · **Figma:** [SCR-M05-02--default--desktop](https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m?node-id=874-2)
 
 #### FilterBar
 
@@ -1286,7 +1318,7 @@ tac_gia: Phạm Văn Đức
 - **Class CSS** (`components.css`): `is-filters`, `is-field`, `is-input--sm`, `is-check`
 - **Token:** `control-h-sm`, `ink-muted`
 - **Dùng ở:** SCR-M08-02, SCR-M08-06, SCR-M09-03, SCR-M10-01, SCR-M10-06
-- **Preview:** design system › `components/FilterBar/preview.html` · **Figma:** [SCR-M08-02--default--desktop](https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m?node-id=511-2)
+- **Preview:** design system › `components/FilterBar/preview.html` · **Figma:** [SCR-M08-02--default--desktop](https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m?node-id=863-2)
 
 #### StatTile
 
@@ -1303,6 +1335,7 @@ tac_gia: Phạm Văn Đức
 
 - **Biến thể và trạng thái:**
   - Lưới 3 cột; nhóm 0 hiện "0" (FR-M15-01.11); không có dữ liệu cho tỷ lệ: "Chưa có dữ liệu" thay phần trăm (FR-M15-02.08).
+  - Khoảng không có sự kiện: giữ nguyên bố cục, mọi ô hiện 0, không thay trang bằng EmptyState (FR-M15-01.11, 02.15, 03.15).
   - Đang tải: Skeleton cùng kích thước.
 - **Dữ liệu cần có:**
   - Nhãn đúng thuật ngữ FR, giá trị (định dạng số Việt Nam: 1.284), dòng phụ (khoảng thời gian).
@@ -1402,7 +1435,7 @@ tac_gia: Phạm Văn Đức
 - **Class CSS** (`components.css`): `is-console`, `is-console__side`, `is-console__brand`, `is-console__body`, `is-console__bar`, `is-console__where`, `is-console__crumb`, `is-console__end`, `is-nav--console`
 - **Token:** `console-bg`, `console-hover`, `console-active`, `console-ink`, `console-ink-muted`, `console-accent`, `console-line`, `nav-w-wide`, `topbar-h`, `surface`, `line`
 - **Dùng ở:** SCR-SHARED-06, SCR-M03-05, SCR-M05-02, SCR-M05-04, SCR-M08-02, SCR-M08-03, SCR-M08-06, SCR-M09-03, SCR-M09-04, SCR-M10-01, SCR-M10-02, SCR-M10-04, SCR-M10-05, SCR-M10-06, SCR-M15-01, SCR-M15-02, SCR-M15-03
-- **Preview:** design system › `components/AdminShell/preview.html` · **Figma:** [SCR-SHARED-06--default--desktop](https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m?node-id=516-2)
+- **Preview:** design system › `components/AdminShell/preview.html` · **Figma:** [SCR-SHARED-06--default--desktop](https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m?node-id=866-2)
 
 #### PageHeader
 
@@ -1502,7 +1535,7 @@ tac_gia: Phạm Văn Đức
 - **Class CSS** (`components.css`): `is-dl`, `is-dl--stack`
 - **Token:** `ink-muted`, `space-2`, `space-3`
 - **Dùng ở:** SCR-SHARED-05, SCR-M01-07, SCR-M03-02, SCR-M04-02, SCR-M08-03, SCR-M09-01, SCR-M09-02, SCR-M09-04, SCR-M10-02, SCR-M10-03, SCR-M11-03, SCR-M11-05
-- **Preview:** design system › `components/DescriptionList/preview.html` · **Figma:** [SCR-SHARED-05--default--desktop](https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m?node-id=509-2)
+- **Preview:** design system › `components/DescriptionList/preview.html` · **Figma:** [SCR-SHARED-05--default--desktop](https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m?node-id=858-2)
 
 #### AppHeader
 
@@ -1648,10 +1681,10 @@ tac_gia: Phạm Văn Đức
   | Prop | Kiểu | Mặc định | Ghi chú |
   |---|---|---|---|
   | `trigger` | `ReactNode` | — | IconButton "…" hoặc avatar |
-  | `items` | `{label, icon?, onSelect, danger?, divider?}[]` | — | `menu`/`menuitem`, phím mũi tên |
+  | `items` | `{label, icon?, onSelect, danger?, divider?, type?, checked?, disabled?, note?}[]` | — | `menu`/`menuitem`, phím mũi tên. `type: 'checkbox'` → `menuitemcheckbox` (Tắt thông báo cho bài này); `type: 'radio'` → nhóm `menuitemradio` (Mod chọn mức khóa: Không khóa / Khóa bình luận / Khóa toàn bộ); `note` là một dòng chữ nhỏ không bấm được |
 
 - **Biến thể và trạng thái:**
-  - Mục thường, mục có icon, mục đang bật (`aria-checked`), mục nguy hiểm `danger` (Xóa, Ban — đặt cuối, sau vạch ngăn), mục tắt.
+  - Mục thường, mục có icon, mục công tắc (`menuitemcheckbox`, dấu kiểm khi bật), nhóm chọn một (`menuitemradio`), mục nguy hiểm `danger` (Xóa, Ban, Gỡ khỏi nhóm — đặt cuối), mục tắt (`aria-disabled`) kèm dòng ghi chú.
   - Menu tài khoản có đầu menu: tên và @username.
 - **Dữ liệu cần có:**
   - Danh sách mục theo quyền của người xem; mục không có quyền thì không hiện.
@@ -1659,7 +1692,7 @@ tac_gia: Phạm Văn Đức
   - `role="menu"`, `role="menuitem"`; phím mũi tên di chuyển, Esc đóng, trả focus về nút mở.
 - **Class CSS** (`components.css`): `is-menu`, `is-mi`, `is-mi--danger`, `is-menu__sep`, `is-menu__head`
 - **Token:** `surface-raised`, `shadow-1`, `surface-hover`, `danger`
-- **Dùng ở:** SCR-SHARED-01, SCR-M03-02, SCR-M07-01
+- **Dùng ở:** SCR-SHARED-01, SCR-M03-02, SCR-M04-01, SCR-M07-01, SCR-M11-03, SCR-M16-02
 - **Preview:** design system › `components/Menu/preview.html` · **Figma:** [SCR-SHARED-01--default--desktop](https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m?node-id=96-2)
 
 #### Popover
@@ -1734,7 +1767,7 @@ tac_gia: Phạm Văn Đức
 - **Class CSS** (`components.css`): `is-more`, `is-pager`, `is-page`
 - **Token:** `primary-soft`, `primary`, `control-h-sm`
 - **Dùng ở:** SCR-M08-02, SCR-M08-06, SCR-M10-01
-- **Preview:** design system › `components/Pagination/preview.html` · **Figma:** [SCR-M08-02--default--desktop](https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m?node-id=511-2)
+- **Preview:** design system › `components/Pagination/preview.html` · **Figma:** [SCR-M08-02--default--desktop](https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m?node-id=863-2)
 
 #### StepIndicator
 
@@ -1811,7 +1844,7 @@ tac_gia: Phạm Văn Đức
 - **Class CSS** (`components.css`): `is-alert`, `is-alert--success|warning|danger`, `is-alert__title`, `is-alert__acts`
 - **Token:** `info-soft`, `success-soft`, `warning-soft`, `danger-soft`, `ink`
 - **Dùng ở:** SCR-M01-01, SCR-M01-02, SCR-M01-04, SCR-M01-05, SCR-M01-06, SCR-M01-07, SCR-M01-08, SCR-M02-01, SCR-M03-01, SCR-M03-02, SCR-M03-05, SCR-M04-01, SCR-M07-02, SCR-M08-03, SCR-M08-05, SCR-M10-02, SCR-M10-03, SCR-M11-03, SCR-M11-08, SCR-M13-01, SCR-M16-05, SCR-M16-06
-- **Preview:** design system › `components/InlineAlert/preview.html` · **Figma:** [SCR-M08-05--default--desktop](https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m?node-id=554-2)
+- **Preview:** design system › `components/InlineAlert/preview.html` · **Figma:** [SCR-M08-05--default--desktop](https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m?node-id=920-2)
 
 #### Banner
 
@@ -1943,7 +1976,7 @@ tac_gia: Phạm Văn Đức
 - **Class CSS** (`components.css`): `is-toolbar`, `is-toolbar__sep`, `is-iconbtn--sm`
 - **Token:** `line-strong`, `line`, `primary-soft`, `control-h-sm`
 - **Dùng ở:** SCR-M03-01, SCR-M03-02, SCR-M04-01
-- **Preview:** design system › `components/EditorToolbar/preview.html` · **Figma:** [SCR-M03-01--default--desktop](https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m?node-id=194-2)
+- **Preview:** design system › `components/EditorToolbar/preview.html` · **Figma:** [SCR-M03-01--default--desktop](https://www.figma.com/design/yEi02SPwmNAfYwKX2gMN8m?node-id=817-2)
 
 #### CommentComposer
 

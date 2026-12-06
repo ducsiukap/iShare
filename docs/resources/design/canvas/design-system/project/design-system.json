@@ -633,8 +633,8 @@
   },
   "lastChange": {
     "by": "Phạm Văn Đức",
-    "at": "2026-11-25T13:21:46Z",
+    "at": "2026-12-05T17:05:00Z",
     "via": "Claude (chat)",
-    "note": "Tạo design system ở bước 6 của designing-ui"
+    "note": "Đồng bộ với UI-KIT 1.2: bỏ biến thể me của LeaderboardRow (BR-M12-29), thêm TrendingRow, cập nhật README của ConversationItem, MessageBubble, NotificationItem, TagInput (gợi ý Chủ đề chọn sẵn), FileDrop, StatTile, Menu"
   }
 }

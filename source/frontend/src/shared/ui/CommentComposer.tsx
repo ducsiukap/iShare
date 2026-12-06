@@ -12,8 +12,8 @@ import { useRichEditor } from './useRichEditor'
 import { countWords } from './utils'
 
 export interface CommentComposerProps {
-  /** comment: cuối khu bình luận; reply: dưới bình luận khi bấm Trả lời (có dòng trích). */
-  mode?: 'comment' | 'reply'
+  /** comment: cuối khu bình luận; reply: dưới bình luận khi bấm Trả lời (có dòng trích); edit: sửa bình luận (Lưu, Hủy). */
+  mode?: 'comment' | 'reply' | 'edit'
   /** Người đang viết. */
   viewer?: { displayName: string; avatarUrl?: string | null }
   /** "Trả lời {name}: {excerpt}" kèm nút Hủy. */
@@ -45,7 +45,7 @@ export function CommentComposer({
 }: CommentComposerProps) {
   const { t } = useTranslation()
   const [words, setWords] = useState(() => countWords(plainText(initialContent)))
-  const label = mode === 'reply' ? t('ui.composer.replyLabel') : t('ui.composer.commentLabel')
+  const label = mode === 'reply' ? t('ui.composer.replyLabel') : mode === 'edit' ? t('ui.composer.editLabel') : t('ui.composer.commentLabel')
   const editor = useRichEditor({
     kind: 'comment',
     content: initialContent,
@@ -95,7 +95,7 @@ export function CommentComposer({
                 setWords(0)
               }}
             >
-              {t('ui.composer.send')}
+              {mode === 'edit' ? t('ui.composer.save') : t('ui.composer.send')}
             </Button>
           </div>
         </div>

@@ -62,11 +62,11 @@ import {
   StatusLabel,
   StepIndicator,
   Switch,
-  SystemMessage,
   TableOfContents,
   Tabs,
   Tag,
   TagInput,
+  TrendingRow,
   TextArea,
   TextField,
   Tooltip,
@@ -161,7 +161,10 @@ export default function KitPage() {
   const [page, setPage] = useState(0)
   const [combo, setCombo] = useState('')
   const [tags, setTags] = useState([{ id: 'daiso', name: 'daiso' }])
-  const [topics, setTopics] = useState([{ id: '1', name: 'Toán học' }])
+  const [topics, setTopics] = useState<Array<{ id: string; name: string; suggested?: boolean }>>([
+    { id: '1', name: 'Toán học', suggested: true },
+    { id: '2', name: 'Tin học', suggested: true },
+  ])
   const [upvoted, setUpvoted] = useState(false)
   const [saved, setSaved] = useState(false)
   const [when, setWhen] = useState<string | null>(new Date(now + 86_400_000).toISOString())
@@ -171,7 +174,7 @@ export default function KitPage() {
     <UserPage variant="two">
       <PageHeader
         title="UI Kit"
-        subtitle="68 component của UI-KIT.md — chỉ hiện khi chạy dev"
+        subtitle="69 component của UI-KIT.md — chỉ hiện khi chạy dev"
         actions={
           <Button icon="refresh" onClick={toggleTheme}>
             Theme: {theme}
@@ -271,7 +274,9 @@ export default function KitPage() {
           onSelect={(o) => setCombo(String(o.id))}
         />
         <TagInput kind="tag" label="Tag" max={5} values={tags} onAdd={(v) => setTags([...tags, v])} onRemove={(id) => setTags(tags.filter((x) => x.id !== id))} suggestions={[{ id: 'phuongtrinh', name: 'phuongtrinh' }]} hint="Gõ rồi chọn trong gợi ý hoặc nhấn Enter để tạo Tag mới" />
-        <TagInput kind="topic" label="Chủ đề" max={3} values={topics} onAdd={(v) => setTopics([...topics, v])} onRemove={(id) => setTopics(topics.filter((x) => x.id !== id))} aiSuggestions={[{ id: '5', name: 'Khoa học tự nhiên' }]} />
+        <TagInput kind="topic" label="Chủ đề" max={3} values={topics} onAdd={(v) => setTopics([...topics, v])} onRemove={(id) => setTopics(topics.filter((x) => x.id !== id))} ai={{ state: 'suggested', onSuggest: () => undefined }} />
+        <TagInput kind="topic" label="Chủ đề" max={3} values={[]} onAdd={() => undefined} onRemove={() => undefined} ai={{ state: 'too-short', onSuggest: () => undefined }} />
+        <TagInput kind="tag" label="Tag" max={5} values={[{ id: 'bayes', name: 'bayes' }]} onAdd={() => undefined} onRemove={() => undefined} disabledTags={['onthi']} hint="“#onthi” đang bị vô hiệu hóa nên hiện như chữ thường, không thành Tag." />
         <FileDrop accept="image/jpeg,image/png,image/webp" hint="Ảnh JPEG, PNG, WebP ≤5 MB · tối đa 10 ảnh" onFiles={(f) => showToast({ message: `${f.length} tệp`, tone: 'info' })} />
         <AvatarUpload name="Phạm Ngọc Lan" onSelect={() => undefined} />
       </Section>
@@ -360,8 +365,9 @@ export default function KitPage() {
           <UpvoteButton pressed={false} count={24} disabled disabledReason="Bạn không upvote được bài của chính mình" onToggle={() => undefined} />
         </div>
         <div className="is-grid2">
-          <Poll options={[{ id: '1', label: 'Phương pháp thế', votes: 7 }, { id: '2', label: 'Phân tích nhân tử', votes: 13 }]} multiple endsAt={new Date(now + 86_400_000).toISOString()} closed={false} myVotes={[]} showResults={false} onVote={() => undefined} />
-          <Poll options={[{ id: '1', label: 'Phương pháp thế', votes: 7 }, { id: '2', label: 'Phân tích nhân tử', votes: 13 }]} multiple endsAt={ago(60)} closed myVotes={['2']} showResults onVote={() => undefined} />
+          <Poll options={[{ id: '1', label: 'Phương pháp thế', votes: 7 }, { id: '2', label: 'Phân tích nhân tử', votes: 13 }]} multiple endsAt={new Date(now + 86_400_000).toISOString()} closed={false} myVotes={[]} onVote={() => undefined} />
+          <Poll options={[{ id: '1', label: 'Phương pháp thế', votes: 7 }, { id: '2', label: 'Phân tích nhân tử', votes: 13 }]} multiple endsAt={new Date(now + 86_400_000).toISOString()} closed={false} myVotes={['2']} onVote={() => undefined} onRetract={() => undefined} />
+          <Poll options={[{ id: '1', label: 'Phương pháp thế', votes: 7 }, { id: '2', label: 'Phân tích nhân tử', votes: 13 }]} multiple endsAt={ago(60)} closed myVotes={['2']} onVote={() => undefined} />
         </div>
         <PollEditor value={poll} onChange={setPoll} onRemove={() => undefined} />
         <Attachment file={{ id: 'a2', name: 'bayes.pdf', kind: 'document', progress: 64 }} editable onRemove={() => undefined} />
@@ -386,6 +392,12 @@ export default function KitPage() {
           <Comment id={3} author={null} time={ago(20)} removed>
             {null}
           </Comment>
+          <Comment id={4} author={null} time={ago(15)} deleted>
+            {null}
+          </Comment>
+          <Comment id={5} author={lan} time={ago(12)} upvotes={2} onUpvote={() => undefined} onReply={() => undefined} lock="all" lockReason="Bài đã bị khóa toàn bộ.">
+            <RichText content={commentDoc} kind="comment" />
+          </Comment>
         </CommentList>
         <CommentComposer viewer={{ displayName: 'Mai Anh' }} onSubmit={() => showToast({ message: 'Đã gửi bình luận.' })} />
         <CommentComposer viewer={{ displayName: 'Mai Anh' }} blocked={{ reason: 'Tác giả đã khóa bình luận của bài này.' }} onSubmit={() => undefined} />
@@ -406,23 +418,30 @@ export default function KitPage() {
         </div>
         <List ordered>
           <LeaderboardRow rank={1} user={duc} points={42} weeklyStar />
-          <LeaderboardRow rank={2} user={lan} points={18} me />
+          <LeaderboardRow rank={2} user={lan} points={18} />
           <LeaderboardRow rank={4} user={null} points={9} />
+        </List>
+        <List ordered label="Trending Chủ đề">
+          <TrendingRow rank={1} kind="topic" name="Ngữ văn" href="/search?topic=2" points={12} />
+          <TrendingRow rank={2} kind="tag" name="hinhkhonggian" href="/search?tag=hinhkhonggian" points={9} />
         </List>
         <div className="is-list">
           <NotificationItem actor={{ name: 'Hà Thu' }} text={<><b>Hà Thu</b> và 6 người khác đã upvote bài của bạn</>} time={ago(60)} href="/p/301" />
-          <NotificationItem icon="shield_person" text={<>Admin đề xuất bạn làm <b>Moderator</b>.</>} time={ago(1500)} unread actions={<><Button variant="primary" size="sm">Chấp nhận</Button><Button size="sm">Từ chối</Button></>} />
+          <NotificationItem icon="shield_person" text={<>Admin đề xuất bạn làm <b>Moderator</b>.</>} time={ago(1500)} unread proposal={{ state: 'open', onAccept: () => undefined, onReject: () => undefined }} />
+          <NotificationItem icon="shield_person" text={<>Admin đề xuất bạn làm <b>Moderator</b>.</>} time={ago(3000)} proposal={{ state: 'answered', answer: 'accepted' }} />
+          <NotificationItem icon="shield_person" text={<>Admin đề xuất bạn làm <b>Moderator</b>.</>} time={ago(6000)} proposal={{ state: 'expired' }} />
         </div>
         <div className="is-list">
-          <ConversationItem href="/messages/1" name="Trần Minh Đức" lastMessage="Mai mình gửi lời giải câu 6 nhé" time={ago(5)} unread={2} />
+          <ConversationItem href="/messages/1" name="Trần Minh Đức" lastMessage="Mai mình gửi lời giải câu 6 nhé" time={ago(5)} unread />
           <ConversationItem href="/messages/2" name="Nhóm ôn thi Toán 11" lastMessage="Bạn: Tối nay 8 giờ mình học online" time={ago(1500)} current muted />
         </div>
         <MessageList label="Nhóm ôn thi Toán 11">
           <DateSeparator>Hôm nay</DateSeparator>
-          <SystemMessage>Phạm Ngọc Lan đã thêm Hà Thu vào nhóm</SystemMessage>
           <MessageBubble sender={{ name: 'Trần Minh Đức' }} showSender text="Câu 6 dùng định lý ba đường vuông góc nhé." time={ago(10)} />
-          <MessageBubble mine text="Ok mình thử" time={ago(8)} seen />
+          <MessageBubble mine text="Ok mình thử" time={ago(8)} />
           <MessageBubble mine recalled text="" time={ago(7)} />
+          <MessageBubble sender={{ name: 'Người cũ' }} senderState="deleted" showSender text="Hẹn gặp ở buổi ôn tối thứ Năm" time={ago(6)} />
+          <MessageBubble sender={{ name: 'Phạm Ngọc Lan' }} showSender text="Tối nay 8 giờ học online nhé" time={ago(5)} receipt={[{ name: 'Trần Minh Đức' }, { name: 'Hà Thu' }]} />
         </MessageList>
         <ChatComposer onSend={(text) => showToast({ message: text, tone: 'info' })} />
       </Section>

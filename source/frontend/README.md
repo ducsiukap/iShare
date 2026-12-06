@@ -39,7 +39,7 @@ src/
     ├── format.ts          ngày giờ theo Asia/Ho_Chi_Minh (DEC-127), cx(), dung lượng tệp
     ├── theme.ts           theme sáng/tối, lưu localStorage
     ├── editor/            bộ extension Tiptap cho bài (DEC-029) và bình luận (DEC-039)
-    ├── ui/                68 component của UI-KIT.md (+ icons.ts sinh tự động)
+    ├── ui/                69 component của UI-KIT.md (+ icons.ts sinh tự động)
     └── styles/            tokens.vars.css, components.css, fonts/ (không sửa tay), app.css
 ```
 

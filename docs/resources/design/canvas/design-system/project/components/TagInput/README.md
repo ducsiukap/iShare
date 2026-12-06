@@ -9,9 +9,10 @@ Chọn nhiều giá trị thành chip trong một ô: Tag (gõ tự do, có gợ
 ## Biến thể và trạng thái
 
 - Chế độ Tag: chip Tag có nút gỡ, ô gõ còn lại; gõ ra danh sách gợi ý (Combobox).
-- Chế độ Chủ đề: chip TopicChip; dòng "Gợi ý chủ đề" với chip nét đứt bấm để thêm — ẩn khi AI tắt (FR-M05).
+- Chế độ Chủ đề: chip TopicChip; nút "Gợi ý chủ đề" (ẩn khi AI tắt); Chủ đề AI gợi ý được chọn sẵn, có dấu "· gợi ý", người viết bỏ chọn được; sửa chữ sau khi gợi ý thì cảnh báo nhẹ và nút "Gợi ý lại" (FR-M05-02, SCR-M03-01 `topic-*`).
 - Đã đủ số lượng: ô gõ tắt, gợi ý "Đã đủ 5 Tag"; lỗi thiếu Chủ đề: viền `danger` + câu lỗi.
 - Chip không rộng quá ô; tên dài ("Khoa học tự nhiên (Lý/Hóa/Sinh)") xuống dòng trong chip, không tràn ô (QA-F-02).
+- Nhập tên một Tag đang bị vô hiệu hóa: phần chữ giữ như chữ thường, không thành chip (FR-M05-03.09, BR-M05-27).
 
 ## Cần cung cấp
 

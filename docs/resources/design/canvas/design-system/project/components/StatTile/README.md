@@ -9,6 +9,7 @@
 ## Biến thể và trạng thái
 
 - Lưới 3 cột; nhóm 0 hiện "0" (FR-M15-01.11); không có dữ liệu cho tỷ lệ: "Chưa có dữ liệu" thay phần trăm (FR-M15-02.08).
+- Khoảng không có sự kiện: giữ nguyên bố cục, mọi ô hiện 0, không thay trang bằng EmptyState (FR-M15-01.11, 02.15, 03.15).
 - Đang tải: Skeleton cùng kích thước.
 
 ## Cần cung cấp
