@@ -12,9 +12,9 @@ import vn.ishare.common.repository.ModerationLogRepository;
 import vn.ishare.common.service.interfaces.AuditCommandService;
 
 /**
- * QU-13 scalar append implementation. No service-level transaction/event/retry orchestration.
+ * Append implementation with reference IDs. No service-level transaction/event/retry orchestration.
  * Repository save uses normal Spring Data semantics; an outer caller transaction is not committed here.
- * Failures propagate. These records do not yet identify actors or business targets.
+ * Failures propagate; reference creation does not authorize or check the existence of its target.
  */
 @Service
 public class AuditCommandServiceImpl implements AuditCommandService {

@@ -5,11 +5,7 @@ import lombok.Builder;
 import org.jspecify.annotations.Nullable;
 import vn.ishare.common.enums.AdminActionType;
 
-/**
- * QU-13 scalar filters, combined with AND. Range is [fromInclusive, toExclusive), using UTC Instant.
- * Results use createdAt DESC, id DESC. This filter grants no authorization.
- * Actor/target filtering is deferred with the actual FK mappings; it is not accepted/ignored here.
- */
+/** AND filters with UTC [fromInclusive, toExclusive) bounds; not an authorization scope. */
 @Builder
 public record AdminLogQuery(
 	@Nullable AdminActionType actionType,
@@ -17,10 +13,22 @@ public record AdminLogQuery(
 	@Nullable Instant fromInclusive,
 	@Nullable Instant toExclusive,
 	int page,
-	int size) {
+	int size,
+	@Nullable Long actorId,
+	@Nullable Long targetUserId,
+	@Nullable Long configSwitchId,
+	@Nullable Long bannerId,
+	@Nullable Long postId,
+	@Nullable Long commentId,
+	@Nullable Long groupId,
+	@Nullable Long reportCaseId,
+	@Nullable Long appealId,
+	@Nullable Long topicId,
+	@Nullable Long tagId) {
 
 	public AdminLogQuery {
 		AuditContracts.query(fromInclusive, toExclusive, page, size);
+		AuditContracts.references(actorId, targetUserId, configSwitchId, bannerId, postId, commentId, groupId, reportCaseId, appealId, topicId, tagId);
 	}
 
 	/** First page, 20 rows by default; an explicitly supplied size zero remains invalid. */

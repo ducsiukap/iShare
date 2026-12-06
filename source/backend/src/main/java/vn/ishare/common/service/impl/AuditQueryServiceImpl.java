@@ -19,7 +19,7 @@ import vn.ishare.common.repository.ModerationLogRepository;
 import vn.ishare.common.repository.specification.AuditLogSpecifications;
 import vn.ishare.common.service.interfaces.AuditQueryService;
 
-/** Internal QU-13 scalar reads. No endpoint, identity enrichment or moderator visibility inference. */
+/** Internal audit reads with optional reference-ID filters. No endpoint, identity enrichment or moderator visibility inference. */
 @Service
 public class AuditQueryServiceImpl implements AuditQueryService {
 	private static final Sort ORDER = Sort.by(Sort.Direction.DESC, "createdAt", "id");

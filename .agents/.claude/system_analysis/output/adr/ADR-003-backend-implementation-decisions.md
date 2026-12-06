@@ -1,6 +1,6 @@
 # ADR-003 — Quyết định triển khai backend sau Q&A
 
-**Trạng thái:** Accepted — Q&A 2026-12-03; bổ sung package/i18n 2026-12-04 (Q-19/Q-20); đồng bộ trạng thái common/SSE và bổ sung phạm vi audit core scalar 2026-12-05 tại mục 7; không thay các quyết định nghiệp vụ Q-01–Q-20.
+**Trạng thái:** Accepted — Q&A 2026-12-03; bổ sung package/i18n 2026-12-04 (Q-19/Q-20); đồng bộ trạng thái common/SSE và bổ sung phạm vi audit core scalar 2026-12-05 tại mục 7; bổ sung quyết định quan hệ/khóa và trạng thái entity 2026-12-06 tại mục 8; Q-07 được thay bằng hai chiều trừ hai entity audit, các quyết định nghiệp vụ khác giữ nguyên.
 **Ngôn ngữ:** Tiếng Việt theo cuộc trao đổi.
 
 ## 1. Phạm vi và thứ tự áp dụng
@@ -17,7 +17,7 @@ ADR này cập nhật các lựa chọn triển khai của [ARCH-001](../archite
 | Q-04 | Giao dịch | Gom các ghi bắt buộc trong cùng transaction; gọi AI ngoài transaction ghi; SSE sau commit |
 | Q-05 | Đọc/ghi liên module | Chỉ qua service; không SQL/JDBC/repository đọc hay ghi trực tiếp bảng module khác, kể cả discovery/statistics |
 | Q-06 | Schema | Hibernate ddl-auto=update; không Flyway, không script FK riêng làm phương án mặc định |
-| Q-07 | Quan hệ persistence | Có FK tại DB, tạo từ association annotation JPA/Hibernate; cho phép entity xuyên module; chỉ hai chiều khi cần |
+| Q-07 | Quan hệ persistence | Có FK tại DB, tạo từ association annotation JPA/Hibernate; cho phép entity xuyên module; hai chiều trừ AdminLog/ModerationLog một chiều, một owning side |
 | Q-08 | Cascade | Mặc định không dùng; hạn chế cho cha–con chung vòng đời trong cùng module; không cascade/orphanRemoval xuyên module |
 | Q-09 | Mapping | Giữ MapStruct và Lombok; không dùng @Data máy móc trên entity JPA |
 | Q-10 | API | JSON envelope {code, message, data}; code số HTTP, HTTP status thực tế khớp code; không ProblemDetail/mã lỗi chuỗi trên wire |
@@ -109,7 +109,9 @@ clone repo không nhận các suite này.
 Lượt đồng bộ tài liệu này chỉ đối chiếu source và cập nhật trạng thái, không
 chạy build/test/provider/DB hay sửa code, quyết định nghiệp vụ hoặc schema.
 
-## 7. Core audit scalar và đính chính phạm vi, 2026-12-05
+## 7. Mốc lịch sử core audit scalar, 2026-12-05
+
+**Mốc lịch sử:** trạng thái FK/DTO ở mục này được thay bởi mục 8 ngày 2026-12-06; chính sách caller transaction vẫn giữ.
 
 Người dùng đã chốt tách AuditCommandService/AuditCommandServiceImpl và
 AuditQueryService/AuditQueryServiceImpl, đều trong common. OPEN-AUDIT-READ đóng
@@ -150,3 +152,19 @@ và [README](../../../../../source/backend/README.md#audit-core---staged-scalar-
 không chứa private env/test/fixture/thư viện test. Chưa tạo/chạy test, khởi động
 backend/DB, xác minh PostgreSQL/schema/FK hay đo truy vấn/tải theo yêu cầu hiện tại.
 Không tuyên bố full audit hoặc nghiệm thu runtime; không sửa lược đồ logic DB/FR.
+
+
+## 8. Q&A module/entity và trạng thái source, 2026-12-06
+
+- PK độc lập: Long/IDENTITY, không sequence riêng. Sequence từng được trao đổi nhưng người dùng đã chọn quay lại IDENTITY.
+- PostTrendingStat/TagTrendingStat/TopicTrendingStat độc lập, MapsId + OneToOne hai chiều tới Post/Tag/Topic; không JPA JOINED.
+- Entity hai chiều, riêng AdminLog/ModerationLog một chiều; không miễn AiDecisionLog.
+- Tên field ngược theo vai trò do người triển khai rà và trình review; giữ CD khi phù hợp.
+- Chưa bytecode enhancement. LAZY không chứng minh không SELECT phụ/N+1.
+- List theo CD, không OrderColumn mặc định; helper giữ hai phía, không association trong toString/equals/hashCode, mặc định identity equality.
+- Audit đã có đủ 18 association + ID DTO/mapping/filter; reference không thay kiểm quyền/tồn tại, không backfill lịch sử, không đổi transaction service.
+- Đã có 143 package-info cho 11 module, 62 entity mới/43 enum; tổng 65 bảng/405 cột/137 FK ở source. Không tạo controller/service/repository nghiệp vụ, config module, job hoặc dependency mới.
+- Chỉ source/compile/package/archive review; chưa kiểm runtime/PostgreSQL/query plan/load hoặc chạy test. Không gọi full audit/business integration đã hoàn tất.
+
+Xem ARCH-001 v0.11 và register/plan module/entity. Mục 7 giữ làm lịch sử scalar,
+không tiếp tục coi các FK còn hoãn sau checkpoint mới.

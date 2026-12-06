@@ -1,9 +1,9 @@
 ---
 ma_tai_lieu: ARCH-001
-phien_ban: 0.10
+phien_ban: 0.11
 ngon_ngu: Tiếng Việt, tiếp nối ARCH-001 v0.1
 trang_thai: Định hướng backend đã chốt qua Q&A; chi tiết API/NFR và frontend còn mở
-ngay: 2026-12-05
+ngay: 2026-12-06
 tac_gia: Phạm Văn Đức
 nguon: ADR-001 (chia module); ADR-002 (bốn layer backend); DEC-134..DEC-137 (tech stack); DB-SYS v1.0; CD-SYS v1.0; module-registry; routes.md v1.0; UI-KIT.md v1.1
 ---
@@ -14,10 +14,12 @@ nguon: ADR-001 (chia module); ADR-002 (bốn layer backend); DEC-134..DEC-137 (t
 | Dự án | iShare — Nền tảng chia sẻ tri thức dạng forum hỏi đáp, có AI hỗ trợ |
 | Phạm vi | Toàn hệ thống: kiến trúc Client–Server qua HTTP, backend modular monolith (11 module nghiệp vụ + common), frontend SPA |
 | Trạng thái | Định hướng backend đã chốt qua Q&A; chi tiết API/NFR và frontend còn mở |
-| Phiên bản | 0.10 |
-| Ngày | 2026-12-05 |
+| Phiên bản | 0.11 |
+| Ngày | 2026-12-06 |
 | Tác giả | Phạm Văn Đức |
 
+> v0.11 (2026-12-06): đã dựng package 11 module, 62 entity mới và 43 enum; tổng 65 bảng/405 cột/137 FK được ánh xạ source. 119 quan hệ ngoài audit hai chiều, 18 FK audit một chiều; PK độc lập IDENTITY, ba trending MapsId không kế thừa JPA. Core audit đã có ID contract đầy đủ. Chỉ có source review/compile/package evidence, chưa nghiệm thu PostgreSQL/runtime.
+>
 > v0.10 (2026-12-05): đồng bộ core audit scalar được review bước 1–4 và bàn giao bước 5. Chốt AuditCommandService/AuditQueryService trong common, đóng OPEN-AUDIT-READ về ownership; cách gọi/transaction/lỗi thuộc module sử dụng. QU-13 cho phép ánh xạ scalar trước, 18 FK bổ sung dần cùng entity đích. Chưa có audit đầy đủ actor/target hoặc nghiệm thu PostgreSQL/runtime; không đổi lược đồ logic DB/FR.
 >
 > v0.9 (2026-12-05): đồng bộ SSE core common đã triển khai và được review: registry, encoder/queue/dispatcher, heartbeat/lifecycle, metrics và mười tham số môi trường. Endpoint có xác thực, JWT/session, FE và audit/FK còn chờ. Phân biệt rà soát/đóng gói với kiểm thử runtime chưa thực hiện; không đổi Q-01–Q-20, FR hoặc schema. Xem §5.7.4 và README backend.
@@ -55,7 +57,7 @@ Tài liệu này thống nhất **cách dựng hệ thống** trước khi hai t
 4. Skeleton frontend: cấu trúc thư mục, ý nghĩa từng lớp, ánh xạ 75 màn hình vào feature, các hàm nền (gọi API,
    phiên đăng nhập, realtime, giao diện).
 
-Namespace/property hiện tại của scaffold (vn.ishare/app.*) khác ví dụ com.ishare/ishare.* bên dưới; Q&A chưa chọn đổi tên. Khi code phải đồng bộ theo một quy ước, không tự coi ví dụ là lệnh đổi namespace.
+Namespace/property hiện tại của scaffold (vn.ishare/app.*) khác ví dụ vn.ishare/ishare.* bên dưới; Q&A chưa chọn đổi tên. Khi code phải đồng bộ theo một quy ước, không tự coi ví dụ là lệnh đổi namespace.
 
 Ngoài phạm vi: đặc tả từng endpoint (sẽ làm ở tài liệu API Contract — Task 3 của skill technical-design), yêu cầu
 phi chức năng có số đo (Phase 7), triển khai lên máy chủ (MS1 không deploy — QA-002).
@@ -185,7 +187,7 @@ riêng, `EventSource` gốc của trình duyệt (không gửi được header A
 
 ### 5.1 Modular monolith và ranh giới module
 
-Backend chạy một ứng dụng Spring Boot với PostgreSQL. Mỗi package nghiệp vụ có bốn layer theo [ADR-002](../adr/ADR-002-four-layer-backend-modules.md). `IshareApplication` nằm tại `com.ishare`. `workflow` tập hợp các điểm vào cần điều phối nhiều module.
+Backend chạy một ứng dụng Spring Boot với PostgreSQL. Mỗi package nghiệp vụ có bốn layer theo [ADR-002](../adr/ADR-002-four-layer-backend-modules.md). `IShareApplication` nằm tại `vn.ishare`. `workflow` tập hợp các điểm vào cần điều phối nhiều module.
 
 - Dùng constructor injection theo interface của service trực tiếp xử lý thao tác, ví dụ `topic.service.interfaces.ClassificationService`. `ClassificationServiceImpl` là class Spring triển khai ở `topic.service.impl`. Mỗi service có interface riêng trong layer. Luồng gọi thẳng service theo phương thức cần dùng, bỏ lớp bọc tổng cấp module.
 - Chỉ cho phép gọi nghiệp vụ từ tầng trên xuống service cần dùng của tầng thấp. Repository do owner quản lý; entity có ngoại lệ association JPA xuyên module theo §5.4. Không dùng association để caller service đọc/ghi dữ liệu owner ngoài service công khai. Chia sẻ ID, enum hoặc record kết quả khi cần trao đổi vài trường. Nếu cần dữ liệu bền dùng chung, gán một module sở hữu rồi gọi service của module đó. Ví dụ `ConfigSwitch` thuộc `common.entity`, các module đọc qua `FeatureSwitchService`.
@@ -249,9 +251,9 @@ Không tạo thư mục/lớp rỗng cho đủ cây. Test đi theo package của
 
 1. Hibernate `ddl-auto: update` tạo/cập nhật schema từ entity; không Flyway và không dùng script FK riêng làm phương án mặc định. `update` không phải lịch sử migration: phải kiểm schema/FK thực tế trên PostgreSQL khi chạy DB trống và DB đã có dữ liệu.
 2. Giữ thiết kế logic 65 bảng/405 cột/137 FK của DB-SYS; mỗi bảng một owner theo phụ lục A. Common sở hữu ba bảng audit/config; không thêm bảng cho projection đã loại.
-3. Dùng annotation association JPA/Hibernate kể cả xuyên module để tạo FK. Quan hệ hai chiều chỉ khi cần; chỉ một phía sở hữu cột FK, phía ngược dùng mappedBy. Không mặc định biến mọi quan hệ UML/thừa kế phân tích thành association hay @Inheritance.
+3. Dùng annotation association JPA/Hibernate kể cả xuyên module để tạo FK. Quan hệ entity hai chiều, trừ AdminLog/ModerationLog chỉ tham chiếu một chiều tới đích; chỉ một phía sở hữu FK, inverse dùng mappedBy. Không mặc định biến mọi quan hệ UML/thừa kế phân tích thành association hay @Inheritance.
 4. Không cascade/orphanRemoval xuyên module. Trong module mặc định không cascade, chỉ chọn lọc cho cha–con chung vòng đời. Service vẫn truy cập dữ liệu module khác qua service owner, không đi qua entity graph để vượt ranh giới.
-5. Khóa bigint identity dùng Long; bảng con thống kê dùng khóa bảng cha như DB-SYS. timestamptz ↔ Instant/UTC, enum dùng EnumType.STRING, vector(1536) dùng Hibernate vector. Không trộn hai mapping có quyền ghi cùng cột FK; nếu giữ scalar ID song song phải có một mapping chỉ đọc.
+5. Khóa bigint identity dùng Long; ba bảng trending dùng PK=FK với MapsId, entity độc lập và OneToOne hai chiều; không extends Post/Tag/Topic hoặc JOINED. timestamptz ↔ Instant/UTC, enum dùng EnumType.STRING, vector(1536) dùng Hibernate vector. Không trộn hai mapping có quyền ghi cùng cột FK; nếu giữ scalar ID song song phải có một mapping chỉ đọc.
 6. Entity chỉ chứa persistence và invariant nội tại, không inject service. HTTP/service DTO không trả entity. Entity dùng Lombok chọn lọc; tránh @Data, vòng toString/equals/hashCode và truy cập LAZY ngoài transaction. Dùng MapStruct cho mapping.
 7. Tắt open-in-view; service đọc đủ owner data trong transaction, trả DTO. Public enum/record là hợp đồng root; object field CD là mô hình phân tích, không mặc định làm hợp đồng API.
 8. Clock injectable, UTC lưu trữ, Asia/Ho_Chi_Minh tính mốc nghiệp vụ. Chính sách xóa theo từng dữ liệu/FR: Post hết 7 ngày chỉ gắn cờ không khôi phục, Comment giữ nội dung, User xử lý PII và giữ tham chiếu theo FR, audit append-only, chat thu hồi giữ nội dung. Không áp annotation xóa mềm toàn cục cho mọi bảng. Thời hạn dọn chưa có FR vẫn mở.
@@ -291,7 +293,7 @@ vn.ishare.common/
 │   ├── response/       ApiResponse, CursorPage, PageResponse
 │   ├── sse/            SseMessage
 │   └── audit/          AdminEntry/ModerationEntry, AdminLogQuery/ModerationLogQuery,
-│                       AdminLogView/ModerationLogView, AuditContracts (scalar theo QU-13)
+│                       AdminLogView/ModerationLogView, AuditContracts (scalar + ID tham chiếu)
 ├── exception/          ErrorCode, CommonErrorCode, BusinessException, ApiExceptionHandler
 ├── security/           JsonAuthenticationEntryPoint, JsonAccessDeniedHandler;
 │                       CurrentUser, RequestGateFilter, AccountGate khi có user integration
@@ -318,10 +320,10 @@ vn.ishare.common/
 ├── enums/              ConfigSwitchName, SwitchStatus, StatPeriod, AdminActionType, ModerationActionType
 ├── repository/         ConfigSwitchRepository, AdminLogRepository, ModerationLogRepository
 │   └── specification/  AuditLogSpecifications
-└── entity/             ConfigSwitch, AdminLog/ModerationLog (scalar; FK theo QU-13)
+└── entity/             ConfigSwitch, AdminLog/ModerationLog (18 FK một chiều)
 ```
 
-Cây phân biệt code đã có với phần tích hợp còn chờ. Common đã có nền HTTP/CORS, properties, thời gian, phân trang/cursor, claim rules, ConfigSwitch/seed/cache/API, rate limiter, SMTP/Cloudinary và SSE core một instance. ApiPaths, helper BusinessException, MIME/MB, StatPeriod/BusinessTime.from cũng đã có; guard DTO kế thừa nằm trong test local. Audit đã có entity/repository và hai service đọc/ghi scalar theo QU-13; chưa có 18 association FK, thông tin actor/target hoặc phạm vi đọc theo danh tính. Chưa có JwtConfig, CurrentUser, AccountGate/RequestGateFilter hay endpoint SSE có xác thực; không tạo placeholder để coi đã hoàn tất.
+Cây phân biệt code đã có với phần tích hợp còn chờ. Common đã có nền HTTP/CORS, properties, thời gian, phân trang/cursor, claim rules, ConfigSwitch/seed/cache/API, rate limiter, SMTP/Cloudinary và SSE core một instance. ApiPaths, helper BusinessException, MIME/MB, StatPeriod/BusinessTime.from cũng đã có; guard DTO kế thừa nằm trong test local. Audit đã có 18 association một chiều và DTO/mapper/filter ID tham chiếu; các service đọc/ghi giữ nguyên ownership. Phân quyền và API nghiệp vụ chưa triển khai; log cũ không tự có actor/target. Chưa có JwtConfig, CurrentUser, AccountGate/RequestGateFilter hay endpoint SSE có xác thực; không tạo placeholder để coi đã hoàn tất.
 
 Bằng chứng và lệnh kiểm tra nằm trong [README backend](../../../../../source/backend/README.md#common-sse-core---current-implementation). Năm bước SSE đã được người dùng review phần triển khai/bàn giao. Đợt SSE đã đóng gói bootJar offline và kiểm tra archive; kiểm thử HTTP/concurrency/client chậm/shutdown và regression mới chưa chạy theo yêu cầu không tạo/chạy test khi chưa được yêu cầu. Kết quả Step 1 trước đó chỉ là bằng chứng lịch sử, không chứng minh toàn pipeline hiện tại. Test/fixture vẫn local theo gitignore; clone repo không có các suite này. Không suy ra JWT/audit, provider thật hoặc công suất tải đã được kiểm chứng.
 
@@ -446,55 +448,36 @@ Nhóm MIME của UploadPolicy là tập bất biến; `MB = 1_000_000L` byte. Mu
 
 #### 5.7.7 Nhật ký thao tác (append-only)
 
-**Đã triển khai core đọc/ghi scalar theo QU-13; chưa phải audit đầy đủ actor/target.**
-Người dùng cho phép tạo trước các thuộc tính không phải FK. Hiện hai entity chỉ
-có id identity, action_type varchar(30), reason text, created_at timestamptz và
-is_by_system/is_by_ai; Admin reason tùy chọn, Moderation reason bắt buộc.
-Toàn bộ 18 association FK vẫn hoãn, kể cả config_switch_id. Lược đồ logic
-DB-CODE-common giữ nguyên; không tạo entity đích giả hoặc thay FK bằng ID-only.
+**Đã ánh xạ core audit cùng 18 FK ở source; chưa nghiệm thu DB/runtime.**
 
-| Trách nhiệm đã có | Hợp đồng/giới hạn |
+AdminLog có 11 FK, ModerationLog có 7 FK tới entity thật; tất cả nullable,
+ManyToOne LAZY, updatable=false, không cascade và không có collection ngược.
+Immutable/getter/constructor không thay thế cơ chế chống sửa/xóa trực tiếp DB.
+
+| Thành phần | Hợp đồng hiện tại |
 |---|---|
-| AdminLog / ModerationLog | Cột scalar, enum chuỗi, Instant; Hibernate @Immutable, cột không updatable, không setter. Có constructor tạo scalar hợp lệ. Đây không phải bảo vệ chống sửa/xóa trực tiếp ở DB. |
-| AuditCommandService / AuditCommandServiceImpl | `void admin(AdminEntry entry)`, `void moderation(ModerationEntry entry)`. DTO chỉ có actionType, reason và bySystem/byAi. createdAt từ Clock; mapper chuyển mọi trường nhận vào rồi save qua repository owner. |
-| AuditQueryService / AuditQueryServiceImpl | `findAdminLogs(AdminLogQuery)`, `findModerationLogs(ModerationLogQuery)` trả PageResponse<View>; detail theo ID dương trả Optional<View>, không có bản ghi thì empty. |
-| Bộ lọc scalar | actionType, cờ hệ thống/AI (false cũng được lọc), Instant fromInclusive/toExclusive; điều kiện AND, khoảng [từ, đến), sắp createdAt DESC rồi id DESC. Page từ 0, mặc định 20, size 1..100 và offset trong miền hỗ trợ JPA. |
-| Repository / MapStruct | JpaRepository + JpaSpecificationExecutor, predicate chỉ dùng bảng log common, không join bảng owner khác. Mapper báo lỗi khi source/target chưa ánh xạ; đọc không làm giàu tên/username từ entity khác. |
-| 27/12 loại hành động | AdminActionType theo CD-M10, ModerationActionType theo CD-M08; không thêm hành động nhận/nhả vụ hay API sửa/xóa log. |
-| Ownership đọc - OPEN-AUDIT-READ đã giải quyết | Cả interface và implementation Command/Query đặt trong common.service.interfaces/impl. Administration sở hữu quyền/màn hình/API xem, không có implementation common phụ thuộc interface administration. |
+| Command | AuditCommandService.admin(AdminEntry), moderation(ModerationEntry); entry có scalar và ID nullable tương ứng toàn bộ FK, ID có mặt phải dương; createdAt từ Clock |
+| Query | PageResponse<View>, detail Optional; DTO chứa ID thay entity, không làm giàu tên từ owner khác |
+| Filter | AND actionType, cờ false/true, UTC [from,to), ID theo từng vai trò; sort createdAt DESC,id DESC, page từ 0, mặc định 20, size 1..100 |
+| Mapping | MapStruct strict source/target; AuditReferenceMapper dùng EntityManager.getReference và identifier-only conversion, không lookup/foreign repository |
+| Persistence | Repo nội bộ common; Specifications dùng property cố định, không explicit join hoặc display enrichment; SQL sinh thực tế chưa kiểm |
+| Quyền | Module gọi xác thực context, quyền và phạm vi đọc; null filter không có nghĩa được đọc tất cả; chưa mở API audit |
+| Dữ liệu cũ | Không tự khôi phục/backfill actor/target; nullable FK giữ được các dòng lịch sử chưa có reference |
 
-**Quyền và giới hạn hiện tại.** DTO ghi/query/view không nhận/trả actor/target ID
-chưa có mapping, để không âm thầm bỏ input hoặc trả ID null như đã hỗ trợ.
-Vì vậy dữ liệu scalar không xác định ai làm/tác động đến đối tượng nào. Chưa
-thực hiện được phạm vi Mod xem nhật ký của mình hoặc ngoại lệ xem khiếu nại
-FR-M08-17. Không mở controller audit hoặc mặc định cho phép xem tất cả. API/màn
-hình /mod/logs và /admin/logs vẫn thuộc administration.system khi tích hợp thật.
+**Transaction và lỗi:** module/workflow sử dụng quyết định cách gọi, thời điểm và
+xử lý lỗi. Core không thêm transaction/retry/async/event/after-commit, repository
+save có thể tham gia transaction caller và không commit thay outer transaction.
+Reference không kiểm quyền hoặc bảo đảm entity tồn tại; FK DB dự kiến kiểm tại flush.
 
-**Cách gọi và transaction.** Đây là phạm vi module sử dụng, theo đính chính của
-người dùng sau phần thiết kế cũ. Core không ép audit chung transaction nghiệp vụ,
-REQUIRES_NEW/MANDATORY, after-commit, event/queue, retry hoặc bắt rồi bỏ lỗi.
-Service không có transaction orchestration; repository save dùng cơ chế Spring
-Data thông thường, có thể tham gia transaction caller và không commit thay
-transaction ngoài. Lỗi được truyền về caller; không có hàm both cam kết atomic.
-Nhu cầu FR ghi hai loại log cho thao tác kiểm duyệt của Admin vẫn do module gọi
-phối hợp; cách gọi đó chưa được triển khai ở common.
+Checklist [QU-13](../data-model/conventions.md#qu-13---checklist-fk-audit-khi-triển-khai-entity-khác)
+đã đánh dấu source cho đủ 18 FK, tách riêng schema chưa kiểm. Khi thay đổi entity
+đích vẫn rà DTO/reference/mapper/filter/view và retention. Không cascade xóa log
+hoặc SET NULL để làm xóa owner chạy được.
 
-**Bổ sung FK.** Theo [convention QU-13](../data-model/conventions.md#qu-13---checklist-fk-audit-khi-triển-khai-entity-khác),
-khi tạo entity đích phải thêm association audit, trường DTO, validation,
-constructor/reference adapter, mapper, predicate/query/view liên quan trong cùng
-đợt. Checklist gồm User (actor/target ở cả hai log), Post/Comment/Group/Tag/
-ReportCase (cả hai), Topic/Appeal/Banner/ConfigSwitch (AdminLog).
-Không cascade/orphanRemoval xuyên module. FK thêm sau không tự phục hồi thông
-tin của các dòng scalar cũ; không đoán ID hoặc tự xóa log để giải quyết retention.
-
-**Kiểm chứng.** Các bước triển khai scalar 1–4 đã được review. Bàn giao bước 5
-có source review độc lập, bootJar offline và kiểm tra JAR không chứa private
-env/test/fixture/thư viện test; không mở endpoint mới. Không tạo/chạy test,
-khởi động database, xác minh schema/FK trên PostgreSQL hoặc đo SQL/query-plan/
-tải. Chưa thêm index suy đoán; giới hạn trang không bảo đảm query/count/deep-page
-hiệu quả. Xem [README audit](../../../../../source/backend/README.md#audit-core---staged-scalar-mapping-qu-13)
-và [kế hoạch](2026-12-05-common-audit-five-step-plan.md); không tuyên bố hoàn thành
-full audit hoặc nghiệm thu runtime khi FK còn hoãn.
+Đã đối chiếu source/generated mapper, compile offline; source review không phát
+hiện lỗi nghiêm trọng/quan trọng trong phạm vi đọc. Không tạo/chạy test, backend,
+DB/provider hoặc đo SQL/N+1/concurrency. Xem [plan module/entity](2026-12-06-module-packages-entities-plan.md)
+và [register](2026-12-06-module-entity-mapping-register.md).
 
 #### 5.7.8 Hàng đợi "nhận xử lý" (claim)
 
@@ -524,7 +507,7 @@ trạng thái hạn chế** (mức cảnh cáo, ban) để mọi module đọc (
 **Cấu trúc khi hoàn tất phạm vi module**
 
 ```text
-com.ishare.user/
+vn.ishare.user/
 ├── UserSummary, UserRestriction, UserAdminView, UserSearchCriteria, UserRole, AccountStatus, GradeLevel, WarningLevel
 ├── controller/    AuthController, MeController, UserProfileController, PolicyController, OAuthPopupCallback và DTO HTTP
 ├── service/
@@ -614,7 +597,7 @@ tự quyết (DEC-005). Không có endpoint HTTP riêng (tóm tắt đi qua `pos
 **Cấu trúc khi hoàn tất phạm vi module**
 
 ```text
-com.ishare.ai/
+vn.ishare.ai/
 ├── ModerationResult, TopicSuggestionResult, AiSubject, AiFeature, ViolationCategory, ScoreBand
 ├── service/
 │   ├── interfaces/
@@ -673,7 +656,7 @@ Chủ đề/Tag** chuyển sang `discovery` (ADR-001).
 **Cấu trúc khi hoàn tất phạm vi module**
 
 ```text
-com.ishare.topic/
+vn.ishare.topic/
 ├── TopicRef, TagRef, PostClassification, TopicSuggestionView
 ├── controller/    TopicController, AdminTopicController, ModTagController và DTO HTTP
 ├── service/
@@ -744,7 +727,7 @@ quét theo tốc độ trả lời; **upvote** bài và bình luận (ADR-001 §
 **Cấu trúc khi hoàn tất phạm vi module**
 
 ```text
-com.ishare.post/
+vn.ishare.post/
 ├── PostRef, CommentRef, ContentKind, PublishState, ModState
 ├── controller/    PostController, CommentController, PollController, UserPostsController, ModPostController và DTO HTTP
 ├── service/
@@ -868,7 +851,7 @@ Toàn bộ module chịu cờ GROUP_ENABLED (`FeatureSwitchService.requireOn`).
 **Cấu trúc khi hoàn tất phạm vi module**
 
 ```text
-com.ishare.group/
+vn.ishare.group/
 ├── GroupRef, GroupPrivacy, GroupModState
 ├── controller/    GroupController, GroupMemberController, GroupJoinController, GroupQueueController và DTO HTTP
 ├── service/
@@ -939,7 +922,7 @@ bảng tin Following, thông báo người theo dõi, trending (bookmark tính 1
 **Cấu trúc khi hoàn tất phạm vi module**
 
 ```text
-com.ishare.interaction/
+vn.ishare.interaction/
 ├── FollowCounts
 ├── controller/    FollowController, BookmarkController và DTO HTTP
 ├── service/
@@ -984,7 +967,7 @@ tham gia qua link, đề nghị thêm thành viên). Chịu cờ CHAT_ENABLED. C
 **Cấu trúc khi hoàn tất phạm vi module**
 
 ```text
-com.ishare.chat/
+vn.ishare.chat/
 ├── controller/    ConversationController, MessageController, ChatInviteController và DTO HTTP
 ├── service/
 │   ├── interfaces/
@@ -1031,7 +1014,7 @@ nhật ký (M10). Bốn nhóm chức năng của ADR-001 nằm bên trong các l
 **Cấu trúc khi hoàn tất phạm vi module**
 
 ```text
-com.ishare.administration/
+vn.ishare.administration/
 ├── ReportConclusion, BanKind, AppealType, ProposalType
 ├── controller/
 │   ├── report/ ReportController, ModReportController, ModReviewController
@@ -1173,7 +1156,7 @@ chính nó); không ai phụ thuộc vào nó.
 **Cấu trúc khi hoàn tất phạm vi module**
 
 ```text
-com.ishare.discovery/
+vn.ishare.discovery/
 ├── controller/    SearchController, FeedController, TrendingController, MentionSuggestController và DTO HTTP
 ├── service/
 │   ├── interfaces/
@@ -1233,7 +1216,7 @@ com.ishare.discovery/
 **Cấu trúc khi hoàn tất phạm vi module**
 
 ```text
-com.ishare.statistics/
+vn.ishare.statistics/
 ├── controller/
 │   ├── reward/ LeaderboardController, UserRewardController
 │   └── dashboard/ AdminStatsController
@@ -1303,7 +1286,7 @@ cuộc trò chuyện / toàn bộ chat (DEC-070). Không giới hạn lưu trữ
 **Cấu trúc khi hoàn tất phạm vi module**
 
 ```text
-com.ishare.notification/
+vn.ishare.notification/
 ├── controller/    NotificationController, MuteController và DTO HTTP
 ├── service/
 │   ├── interfaces/
@@ -1368,7 +1351,7 @@ com.ishare.notification/
 ### 5.19 Điều phối các luồng liên module bằng lời gọi trực tiếp
 
 ```text
-com.ishare.workflow/
+vn.ishare.workflow/
 ├── controller/  AccountWorkflowController, TopicWorkflowController, ContentWorkflowController,
 │                 GroupWorkflowController, InteractionWorkflowController, ChatWorkflowController,
 │                 ModerationWorkflowController
@@ -2138,106 +2121,106 @@ Phạm vi còn mở: NFR/tải định lượng; batch/concurrency/lịch job; s
 
 | Bảng | Lớp | Sở hữu theo DB-SYS | Module code | Package | Đổi? |
 |---|---|---|---|---|---|
-| `admin_logs` | `AdminLog` | M10 | `common` | `com.ishare.common.entity` | **Có** |
-| `moderation_logs` | `ModerationLog` | M08 | `common` | `com.ishare.common.entity` | **Có** |
-| `config_switches` | `ConfigSwitch` | M10 | `common` | `com.ishare.common.entity` | **Có** |
-| `ai_decision_logs` | `AiDecisionLog` | M13 | `ai` | `com.ishare.ai.entity` |  |
-| `login_sessions` | `LoginSession` | M01 | `user` | `com.ishare.user.entity` |  |
-| `magic_links` | `MagicLink` | M01 | `user` | `com.ishare.user.entity` |  |
-| `policy_consents` | `PolicyConsent` | M01 | `user` | `com.ishare.user.entity` |  |
-| `policy_versions` | `PolicyVersion` | M01 | `user` | `com.ishare.user.entity` |  |
-| `post_summaries` | `PostSummary` | M13 | `ai` | `com.ishare.ai.entity` |  |
-| `profiles` | `Profile` | M02 | `user` | `com.ishare.user.entity` |  |
-| `reactivation_codes` | `ReactivationCode` | M01 | `user` | `com.ishare.user.entity` |  |
-| `user_warning_statuses` | `UserWarningStatus` | M08 | `user` | `com.ishare.user.entity` | **Có** |
-| `users` | `User` | M01 | `user` | `com.ishare.user.entity` |  |
-| `chosen_topics` | `ChosenTopic` | M05 | `topic` | `com.ishare.topic.entity` |  |
-| `post_tags` | `PostTag` | M05 | `topic` | `com.ishare.topic.entity` |  |
-| `post_topics` | `PostTopic` | M05 | `topic` | `com.ishare.topic.entity` |  |
-| `suggested_topics` | `SuggestedTopic` | M05 | `topic` | `com.ishare.topic.entity` |  |
-| `tags` | `Tag` | M05 | `topic` | `com.ishare.topic.entity` |  |
-| `topic_suggestion_feedbacks` | `TopicSuggestionFeedback` | M05 | `topic` | `com.ishare.topic.entity` |  |
-| `topic_suggestions` | `TopicSuggestion` | M05 | `topic` | `com.ishare.topic.entity` |  |
-| `topics` | `Topic` | M05 | `topic` | `com.ishare.topic.entity` |  |
-| `comments` | `Comment` | M04 | `post` | `com.ishare.post.entity` |  |
-| `mentions` | `Mention` | M01 | `post` | `com.ishare.post.entity` | **Có** |
-| `poll_options` | `PollOption` | M03 | `post` | `com.ishare.post.entity` |  |
-| `poll_selections` | `PollSelection` | M03 | `post` | `com.ishare.post.entity` |  |
-| `polls` | `Poll` | M03 | `post` | `com.ishare.post.entity` |  |
-| `post_attachments` | `PostAttachment` | M03 | `post` | `com.ishare.post.entity` |  |
-| `post_revisions` | `PostRevision` | M03 | `post` | `com.ishare.post.entity` |  |
-| `posts` | `Post` | M03 | `post` | `com.ishare.post.entity` |  |
-| `upvotes` | `Upvote` | M12 | `post` | `com.ishare.post.entity` | **Có** |
-| `bookmarks` | `Bookmark` | M02 | `interaction` | `com.ishare.interaction.entity` | **Có** |
-| `chat_join_requests` | `ChatJoinRequest` | M16 | `chat` | `com.ishare.chat.entity` |  |
-| `chat_member_proposals` | `ChatMemberProposal` | M16 | `chat` | `com.ishare.chat.entity` |  |
-| `conversation_members` | `ConversationMember` | M16 | `chat` | `com.ishare.chat.entity` |  |
-| `conversations` | `Conversation` | M16 | `chat` | `com.ishare.chat.entity` |  |
-| `follows` | `Follow` | M07 | `interaction` | `com.ishare.interaction.entity` | **Có** |
-| `group_join_blocks` | `GroupJoinBlock` | M11 | `group` | `com.ishare.group.entity` |  |
-| `group_join_requests` | `GroupJoinRequest` | M11 | `group` | `com.ishare.group.entity` |  |
-| `group_members` | `GroupMember` | M11 | `group` | `com.ishare.group.entity` |  |
-| `groups` | `Group` | M11 | `group` | `com.ishare.group.entity` |  |
-| `messages` | `Message` | M16 | `chat` | `com.ishare.chat.entity` |  |
-| `appeal_evidences` | `AppealEvidence` | M09 | `administration.appeal` | `com.ishare.administration.entity.appeal` |  |
-| `appeals` | `Appeal` | M09 | `administration.appeal` | `com.ishare.administration.entity.appeal` |  |
-| `report_cases` | `ReportCase` | M08 | `administration.report` | `com.ishare.administration.entity.report` |  |
-| `report_evidences` | `ReportEvidence` | M08 | `administration.report` | `com.ishare.administration.entity.report` |  |
-| `reports` | `Report` | M08 | `administration.report` | `com.ishare.administration.entity.report` |  |
-| `bans` | `Ban` | M08 | `administration.sanction` | `com.ishare.administration.entity.sanction` |  |
-| `warnings` | `Warning` | M08 | `administration.sanction` | `com.ishare.administration.entity.sanction` |  |
-| `banner_dismissals` | `BannerDismissal` | M10 | `administration.system` | `com.ishare.administration.entity.system` |  |
-| `banners` | `Banner` | M10 | `administration.system` | `com.ishare.administration.entity.system` |  |
-| `proposals` | `Proposal` | M10 | `administration.system` | `com.ishare.administration.entity.system` |  |
-| — (post_search_stats) | `PostSearchStat` | M06 | `discovery` | `com.ishare.discovery.repository` |  |
-| `post_trending_stats` | `PostTrendingStat` | M14 | `discovery` | `com.ishare.discovery.entity` |  |
-| `tag_trending_stats` | `TagTrendingStat` | M05 | `discovery` | `com.ishare.discovery.entity` | **Có** |
-| `topic_trending_stats` | `TopicTrendingStat` | M05 | `discovery` | `com.ishare.discovery.entity` | **Có** |
-| — (appeal_stats) | `AppealStat` | M15 | `statistics.dashboard` | `com.ishare.statistics.repository.dashboard` |  |
-| — (ban_stats) | `BanStat` | M15 | `statistics.dashboard` | `com.ishare.statistics.repository.dashboard` |  |
-| — (comment_stats) | `CommentStat` | M15 | `statistics.dashboard` | `com.ishare.statistics.repository.dashboard` |  |
-| — (post_stats) | `PostStat` | M15 | `statistics.dashboard` | `com.ishare.statistics.repository.dashboard` |  |
-| — (report_stats) | `ReportStat` | M15 | `statistics.dashboard` | `com.ishare.statistics.repository.dashboard` |  |
-| — (topic_suggestion_stats) | `TopicSuggestionStat` | M13 | `statistics.dashboard` | `com.ishare.statistics.repository.dashboard` | **Có** |
-| — (user_stats) | `UserStat` | M15 | `statistics.dashboard` | `com.ishare.statistics.repository.dashboard` |  |
-| — (warning_stats) | `WarningStat` | M15 | `statistics.dashboard` | `com.ishare.statistics.repository.dashboard` |  |
-| `badges` | `Badge` | M12 | `statistics.reward` | `com.ishare.statistics.entity.reward` |  |
-| `earned_badges` | `EarnedBadge` | M12 | `statistics.reward` | `com.ishare.statistics.entity.reward` |  |
-| `earned_titles` | `EarnedTitle` | M12 | `statistics.reward` | `com.ishare.statistics.entity.reward` |  |
-| `leaderboard_entries` | `LeaderboardEntry` | M12 | `statistics.reward` | `com.ishare.statistics.entity.reward` |  |
-| `leaderboards` | `Leaderboard` | M12 | `statistics.reward` | `com.ishare.statistics.entity.reward` |  |
-| `counted_upvoters` | `CountedUpvoter` | M07 | `notification` | `com.ishare.notification.entity` |  |
-| `muted_conversations` | `MutedConversation` | M07 | `notification` | `com.ishare.notification.entity` |  |
-| `muted_posts` | `MutedPost` | M07 | `notification` | `com.ishare.notification.entity` |  |
-| `notification_emails` | `NotificationEmail` | M07 | `notification` | `com.ishare.notification.entity` |  |
-| `notification_settings` | `NotificationSetting` | M07 | `notification` | `com.ishare.notification.entity` |  |
-| `notifications` | `Notification` | M07 | `notification` | `com.ishare.notification.entity` |  |
+| `admin_logs` | `AdminLog` | M10 | `common` | `vn.ishare.common.entity` | **Có** |
+| `moderation_logs` | `ModerationLog` | M08 | `common` | `vn.ishare.common.entity` | **Có** |
+| `config_switches` | `ConfigSwitch` | M10 | `common` | `vn.ishare.common.entity` | **Có** |
+| `ai_decision_logs` | `AiDecisionLog` | M13 | `ai` | `vn.ishare.ai.entity` |  |
+| `login_sessions` | `LoginSession` | M01 | `user` | `vn.ishare.user.entity` |  |
+| `magic_links` | `MagicLink` | M01 | `user` | `vn.ishare.user.entity` |  |
+| `policy_consents` | `PolicyConsent` | M01 | `user` | `vn.ishare.user.entity` |  |
+| `policy_versions` | `PolicyVersion` | M01 | `user` | `vn.ishare.user.entity` |  |
+| `post_summaries` | `PostSummary` | M13 | `ai` | `vn.ishare.ai.entity` |  |
+| `profiles` | `Profile` | M02 | `user` | `vn.ishare.user.entity` |  |
+| `reactivation_codes` | `ReactivationCode` | M01 | `user` | `vn.ishare.user.entity` |  |
+| `user_warning_statuses` | `UserWarningStatus` | M08 | `user` | `vn.ishare.user.entity` | **Có** |
+| `users` | `User` | M01 | `user` | `vn.ishare.user.entity` |  |
+| `chosen_topics` | `ChosenTopic` | M05 | `topic` | `vn.ishare.topic.entity` |  |
+| `post_tags` | `PostTag` | M05 | `topic` | `vn.ishare.topic.entity` |  |
+| `post_topics` | `PostTopic` | M05 | `topic` | `vn.ishare.topic.entity` |  |
+| `suggested_topics` | `SuggestedTopic` | M05 | `topic` | `vn.ishare.topic.entity` |  |
+| `tags` | `Tag` | M05 | `topic` | `vn.ishare.topic.entity` |  |
+| `topic_suggestion_feedbacks` | `TopicSuggestionFeedback` | M05 | `topic` | `vn.ishare.topic.entity` |  |
+| `topic_suggestions` | `TopicSuggestion` | M05 | `topic` | `vn.ishare.topic.entity` |  |
+| `topics` | `Topic` | M05 | `topic` | `vn.ishare.topic.entity` |  |
+| `comments` | `Comment` | M04 | `post` | `vn.ishare.post.entity` |  |
+| `mentions` | `Mention` | M01 | `post` | `vn.ishare.post.entity` | **Có** |
+| `poll_options` | `PollOption` | M03 | `post` | `vn.ishare.post.entity` |  |
+| `poll_selections` | `PollSelection` | M03 | `post` | `vn.ishare.post.entity` |  |
+| `polls` | `Poll` | M03 | `post` | `vn.ishare.post.entity` |  |
+| `post_attachments` | `PostAttachment` | M03 | `post` | `vn.ishare.post.entity` |  |
+| `post_revisions` | `PostRevision` | M03 | `post` | `vn.ishare.post.entity` |  |
+| `posts` | `Post` | M03 | `post` | `vn.ishare.post.entity` |  |
+| `upvotes` | `Upvote` | M12 | `post` | `vn.ishare.post.entity` | **Có** |
+| `bookmarks` | `Bookmark` | M02 | `interaction` | `vn.ishare.interaction.entity` | **Có** |
+| `chat_join_requests` | `ChatJoinRequest` | M16 | `chat` | `vn.ishare.chat.entity` |  |
+| `chat_member_proposals` | `ChatMemberProposal` | M16 | `chat` | `vn.ishare.chat.entity` |  |
+| `conversation_members` | `ConversationMember` | M16 | `chat` | `vn.ishare.chat.entity` |  |
+| `conversations` | `Conversation` | M16 | `chat` | `vn.ishare.chat.entity` |  |
+| `follows` | `Follow` | M07 | `interaction` | `vn.ishare.interaction.entity` | **Có** |
+| `group_join_blocks` | `GroupJoinBlock` | M11 | `group` | `vn.ishare.group.entity` |  |
+| `group_join_requests` | `GroupJoinRequest` | M11 | `group` | `vn.ishare.group.entity` |  |
+| `group_members` | `GroupMember` | M11 | `group` | `vn.ishare.group.entity` |  |
+| `groups` | `Group` | M11 | `group` | `vn.ishare.group.entity` |  |
+| `messages` | `Message` | M16 | `chat` | `vn.ishare.chat.entity` |  |
+| `appeal_evidences` | `AppealEvidence` | M09 | `administration.appeal` | `vn.ishare.administration.entity.appeal` |  |
+| `appeals` | `Appeal` | M09 | `administration.appeal` | `vn.ishare.administration.entity.appeal` |  |
+| `report_cases` | `ReportCase` | M08 | `administration.report` | `vn.ishare.administration.entity.report` |  |
+| `report_evidences` | `ReportEvidence` | M08 | `administration.report` | `vn.ishare.administration.entity.report` |  |
+| `reports` | `Report` | M08 | `administration.report` | `vn.ishare.administration.entity.report` |  |
+| `bans` | `Ban` | M08 | `administration.sanction` | `vn.ishare.administration.entity.sanction` |  |
+| `warnings` | `Warning` | M08 | `administration.sanction` | `vn.ishare.administration.entity.sanction` |  |
+| `banner_dismissals` | `BannerDismissal` | M10 | `administration.system` | `vn.ishare.administration.entity.system` |  |
+| `banners` | `Banner` | M10 | `administration.system` | `vn.ishare.administration.entity.system` |  |
+| `proposals` | `Proposal` | M10 | `administration.system` | `vn.ishare.administration.entity.system` |  |
+| — (post_search_stats) | `PostSearchStat` | M06 | `discovery` | `vn.ishare.discovery.repository` |  |
+| `post_trending_stats` | `PostTrendingStat` | M14 | `discovery` | `vn.ishare.discovery.entity` |  |
+| `tag_trending_stats` | `TagTrendingStat` | M05 | `discovery` | `vn.ishare.discovery.entity` | **Có** |
+| `topic_trending_stats` | `TopicTrendingStat` | M05 | `discovery` | `vn.ishare.discovery.entity` | **Có** |
+| — (appeal_stats) | `AppealStat` | M15 | `statistics.dashboard` | `vn.ishare.statistics.repository.dashboard` |  |
+| — (ban_stats) | `BanStat` | M15 | `statistics.dashboard` | `vn.ishare.statistics.repository.dashboard` |  |
+| — (comment_stats) | `CommentStat` | M15 | `statistics.dashboard` | `vn.ishare.statistics.repository.dashboard` |  |
+| — (post_stats) | `PostStat` | M15 | `statistics.dashboard` | `vn.ishare.statistics.repository.dashboard` |  |
+| — (report_stats) | `ReportStat` | M15 | `statistics.dashboard` | `vn.ishare.statistics.repository.dashboard` |  |
+| — (topic_suggestion_stats) | `TopicSuggestionStat` | M13 | `statistics.dashboard` | `vn.ishare.statistics.repository.dashboard` | **Có** |
+| — (user_stats) | `UserStat` | M15 | `statistics.dashboard` | `vn.ishare.statistics.repository.dashboard` |  |
+| — (warning_stats) | `WarningStat` | M15 | `statistics.dashboard` | `vn.ishare.statistics.repository.dashboard` |  |
+| `badges` | `Badge` | M12 | `statistics.reward` | `vn.ishare.statistics.entity.reward` |  |
+| `earned_badges` | `EarnedBadge` | M12 | `statistics.reward` | `vn.ishare.statistics.entity.reward` |  |
+| `earned_titles` | `EarnedTitle` | M12 | `statistics.reward` | `vn.ishare.statistics.entity.reward` |  |
+| `leaderboard_entries` | `LeaderboardEntry` | M12 | `statistics.reward` | `vn.ishare.statistics.entity.reward` |  |
+| `leaderboards` | `Leaderboard` | M12 | `statistics.reward` | `vn.ishare.statistics.entity.reward` |  |
+| `counted_upvoters` | `CountedUpvoter` | M07 | `notification` | `vn.ishare.notification.entity` |  |
+| `muted_conversations` | `MutedConversation` | M07 | `notification` | `vn.ishare.notification.entity` |  |
+| `muted_posts` | `MutedPost` | M07 | `notification` | `vn.ishare.notification.entity` |  |
+| `notification_emails` | `NotificationEmail` | M07 | `notification` | `vn.ishare.notification.entity` |  |
+| `notification_settings` | `NotificationSetting` | M07 | `notification` | `vn.ishare.notification.entity` |  |
+| `notifications` | `Notification` | M07 | `notification` | `vn.ishare.notification.entity` |  |
 
 ### Phụ lục B — 54 kiểu liệt kê → package
 
 | Package | Kiểu liệt kê | Phạm vi |
 |---|---|---|
-| `com.ishare.common` | `ModerationActionType`, `AdminActionType` | common |
-| `com.ishare.common` | `ConfigSwitchName`, `SwitchStatus` | common |
-| `com.ishare.common` | `StatPeriod` | common |
-| `com.ishare.ai` | `ViolationCategory`, `ScoreBand` | công khai (mặt tiền module) |
-| `com.ishare.ai.entity` | `AiCallType` | nội bộ |
-| `com.ishare.user` | `UserRole`, `AccountStatus`, `GradeLevel`, `WarningLevel` | công khai (mặt tiền module) |
-| `com.ishare.user.entity` | `VerificationLevel`, `MagicLinkPurpose` | nội bộ |
-| `com.ishare.topic.entity` | `TagStatus`, `TopicSuggestionStatus` | nội bộ |
-| `com.ishare.post` | `PublishState`, `ModState` | công khai (mặt tiền module) |
-| `com.ishare.post.entity` | `LockLevel`, `LockedBy`, `AttachmentKind`, `FileFormat`, `CommentModState` | nội bộ |
-| `com.ishare.chat.entity` | `ConversationType`, `ChatRole`, `ConversationMemberStatus`, `ChatRequestStatus` | nội bộ |
-| `com.ishare.group` | `GroupPrivacy`, `GroupModState` | công khai (mặt tiền module) |
-| `com.ishare.group.entity` | `GroupRole`, `GroupJoinRequestStatus` | nội bộ |
-| `com.ishare.administration` | `ReportConclusion`, `BanKind`, `AppealType`, `ProposalType` | công khai (mặt tiền module) |
-| `com.ishare.administration.entity.appeal` | `AppealStatus`, `AppealConclusion` | nội bộ |
-| `com.ishare.administration.entity.report` | `ReportReason`, `ReportTargetType`, `ReportStatus` | nội bộ |
-| `com.ishare.administration.entity.sanction` | `WarningStatus`, `BanStatus` | nội bộ |
-| `com.ishare.administration.entity.system` | `ProposalStatus`, `BannerStatus` | nội bộ |
-| `com.ishare.statistics.entity.dashboard` | `UserStatGroup`, `GradeLevelGroup`, `WarningLevelGroup`, `PostStateGroup`, `ReportStatGroup`, `AppealResultGroup` | nội bộ |
-| `com.ishare.statistics.entity.reward` | `LeaderboardPeriod` | nội bộ |
-| `com.ishare.notification.entity` | `NotificationEventType`, `EmailEventType`, `EmailStatus` | nội bộ |
+| `vn.ishare.common` | `ModerationActionType`, `AdminActionType` | common |
+| `vn.ishare.common` | `ConfigSwitchName`, `SwitchStatus` | common |
+| `vn.ishare.common` | `StatPeriod` | common |
+| `vn.ishare.ai` | `ViolationCategory`, `ScoreBand` | công khai (mặt tiền module) |
+| `vn.ishare.ai.entity` | `AiCallType` | nội bộ |
+| `vn.ishare.user` | `UserRole`, `AccountStatus`, `GradeLevel`, `WarningLevel` | công khai (mặt tiền module) |
+| `vn.ishare.user.entity` | `VerificationLevel`, `MagicLinkPurpose` | nội bộ |
+| `vn.ishare.topic.entity` | `TagStatus`, `TopicSuggestionStatus` | nội bộ |
+| `vn.ishare.post` | `PublishState`, `ModState` | công khai (mặt tiền module) |
+| `vn.ishare.post.entity` | `LockLevel`, `LockedBy`, `AttachmentKind`, `FileFormat`, `CommentModState` | nội bộ |
+| `vn.ishare.chat.entity` | `ConversationType`, `ChatRole`, `ConversationMemberStatus`, `ChatRequestStatus` | nội bộ |
+| `vn.ishare.group` | `GroupPrivacy`, `GroupModState` | công khai (mặt tiền module) |
+| `vn.ishare.group.entity` | `GroupRole`, `GroupJoinRequestStatus` | nội bộ |
+| `vn.ishare.administration` | `ReportConclusion`, `BanKind`, `AppealType`, `ProposalType` | công khai (mặt tiền module) |
+| `vn.ishare.administration.entity.appeal` | `AppealStatus`, `AppealConclusion` | nội bộ |
+| `vn.ishare.administration.entity.report` | `ReportReason`, `ReportTargetType`, `ReportStatus` | nội bộ |
+| `vn.ishare.administration.entity.sanction` | `WarningStatus`, `BanStatus` | nội bộ |
+| `vn.ishare.administration.entity.system` | `ProposalStatus`, `BannerStatus` | nội bộ |
+| `vn.ishare.statistics.entity.dashboard` | `UserStatGroup`, `GradeLevelGroup`, `WarningLevelGroup`, `PostStateGroup`, `ReportStatGroup`, `AppealResultGroup` | nội bộ |
+| `vn.ishare.statistics.entity.reward` | `LeaderboardPeriod` | nội bộ |
+| `vn.ishare.notification.entity` | `NotificationEventType`, `EmailEventType`, `EmailStatus` | nội bộ |
 
 ### Phụ lục C — Nguồn tham khảo kỹ thuật (tra cứu 2026-12-01)
 

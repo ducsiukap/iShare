@@ -1,9 +1,9 @@
 ---
 module: SYS
 ma_tai_lieu: CD-CODE-MODULES
-phien_ban: 0.2
+phien_ban: 0.3
 trang_thai: Ownership theo Q&A/ADR-003, giữ dữ liệu CD phân tích
-ngay: 2026-12-03
+ngay: 2026-12-06
 nguon: EC-CODE-MODULES v0.2 (Q&A/ADR-003); EC-SYS v1.0; CD-SYS v1.0
 pham_vi: Giữ nguyên thiết kế đã chốt, phân nhóm theo module code của EC
 ---
@@ -20,6 +20,12 @@ Yêu cầu “nguyên vẹn” được thực hiện bằng cách chuyển toà
 **Cách đọc:** các mục 1–4 là dữ liệu chuẩn toàn hệ thống, mỗi dòng định nghĩa đúng một lần. Mục 5 có ảnh toàn hệ thống; mục 6 chia theo đúng 12 package của EC, kèm toàn bộ trường trực tiếp, lớp cha, quan hệ và ảnh của từng module. Cột Sở hữu giữ mã BA gốc để chạy kiểm tra và truy vết; cột Sở hữu code/Package mới là nơi phân nhóm triển khai.
 
 **Các cách xử lý đã đối chiếu:** (A) chỉ chuyển nội dung CD-Mxx sẽ ngắn hơn nhưng mất phần hợp nhất MD-15 và phân tán enum; (B) chiếu toàn bộ CD-SYS lên mapping EC giữ được thiết kế và kiểm tra từng dòng, được chọn ở đây; (C) đảo chiều object field hoặc gộp lớp để giảm import xuyên module làm thay đổi mô hình, không phù hợp yêu cầu. B không đổi thuật toán hay truy vấn nên chưa có căn cứ nói tăng hiệu năng; đổi lại cần giữ mapping rõ ràng. Các cổng service và kiểm tra quyền theo ADR-003; JPA mapping xuyên module được cho phép, hai chiều chỉ khi cần. Giữ mô hình UML phân tích, không mặc định mọi trường đối tượng vào DTO hay cascade.
+
+
+> **Cập nhật triển khai 2026-12-06:** mục 1–9 và các ảnh sơ đồ module cũ giữ góc nhìn
+> phân tích/ownership ban đầu. Quyết định triển khai đã duyệt tại mục 10 thay mô tả
+> kế thừa của ba trending entity và quy tắc field một phía. Không dùng hình cũ
+> để suy ra kế thừa JPA hoặc bỏ inverse field. DB logic không thay đổi.
 
 ## 1. Lớp, định danh và chủ sở hữu
 
@@ -1713,3 +1719,54 @@ Sơ đồ do tool sinh từ các bảng, render bằng Java/PlantUML cục bộ;
 Công cụ tái kiểm chứng: [build_cd_module_view.py](../../../../../.gpt/system_analysis/module-regrouping/build_cd_module_view.py) với tham số `--check`. [Báo cáo fingerprint và số lượng](../../../../../.gpt/system_analysis/module-regrouping/verification-cd.json). Kiểm tra cơ học của skill: `python .agent-instructions/skills/designing-entity-classes/tools/check_cd.py --cd .agents/.claude/system_analysis/output/data-model/cd/CD-CODE-MODULES.md --system --final --ec .agents/.claude/system_analysis/output/data-model/ec/EC-SYS.md`.
 
 Kiểu mở rộng float[] và Map<…> có thể tạo WARN trong checker cũ; giữ theo QU-04 đã chốt, không đổi kiểu để làm hết WARN. Đây là cảnh báo kiểu đã có, không phải dữ liệu mới phát sinh từ việc chia module.
+
+## 10. Quyết định triển khai entity sau Q&A, 2026-12-06
+
+Mục này là phần quy định triển khai mới, ưu tiên hơn diễn giải phân tích ở mục
+1–9 khi chuyển sang JPA. Giữ lại bảng/ảnh cũ để truy vết, không sửa EC/CD-SYS hoặc
+DB logic và không tuyên bố đã nghiệm thu persistence bằng việc sửa tài liệu.
+
+### 10.1 Trending: entity độc lập, PK=FK
+
+Ba dòng sau thay quan hệ kế thừa R-M05-15/R-M05-16/R-M14-01 cho code runtime.
+ID Java là Long riêng trong entity trending, không GeneratedValue, giá trị được
+chia sẻ với đối tượng đích bằng MapsId. Mỗi đích có 0..1 snapshot, mỗi snapshot
+có đúng 1 đích. Không tạo ID mới hoặc JPA inheritance hierarchy tại Post/Tag/Topic.
+
+| Entity trending | Entity đích | PK/FK | Field sở hữu | Field ngược | Mapping |
+|---|---|---|---|---|---|
+| TopicTrendingStat | Topic | topic_id | topic | topicTrendingStatByTopic | OneToOne hai chiều, MapsId |
+| TagTrendingStat | Tag | tag_id | tag | tagTrendingStatByTag | OneToOne hai chiều, MapsId |
+| PostTrendingStat | Post | post_id | post | postTrendingStatByPost | OneToOne hai chiều, MapsId |
+
+PostSearchStat vẫn là lớp dẫn xuất không có bảng ở thiết kế DB; không tạo entity
+persistence cho nó. Các lớp/bảng dẫn xuất bị loại khác cũng không được tạo lại.
+
+![Mapping trending hiện tại](diagrams/CD-CODE-trending-mapping.png)
+
+[PlantUML sinh từ bảng 10.1](diagrams/CD-CODE-trending-mapping.puml).
+Generator: tools/gen_trending_mapping.py. Render cục bộ bằng PlantUML,
+không gửi nội dung ra dịch vụ bên ngoài. Không sửa tay Puml/PNG.
+
+### 10.2 Quan hệ và kiểu triển khai
+
+- 65 entity theo 65 bảng còn hiệu lực; 62 entity mới và 3 common.
+- 119 FK ngoài audit hai chiều; chỉ 18 FK AdminLog/ModerationLog một chiều.
+  AiDecisionLog vẫn hai chiều; không thêm collection audit ở User hoặc đích khác.
+- Các field inverse mới được ghi ở register, không sinh thêm cột/FK. Một owning
+  side, mappedBy phía ngược; bảng liên kết có entity vẫn giữ nguyên.
+- Tham chiếu nullable dùng Nullable; số/boolean nullable dùng wrapper thay
+  primitive CD để giữ NULL của PostgreSQL. Long/IDENTITY cho PK độc lập.
+- Enum STRING theo tập giá trị CD; chỉ tạo 43 enum cần trực tiếp cho entity.
+  UserRole/GradeLevel thuộc user; không dồn mọi enum vào common.
+- List không OrderColumn mặc định, view không sửa được và helper đồng bộ hai phía.
+  Không override equals/hashCode toàn bộ; helper so ID tường minh khi cần.
+- LAZY, không cascade/orphan removal mặc định, không enhancement. Helper có thể
+  load collection; query plan và concurrency cần kiểm sau, không suy ra từ CD.
+- Audit DTO chỉ trao đổi ID/scalar, không entity; caller quản quyền/transaction.
+
+Tên field, cột, enum owner và trạng thái source chi tiết nằm tại
+[register](../../architecture/2026-12-06-module-entity-mapping-register.md).
+Các con số kiểm tra ở mục 9.3 là bằng chứng lịch sử cho bản phân tích, không
+chứng minh 119 inverse mapping mới hoặc SQL runtime. Compile/package/source review
+của đợt mới cũng không thay kiểm schema/FK/query trên PostgreSQL.

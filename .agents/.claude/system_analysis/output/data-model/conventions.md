@@ -27,10 +27,11 @@
 
 ## QU-13 - Checklist FK audit khi triển khai entity khác
 
-**Trạng thái hiện tại:** code chỉ ánh xạ id, action_type, reason, created_at và
-is_by_system/is_by_ai. Chưa ánh xạ bất kỳ cột FK nào, kể cả config_switch_id dù
-ConfigSwitch đã tồn tại. Hibernate update có thể tạo bảng scalar-only khi chạy
-ứng dụng; đây chưa phải schema audit đầy đủ theo DB-CODE-common.
+**Trạng thái source sau bước 5 (2026-12-06):** 18 association/FK đã được ánh xạ
+(11 AdminLog, 7 ModerationLog), gồm config_switch_id. DTO ghi/đọc/filter,
+MapStruct và reference adapter đã nhận/lưu/trả/lọc toàn bộ ID tương ứng.
+Đã compile; **chưa kiểm schema/FK, insert/query hoặc transaction trên PostgreSQL**.
+Không tự backfill actor/target của các dòng log cũ.
 
 Khi tạo/sửa một entity đích, bắt buộc kiểm bảng dưới, thêm quan hệ còn thiếu
 vào common.entity.AdminLog/ModerationLog, rồi cập nhật dòng tương ứng trong cùng
@@ -38,16 +39,16 @@ vào common.entity.AdminLog/ModerationLog, rồi cập nhật dòng tương ứn
 
 | Entity đích / owner | AdminLog | ModerationLog | Trạng thái triển khai |
 |---|---|---|---|
-| User / user | actor_id, target_user_id | actor_id, target_user_id | Chờ User thật |
-| Post / post | post_id | post_id | Chờ Post thật |
-| Comment / post | comment_id | comment_id | Chờ Comment thật |
-| Group / group | group_id | group_id | Chờ Group thật |
-| Tag / topic | tag_id | tag_id | Chờ Tag thật |
-| ReportCase / administration | report_case_id | report_case_id | Chờ ReportCase thật |
-| Topic / topic | topic_id | — | Chờ Topic thật |
-| Appeal / administration | appeal_id | — | Chờ Appeal thật |
-| Banner / administration | banner_id | — | Chờ Banner thật |
-| ConfigSwitch / common | config_switch_id | — | Entity đã có; FK vẫn hoãn theo yêu cầu triển khai scalar trước, bổ sung ở đợt FK audit đầu tiên |
+| User / user | actor_id, target_user_id | actor_id, target_user_id | Đã ánh xạ source; schema chưa kiểm |
+| Post / post | post_id | post_id | Đã ánh xạ source; schema chưa kiểm |
+| Comment / post | comment_id | comment_id | Đã ánh xạ source; schema chưa kiểm |
+| Group / group | group_id | group_id | Đã ánh xạ source; schema chưa kiểm |
+| Tag / topic | tag_id | tag_id | Đã ánh xạ source; schema chưa kiểm |
+| ReportCase / administration | report_case_id | report_case_id | Đã ánh xạ source; schema chưa kiểm |
+| Topic / topic | topic_id | — | Đã ánh xạ source; schema chưa kiểm |
+| Appeal / administration | appeal_id | — | Đã ánh xạ source; schema chưa kiểm |
+| Banner / administration | banner_id | — | Đã ánh xạ source; schema chưa kiểm |
+| ConfigSwitch / common | config_switch_id | — | Đã ánh xạ source; schema chưa kiểm |
 
 Quy tắc bắt buộc:
 
@@ -55,8 +56,8 @@ Quy tắc bắt buộc:
    [DB-CODE-common](db/diagrams/DB-CODE-common.puml); các FK audit hiện được thiết kế nullable.
    Không tự đổi full schema/ownership, tạo entity rỗng hoặc dùng Long để thay
    association FK đã chốt.
-2. Quan hệ mặc định lazy, không cascade/orphanRemoval xuyên module; chỉ thêm
-   ánh xạ ngược khi có nhu cầu thật. Không đọc repository/bảng của owner khác
+2. Theo quyết định quan hệ mới: audit chỉ tham chiếu một chiều từ log tới đích;
+   không thêm collection/reference ngược cho AdminLog/ModerationLog. Lazy, không cascade/orphanRemoval. Không đọc repository/bảng của owner khác
    để làm giàu log; DTO/service vẫn trao đổi ID và scalar.
 3. Chỉ đánh dấu một dòng hoàn tất khi association/column/FK đã được ánh xạ đầy
    đủ trong các entity audit liên quan. Ghi riêng bằng chứng compile/schema:
@@ -64,15 +65,11 @@ Quy tắc bắt buộc:
 4. Cột thêm sau không tự có actor/target cho log cũ. Chỉ backfill khi có nguồn
    dữ liệu xác định và phương án được duyệt; không đoán ID, suy từ reason hoặc
    giả vờ lịch sử đã đầy đủ. Không dùng API sửa audit để làm backfill.
-5. Không nối command/query implementation rồi âm thầm bỏ actor/target/context ID
-   đã nhận nhưng chưa có cột ánh xạ. Command bước 3 chỉ nhận scalar vì DTO ghi
-   hiện không có các trường FK; không được coi đây là audit đầy đủ actor/target.
-   Khi thêm association, đồng thời bổ sung trường tương ứng vào DTO ghi,
-   validation, constructor/reference adapter và mapper, rồi cập nhật query/view
-   cùng predicate lọc tương ứng. Query/View bước 4 cũng chỉ chứa scalar; không
-   nhận actor/target filter hay trả ID null để giả rằng đã có dữ liệu tham chiếu.
-   MapStruct đang bật lỗi unmapped source/target để phát hiện mapping bị bỏ sót.
-   Không phục dựng được actor/target của các bản ghi scalar cũ chỉ bằng việc thêm cột.
+5. Không nhận rồi bỏ actor/target/context ID. Khi bổ sung association mới phải
+   cập nhật đồng thời DTO/validation/constructor/reference adapter/mapper/filter/view.
+   Hiện bước 5 đã thực hiện đủ 18 FK; DTO dùng ID nullable, ID có mặt phải dương.
+   MapStruct giữ strict source/target. Reference không kiểm quyền/tồn tại; module
+   gọi chịu trách nhiệm. Không thể phục dựng identity của log cũ bằng mapping mới.
 6. Retention/xóa cứng của owner phải xét FK audit giữ lại. Không tự thêm cascade
    delete/SET NULL hoặc cơ chế xóa log để làm cho việc xóa owner chạy được.
 7. @Immutable/updatable=false ở mapping không phải chống sửa/xóa trực tiếp ở DB;
@@ -82,3 +79,17 @@ Quy tắc bắt buộc:
 
 Nguồn triển khai:
 [Audit core plan](../architecture/2026-12-05-common-audit-five-step-plan.md).
+
+
+## Quyết định triển khai quan hệ sau Q&A module entity
+
+Các quyết định mới thay diễn giải cũ có liên quan, không đổi bảng/cột DB:
+
+- PK độc lập dùng Long/IDENTITY; không sequence riêng. Ba trending dùng PK=FK,
+  entity độc lập với MapsId + OneToOne hai chiều, không kế thừa JPA JOINED.
+- Quan hệ entity hai chiều trừ AdminLog/ModerationLog một chiều; AiDecisionLog
+  không thuộc ngoại lệ. Không cascade xuyên module, không orphan removal mặc định.
+- Giữ List theo CD, không OrderColumn mặc định, helper đồng bộ hai phía; không
+  association trong toString/equals/hashCode, mặc định identity equality.
+- Chưa bytecode enhancement; LAZY không là bằng chứng không SELECT phụ/N+1.
+- Trạng thái source không thay thế kiểm PostgreSQL/schema/query/runtime.

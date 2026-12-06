@@ -5,11 +5,7 @@ import lombok.Builder;
 import org.jspecify.annotations.Nullable;
 import vn.ishare.common.enums.ModerationActionType;
 
-/**
- * QU-13 scalar filters, combined with AND. Range is [fromInclusive, toExclusive), using UTC Instant.
- * Results use createdAt DESC, id DESC. This filter grants no authorization.
- * Actor/target filtering is deferred with the actual FK mappings; it is not accepted/ignored here.
- */
+/** AND filters with UTC [fromInclusive, toExclusive) bounds; not an authorization scope. */
 @Builder
 public record ModerationLogQuery(
 	@Nullable ModerationActionType actionType,
@@ -17,10 +13,18 @@ public record ModerationLogQuery(
 	@Nullable Instant fromInclusive,
 	@Nullable Instant toExclusive,
 	int page,
-	int size) {
+	int size,
+	@Nullable Long actorId,
+	@Nullable Long targetUserId,
+	@Nullable Long postId,
+	@Nullable Long commentId,
+	@Nullable Long groupId,
+	@Nullable Long tagId,
+	@Nullable Long reportCaseId) {
 
 	public ModerationLogQuery {
 		AuditContracts.query(fromInclusive, toExclusive, page, size);
+		AuditContracts.references(actorId, targetUserId, postId, commentId, groupId, tagId, reportCaseId);
 	}
 
 	/** First page, 20 rows by default; an explicitly supplied size zero remains invalid. */

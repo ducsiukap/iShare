@@ -2,6 +2,30 @@
 
 <!-- Language: English, following the repository documentation convention. -->
 
+> **Module entity checkpoint — step 5:** all 65 table mappings now include
+> the 119 bidirectional business associations and 18 unidirectional audit references.
+> Three trending entities use MapsId. Source/diagram reconciliation and compilation
+> passed; Hibernate metadata startup, PostgreSQL schema/SQL and runtime behavior
+> remain unverified. No test, database or provider was started.
+>
+> Helpers can initialize lazy collections and belong inside the owning use case's
+> transaction/managed graph. Required links cannot be cleared; occupied one-to-one
+> links are rejected. No cascade, orphan removal, eager graph or enhancement was added.
+>
+> Review the [module/entity plan](../../.agents/.claude/system_analysis/output/architecture/2026-12-06-module-packages-entities-plan.md)
+> and [mapping register](../../.agents/.claude/system_analysis/output/architecture/2026-12-06-module-entity-mapping-register.md).
+>
+> **Current audit contract:** command/query DTOs expose nullable actor/target/context
+> IDs, validated as positive when present. The two entities hold write-once LAZY
+> references, without inverse audit collections or cascade. Strict MapStruct uses
+> typed getReference conversion and identifier-only reads, without foreign display
+> lookups. FK paths are fixed in filters; actual SQL still needs verification.
+>
+> Callers authorize references and decide transaction/failure policy. No service
+> transaction, retry, event, HTTP audit route or historical-ID backfill was added.
+> Old scalar constructor calls must migrate to the extended contract, preferably
+> builders. Existing historical rows may still have null references.
+
 One Spring Boot 4.2.0 application, Java 25, one Gradle project. The target is a
 modular monolith with 11 business modules, `common` and technical `workflow`.
 Modules follow controller/service/repository/entity layers. Common step 1 now
@@ -16,9 +40,9 @@ Completion items 1-5 add API prefixes, exception helpers, MIME/MB constants,
 statistics periods and the local inherited-DTO guard. Item 6 reconciles ARCH/ADR.
 Common SSE core now includes registry, bounded delivery, heartbeat/lifecycle and
 metrics; its implementation/handoff was reviewed. JWT/account gates, the
-authenticated stream endpoint, FE integration, full-reference audit services and business modules remain
-unimplemented. Runtime verification of the new SSE pipeline is deferred under the
-stakeholder's no-test-until-requested instruction. ARCH-001 v0.10 and ADR-002/003
+authenticated stream endpoint, FE integration and business module use cases remain
+unimplemented. Audit references and ID contracts are now implemented in source. Runtime verification of the new SSE pipeline is deferred under the
+stakeholder's no-test-until-requested instruction. ARCH-001 v0.11 and ADR-002/003
 reflect that distinction. Earlier checkpoint notes describe their historical
 scope. Backend messages remain Vietnamese; frontend i18n keys remain required.
 
@@ -62,7 +86,7 @@ and startup seed, without those mocks.
 
 ## Dependency audit
 
-Baseline: [ARCH-001 v0.8](../../.agents/.claude/system_analysis/output/architecture/ARCH-001-kien-truc-va-skeleton.md),
+Baseline: [ARCH-001 v0.11](../../.agents/.claude/system_analysis/output/architecture/ARCH-001-kien-truc-va-skeleton.md),
 [ADR-002](../../.agents/.claude/system_analysis/output/adr/ADR-002-four-layer-backend-modules.md),
 [ADR-003](../../.agents/.claude/system_analysis/output/adr/ADR-003-backend-implementation-decisions.md).
 Libraries provide capabilities; they do not implement the business requirements.
@@ -110,7 +134,7 @@ attempt state and scheduling activation still need implementation.
 [`application.yml`](src/main/resources/application.yml) imports
 `optional:file:${APP_ENV_FILE:./.env}[.properties]`; no dotenv library is needed.
 Run commands and the IDE from `source/backend`. OS environment variables override
-the imported values. The tracked [`.env.example`](.env.example) documents all 46
+the imported values. The tracked [`.env.example`](.env.example) documents the supported
 variables. `.env` contains ignored machine-local credentials; never commit it.
 
 ```powershell
@@ -1014,6 +1038,29 @@ Full runtime acceptance remains pending the explicitly deferred checks.
 
 ## Audit core - staged scalar mapping (QU-13)
 
+**Historical checkpoint:** the scalar-only description below records the earlier
+implementation. It is superseded by the current step-5 contract at the top of this
+README. All 18 references and ID contracts are now implemented in source; runtime
+acceptance and caller authorization/business integration remain pending.
+
+Example internal invocation, after the caller has authorized the operation:
+
+~~~java
+var entry = AdminEntry.builder()
+    .actionType(AdminActionType.CHANGE_SWITCH)
+    .actorId(actorId)
+    .configSwitchId(configSwitchId)
+    .reason(reason)
+    .build();
+auditCommandService.admin(entry);
+~~~
+
+Use the matching query builder's actorId/configSwitchId/etc. only from trusted
+scope. Null means no ID filter, not authorization to read all rows. Reference
+creation does not check existence; database FK enforcement is expected at flush
+once the real schema is installed and verified.
+
+
 Audit contracts/enums/DTOs are implemented. AdminLog and ModerationLog now map
 only their non-FK fields: identity id, string action_type, text reason, Instant
 created_at and is_by_system/is_by_ai. Admin reason is nullable; moderation reason
@@ -1229,3 +1276,65 @@ Actual timeout behavior against unavailable services has not been exercised.
 - [Environment template](.env.example)
 - [Main](src/main/java/vn/ishare/IShareApplication.java)
 - [Repository instructions](../../.agent-instructions/README.md)
+
+## Module/entity final source handoff — step 6
+
+The package and persistence scope is complete in source and packaged for review:
+143 package-info files, 62 new entities and 43 new enums, plus common's three
+entities/five enums. All 65 tables, 405 columns, 65 PK and 137 FK were reconciled
+against the final DB tables; nine removed tables remain absent.
+
+119 FK associations are bidirectional; the 18 audit references are one-way.
+Independent IDs use IDENTITY; three trending MapsId entities do not inherit from
+their targets. Constructor/helper guards, unmodifiable List views and explicit ID
+comparison preserve the selected Java identity-equality policy. Lazy collections
+can still load during synchronization; SQL behavior is not guaranteed by this
+source inspection.
+
+The module directories contain only documented package scaffolds, entities and
+enums. No business controllers/services/repositories, module configuration,
+scheduling or dependencies were introduced. Common audit gained a typed technical
+reference mapper, not new transaction or access-control policies.
+
+ARCH-001 v0.11, ADR-002/003, QU-13 and CD-CODE-MODULES v0.3 record the decisions.
+CD sections 1–9/older diagrams retain the analysis snapshot; section 10 is the
+current persistence override, with a table-generated, locally rendered trending
+diagram. Do not read old inheritance arrows as JOINED runtime mappings.
+
+Verification: compileJava bootJar --offline succeeded; archive inspection found all
+65 entity and 48 enum classes and no private .env, fixture paths or test libraries.
+Independent source review found no critical/important defect in the reviewed
+scope. No tests, Hibernate metadata startup, DB schema/SQL checks, provider calls
+or load/concurrency measurements were performed. Runtime acceptance remains open.
+
+See the [final handoff](../../.agents/.claude/system_analysis/output/architecture/2026-12-06-module-entities-handoff.md).
+Work stops for overall stakeholder review; there is no automatic business-module
+implementation, commit or push.
+
+
+## Local PostgreSQL acceptance update — 2026-12-06
+
+The local PostgreSQL 18.1 installation now has pgvector 0.8.7 enabled in ishare.
+The server extension was compiled from the official v0.8.7 source using Microsoft
+C++ Build Tools, with an installed-artifact hash check and a real vector smoke test.
+Hibernate does not install this extension; other environments still need it.
+
+After permission to run tests, 206 unit/HTTP tests passed. The local-only command
+below passed 10 integration tests (2 metadata and 8 real persistence checks):
+
+~~~powershell
+.\gradlew.bat integrationTest --tests 'vn.ishare.persistence.LocalPostgres*Tests' --offline
+~~~
+
+The ignored local suite reads credentials from .env without printing them, creates
+a fresh ishare_verify_<uuid> schema, uses Hibernate update with halt-on-error,
+rolls back test writes and removes only its owned schema. Public has no application
+tables created by these tests; the vector extension remains enabled. Do not point
+the existing Testcontainers reset/delete suite at public local data.
+
+Real checks covered 65 tables/405 columns/65 PK/137 FK, representative reparent and
+OneToOne guards, MapsId, vector/enum/Instant round-trips, audit references/filters,
+FK rejection and rollback. Identifier mapping issued no SQL in the measured case.
+This does not establish whole-application E2E, all fetch plans or load/concurrency
+acceptance. Earlier source-only notes above are historical; see the handoff for
+the current evidence.

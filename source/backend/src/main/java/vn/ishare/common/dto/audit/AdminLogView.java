@@ -4,10 +4,21 @@ import java.time.Instant;
 import org.jspecify.annotations.Nullable;
 import vn.ishare.common.enums.AdminActionType;
 
-/** QU-13 persisted scalar view. No actor/target identity or foreign display data is available yet. */
+/** Persisted audit data with reference IDs only; no foreign display fields or entities. */
 public record AdminLogView(
 	long id,
 	AdminActionType actionType,
 	@Nullable String reason,
 	Instant createdAt,
-	boolean bySystem) {}
+	boolean bySystem,
+	@Nullable Long actorId,
+	@Nullable Long targetUserId,
+	@Nullable Long configSwitchId,
+	@Nullable Long bannerId,
+	@Nullable Long postId,
+	@Nullable Long commentId,
+	@Nullable Long groupId,
+	@Nullable Long reportCaseId,
+	@Nullable Long appealId,
+	@Nullable Long topicId,
+	@Nullable Long tagId) {}

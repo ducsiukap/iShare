@@ -16,6 +16,12 @@ final class AuditContracts {
 		if (!valid) throw new BusinessException(CommonErrorCode.BAD_REQUEST, message);
 	}
 
+	static void references(@Nullable Long... ids) {
+		for (Long id : ids) {
+			require(id == null || id > 0, "ID tham chiếu nhật ký phải là số dương");
+		}
+	}
+
 	static void query(@Nullable Instant fromInclusive, @Nullable Instant toExclusive, int page, int size) {
 		require(page >= 0, "Chỉ số trang nhật ký không được âm");
 		require(size >= 1 && size <= MAX_SIZE, "Kích thước trang nhật ký phải từ 1 đến " + MAX_SIZE);

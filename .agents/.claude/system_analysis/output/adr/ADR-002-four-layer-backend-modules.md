@@ -2,7 +2,7 @@
 
 Date: 2026-12-01
 
-Status: Accepted implementation choices updated 2026-12-04 after the stakeholder corrected package responsibilities; see [ADR-003](ADR-003-backend-implementation-decisions.md). This is a design decision, not evidence of implemented code.
+Status: Accepted implementation choices updated 2026-12-06 after the stakeholder corrected package responsibilities; see [ADR-003](ADR-003-backend-implementation-decisions.md). This is a design decision, not evidence of implemented code.
 
 Language: English, per the repository default.
 
@@ -33,10 +33,10 @@ com.ishare.post/  (example namespace; reconcile with existing vn.ishare scaffold
 - Call services directly. Inject the interface of the specific service in a lower module for cross-module calls. Omit module-wide facade interfaces. Coordinate commands and jobs that touch several modules in the technical `workflow` package. Its controllers and services call downward and own neither data nor business rules. Do not use Spring application events, `@TransactionalEventListener` or `@Async` for this: the workflow calls each step in order. Use a shared transaction for required writes. Persist pending scan work for jobs; AI calls run outside write transactions. For steps that run after commit (SSE push), the workflow entry method is not `@Transactional`; it first calls a transactional service method, then calls the post-commit steps. Never rely on a self-call to start a transaction.
 - HTTP runs through controller → service → repository → entity. Services can also use their own entities inside the transaction. Controllers exchange service records and HTTP DTOs. Repositories and entities never depend on controllers or services.
 - Put `XxxService` and `XxxServiceImpl` in `service.interfaces` and `service.impl`, respectively. Put `XxxRepository` directly in `repository` as an interface extending `JpaRepository`; do not write `XxxRepositoryImpl` or use `EntityManager` in services. Spring wires the implementation. Controllers, jobs and integration clients can be concrete. Exchange IDs, enums or small records when needed. Give shared persisted data an owning module and access it through that module’s service.
-- Controllers handle HTTP requests; service interfaces/implementations implement use cases. Configuration lives in config (typed properties in config.properties), security plumbing in security, shared request/response data in dto, error contracts/exceptions/advice in exception, servlet serialization helpers in web, and cohesive utilities such as BusinessTime in util.time. Provider adapters belong in integration and scheduled entry points in job when needed. Query projections remain with their owner repository/read model, entities with entity. Do not create empty placeholder packages/classes.
+- Controllers handle HTTP requests; service interfaces/implementations implement use cases. Configuration lives in config (typed properties in config.properties), security plumbing in security, shared request/response data in dto, error contracts/exceptions/advice in exception, servlet serialization helpers in web, and cohesive utilities such as BusinessTime in util.time. Provider adapters belong in integration and scheduled entry points in job when needed. Query projections remain with their owner repository/read model, entities with entity. Do not create placeholder runtime classes. The approved module scaffold uses package-info.java to document and track packages before their implementations exist.
 - Apply the same responsibility rules to common. It has config/properties, dto.response/dto.sse, exception, security, utilities, provider integrations, the ConfigSwitch controller/service/repository/entity slice and technical SSE transport in web.sse. SseService/SseServiceImpl remain in service.interfaces/service.impl; connection/HTTP/encoding/queue/dispatcher/lifecycle helpers stay in web.sse rather than controller. Named common DTO/error/service contracts may be imported by other modules, without giving access to configuration, security wiring, repositories or entity traversal. ArchUnit separates controller responsibilities, service dependencies and permitted entity-to-entity associations. No service/controller cycles or owner bypass through entity associations.
 - `post` owns the group permission contract. Its implementation in `group.service.impl` uses group membership data and does not call back into `post`. Keep the group workflow that calls `post` in a different service. Use the same pattern for account/session checks at the shared HTTP boundary. When group functionality is unavailable, standalone posts work and group-scoped access defaults to denial.
-- Use association annotations across modules where required for Hibernate-managed database FKs. Bidirectional mapping only when needed, with one owning side and mappedBy on the inverse side. No cross-module cascade/orphanRemoval; selective same-module cascade only for shared lifecycle. Hibernate ddl-auto=update manages schema; no Flyway. Spring Data repositories query owner data only; other modules read/write through services, using batch contracts where needed. Keep MapStruct and selective Lombok, with no automatic @Data on JPA entities. Common owns ConfigSwitch, ModerationLog and AdminLog.
+- Use association annotations across modules where required for Hibernate-managed database FKs. Bidirectional entity mapping, except one-way AdminLog/ModerationLog references; use one owning side and mappedBy on the inverse side. No cross-module cascade/orphanRemoval; selective same-module cascade only for shared lifecycle. Hibernate ddl-auto=update manages schema; no Flyway. Spring Data repositories query owner data only; other modules read/write through services, using batch contracts where needed. Keep MapStruct and selective Lombok, with no automatic @Data on JPA entities. Common owns ConfigSwitch, ModerationLog and AdminLog.
 - Java 25, Spring Boot 4.2.0, one Gradle project and one backend instance. Envelope {code, message, data} uses numeric HTTP code matching the response status. See ADR-003 for SDK/job retry, token/localStorage, OAuth popup, CORS, upvote and retention decisions.
 
 ## Alternatives and trade-offs
@@ -99,7 +99,9 @@ regression/load checks remain unverified. Prior Step 1 tests are historical.
 This documentation synchronization does not run build/test, change code/schema
 or promote drafts into approved docs/specs.
 
-## Current audit core checkpoint, 2026-12-05
+## Historical audit scalar checkpoint, 2026-12-05
+
+Superseded by the 2026-12-06 module/entity checkpoint below; this section records its earlier scope.
 
 This supersedes earlier implementation-status claims about missing audit entities
 or unresolved read-contract ownership. AuditCommandService/AuditQueryService and
@@ -134,3 +136,31 @@ Steps 1-4 were reviewed. Step 5 source review found no actionable defect in this
 staged scope; bootJar --offline and archive checks succeeded without tests.
 SQL/schema/FK, real insertion/filtering, concurrency and query performance remain
 unverified. No test, backend/database startup or live provider call was performed.
+
+
+## Current module/entity checkpoint, 2026-12-06
+
+Eleven modules now have 13 documented packages each (143 package-info.java files).
+There are 62 new entities and 43 enum types; common retains its three entities.
+The 65 tables, 405 columns, 65 primary keys and 137 foreign keys are mapped in source.
+
+119 non-audit FK relationships are bidirectional. The 18 AdminLog/ModerationLog
+references are unidirectional, nullable and immutable through the ORM append API.
+No audit back-reference exists on targets. AiDecisionLog is not exempt.
+
+Independent keys use Long/IDENTITY. Three trending entities use shared PK MapsId
+OneToOne associations; they do not extend Post/Tag/Topic or use JOINED inheritance.
+List collections are exposed read-only, changed through guarded owning-side helpers.
+No equals/hashCode override, cascade/orphan removal, OrderColumn, global soft-delete,
+eager graph or bytecode enhancement was introduced. Helpers may initialize inverse
+collections; entity navigation is not a cross-module business access contract.
+
+Audit DTOs/mappers/filters now carry all reference IDs. The technical mapper adapter
+uses EntityManager reference/identifier conversion, not foreign repositories or a
+service-owned persistence escape hatch. Caller authorization, transactions and
+failure handling remain separate module work.
+
+Source review, compile/package and archive checks are the handoff evidence.
+No tests, Hibernate/DB startup, SQL/N+1, concurrency or load acceptance was performed.
+See the [module/entity plan](../architecture/2026-12-06-module-packages-entities-plan.md)
+and [register](../architecture/2026-12-06-module-entity-mapping-register.md).
