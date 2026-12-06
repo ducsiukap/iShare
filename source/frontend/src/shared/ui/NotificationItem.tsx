@@ -2,9 +2,11 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { cx, formatRelative } from '@/shared/format'
 import { Avatar } from './Avatar'
+import { Button } from './Button'
 import { UnreadDot } from './Counter'
 import { Icon, type IconName } from './Icon'
 import { Anchor } from './Link'
+import { StatusLabel } from './StatusLabel'
 
 export interface NotificationItemProps {
   /** Người gây sự kiện; `null` khi là thông báo hệ thống (dùng `icon`). */
@@ -18,16 +20,61 @@ export interface NotificationItemProps {
   /** Đích khi bấm. */
   href?: string
   unread?: boolean
-  /** Nút trong dòng (Chấp nhận/Từ chối, Khiếu nại) — dòng có nút không là liên kết. */
+  /** Nút trong dòng (Khiếu nại…) — dòng có nút không là liên kết. */
   actions?: ReactNode
-  /** "Đã hết hạn" (đề xuất vai trò quá hạn). */
-  expired?: boolean
+  /** Đề xuất làm Mod/Admin (SCR-M07-01, SCR-M07-02; H47, quyết định 2026-12-05 #1). */
+  proposal?: RoleProposal | null
+}
+
+/**
+ * open: Chấp nhận / Từ chối; answered: chỉ còn nhãn lựa chọn; superseded: không nút, không nhãn; expired: nhãn
+ * "Đã hết hạn" (trang hiện câu "Đề xuất này đã hết hạn"); invalid: hai nút tắt (trang hiện "Đề xuất không còn hiệu lực").
+ */
+export type ProposalState = 'open' | 'answered' | 'superseded' | 'expired' | 'invalid'
+
+export interface RoleProposal {
+  state: ProposalState
+  /** Lựa chọn đã gửi khi `answered`. */
+  answer?: 'accepted' | 'rejected'
+  onAccept?: () => void
+  onReject?: () => void
+  busy?: boolean
+}
+
+function ProposalActions({ proposal }: { proposal: RoleProposal }) {
+  const { t } = useTranslation()
+  switch (proposal.state) {
+    case 'superseded':
+      return null
+    case 'answered':
+      return proposal.answer === 'accepted' ? (
+        <StatusLabel tone="success">{t('ui.notification.accepted')}</StatusLabel>
+      ) : (
+        <StatusLabel>{t('ui.notification.rejected')}</StatusLabel>
+      )
+    case 'expired':
+      return <StatusLabel>{t('ui.notification.expired')}</StatusLabel>
+    default: {
+      const off = proposal.state === 'invalid'
+      return (
+        <>
+          <Button variant="primary" size="sm" disabled={off} busy={proposal.busy} onClick={proposal.onAccept}>
+            {t('ui.notification.accept')}
+          </Button>
+          <Button size="sm" disabled={off} onClick={proposal.onReject}>
+            {t('ui.notification.reject')}
+          </Button>
+        </>
+      )
+    }
+  }
 }
 
 /** NotificationItem (UI-KIT 4.6): một thông báo trong ngăn chuông (SCR-M07-01) và trang Thông báo (SCR-M07-02). */
-export function NotificationItem({ actor, icon = 'notifications', text, time, href, unread = false, actions, expired = false }: NotificationItemProps) {
+export function NotificationItem({ actor, icon = 'notifications', text, time, href, unread = false, actions, proposal = null }: NotificationItemProps) {
   const { t } = useTranslation()
   const classes = cx('is-noti', unread && 'is-noti--unread')
+  const proposalActs = proposal && proposal.state !== 'superseded' ? <ProposalActions proposal={proposal} /> : null
   const body = (
     <>
       {actor ? (
@@ -39,16 +86,14 @@ export function NotificationItem({ actor, icon = 'notifications', text, time, hr
       )}
       <span>
         <p className="is-noti__text">{text}</p>
-        <span className="is-noti__time">
-          {formatRelative(time)}
-          {expired ? ` · ${t('ui.notification.expired')}` : null}
-        </span>
-        {actions && !expired ? <div className="is-noti__acts">{actions}</div> : null}
+        <span className="is-noti__time">{formatRelative(time)}</span>
+        {proposalActs ? <div className="is-noti__acts">{proposalActs}</div> : null}
+        {actions ? <div className="is-noti__acts">{actions}</div> : null}
       </span>
       {unread ? <UnreadDot label={t('ui.notification.unread')} /> : <span />}
     </>
   )
-  if (href && !actions) {
+  if (href && !actions && !proposalActs) {
     return (
       <Anchor className={classes} href={href}>
         {body}

@@ -10,6 +10,7 @@ Vùng thêm tệp: có nút Chọn tệp, kéo-thả chỉ là cách thêm (QF-1
 
 - Mặc định (viền nét đứt), đang kéo tệp vào (`is-dragover`, nền `primary-soft`), lỗi (viền `danger` + câu lỗi).
 - Tệp đã thêm hiện bằng Attachment ngay dưới vùng, có nút gỡ.
+- Lỗi báo ngay tại vùng, mỗi tệp một dòng: sai định dạng, quá dung lượng, vượt số lượng (ảnh bằng chứng của báo cáo, khiếu nại: tối đa 3 ảnh JPEG/PNG/WebP ≤5 MB — FR-M08-01, FR-M09-01.11, .12).
 
 ## Cần cung cấp
 

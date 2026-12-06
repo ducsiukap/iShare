@@ -2,7 +2,7 @@ import { Outlet, useLocation } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { hasRole, useSession } from '@/shared/auth'
 import { AdminShell, Button, NavBar, Link, type NavEntry } from '@/shared/ui'
-import { consoleSections } from '../navigation'
+import { consoleHiddenPages, consoleSections } from '../navigation'
 import { SiteBanner } from '../SiteBanner'
 import { AccountMenu } from './AccountMenu'
 import { NotificationButton } from './HeaderButtons'
@@ -24,6 +24,10 @@ export function ConsoleLayout() {
         crumb = { group: section.group, page: item.label }
       }
     }
+  }
+  if (best === 0) {
+    const hidden = consoleHiddenPages().find((h) => pathname.startsWith(h.prefix))
+    if (hidden) crumb = { group: hidden.group, page: hidden.page }
   }
   return (
     <AdminShell

@@ -47,3 +47,11 @@ export function consoleSections(isAdmin: boolean): Array<{ group: string; items:
     },
   ]
 }
+
+/**
+ * Trang khu kiểm duyệt không có mục trên thanh điều hướng — vị trí trang lấy từ đây (DD-UI-47: Xử phạt người dùng mở từ
+ * chi tiết vụ báo cáo và hồ sơ ở chế độ Mod; vị trí "Kiểm duyệt › Xử phạt người dùng").
+ */
+export function consoleHiddenPages(): Array<{ prefix: string; group: string; page: string }> {
+  return [{ prefix: '/mod/users/', group: t('console.moderation'), page: t('console.sanctions') }]
+}

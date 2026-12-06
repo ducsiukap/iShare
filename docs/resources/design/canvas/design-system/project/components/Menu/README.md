@@ -8,7 +8,7 @@ Danh sách thao tác thả xuống từ một nút ("…", avatar).
 
 ## Biến thể và trạng thái
 
-- Mục thường, mục có icon, mục đang bật (`aria-checked`), mục nguy hiểm `danger` (Xóa, Ban — đặt cuối, sau vạch ngăn), mục tắt.
+- Mục thường, mục có icon, mục công tắc (`menuitemcheckbox`, dấu kiểm khi bật), nhóm chọn một (`menuitemradio`), mục nguy hiểm `danger` (Xóa, Ban, Gỡ khỏi nhóm — đặt cuối), mục tắt (`aria-disabled`) kèm dòng ghi chú.
 - Menu tài khoản có đầu menu: tên và @username.
 
 ## Cần cung cấp

@@ -145,3 +145,13 @@ Các module phối hợp bằng lời gọi service. Ví dụ `workflow` gọi `
 - Thứ tự triển khai các module (gợi ý: đi theo tầng, Must làm trước Should/Could).
 - Cách tổ chức package nội bộ theo [ADR-002](ADR-002-four-layer-backend-modules.md).
 - Ngoại lệ đọc SQL tại ARCH-001 mục 5.6. Xem [review và kế hoạch cập nhật](../architecture/ARCH-001-review-and-update-plan.md).
+
+## 7. Addendum 2026-12-05 (ARCH-001 v0.5)
+
+Người dùng chốt Q7 và X1 của [kế hoạch v0.5](../architecture/ARCH-001-v0.5-revision-plan.md). Quy tắc 3 ở mục 2.5 đổi như sau:
+
+- **Đọc:** lớp entity được import xuyên module như dữ liệu dùng chung để đọc (JPQL join, projection, `@ManyToOne` chỉ đọc với `insertable = false, updatable = false`). Vẫn theo chiều phụ thuộc ở mục 2.4: chỉ đọc entity của module tầng thấp hơn.
+- **Ghi:** mọi thao tác ghi vào một bảng vẫn chỉ đi qua service của module sở hữu, để luật nghiệp vụ không bị lách. Không dùng repository của module khác, không gọi setter trên entity của module khác. "Mỗi bảng thuộc đúng 1 module" giữ nguyên.
+- **SQL chỉ đọc xuyên bảng** (`JdbcClient`) đã duyệt cho `discovery` (tìm kiếm, bảng tin, Trending) và `statistics` (bảng xếp hạng, thống kê Admin). Mỗi class ghi allowlist bảng/cột.
+
+Mục 6 dòng "Ngoại lệ đọc SQL tại ARCH-001 mục 5.6" đã đóng. Kiểm bằng ArchUnit theo ARCH-001 §5.23.

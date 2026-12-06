@@ -10,7 +10,11 @@ export interface FileDropProps {
   multiple?: boolean
   /** Dòng giải thích loại, dung lượng, số lượng tối đa. */
   hint?: ReactNode
-  error?: ReactNode
+  /**
+   * Lỗi báo ngay tại vùng, mỗi tệp một dòng: sai định dạng, quá dung lượng, vượt số lượng — nêu rõ tệp nào và vì sao
+   * ("anh-bai-tap.gif: chỉ nhận JPEG, PNG hoặc WebP"; FR-M08-01, FR-M09-01.11, .12).
+   */
+  error?: ReactNode | ReactNode[]
   /** Tệp từ nút Chọn tệp hoặc kéo-thả — feature kiểm loại/dung lượng (`checkUpload`) rồi tải lên. */
   onFiles: (files: File[]) => void
   disabled?: boolean
@@ -19,6 +23,7 @@ export interface FileDropProps {
 /** FileDrop (UI-KIT 4.4): vùng kéo-thả luôn kèm nút Chọn tệp (QF-10). */
 export function FileDrop({ accept, multiple = true, hint, error, onFiles, disabled = false }: FileDropProps) {
   const { t } = useTranslation()
+  const errors = (Array.isArray(error) ? error : [error]).filter(Boolean)
   const inputRef = useRef<HTMLInputElement>(null)
   const errorId = useId()
   const [over, setOver] = useState(false)
@@ -26,8 +31,8 @@ export function FileDrop({ accept, multiple = true, hint, error, onFiles, disabl
     <div className="is-col app-gap-1">
       <div
         className={cx('is-drop', over && 'is-dragover')}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error ? errorId : undefined}
+        aria-invalid={errors.length ? true : undefined}
+        aria-describedby={errors.length ? errorId : undefined}
         onDragOver={(e) => {
           if (disabled) return
           e.preventDefault()
@@ -64,11 +69,15 @@ export function FileDrop({ accept, multiple = true, hint, error, onFiles, disabl
           }}
         />
       </div>
-      {error ? (
-        <p className="is-field__error" id={errorId}>
-          <Icon name="error" size="xs" />
-          {error}
-        </p>
+      {errors.length ? (
+        <div className="is-col app-gap-1" id={errorId}>
+          {errors.map((e, i) => (
+            <p key={i} className="is-field__error">
+              <Icon name="error" size="xs" />
+              {e}
+            </p>
+          ))}
+        </div>
       ) : null}
     </div>
   )

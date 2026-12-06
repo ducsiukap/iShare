@@ -8,8 +8,9 @@ Một dòng bảng xếp hạng: thứ hạng, avatar, tên kèm username, dấu
 
 ## Biến thể và trạng thái
 
-- Đồng hạng hiện cùng số; dòng của người đang xem nền `primary-soft`.
-- Tài khoản đã xóa sau khi chốt: "[Người dùng đã xóa]", chữ `ink-muted` (BR-M12-21).
+- Đồng hạng hiện cùng số. Không tô dòng của người đang xem, không hiện Lớp/Khối trên dòng (BR-M12-29).
+- Tài khoản đã xóa sau khi chốt: "[Người dùng đã xóa]", cả dòng chữ `ink-muted` (BR-M12-21).
+- Tải 20 dòng mỗi lần cuộn; cờ Gamification tắt giữa lúc cuộn thì giữ các dòng đã tải, cuối danh sách hiện "Hệ thống đang bận, vui lòng thử lại sau".
 
 ## Cần cung cấp
 
@@ -21,4 +22,4 @@ Một dòng bảng xếp hạng: thứ hạng, avatar, tên kèm username, dấu
 
 ## Class và token
 
-`is-rank`, `is-rank__n`, `is-rank__score`, `is-rank--me`, `is-rank--deleted`, `is-star` · token `primary-soft`, `primary`, `ink-muted`.
+`is-rank`, `is-rank__n`, `is-rank__score`, `is-rank--deleted`, `is-star` · token `primary`, `ink-muted`.
