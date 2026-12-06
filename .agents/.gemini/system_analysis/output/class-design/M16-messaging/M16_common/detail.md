@@ -487,41 +487,40 @@ sequenceDiagram
 
 ![Sơ đồ tuần tự Client — Mở hộp thư và mở cuộc trò chuyện](diagrams/open-conversation-client-sequence.svg)
 
-<!-- sequence-steps:start -->
+<!-- sequence-steps:authored:start -->
 
-**Các bước theo số trên sơ đồ**
+**Thuyết minh các bước theo số trên sơ đồ**
 
-1. `Thành viên / Người dùng` → `MessagesPage / ConversationPage` — `Mở /messages từ biểu tượng Tin nhắn`
-2. `MessagesPage / ConversationPage` → `chatApi` — `useInbox() → getInbox(undefined)`
-3. `chatApi` → `apiFetch` — `apiFetch("/conversations", { method: "GET" })`
-4. `apiFetch` → `Server` — `GET /api/v1/conversations (Bearer JWT)`
-5. `Server` → `apiFetch` — `401 { code: "TOKEN_EXPIRED" }` · Nhánh `401 TOKEN_EXPIRED`
-6. `apiFetch` → `authStore` — `refreshOnce()`
-7. `authStore` → `apiFetch` — `true (token mới)`
-8. `apiFetch` → `Server` — `GET /api/v1/conversations (Bearer JWT mới)`
-9. `Server` → `apiFetch` — `200 CursorPage~ConversationSummary~` · Nhánh `200 OK (hộp thư hợp lệ hoặc rỗng)`
-10. `apiFetch` → `chatApi` — `CursorPage~ConversationSummary~`
-11. `chatApi` → `ConversationList` — `render items (hoặc EmptyState nếu rỗng)`
-12. `Server` → `apiFetch` — `403 { code: "FEATURE_DISABLED", detail: "Hệ thống đang bận, vui lòng thử lại sau" }` · Nhánh `403 FEATURE_DISABLED (cờ Chat tắt, không phải ADMIN)`
-13. `apiFetch` → `chatApi` — `throw ApiError`
-14. `chatApi` → `ConversationList` — `hiển thị ErrorState "Hệ thống đang bận, vui lòng thử lại sau" + Thử lại`
-15. `Server` → `apiFetch` — `403 / 503 / 401 ProblemDetail` · Nhánh `403 ACCOUNT_BANNED / 503 MAINTENANCE / 401 UNAUTHENTICATED`
-16. `apiFetch` → `AppGate` — `chuyển mã toàn cục chưa được màn hình xử lý`
-17. `AppGate` → `Thành viên / Người dùng` — `điều hướng /banned, trang bảo trì hoặc /login`
-18. `Thành viên / Người dùng` → `ConversationList` — `Chọn cuộc trò chuyện id`
-19. `ConversationList` → `MessagesPage / ConversationPage` — `navigate("/messages/" + id)`
-20. `MessagesPage / ConversationPage` → `chatApi` — `useConversation(id) + useMessages(id)`
-21. `chatApi` → `apiFetch` — `apiFetch("/conversations/" + id) + apiFetch("/conversations/" + id + "/messages")`
-22. `apiFetch` → `Server` — `GET /api/v1/conversations/{id} & GET /api/v1/conversations/{id}/messages`
-23. `Server` → `apiFetch` — `200 ConversationDetailView + CursorPage~MessageView~` · Nhánh `200 OK (thành viên hiện tại hoặc thành viên cũ)`
-24. `apiFetch` → `chatApi` — `chi tiết cuộc + 20 tin mới nhất`
-25. `chatApi` → `MessageListView` — `hiển thị lịch sử, áp blockedReason nếu readOnly hoặc 1-1 DELETED`
-   - Ngữ cảnh: `Thành viên hiện tại mở cuộc có tin sẽ gọi thêm POST /conversations/{id}/read (ngoài phạm vi biến thể)`
-26. `Server` → `apiFetch` — `404 { code: "NOT_FOUND" }` · Nhánh `404 NOT_FOUND (người ngoài cuộc hoặc cuộc không tồn tại)`
-27. `apiFetch` → `chatApi` — `throw ApiError`
-28. `chatApi` → `MessagesPage / ConversationPage` — `hiển thị ErrorState "Nội dung không tồn tại"`
+1. **Mở màn hình hộp thư Chat:** Người dùng hoặc thành viên bấm biểu tượng Tin nhắn trên `AppHeader` để điều hướng tới `/messages` (`MessagesPage` / `ConversationPage`, `SCR-M16-01`).
+2. **Kích hoạt phép đọc hộp thư:** Trang giao diện gọi hook `chatApi.useInbox()`, từ đó gọi `getInbox(undefined)` để nạp trang đầu tiên (tối đa 20 cuộc trò chuyện mới nhất) mà chưa cần cursor.
+3. **Ủy thác lớp gọi HTTP dùng chung:** `chatApi` chuyển yêu cầu `GET /conversations` xuống `apiFetch` (tầng tập trung gắn header xác thực, giải mã JSON và phân loại lỗi toàn cục).
+4. **Gửi yêu cầu tải hộp thư tới máy chủ:** `apiFetch` đính kèm `Authorization: Bearer <accessToken>` và gửi `GET /api/v1/conversations` sang `Server`.
+5. *(Nhánh `401 TOKEN_EXPIRED`)* Nếu access token vừa hết hạn 1 giờ, `Server` từ chối yêu cầu với `401` kèm mã `code: "TOKEN_EXPIRED"` để báo hiệu phiên vẫn có thể làm mới.
+6. *(Nhánh `401 TOKEN_EXPIRED`)* `apiFetch` tự động gọi `authStore.refreshOnce()` (khóa bằng `navigator.locks` để nhiều tab không xoay vòng trùng refresh cookie) nhằm xin access token mới.
+7. *(Nhánh `401 TOKEN_EXPIRED`)* `authStore` làm mới phiên thành công, cập nhật token trong bộ nhớ và trả `true` về cho `apiFetch`.
+8. *(Nhánh `401 TOKEN_EXPIRED`)* `apiFetch` tự động phát lại đúng yêu cầu `GET /api/v1/conversations` với Bearer JWT mới một cách trong suốt với người dùng.
+9. *(Nhánh `200 OK`)* `Server` trả `200 OK` kèm JSON `CursorPage<ConversationSummary>` chứa tối đa 20 cuộc trò chuyện hợp lệ (đã lọc bỏ 1-1 rỗng và áp mốc `leftAt` cho thành viên cũ) cùng `nextCursor` (nếu còn trang tiếp).
+10. *(Nhánh `200 OK`)* `apiFetch` giải mã JSON thành đối tượng `CursorPage<ConversationSummary>` trả về cho `chatApi`.
+11. *(Nhánh `200 OK`)* `chatApi` lưu cache React Query (`["chat","inbox"]`) và trả dữ liệu cho `ConversationList` để render các dòng `ConversationItem` (hoặc hiển thị `EmptyState` `"Chưa có cuộc trò chuyện nào"` kèm nút `"Tạo nhóm chat"` nếu danh sách rỗng).
+12. *(Nhánh `403 FEATURE_DISABLED`)* Nếu cờ `CHAT_ENABLED = OFF` và người gọi không phải `ADMIN` hệ thống, `Server` trả `403` dạng RFC 9457 kèm `code: "FEATURE_DISABLED"` và thông điệp `"Hệ thống đang bận, vui lòng thử lại sau"`.
+13. *(Nhánh `403 FEATURE_DISABLED`)* `apiFetch` chuyển payload lỗi thành ngoại lệ `ApiError` (được màn hình đánh dấu trong `meta.handledCodes` để tự xử lý cục bộ) và ném lên `chatApi`.
+14. *(Nhánh `403 FEATURE_DISABLED`)* `chatApi` trả trạng thái lỗi về `ConversationList` để hiển thị `ErrorState` `"Hệ thống đang bận, vui lòng thử lại sau"` cùng nút `"Thử lại"`, vẫn giữ nguyên lối vào hộp thư (`FR-M16-15.02`).
+15. *(Nhánh lỗi toàn cục `403 ACCOUNT_BANNED` / `503 MAINTENANCE` / `401 UNAUTHENTICATED`)* Khi tài khoản bị khóa, hệ thống đang bảo trì hoặc phiên đăng nhập đã hết hiệu lực/thu hồi, `Server` trả `ProblemDetail` tương ứng.
+16. *(Nhánh lỗi toàn cục)* `apiFetch` nhận diện đây là mã lỗi toàn cục không được màn hình xử lý cục bộ nên chuyển tiếp sang `AppGate`.
+17. *(Nhánh lỗi toàn cục)* `AppGate` điều hướng người dùng sang trang khóa tài khoản `/banned` (`SCR-SHARED-05`), trang bảo trì hoặc trang đăng nhập `/login`.
+18. **Chọn một cuộc trò chuyện trong hộp thư:** Người dùng bấm vào một dòng cuộc trò chuyện có mã `id` trên `ConversationList`.
+19. **Điều hướng sang màn hình cuộc trò chuyện:** `ConversationList` gọi `navigate("/messages/" + id)` để kích hoạt `ConversationPage` (`SCR-M16-02`) gắn URL param `:id`.
+20. **Gọi song song dữ liệu đầu cuộc và lịch sử tin nhắn:** `ConversationPage` đồng thời gọi `chatApi.useConversation(id)` (đọc tiêu đề, tư cách thành viên, trạng thái đối phương) và `chatApi.useMessages(id)` (đọc 20 tin mới nhất theo cursor).
+21. **Chuyển cặp yêu cầu đọc xuống `apiFetch`:** `chatApi` gọi song song `apiFetch("/conversations/" + id)` và `apiFetch("/conversations/" + id + "/messages")` nhằm giảm độ trễ mở cuộc trò chuyện.
+22. **Gửi hai yêu cầu HTTP tới máy chủ:** `apiFetch` gửi `GET /api/v1/conversations/{id}` và `GET /api/v1/conversations/{id}/messages` kèm Bearer JWT lên `Server`.
+23. *(Nhánh `200 OK`)* Khi người xem là thành viên `ACTIVE` hoặc thành viên cũ (`LEFT`/`REMOVED`), `Server` trả `200 OK` gồm `ConversationDetailView` (thông tin đầu cuộc, cờ `readOnly`, `memberStatus`, `partnerStatus`) và `CursorPage<MessageView>` (20 tin gần nhất đã che nội dung thu hồi và che danh tính tài khoản `DELETED`/`DEACTIVATED`).
+24. *(Nhánh `200 OK`)* `apiFetch` giải mã JSON chi tiết cuộc trò chuyện và trang 20 tin nhắn mới nhất trả về cho `chatApi`.
+25. *(Nhánh `200 OK`)* `chatApi` cấp dữ liệu cho `MessageListView` để dựng danh sách bong bóng tin theo thứ tự cũ → mới kèm ngăn ngày và trạng thái đọc trên tin mới nhất; nếu cuộc ở chế độ `readOnly` (thành viên cũ) hoặc 1-1 với tài khoản `DELETED`, giao diện áp `blockedReason` thay cho ô soạn. *(Ghi chú: với thành viên `ACTIVE` mở cuộc có tin, FE gọi thêm `POST /conversations/{id}/read` để cập nhật mốc đọc phía người nhận — nằm ngoài phạm vi biến thể riêng.)*
+26. *(Nhánh `404 NOT_FOUND`)* Nếu cuộc trò chuyện không tồn tại hoặc người xem là người ngoài cuộc (kể cả `MODERATOR`/`ADMIN` hệ thống), `Server` trả `404` kèm `code: "NOT_FOUND"` để không lộ sự tồn tại của cuộc trò chuyện.
+27. *(Nhánh `404 NOT_FOUND`)* `apiFetch` ném `ApiError(NOT_FOUND)` lên `chatApi`.
+28. *(Nhánh `404 NOT_FOUND`)* `chatApi` chuyển trạng thái lỗi về `ConversationPage` để hiển thị màn hình `ErrorState` `"Nội dung không tồn tại"` (`SCR-SHARED-04`).
 
-<!-- sequence-steps:end -->
+<!-- sequence-steps:authored:end -->
 
 ### 5.2 Phía Server (Đọc hộp thư, chi tiết cuộc và lịch sử tin nhắn)
 
@@ -575,35 +574,30 @@ sequenceDiagram
 
 ![Sơ đồ tuần tự Server — Mở hộp thư và tải lịch sử tin nhắn](diagrams/open-conversation-server-sequence.svg)
 
-<!-- sequence-steps:start -->
+<!-- sequence-steps:authored:start -->
 
-**Các bước theo số trên sơ đồ**
+**Thuyết minh các bước theo số trên sơ đồ**
 
-1. `RequestGateFilter` → `AccountGate` — `check(userId, sessionId, "/api/v1/conversations")`
-   - Ngữ cảnh: `Giai đoạn S1 — GET /api/v1/conversations?cursor=`
-2. `AccountGate` → `RequestGateFilter` — `GateResult(ALLOW, currentRole)`
-3. `RequestGateFilter` → `ConversationController` — `getInbox(currentUser, cursor)`
-4. `ConversationController` → `FeatureSwitchService` — `requireOn(CHAT_ENABLED, currentUser)`
-5. `FeatureSwitchService` → `ConversationController` — `throw BusinessException(FEATURE_DISABLED)` · Nhánh `Cờ tắt và !currentUser.isAdmin()`
-   - Ngữ cảnh: `@RestControllerAdvice ApiExceptionHandler ánh xạ thành 403 ProblemDetail`
-6. `ConversationController` → `ConversationServiceImpl` — `inbox(currentUser.id(), cursor)` · Nhánh `Cờ bật hoặc ADMIN`
-7. `ConversationServiceImpl` → `ConversationMemberRepository` — `findInboxPage(userId, cursorPos, 21)`
-8. `ConversationMemberRepository` → `ConversationServiceImpl` — `danh sách cuộc hợp lệ (loại 1-1 rỗng, lọc sentAt < leftAt cho cựu)`
-9. `ConversationServiceImpl` → `ConversationController` — `CursorPage~ConversationView~`
-10. `RequestGateFilter` → `AccountGate` — `check(userId, sessionId, "/api/v1/conversations/{id}/messages")`
-   - Ngữ cảnh: `Giai đoạn S2 — GET /api/v1/conversations/{id}/messages?cursor=`
-11. `AccountGate` → `RequestGateFilter` — `GateResult(ALLOW, currentRole)`
-12. `RequestGateFilter` → `MessageController` — `getMessages(currentUser, conversationId, cursor)`
-13. `MessageController` → `FeatureSwitchService` — `requireOn(CHAT_ENABLED, currentUser)`
-14. `MessageController` → `MessageServiceImpl` — `history(currentUser.id(), conversationId, cursor)`
-15. `MessageServiceImpl` → `ConversationMemberRepository` — `findByConversationIdAndUserId(conversationId, viewerId)`
-16. `ConversationMemberRepository` → `MessageServiceImpl` — `Optional.empty()` · Nhánh `Không có bản ghi thành viên (người ngoài cuộc, kể cả MOD/ADMIN)`
-17. `MessageServiceImpl` → `MessageController` — `throw BusinessException(NOT_FOUND)`
-   - Ngữ cảnh: `ApiExceptionHandler trả 404 NOT_FOUND (không lộ sự tồn tại)`
-18. `ConversationMemberRepository` → `MessageServiceImpl` — `ConversationMember (managed)` · Nhánh `Thành viên ACTIVE hoặc cựu thành viên (LEFT / REMOVED)`
-19. `MessageServiceImpl` → `MessageRepository` — `findHistoryPage(conversationId, cutoff, cursorPos, 21)`
-   - Ngữ cảnh: `Nếu status != ACTIVE đặt cutoff = member.getLeftAt(), ngược lại cutoff = null`
-20. `MessageRepository` → `MessageServiceImpl` — `List~MessageRow~ (kèm sender status/displayName/avatar)`
-21. `MessageServiceImpl` → `MessageController` — `CursorPage~MessageView~ (che content nếu recalled, che danh tính DELETED/DEACTIVATED, gắn receipt tin cuối)`
+1. **Kiểm tra cổng tài khoản cho yêu cầu tải hộp thư (Giai đoạn S1 — `GET /api/v1/conversations?cursor=`):** `RequestGateFilter` giải mã JWT lấy `userId`, `sessionId` rồi gọi `AccountGate.check(userId, sessionId, "/api/v1/conversations")` để kiểm bảo trì, hiệu lực phiên `sid`, trạng thái tài khoản (`BANNED`/`DEACTIVATED`/`DELETED`) và nạp vai trò hiện hành từ DB.
+2. **Xác nhận quyền qua cổng:** `AccountGate` trả `GateResult(ALLOW, currentRole)` để `RequestGateFilter` gắn `CurrentUser` vào `SecurityContext` và cho phép request đi tới controller.
+3. **Chuyển yêu cầu vào `ConversationController`:** `RequestGateFilter` chuyển request tới `ConversationController.getInbox(currentUser, cursor)`.
+4. **Kiểm tra công tắc tính năng `CHAT_ENABLED`:** `ConversationController` gọi `FeatureSwitchService.requireOn(CHAT_ENABLED, currentUser)` để kiểm tra tính năng Chat đang bật hay không (miễn chặn với `ADMIN` hệ thống).
+5. *(Nhánh cờ `CHAT_ENABLED` tắt và không phải `ADMIN`)* `FeatureSwitchService` ném `BusinessException(FEATURE_DISABLED)` kèm thông điệp `"Hệ thống đang bận, vui lòng thử lại sau"`; ngoại lệ thoát ra ngoài và được `@RestControllerAdvice` (`ApiExceptionHandler`) ánh xạ thành HTTP `403` `application/problem+json` mà không truy vấn bảng `chat`.
+6. *(Nhánh cờ bật hoặc `ADMIN`)* `ConversationController` gọi `ConversationServiceImpl.inbox(currentUser.id(), cursor)` (mở giao dịch chỉ đọc `@Transactional(readOnly = true)`).
+7. **Truy vấn trang hộp thư theo cursor:** `ConversationServiceImpl` giải mã `cursor` thành vị trí `cursorPos` rồi gọi `ConversationMemberRepository.findInboxPage(userId, cursorPos, 21)` (lấy dư 1 dòng `20 + 1` để biết còn trang sau hay không mà không cần chạy `COUNT(*)`).
+8. **Nhận danh sách cuộc trò chuyện hợp lệ:** `ConversationMemberRepository` trả về tối đa 21 cuộc trò chuyện đã lọc bỏ cuộc 1-1 chưa có tin nhắn, áp mốc cắt `sentAt < leftAt` cho các nhóm mà người xem là thành viên cũ (`LEFT`/`REMOVED`), sắp giảm dần theo thời điểm tin mới nhất được thấy và `conversation.id`.
+9. **Đóng gói và trả `CursorPage<ConversationView>`:** `ConversationServiceImpl` tách tối đa 20 mục, dựng `nextCursor` từ mục cuối nếu còn dư, đóng gói các đối tượng `ConversationView` (che nội dung tin cuối nếu `recalled = true`, che danh tính đối phương `DELETED`/`DEACTIVATED`) và trả về `ConversationController` để phản hồi `200 OK`.
+10. **Kiểm tra cổng tài khoản cho yêu cầu đọc lịch sử tin nhắn (Giai đoạn S2 — `GET /api/v1/conversations/{id}/messages?cursor=`):** Khi người dùng mở một cuộc trò chuyện, `RequestGateFilter` tiếp tục gọi `AccountGate.check(userId, sessionId, "/api/v1/conversations/{id}/messages")` xác thực phiên và trạng thái tài khoản mới nhất.
+11. **Xác nhận quyền qua cổng:** `AccountGate` trả `GateResult(ALLOW, currentRole)` cho phép đi tiếp.
+12. **Chuyển yêu cầu vào `MessageController`:** `RequestGateFilter` chuyển request vào `MessageController.getMessages(currentUser, conversationId, cursor)`.
+13. **Kiểm tra công tắc `CHAT_ENABLED`:** `MessageController` gọi `FeatureSwitchService.requireOn(CHAT_ENABLED, currentUser)` (chặn người dùng không phải `ADMIN` khi cờ Chat đang tắt).
+14. **Gọi tầng nghiệp vụ đọc lịch sử tin nhắn:** `MessageController` gọi `MessageServiceImpl.history(currentUser.id(), conversationId, cursor)` bên trong `@Transactional(readOnly = true)`.
+15. **Kiểm tra tư cách thành viên của người xem:** `MessageServiceImpl` gọi `ConversationMemberRepository.findByConversationIdAndUserId(conversationId, viewerId)` để xác định người gọi là thành viên hiện tại, thành viên cũ hay người ngoài cuộc.
+16. *(Nhánh người ngoài cuộc, kể cả `MODERATOR`/`ADMIN` hệ thống)* `ConversationMemberRepository` trả `Optional.empty()` vì người gọi không có bản ghi nào trong `conversation_members` của cuộc này.
+17. *(Nhánh người ngoài cuộc)* `MessageServiceImpl` ném `BusinessException(NOT_FOUND)` thoát ra khỏi controller; `ApiExceptionHandler` ánh xạ thành `404 NOT_FOUND` nhằm không lộ sự tồn tại của cuộc trò chuyện.
+18. *(Nhánh thành viên `ACTIVE` hoặc thành viên cũ `LEFT`/`REMOVED`)* `ConversationMemberRepository` trả entity `ConversationMember` managed; `MessageServiceImpl` kiểm tra trạng thái thành viên: nếu `status != ACTIVE` thì đặt mốc cắt `cutoff = member.getLeftAt()`, ngược lại đặt `cutoff = null`.
+19. **Truy vấn trang lịch sử 20 tin nhắn theo keyset cursor:** `MessageServiceImpl` gọi `MessageRepository.findHistoryPage(conversationId, cutoff, cursorPos, 21)` lọc theo khóa ổn định `(sentAt, id)` (và `sentAt < cutoff` đối với thành viên cũ) để lấy `20 + 1` dòng tin.
+20. **Nhận các dòng dữ liệu `MessageRow`:** `MessageRepository` trả về `List<MessageRow>` gồm trường của `Message` ghép thông tin chỉ đọc từ `User` (`status`, `displayName`) và `Profile` (`avatar`) của người gửi.
+21. **Che dữ liệu nhạy cảm, gắn receipt và trả `CursorPage<MessageView>`:** `MessageServiceImpl` chuyển từng `MessageRow` thành `MessageView` — luôn đặt `content = null` nếu `isRecalled == true` (với mọi vai trò kể cả `MODERATOR`/`ADMIN`), thay tên/avatar người gửi khi tài khoản `DELETED`/`DEACTIVATED`, gắn trạng thái đọc `receipt` cho tin mới nhất ở trang đầu (chỉ với thành viên `ACTIVE`), tính `nextCursor` và trả `CursorPage<MessageView>` về `MessageController`.
 
-<!-- sequence-steps:end -->
+<!-- sequence-steps:authored:end -->

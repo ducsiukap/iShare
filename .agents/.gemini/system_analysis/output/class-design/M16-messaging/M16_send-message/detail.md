@@ -430,53 +430,50 @@ sequenceDiagram
 
 ![Sơ đồ tuần tự Client chi tiết — M16 Gửi tin nhắn](diagrams/send-message-client-sequence.svg)
 
-<!-- sequence-steps:start -->
+<!-- sequence-steps:authored:start -->
 
-**Các bước theo số trên sơ đồ**
+**Thuyết minh các bước theo số trên sơ đồ**
 
-1. `Thành viên (ACT-012 / ACT-007)` → `MessageComposer / ChatComposer` — `Nhập nội dung văn bản / emoji và nhấn Gửi (Enter)`
-2. `MessageComposer / ChatComposer` → `Thành viên (ACT-012 / ACT-007)` — `Giữ nháp, hiện inlineError (validation-empty / validation-long / file-rejected), không gọi HTTP` · Nhánh `Nội dung rỗng, vượt 1.000 từ hoặc kéo thả tệp/ảnh`
-3. `MessageComposer / ChatComposer` → `ConversationPage` — `onSubmit(draftText)` · Nhánh `Nội dung hợp lệ (1..1.000 từ, chỉ văn bản)`
-4. `ConversationPage` → `chatApi` — `useSendMessageMutation.mutate(conversationId, draftText)`
-5. `chatApi` → `apiFetch` — `apiFetch("/conversations/" + id + "/messages", POST, { content })`
-   - Ngữ cảnh: `Giữ draftText trong state, đặt busy=true khóa nút gửi`
-6. `apiFetch` → `Server` — `POST /api/v1/conversations/{id}/messages (Bearer JWT, JSON)`
-7. `Server` → `apiFetch` — `401 { code: "TOKEN_EXPIRED" }` · Nhánh `Nội dung hợp lệ (1..1.000 từ, chỉ văn bản)` → `401 TOKEN_EXPIRED`
-8. `apiFetch` → `authStore` — `refreshOnce()`
-9. `authStore` → `apiFetch` — `true (accessToken mới)`
-10. `apiFetch` → `Server` — `POST /api/v1/conversations/{id}/messages (Bearer JWT mới)`
-11. `Server` → `apiFetch` — `201 MessageResponse (#46, receipt SENT)` · Nhánh `Nội dung hợp lệ (1..1.000 từ, chỉ văn bản)` → `201 Created`
-12. `apiFetch` → `chatApi` — `MessageView`
-13. `chatApi` → `ConversationPage` — `onSuccess(messageView)`
-14. `ConversationPage` → `MessageComposer / ChatComposer` — `Reset draftText="", inlineError=null, busy=false`
-15. `ConversationPage` → `Thành viên (ACT-012 / ACT-007)` — `Chèn tin #46 (khử trùng id), hiện "Đã gửi", cuộn xuống cuối, làm mới hộp thư`
-16. `Server` → `apiFetch` — `429 ProblemDetail { code: "RATE_LIMITED", retryAfterSeconds }` · Nhánh `Nội dung hợp lệ (1..1.000 từ, chỉ văn bản)` → `429 RATE_LIMITED (vượt 30 tin / 60 giây)`
-17. `apiFetch` → `chatApi` — `throw ApiError (handled by screen)`
-18. `chatApi` → `ConversationPage` — `onError(apiError)`
-19. `ConversationPage` → `MessageComposer / ChatComposer` — `Giữ draftText, hiện inlineError quá nhanh, khóa nút theo retryAfterSeconds`
-20. `Server` → `apiFetch` — `400 / 415 ProblemDetail` · Nhánh `Nội dung hợp lệ (1..1.000 từ, chỉ văn bản)` → `400 VALIDATION_FAILED hoặc 415 UNSUPPORTED_MEDIA_TYPE`
-21. `apiFetch` → `chatApi` — `throw ApiError (handled by screen)`
-22. `chatApi` → `ConversationPage` — `onError(apiError)`
-23. `ConversationPage` → `MessageComposer / ChatComposer` — `Giữ draftText, hiện inlineError dưới ô nhập`
-24. `Server` → `apiFetch` — `403 FEATURE_DISABLED / lỗi mạng` · Nhánh `Nội dung hợp lệ (1..1.000 từ, chỉ văn bản)` → `403 FEATURE_DISABLED hoặc NETWORK_ERROR / 5xx`
-25. `apiFetch` → `chatApi` — `throw ApiError (handled by screen)`
-26. `chatApi` → `ConversationPage` — `onError(apiError)`
-27. `ConversationPage` → `Thành viên (ACT-012 / ACT-007)` — `Giữ draftText, hiện Toast "Hệ thống đang bận, vui lòng thử lại sau" + nút "Gửi lại"`
-   - Ngữ cảnh: `Nếu đứt mạng sau khi server đã commit, client không tự suy ra rollback mà đồng bộ lại khi tải lại hoặc SSE nối lại`
-28. `Server` → `apiFetch` — `403 { code: "FORBIDDEN", detail }` · Nhánh `Nội dung hợp lệ (1..1.000 từ, chỉ văn bản)` → `403 FORBIDDEN (1-1 DELETED hoặc thành viên cũ)`
-29. `apiFetch` → `chatApi` — `throw ApiError`
-30. `chatApi` → `ConversationPage` — `onError(apiError) → làm mới conversation, chuyển sang blockedReason`
-31. `Server` → `apiFetch` — `404 { code: "NOT_FOUND" }` · Nhánh `Nội dung hợp lệ (1..1.000 từ, chỉ văn bản)` → `404 NOT_FOUND (người ngoài cuộc)`
-32. `apiFetch` → `chatApi` — `throw ApiError`
-33. `chatApi` → `ConversationPage` — `Hiện ErrorState "Nội dung không tồn tại"`
-34. `Server` → `apiFetch` — `403 / 503 / 401 ProblemDetail` · Nhánh `Nội dung hợp lệ (1..1.000 từ, chỉ văn bản)` → `403 ACCOUNT_BANNED / 503 MAINTENANCE / 401 UNAUTHENTICATED`
-35. `apiFetch` → `AppGate` — `Mã toàn cục chưa xử lý ở màn hình`
-36. `AppGate` → `Thành viên (ACT-012 / ACT-007)` — `Chuyển /banned, trang bảo trì hoặc mở hộp đăng nhập giữ nháp`
-37. `Server` → `SseProvider` — `event: chat.message + chat.read + notification.chat`
-   - Ngữ cảnh: `Phía các tab / thành viên khác đang mở SSE (sau commit)`
-38. `SseProvider` → `ConversationPage` — `Cập nhật danh sách tin (khử trùng id), hộp thư, giữ vị trí + hiện "Tin mới" nếu đang cuộn lên`
+1. **Soạn và gửi tin nhắn:** Thành viên (`ACT-012` hoặc `ACT-007` khi cờ tắt) nhập văn bản thuần kèm emoji vào ô `MessageComposer / ChatComposer` trên `SCR-M16-02` rồi bấm nút Gửi hoặc nhấn `Enter`.
+2. *(Nhánh dữ liệu không hợp lệ tại client — `SC-M16-004 E1–E3`)* Nếu chuỗi rỗng/toàn khoảng trắng, vượt 1.000 từ hoặc người dùng kéo thả/dán ảnh hay tệp đính kèm, `MessageComposer` chặn ngay ở phía trình duyệt: giữ nguyên `draftText`, hiển thị `inlineError` tương ứng (`validation-empty`, `validation-long` hoặc `file-rejected`) và không phát yêu cầu HTTP.
+3. *(Nhánh nội dung hợp lệ 1..1.000 từ, chỉ văn bản)* `MessageComposer` gọi callback `onSubmit(draftText)` chuyển nội dung đã nhập lên trang chủ `ConversationPage`.
+4. **Kích hoạt mutation gửi tin:** `ConversationPage` gọi `chatApi.useSendMessageMutation.mutate(conversationId, draftText)`; đồng thời giữ nguyên `draftText` trong state và bật `busy = true` trên ô soạn để tránh bấm gửi lặp.
+5. **Ủy thác lớp gọi HTTP dùng chung:** `chatApi` chuyển yêu cầu `POST /conversations/{id}/messages` kèm JSON body `{ content }` xuống `apiFetch` (đánh dấu các mã lỗi màn hình tự xử lý trong `meta.handledCodes`).
+6. **Gửi lệnh tạo tin nhắn lên máy chủ:** `apiFetch` gắn `Authorization: Bearer <accessToken>` và `Content-Type: application/json`, gửi `POST /api/v1/conversations/{id}/messages` sang `Server`.
+7. *(Nhánh `401 TOKEN_EXPIRED`)* Nếu access token vừa hết hạn 1 giờ, `Server` trả `401` kèm `code: "TOKEN_EXPIRED"`.
+8. *(Nhánh `401 TOKEN_EXPIRED`)* `apiFetch` gọi `authStore.refreshOnce()` (bọc trong khóa `navigator.locks("ishare-refresh")`) để xoay vòng refresh cookie xin access token mới.
+9. *(Nhánh `401 TOKEN_EXPIRED`)* `authStore` hoàn tất làm mới và trả `true` kèm `accessToken` mới trong bộ nhớ.
+10. *(Nhánh `401 TOKEN_EXPIRED`)* `apiFetch` tự động phát lại yêu cầu `POST /api/v1/conversations/{id}/messages` với Bearer JWT mới mà không làm mất `draftText`.
+11. *(Nhánh `201 Created`)* `Server` lưu tin `#46`, cập nhật mốc đọc của người gửi, commit giao dịch và trả `201 Created` kèm JSON `MessageResponse` (gồm `id = 46`, `sentAt` UTC, `receipt = { status: "SENT", readers: [] }`).
+12. *(Nhánh `201 Created`)* `apiFetch` giải mã JSON thành đối tượng `MessageView` trả về cho `chatApi`.
+13. *(Nhánh `201 Created`)* `chatApi` kích hoạt callback `onSuccess(messageView)` trên `ConversationPage`.
+14. *(Nhánh `201 Created`)* `ConversationPage` chỉ lúc này mới xóa `draftText = ""`, xóa `inlineError = null` và tắt `busy = false` trên `MessageComposer / ChatComposer`.
+15. *(Nhánh `201 Created`)* `ConversationPage` chèn tin `#46` vào cache `["chat","messages", conversationId]` có khử trùng theo `id` (tránh lặp nếu SSE tới trước), hiển thị trạng thái `"Đã gửi"`, cuộn xuống cuối danh sách và làm mới danh sách hộp thư (`["chat","inbox"]`).
+16. *(Nhánh `429 RATE_LIMITED` — `SC-M16-004 E4`)* Khi người gửi đã đạt 30 tin trong 60 giây gần nhất của cuộc này, `Server` trả `429` `ProblemDetail` kèm `code: "RATE_LIMITED"` và trường `retryAfterSeconds`.
+17. *(Nhánh `429 RATE_LIMITED`)* `apiFetch` đóng gói thành `ApiError` (được màn hình tự xử lý, không chuyển lên `AppGate`) và ném về `chatApi`.
+18. *(Nhánh `429 RATE_LIMITED`)* `chatApi` chuyển `apiError` vào callback `onError(apiError)` của `ConversationPage`.
+19. *(Nhánh `429 RATE_LIMITED`)* `ConversationPage` giữ nguyên `draftText` trên `MessageComposer`, hiển thị `inlineError` cảnh báo gửi quá nhanh và tạm khóa nút gửi đếm ngược theo `retryAfterSeconds`.
+20. *(Nhánh `400 VALIDATION_FAILED` hoặc `415 UNSUPPORTED_MEDIA_TYPE`)* Nếu request gọi thẳng hoặc lệch định dạng bị backend từ chối nội dung/media type, `Server` trả `400` hoặc `415` `ProblemDetail`.
+21. *(Nhánh `400` / `415`)* `apiFetch` ném `ApiError` (màn hình tự xử lý) lên `chatApi`.
+22. *(Nhánh `400` / `415`)* `chatApi` gọi `onError(apiError)` trên `ConversationPage`.
+23. *(Nhánh `400` / `415`)* `ConversationPage` giữ nguyên `draftText` và hiển thị thông báo lỗi `inlineError` ngay dưới ô soạn.
+24. *(Nhánh `403 FEATURE_DISABLED`, `NETWORK_ERROR` hoặc `5xx`)* Khi cờ Chat đang tắt với người không phải `ADMIN` (`SC-M16-004 E10`), lỗi hệ thống 5xx hoặc mất kết nối mạng, `Server` (hoặc lớp mạng) trả lỗi tương ứng.
+25. *(Nhánh `403 FEATURE_DISABLED` / lỗi mạng / `5xx`)* `apiFetch` ném `ApiError` về `chatApi` để màn hình tự xử lý cục bộ.
+26. *(Nhánh `403 FEATURE_DISABLED` / lỗi mạng / `5xx`)* `chatApi` chuyển lỗi cho `ConversationPage.onError(apiError)`.
+27. *(Nhánh `403 FEATURE_DISABLED` / lỗi mạng / `5xx`)* `ConversationPage` giữ nguyên `draftText`, hiển thị `Toast` `"Hệ thống đang bận, vui lòng thử lại sau"` kèm nút `"Gửi lại"` thủ công (không tự gửi bù khi bật cờ). Nếu đứt mạng sau khi server đã commit, client không tự suy ra rollback mà đồng bộ lại tin từ DB khi tải lại trang hoặc khi SSE nối lại.
+28. *(Nhánh `403 FORBIDDEN` — 1-1 `DELETED` hoặc thành viên cũ)* Khi đối phương 1-1 vừa bị xóa tài khoản hoặc người gửi vừa rời/bị xóa khỏi nhóm, `Server` trả `403` kèm `code: "FORBIDDEN"` và `detail`.
+29. *(Nhánh `403 FORBIDDEN`)* `apiFetch` ném `ApiError` lên `chatApi`.
+30. *(Nhánh `403 FORBIDDEN`)* `chatApi` báo `onError` để `ConversationPage` nạp lại chi tiết cuộc trò chuyện và chuyển ô soạn sang dòng khóa `blockedReason` tương ứng.
+31. *(Nhánh `404 NOT_FOUND` — người ngoài cuộc)* Nếu người gửi không phải thành viên của cuộc trò chuyện (hoặc cuộc không tồn tại), `Server` trả `404` kèm `code: "NOT_FOUND"`.
+32. *(Nhánh `404 NOT_FOUND`)* `apiFetch` ném `ApiError(NOT_FOUND)` về `chatApi`.
+33. *(Nhánh `404 NOT_FOUND`)* `chatApi` chuyển lỗi về `ConversationPage` để hiển thị màn hình `ErrorState` `"Nội dung không tồn tại"`.
+34. *(Nhánh lỗi toàn cục `403 ACCOUNT_BANNED` / `503 MAINTENANCE` / `401 UNAUTHENTICATED`)* Khi tài khoản bị khóa, hệ thống bảo trì hoặc phiên hết hiệu lực, `Server` trả `ProblemDetail` tương ứng.
+35. *(Nhánh lỗi toàn cục)* `apiFetch` chuyển mã lỗi chưa được màn hình xử lý sang `AppGate`.
+36. *(Nhánh lỗi toàn cục)* `AppGate` điều hướng người dùng tới `/banned`, trang bảo trì, hoặc mở hộp thoại đăng nhập ngay trên trang mà vẫn giữ bản nháp `draftText` (`ARCH-001 §6.5 Q5`).
+37. **Nhận sự kiện SSE sau commit ở các tab và thành viên khác:** Sau khi PostgreSQL commit tin `#46`, `Server` đẩy luồng SSE gồm `chat.message`, `chat.read` và `notification.chat` tới `SseProvider` của các tab/thành viên `ACTIVE` đang trực tuyến.
+38. **Cập nhật giao diện thời gian thực:** `SseProvider` kích hoạt handler trên `ConversationPage` để chèn tin mới vào danh sách (khử trùng theo `id`), cập nhật snippet hộp thư và số cuộc chưa đọc; nếu người xem đang cuộn lên đọc tin cũ, giữ nguyên vị trí cuộn và bật nút `"Tin mới"` (`JumpToLatest`).
 
-<!-- sequence-steps:end -->
+<!-- sequence-steps:authored:end -->
 
 ### 3.2 Sơ đồ tuần tự Server (chi tiết)
 
@@ -576,63 +573,55 @@ sequenceDiagram
 
 ![Sơ đồ tuần tự Server chi tiết — M16 Gửi tin nhắn](diagrams/send-message-server-sequence.svg)
 
-<!-- sequence-steps:start -->
+<!-- sequence-steps:authored:start -->
 
-**Các bước theo số trên sơ đồ**
+**Thuyết minh các bước theo số trên sơ đồ**
 
-1. `RequestGateFilter` → `AccountGate` — `check(userId, sessionId, path)`
-2. `AccountGate` → `RequestGateFilter` — `GateResult(!ALLOW)` · Nhánh `Bảo trì, phiên thu hồi hoặc BANNED / ONBOARDING / POLICY`
-   - Ngữ cảnh: `ProblemWriter ghi 503 / 401 / 403, dừng request trước controller`
-3. `AccountGate` → `RequestGateFilter` — `GateResult(ALLOW, currentRole)` · Nhánh `GateResult(ALLOW, currentRole)`
-4. `RequestGateFilter` → `ChatWorkflowController` — `sendMessage(conversationId, req)`
-5. `ChatWorkflowController` → `FeatureSwitchService` — `requireOn(CHAT_ENABLED, currentUser)`
-6. `FeatureSwitchService` → `ChatWorkflowController` — `throw BusinessException(FEATURE_DISABLED)` · Nhánh `GateResult(ALLOW, currentRole)` → `Cờ tắt và !currentUser.isAdmin()`
-   - Ngữ cảnh: `@RestControllerAdvice ApiExceptionHandler trả 403 "Hệ thống đang bận, vui lòng thử lại sau"`
-7. `ChatWorkflowController` → `ChatWorkflowServiceImpl` — `sendMessage(senderId, conversationId, req.content())` · Nhánh `GateResult(ALLOW, currentRole)` → `Cờ bật hoặc ADMIN`
-8. `ChatWorkflowServiceImpl` → `MessageServiceImpl` — `send(senderId, conversationId, content)`
-   - Ngữ cảnh: `Ngoài @Transactional — ủy quyền giao dịch ghi cho MessageServiceImpl`
-9. `MessageServiceImpl` → `ConversationMemberRepository` — `findByConversationIdAndUserIdForUpdate(conversationId, senderId)`
-   - Ngữ cảnh: `Bắt đầu @Transactional`
-10. `ConversationMemberRepository` → `MessageServiceImpl` — `Optional.empty()` · Nhánh `GateResult(ALLOW, currentRole)` → `Cờ bật hoặc ADMIN` → `Không tồn tại bản ghi thành viên (người ngoài cuộc kể cả MOD/ADMIN)`
-11. `MessageServiceImpl` → `ChatWorkflowServiceImpl` — `throw BusinessException(NOT_FOUND)`
-   - Ngữ cảnh: `ApiExceptionHandler trả 404 NOT_FOUND`
-12. `ConversationMemberRepository` → `MessageServiceImpl` — `ConversationMember(LEFT/REMOVED)` · Nhánh `GateResult(ALLOW, currentRole)` → `Cờ bật hoặc ADMIN` → `Thành viên cũ (status == LEFT hoặc REMOVED)`
-13. `MessageServiceImpl` → `ChatWorkflowServiceImpl` — `throw BusinessException(FORBIDDEN)`
-   - Ngữ cảnh: `ApiExceptionHandler trả 403 FORBIDDEN`
-14. `ConversationMemberRepository` → `MessageServiceImpl` — `ConversationMember (managed, locked)` · Nhánh `GateResult(ALLOW, currentRole)` → `Cờ bật hoặc ADMIN` → `Thành viên ACTIVE`
-15. `MessageServiceImpl` → `ConversationMemberRepository` — `findDirectPartnerStatus(conversationId, senderId)` · Nhánh `GateResult(ALLOW, currentRole)` → `Cờ bật hoặc ADMIN` → `Thành viên ACTIVE` → `Conversation.type == DIRECT`
-16. `ConversationMemberRepository` → `MessageServiceImpl` — `partnerStatus (AccountStatus)`
-17. `MessageServiceImpl` → `ChatWorkflowServiceImpl` — `throw BusinessException(FORBIDDEN)` · Nhánh `GateResult(ALLOW, currentRole)` → `Cờ bật hoặc ADMIN` → `Thành viên ACTIVE` → `Conversation.type == DIRECT` → `partnerStatus == DELETED`
-18. `MessageServiceImpl` → `Message` — `create(conversation, senderId, content, now)` · Nhánh `GateResult(ALLOW, currentRole)` → `Cờ bật hoặc ADMIN` → `Thành viên ACTIVE`
-19. `Message` → `MessageServiceImpl` — `throw BusinessException(VALIDATION_FAILED)` · Nhánh `GateResult(ALLOW, currentRole)` → `Cờ bật hoặc ADMIN` → `Thành viên ACTIVE` → `Rỗng hoặc > 1.000 từ`
-20. `Message` → `MessageServiceImpl` — `Message (transient, recalled=false)` · Nhánh `GateResult(ALLOW, currentRole)` → `Cờ bật hoặc ADMIN` → `Thành viên ACTIVE` → `Nội dung hợp lệ`
-21. `MessageServiceImpl` → `MessageRepository` — `countRecentBySenderInConversation(convId, senderId, now - 60s)`
-22. `MessageRepository` → `MessageServiceImpl` — `recentCount`
-23. `MessageServiceImpl` → `MessageRepository` — `findOldestSentAtAfter(convId, senderId, now - 60s)` · Nhánh `GateResult(ALLOW, currentRole)` → `Cờ bật hoặc ADMIN` → `Thành viên ACTIVE` → `Nội dung hợp lệ` → `recentCount >= 30`
-24. `MessageRepository` → `MessageServiceImpl` — `oldestSentAt`
-25. `MessageServiceImpl` → `ChatWorkflowServiceImpl` — `throw BusinessException(RATE_LIMITED, retryAfterSeconds)`
-26. `MessageServiceImpl` → `MessageRepository` — `save(message)` · Nhánh `GateResult(ALLOW, currentRole)` → `Cờ bật hoặc ADMIN` → `Thành viên ACTIVE` → `Nội dung hợp lệ` → `recentCount < 30 (kể cả biên 29 tin khi tin đúng 60s bị loại)`
-27. `MessageRepository` → `MessageServiceImpl` — `savedMessage (id=#46)`
-28. `MessageServiceImpl` → `ConversationMember` — `advanceLastRead(savedMessage)`
-29. `MessageServiceImpl` → `ConversationMemberRepository` — `findActiveRecipients(conversationId)`
-   - Ngữ cảnh: `Managed entity dirty-checking sẽ flush UPDATE last_read_message_id lúc commit`
-30. `ConversationMemberRepository` → `MessageServiceImpl` — `activeRecipients (kèm User.status, Profile.avatar)`
-31. `MessageServiceImpl` → `ChatWorkflowServiceImpl` — `SendMessageResult (COMMIT giao dịch PostgreSQL)`
-32. `ChatWorkflowServiceImpl` → `ChatRealtime` — `pushMessage(activeMemberIds, messageView)`
-   - Ngữ cảnh: `Giao dịch đã commit — bắt đầu hiệu ứng SSE sau commit`
-33. `ChatRealtime` → `SseService` — `sendToAll(activeMemberIds, SseMessage("chat.message", messageView))`
-34. `ChatWorkflowServiceImpl` → `ChatRealtime` — `pushRead(activeMemberIds, ChatReadEvent(convId, senderId, #46))`
-35. `ChatRealtime` → `SseService` — `sendToAll(activeMemberIds, SseMessage("chat.read", readEvent))`
-36. `ChatWorkflowServiceImpl` → `MuteService` — `isChatMuted(recipientId, conversationId)` · Nhánh `GateResult(ALLOW, currentRole)` → `Cờ bật hoặc ADMIN` → `Thành viên ACTIVE` → `Nội dung hợp lệ` → `recentCount < 30 (kể cả biên 29 tin khi tin đúng 60s bị loại)` → `Từng recipientId ACTIVE khác senderId và User.status != DELETED`
-37. `MuteService` → `ChatWorkflowServiceImpl` — `muted (boolean)`
-38. `ChatWorkflowServiceImpl` → `ChatQueryService` — `unreadConversationCount(recipientId)`
-39. `ChatQueryService` → `ChatWorkflowServiceImpl` — `unreadConversations (long)`
-40. `ChatWorkflowServiceImpl` → `NotificationService` — `pushChatNotification(recipientId, ChatNotificationEvent)`
-41. `NotificationService` → `SseService` — `send(recipientId, SseMessage("notification.chat", payload))`
-42. `ChatWorkflowServiceImpl` → `ChatWorkflowController` — `MessageView` · Nhánh `GateResult(ALLOW, currentRole)` → `Cờ bật hoặc ADMIN` → `Thành viên ACTIVE` → `Nội dung hợp lệ` → `recentCount < 30 (kể cả biên 29 tin khi tin đúng 60s bị loại)`
-43. `ChatWorkflowController` → `RequestGateFilter` — `201 Created (MessageResponse)`
+1. **Kiểm tra cổng bảo mật và tài khoản:** `RequestGateFilter` giải mã JWT lấy `userId`, `sessionId` rồi gọi `AccountGate.check(userId, sessionId, path)` để kiểm bảo trì, hiệu lực phiên `sid`, vai trò DB hiện hành và trạng thái tài khoản (`BANNED`, `ONBOARDING_REQUIRED`, `POLICY_CONSENT_REQUIRED`, `DEACTIVATED`/`DELETED`).
+2. *(Nhánh cổng từ chối)* Nếu hệ thống bảo trì, phiên đã thu hồi hoặc tài khoản bị khóa/chưa đủ điều kiện, `AccountGate` trả `GateResult(!ALLOW)`; `RequestGateFilter` ghi thẳng `503`/`401`/`403` qua `ProblemWriter` và dừng request trước khi tới controller, không mở giao dịch DB.
+3. *(Nhánh cổng cho phép)* `AccountGate` trả `GateResult(ALLOW, currentRole)` để `RequestGateFilter` gắn `CurrentUser` vào `SecurityContext`.
+4. **Chuyển yêu cầu vào controller điều phối `workflow`:** `RequestGateFilter` chuyển request `POST /api/v1/conversations/{id}/messages` sang `ChatWorkflowController.sendMessage(conversationId, req)` (Spring MVC đồng thời đảm bảo `Content-Type: application/json`, từ chối `multipart/form-data` bằng `415`).
+5. **Kiểm tra công tắc tính năng `CHAT_ENABLED`:** `ChatWorkflowController` gọi `FeatureSwitchService.requireOn(CHAT_ENABLED, currentUser)` (miễn chặn với `ADMIN` hệ thống).
+6. *(Nhánh cờ `CHAT_ENABLED` tắt và không phải `ADMIN`)* `FeatureSwitchService` ném `BusinessException(FEATURE_DISABLED)` kèm thông điệp `"Hệ thống đang bận, vui lòng thử lại sau"`; `@RestControllerAdvice` (`ApiExceptionHandler`) ánh xạ thành HTTP `403` mà không ghi DB.
+7. *(Nhánh cờ bật hoặc `ADMIN`)* `ChatWorkflowController` gọi `ChatWorkflowServiceImpl.sendMessage(senderId, conversationId, req.content())`. Phương thức này **không gắn `@Transactional`** để tách ranh giới commit giao dịch DB khỏi bước đẩy SSE sau commit (`ARCH-001 §5.5`).
+8. **Ủy quyền giao dịch ghi cho module `chat`:** `ChatWorkflowServiceImpl` gọi `MessageServiceImpl.send(senderId, conversationId, content)`; Spring proxy mở một giao dịch PostgreSQL (`@Transactional`) cho toàn bộ bước kiểm tra và ghi dữ liệu.
+9. **Khóa bi quan bản ghi thành viên người gửi:** `MessageServiceImpl` gọi `ConversationMemberRepository.findByConversationIdAndUserIdForUpdate(conversationId, senderId)` phát sinh `SELECT ... FOR UPDATE` (join `Conversation`) để vừa kiểm tư cách thành viên vừa tuần tự hóa kiểm tra giới hạn 30 tin/60 giây khi cùng người gửi bắn đồng thời từ nhiều tab.
+10. *(Nhánh người ngoài cuộc, kể cả `MODERATOR`/`ADMIN` hệ thống)* `ConversationMemberRepository` trả `Optional.empty()` vì người gọi không thuộc cuộc trò chuyện.
+11. *(Nhánh người ngoài cuộc)* `MessageServiceImpl` ném `BusinessException(NOT_FOUND)` thoát ra khỏi giao dịch (rollback sạch); `ApiExceptionHandler` trả `404 NOT_FOUND` để không lộ sự tồn tại cuộc trò chuyện.
+12. *(Nhánh thành viên cũ `LEFT` hoặc `REMOVED`)* `ConversationMemberRepository` trả bản ghi `ConversationMember` có trạng thái khác `ACTIVE`.
+13. *(Nhánh thành viên cũ)* `MessageServiceImpl` ném `BusinessException(FORBIDDEN)` (rollback sạch); `ApiExceptionHandler` trả `403 FORBIDDEN` bảo toàn chế độ chỉ đọc trước `leftAt`.
+14. *(Nhánh thành viên `ACTIVE`)* `ConversationMemberRepository` trả entity `ConversationMember` ở trạng thái managed đã khóa hàng kèm `Conversation` được ORM hydrate sẵn.
+15. *(Tùy chọn cho cuộc trò chuyện 1-1 — `Conversation.type == DIRECT`)* `MessageServiceImpl` gọi `ConversationMemberRepository.findDirectPartnerStatus(conversationId, senderId)` đọc trạng thái tài khoản (`AccountStatus`) của đối phương (nhánh `GROUP` bỏ qua bước này theo `SC-M16-004 E8`).
+16. *(Tùy chọn cho cuộc 1-1)* `ConversationMemberRepository` trả về `partnerStatus` (`ACTIVE`, `BANNED`, `DEACTIVATED` hoặc `DELETED`).
+17. *(Nhánh 1-1 với đối phương `DELETED`)* Nếu `partnerStatus == AccountStatus.DELETED`, `MessageServiceImpl` ném `BusinessException(FORBIDDEN)` kèm `"Tài khoản này đã bị xóa nên bạn không gửi tin được."` (`403`, không ghi DB); ngược lại đối phương `BANNED`/`DEACTIVATED` vẫn được phép gửi tiếp (`FR-M16-05.14`).
+18. **Kiểm tra bất biến nội dung và khởi tạo thực thể `Message`:** `MessageServiceImpl` gọi factory miền `Message.create(conversation, senderId, content, now)` (với `now = clock.instant()` UTC) để kiểm tra chuỗi không rỗng/không toàn khoảng trắng và số từ nằm trong `1..1.000`.
+19. *(Nhánh nội dung rỗng hoặc vượt 1.000 từ)* `Message.create` ném `BusinessException(VALIDATION_FAILED)` (`400`, gắn `field = "content"`), giao dịch rollback sạch.
+20. *(Nhánh nội dung hợp lệ)* `Message.create` trả đối tượng `Message` transient hợp lệ với `sentAt = now` và `recalled = false`.
+21. **Đếm số tin gửi gần đây trong cửa sổ 60 giây:** `MessageServiceImpl` gọi `MessageRepository.countRecentBySenderInConversation(convId, senderId, now - 60s)` với điều kiện nghiêm ngặt `sent_at > now - 60s` (dùng chỉ mục `messages(conversation_id, sender_id, sent_at)` nên tin gửi đúng 60 giây trước bị loại theo `SC-M16-004 E7`).
+22. **Nhận kết quả đếm tần suất:** `MessageRepository` trả về `recentCount`.
+23. *(Nhánh vượt giới hạn `recentCount >= 30` — `SC-M16-004 E4`)* `MessageServiceImpl` gọi `MessageRepository.findOldestSentAtAfter(convId, senderId, now - 60s)` để xác định thời điểm tin cũ nhất trong cửa sổ 60 giây hiện hành.
+24. *(Nhánh vượt giới hạn)* `MessageRepository` trả về mốc `oldestSentAt`.
+25. *(Nhánh vượt giới hạn)* `MessageServiceImpl` tính `retryAfterSeconds = max(1, ceil(60 - elapsed))` rồi ném `BusinessException(RATE_LIMITED, retryAfterSeconds)` (`429 Too Many Requests` kèm header `Retry-After`), không ghi DB.
+26. *(Nhánh dưới 30 tin — kể cả biên 29 tin khi tin đúng 60 giây trước vừa hết hạn)* `MessageServiceImpl` gọi `MessageRepository.save(message)` để phát sinh `INSERT INTO messages (...)`.
+27. *(Nhánh dưới 30 tin)* `MessageRepository` trả entity `savedMessage` đã được PostgreSQL cấp phát `id = #46`.
+28. **Cập nhật mốc đã đọc của chính người gửi:** `MessageServiceImpl` gọi `ConversationMember.advanceLastRead(savedMessage)` trên thực thể managed của người gửi (`FR-M16-07.11`, chỉ tăng đơn điệu không lùi theo `BR-M16-13`); Hibernate dirty-checking sẽ tự phát `UPDATE conversation_members SET last_read_message_id = #46` lúc flush.
+29. **Tải danh sách thành viên `ACTIVE` để chuẩn bị dữ liệu SSE:** `MessageServiceImpl` gọi `ConversationMemberRepository.findActiveRecipients(conversationId)` đọc danh sách thành viên `ACTIVE` cùng thông tin chỉ đọc `User.status`, `User.displayName`, `Profile.avatar`.
+30. **Nhận tập người nhận hợp lệ:** `ConversationMemberRepository` trả `activeRecipients` để `MessageServiceImpl` dựng `MessageView` (`receipt = { status: "SENT", readers: [] }`), tập `activeMemberIds` và tập `eligibleNotificationRecipientIds` (`ACTIVE`, khác `senderId`, `User.status != DELETED`).
+31. **Commit giao dịch PostgreSQL và trả `SendMessageResult`:** Khi thoát `MessageServiceImpl.send`, Spring proxy flush `UPDATE conversation_members` và **COMMIT** nguyên tử cả tin nhắn mới `#46` lẫn mốc đọc người gửi vào PostgreSQL (nếu lỗi ở đây sẽ rollback toàn bộ và không đẩy SSE), rồi trả gói `SendMessageResult` về `ChatWorkflowServiceImpl`.
+32. **Đẩy sự kiện `chat.message` sau commit:** `ChatWorkflowServiceImpl` (ngoài giao dịch) gọi `ChatRealtime.pushMessage(activeMemberIds, messageView)` phát tin nhắn mới tới các kết nối đang mở của mọi thành viên `ACTIVE`.
+33. **Gửi SSE `chat.message` qua `SseService`:** `ChatRealtime` ủy quyền cho `SseService.sendToAll(activeMemberIds, SseMessage("chat.message", messageView))` gửi best-effort tới mọi tab của các thành viên `ACTIVE` (không đẩy cho thành viên cũ).
+34. **Đẩy sự kiện `chat.read` sau commit:** `ChatWorkflowServiceImpl` gọi `ChatRealtime.pushRead(activeMemberIds, ChatReadEvent(convId, senderId, #46))` để đồng bộ mốc đọc mới nhất của người gửi.
+35. **Gửi SSE `chat.read` qua `SseService`:** `ChatRealtime` gọi `SseService.sendToAll(activeMemberIds, SseMessage("chat.read", readEvent))`.
+36. *(Vòng lặp từng `recipientId` là thành viên `ACTIVE`, khác `senderId` và `User.status != DELETED`)* `ChatWorkflowServiceImpl` gọi `MuteService.isChatMuted(recipientId, conversationId)` (module `notification`) để kiểm tra người nhận có đang tắt thông báo toàn bộ chat hoặc tắt riêng cuộc này không.
+37. *(Vòng lặp người nhận M07)* `MuteService` trả cờ `muted` (`boolean`).
+38. *(Vòng lặp người nhận M07)* `ChatWorkflowServiceImpl` gọi `ChatQueryService.unreadConversationCount(recipientId)` (không bị chặn bởi cờ `CHAT_ENABLED` theo `FR-M16-15.07`) để lấy tổng số cuộc trò chuyện chưa đọc mới nhất của người nhận.
+39. *(Vòng lặp người nhận M07)* `ChatQueryService` trả số nguyên `unreadConversations`.
+40. *(Vòng lặp người nhận M07)* `ChatWorkflowServiceImpl` dựng `ChatNotificationEvent` (kèm `unreadConversations` và `muted`) rồi gọi `NotificationService.pushChatNotification(recipientId, event)` — không chèn bảng `notifications`, không gửi email (`BR-M16-21`).
+41. *(Vòng lặp người nhận M07)* `NotificationService` gọi `SseService.send(recipientId, SseMessage("notification.chat", payload))` để client cập nhật badge Tin nhắn và chỉ hiện popup khi `!muted` và không đang mở đúng cuộc đó (`SC-M16 N3`).
+42. **Trả `MessageView` về controller:** Sau khi hoàn tất phát sự kiện SSE best-effort, `ChatWorkflowServiceImpl` trả `MessageView` về `ChatWorkflowController`.
+43. **Phản hồi `201 Created`:** `ChatWorkflowController` chuyển `MessageView` thành `MessageResponse` và trả HTTP `201 Created` qua `RequestGateFilter` về trình duyệt người gửi.
 
-<!-- sequence-steps:end -->
+<!-- sequence-steps:authored:end -->
 
 ---
 

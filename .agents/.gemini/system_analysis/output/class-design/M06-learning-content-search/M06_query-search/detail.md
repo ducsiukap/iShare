@@ -359,40 +359,39 @@ sequenceDiagram
 ```
 ![Biểu đồ tuần tự phía Client cho biến thể M06-02 Tìm kiếm theo từ khóa](diagrams/m06-02-client-sequence.svg)
 
-<!-- sequence-steps:start -->
+<!-- sequence-steps:authored:start -->
 
-**Các bước theo số trên sơ đồ**
+**Thuyết minh các bước theo số trên sơ đồ**
 
-1. `Người dùng (Guest/User)` → `SearchBox (SCR-M06-01)` — `Nhập từ khóa và nhấn Enter`
-2. `SearchBox (SCR-M06-01)` → `SearchBox (SCR-M06-01)` — `Chuẩn hóa q.trim()`
-3. `SearchBox (SCR-M06-01)` → `SearchPage (SCR-M06-02)` — `Điều hướng /search (trạng thái idle)` · Nhánh `q rỗng và không có bộ lọc`
-4. `SearchPage (SCR-M06-02)` → `SearchPage (SCR-M06-02)` — `Hiện "Nhập từ khóa hoặc chọn Chủ đề, Tag để xem bài"`
-5. `SearchBox (SCR-M06-01)` → `SearchHistoryStore` — `record(trimmed) (lưu cục bộ tối đa 10 chuỗi)` · Nhánh `q có chữ`
-6. `SearchBox (SCR-M06-01)` → `SearchPage (SCR-M06-02)` — `Điều hướng /search?q=...`
-7. `SearchPage (SCR-M06-02)` → `SearchPage (SCR-M06-02)` — `Hiện SCR-M06-02--loading (3 skeleton)`
-8. `SearchPage (SCR-M06-02)` → `DiscoveryApi (useSearchPosts)` — `useSearchPosts(params, cursor=null)`
-9. `DiscoveryApi (useSearchPosts)` → `Server (/api/v1/search/posts)` — `GET /api/v1/search/posts?q=...&sort=RELEVANCE`
-10. `Server (/api/v1/search/posts)` → `DiscoveryApi (useSearchPosts)` — `200 SearchResponse (posts[15], secondaryResults, nextCursor, capped)` · Nhánh `q có chữ` → `200 OK có bài viết`
-11. `DiscoveryApi (useSearchPosts)` → `SearchPage (SCR-M06-02)` — `Cập nhật dữ liệu trang 1`
-12. `SearchPage (SCR-M06-02)` → `SearchPage (SCR-M06-02)` — `Render SecondaryResultsCard, FeedList, FilterPanel (và Switch AI nếu Guest)`
-13. `Người dùng (Guest/User)` → `SearchPage (SCR-M06-02)` — `Bấm công tắc AI hoặc checkbox Following` · Nhánh `q có chữ` → `200 OK có bài viết` → `Guest bấm Tìm kiếm thông minh hoặc Chỉ nội dung đang theo dõi`
-14. `SearchPage (SCR-M06-02)` → `GuestLoginPromptPopover` — `Mở GuestLoginPromptPopover (giữ cả hai điều khiển OFF)`
-   - Ngữ cảnh: `Giữ nguyên kết quả full-text, không gọi API`
-15. `Người dùng (Guest/User)` → `SearchPage (SCR-M06-02)` — `Đổi Topic / Tag / Thời gian / Following / Sắp xếp` · Nhánh `q có chữ` → `200 OK có bài viết` → `Người dùng đổi bộ lọc hoặc sắp xếp`
-16. `SearchPage (SCR-M06-02)` → `DiscoveryApi (useSearchPosts)` — `Cập nhật URL và gửi truy vấn mới (cursor=null, tính 1 lượt gửi)`
-17. `Người dùng (Guest/User)` → `SearchPage (SCR-M06-02)` — `Cuộn chạm sentinel cuối FeedList` · Nhánh `q có chữ` → `200 OK có bài viết` → `Cuộn xuống đáy để tải thêm`
-18. `SearchPage (SCR-M06-02)` → `DiscoveryApi (useSearchPosts)` — `fetchNextPage(nextCursor)` · Nhánh `q có chữ` → `200 OK có bài viết` → `Cuộn xuống đáy để tải thêm` → `Còn nextCursor`
-19. `DiscoveryApi (useSearchPosts)` → `Server (/api/v1/search/posts)` — `GET /api/v1/search/posts?...&cursor=...`
-20. `Server (/api/v1/search/posts)` → `DiscoveryApi (useSearchPosts)` — `200 SearchResponse (15 bài kế, nextCursor mới, capped)`
-21. `DiscoveryApi (useSearchPosts)` → `SearchPage (SCR-M06-02)` — `Nối thêm bài vào FeedList`
-22. `SearchPage (SCR-M06-02)` → `SearchPage (SCR-M06-02)` — `Hiện SCR-M06-02--end-cap ("Thu hẹp tìm kiếm...")` · Nhánh `q có chữ` → `200 OK có bài viết` → `Cuộn xuống đáy để tải thêm` → `Hết nextCursor và capped == true (đã đủ 120 bài)`
-23. `Server (/api/v1/search/posts)` → `DiscoveryApi (useSearchPosts)` — `200 SearchResponse (posts=[], secondaryResults)` · Nhánh `q có chữ` → `200 OK không có bài viết (posts rỗng)`
-24. `DiscoveryApi (useSearchPosts)` → `SearchPage (SCR-M06-02)` — `Render SecondaryResultsCard (nếu có) và SCR-M06-02--no-result`
-25. `Server (/api/v1/search/posts)` → `DiscoveryApi (useSearchPosts)` — `429 application/problem+json (Retry-After)` · Nhánh `q có chữ` → `429 RATE_LIMITED`
-26. `DiscoveryApi (useSearchPosts)` → `SearchPage (SCR-M06-02)` — `ApiError(429, RATE_LIMITED) (xử lý cục bộ)`
-27. `SearchPage (SCR-M06-02)` → `SearchPage (SCR-M06-02)` — `Hiện SCR-M06-02--error kèm nút "Thử lại"`
+1. **Nhập từ khóa và gửi tìm kiếm từ thanh đầu trang:** Người dùng (Guest hoặc người đã đăng nhập) nhập từ khóa vào `SearchBox` (`SCR-M06-01`) và nhấn phím `Enter` (hoặc bấm nút tìm).
+2. **Chuẩn hóa chuỗi tìm kiếm đầu vào:** `SearchBox` thực hiện `q.trim()` để bỏ khoảng trắng thừa ở hai đầu và kiểm tra xem truy vấn có ký tự hợp lệ hay không.
+3. **Nhánh `q` rỗng và không có bộ lọc — Điều hướng về trạng thái chờ:** Khi chuỗi sau `trim()` rỗng và không bật bộ lọc nào, `SearchBox` điều hướng tới `/search` ở chế độ `idle` mà không ghi lịch sử và không gọi API.
+4. **Hiển thị hướng dẫn tìm kiếm (`SCR-M06-02--idle`):** `SearchPage` hiển thị tiêu đề `"Tìm kiếm"` kèm dòng gợi ý `"Nhập từ khóa hoặc chọn Chủ đề, Tag để xem bài"`.
+5. **Nhánh `q` có chữ — Ghi nhận lịch sử tìm kiếm cục bộ:** `SearchBox` gọi `SearchHistoryStore.record(trimmed)` lưu chuỗi vào `localStorage` (khử trùng đưa lên đầu, giữ tối đa 10 chuỗi; hoàn tất trước khi gọi API tìm bài).
+6. **Điều hướng sang trang kết quả tìm kiếm:** `SearchBox` chuyển trang tới `/search?q=...` để `SearchPage` (`SCR-M06-02`) tiếp nhận tham số từ URL.
+7. **Hiển thị khung chờ tải trang đầu (`SCR-M06-02--loading`):** `SearchPage` dựng trạng thái đang tải với 3 khối `Skeleton` mô phỏng `PostCard` trong khi chờ phản hồi trang 1.
+8. **Kích hoạt truy vấn tìm bài viết trang 1:** `SearchPage` gọi hook `DiscoveryApi.useSearchPosts(params, cursor = null)` với bộ tham số từ URL (`q`, `topicId`, `tag`, `time`, `following`, `sort = RELEVANCE`).
+9. **Gửi yêu cầu HTTP tìm kiếm sang máy chủ:** `DiscoveryApi` gửi `GET /api/v1/search/posts?q=...&sort=RELEVANCE` tới `Server` (gắn Bearer token nếu đã đăng nhập và `AbortSignal` để hủy truy vấn cũ nếu người dùng đổi bộ lọc nhanh).
+10. **Nhánh `200 OK` có bài viết — Nhận kết quả trang đầu:** `Server` trả `200 OK` kèm `SearchResponse` chứa tối đa 15 `PostCardView`, khối `secondaryResults` (tối đa 3 mục mỗi loại thực thể), `nextCursor` (nếu còn bài) và cờ `capped` (cho biết tập khớp vượt trần 120 bài hay không).
+11. **Cập nhật dữ liệu trang 1 về `SearchPage`:** `DiscoveryApi` lưu trang 1 vào cache React Query và trả dữ liệu cho `SearchPage`.
+12. **Hiển thị kết quả hỗn hợp và cột bộ lọc:** `SearchPage` render `SecondaryResultsCard` (chỉ hiện các nhóm không rỗng), danh sách bài `FeedList` (`PostCard`), cột lọc `SearchFilterPanel` và công tắc `"Tìm kiếm thông minh"` (chỉ hiển thị cho Guest, luôn ở trạng thái OFF).
+13. **Nhánh tùy chọn Guest — Bấm điều khiển yêu cầu đăng nhập:** Khi là Guest, người dùng bấm vào công tắc `"Tìm kiếm thông minh"` hoặc checkbox `"Chỉ nội dung đang theo dõi"` trên `SearchPage`.
+14. **Mở popover mời đăng nhập và giữ nguyên kết quả full-text:** `SearchPage` mở `GuestLoginPromptPopover` gắn gần điều khiển vừa bấm, giữ cả hai điều khiển ở trạng thái OFF, không đổi URL, không gọi API và giữ nguyên danh sách kết quả full-text đang xem.
+15. **Nhánh tùy chọn — Đổi bộ lọc hoặc tiêu chí sắp xếp:** Người dùng thay đổi Chủ đề, Tag, Thời gian, phạm vi `Following` hoặc đổi Sắp xếp (`Liên quan` / `Mới nhất` / `Nhiều upvote nhất`) trên `SearchPage`.
+16. **Cập nhật URL và gửi lượt tìm mới (`cursor = null`):** `SearchPage` đồng bộ query params mới lên URL và gọi `DiscoveryApi.useSearchPosts` với `cursor = null` (được tính là 1 lượt gửi vào hạn mức tìm kiếm).
+17. **Nhánh tùy chọn — Cuộn xuống đáy để tải thêm:** Người dùng cuộn `FeedList` chạm phần tử sentinel ở cuối danh sách bài hiện tại.
+18. **Nhánh còn `nextCursor` — Yêu cầu tải trang kế tiếp:** `SearchPage` gọi `DiscoveryApi.fetchNextPage(nextCursor)` để lấy 15 bài tiếp theo từ danh sách ứng viên đã chốt.
+19. **Gửi yêu cầu HTTP tải trang tiếp theo:** `DiscoveryApi` gửi `GET /api/v1/search/posts?...&cursor=...` sang `Server` (không bị trừ vào hạn mức tần suất theo `FR-M06-02.30`).
+20. **Nhận 15 bài kế tiếp từ máy chủ:** `Server` trả `200 OK SearchResponse` với tối đa 15 bài kế tiếp, `nextCursor` mới (hoặc `null` nếu hết danh sách) và cờ `capped`.
+21. **Nối thêm bài vào `FeedList`:** `DiscoveryApi` ghép trang mới vào danh sách kết quả và `SearchPage` nối thêm các `PostCard` vào cuối `FeedList` mà không làm mất vị trí cuộn.
+22. **Nhánh hết `nextCursor` và `capped == true` — Hiện thông báo trần 120 bài:** Khi người dùng đã tải đủ 120 bài ứng viên và tiếp tục cuộn chạm đáy, `SearchPage` dừng gọi API và hiển thị dòng `SCR-M06-02--end-cap` (`"Thu hẹp tìm kiếm để có kết quả chính xác hơn"`).
+23. **Nhánh `200 OK` không có bài viết (`posts` rỗng) — Nhận phản hồi 0 bài:** `Server` trả `200 OK SearchResponse` với `posts = []`, kèm `secondaryResults` (vẫn có thể chứa User/Tag/Topic/Group khớp từ khóa).
+24. **Hiển thị kết quả phụ (nếu có) và trạng thái không có bài (`SCR-M06-02--no-result`):** `DiscoveryApi` trả dữ liệu về `SearchPage` để vẫn render `SecondaryResultsCard` nếu có mục khớp, đồng thời hiển thị `EmptyState` `"Không tìm thấy bài nào cho “{q}”"`.
+25. **Nhánh `429 RATE_LIMITED` — Vượt hạn mức tìm kiếm:** Khi vượt quá 10 lượt/60 giây (Guest) hoặc 20 lượt/60 giây (User/Mod/Admin), `Server` trả `429 application/problem+json` kèm header `Retry-After`.
+26. **Chuyển lỗi `RATE_LIMITED` về trang xử lý cục bộ:** `DiscoveryApi` trả `ApiError(429, RATE_LIMITED)` trực tiếp về `SearchPage` mà không nhảy `AppGate`.
+27. **Hiển thị trạng thái lỗi kèm nút `"Thử lại"`:** `SearchPage` render `SCR-M06-02--error` thông báo quá nhiều yêu cầu cùng nút `"Thử lại"` để người dùng thử gửi lại sau vài giây.
 
-<!-- sequence-steps:end -->
+<!-- sequence-steps:authored:end -->
 
 ### 4.3 Biểu đồ tuần tự phía Server (`GET /api/v1/search/posts` có từ khóa)
 
@@ -467,54 +466,50 @@ sequenceDiagram
 ```
 ![Biểu đồ tuần tự phía Server cho biến thể M06-02 Tìm kiếm theo từ khóa](diagrams/m06-02-server-sequence.svg)
 
-<!-- sequence-steps:start -->
+<!-- sequence-steps:authored:start -->
 
-**Các bước theo số trên sơ đồ**
+**Thuyết minh các bước theo số trên sơ đồ**
 
-1. `Client (DiscoveryApi)` → `SearchController` — `GET /api/v1/search/posts?q=...&filters&sort&cursor`
-2. `SearchController` → `SearchController` — `Lấy viewerIdOrNull(), clientIp, kiểm Guest + following=true (401)`
-3. `SearchController` → `SearchServiceImpl` — `searchPosts(criteria, viewerId, clientIp)`
-4. `SearchServiceImpl` → `SearchServiceImpl` — `Giải mã CandidateSliceCursor (orderedIds, offset, capped)` · Nhánh `Tải trang tiếp theo (cursor != null)`
-   - Ngữ cảnh: `Bỏ qua InMemoryRateLimiter (FR-M06-02.30)`
-5. `SearchServiceImpl` → `SearchReadRepository` — `findVisiblePostsByIds(slice15Ids, viewerId)`
-6. `SearchReadRepository` → `PostgreSQL` — `SELECT posts JOIN users/groups với VisiblePostSql`
-7. `PostgreSQL` → `SearchReadRepository` — `List~PostRow~`
-8. `SearchServiceImpl` → `PostCardAssembler` — `assemble(rows, viewerId)`
-9. `PostCardAssembler` → `SearchServiceImpl` — `List~PostCardView~ (snippet 150 ký tự, nhãn BANNED, ẩn danh)`
-10. `SearchServiceImpl` → `SearchController` — `SearchResponse(posts, secondary=null, nextCursor, capped)`
-11. `SearchController` → `Client (DiscoveryApi)` — `200 OK SearchResponse`
-12. `SearchServiceImpl` → `InMemoryRateLimiter` — `check(key, Guest 10/60s hoặc User 20/60s)` · Nhánh `Lượt gửi tìm mới (cursor == null)`
-13. `InMemoryRateLimiter` → `SearchServiceImpl` — `ném BusinessException(RATE_LIMITED, retryAfterSeconds)` · Nhánh `Lượt gửi tìm mới (cursor == null)` → `Vượt ngưỡng tần suất tìm kiếm`
-14. `SearchController` → `Client (DiscoveryApi)` — `429 application/problem+json`
-   - Ngữ cảnh: `ApiExceptionHandler (@RestControllerAdvice) ánh xạ sang 429 + Retry-After`
-15. `SearchServiceImpl` → `AiService / OpenAiClient` — `embedQuery(normalizedQ) (timeout 5s + 1 retry sau 2s)` · Nhánh `Lượt gửi tìm mới (cursor == null)` → `Trong ngưỡng cho phép` → `Đã đăng nhập và FeatureSwitch(AI_SEARCH) đang bật`
-   - Ngữ cảnh: `Gọi đồng bộ trước khi mở DB connection, không ghi ai_decision_logs`
-16. `AiService / OpenAiClient` → `SearchServiceImpl` — `Optional.of(float[1536])` · Nhánh `Lượt gửi tìm mới (cursor == null)` → `Trong ngưỡng cho phép` → `Đã đăng nhập và FeatureSwitch(AI_SEARCH) đang bật` → `Embedding thành công`
-17. `SearchServiceImpl` → `SearchReadRepository` — `searchSemanticCandidates(vec, filters, viewerId, 121)`
-18. `SearchReadRepository` → `PostgreSQL` — `SELECT theo cosine embedding + VisiblePostSql + bộ lọc LIMIT 121`
-19. `PostgreSQL` → `SearchReadRepository` — `List~CandidateRow~`
-20. `AiService / OpenAiClient` → `SearchServiceImpl` — `Optional.empty()` · Nhánh `Lượt gửi tìm mới (cursor == null)` → `Trong ngưỡng cho phép` → `Đã đăng nhập và FeatureSwitch(AI_SEARCH) đang bật` → `OpenAI timeout hoặc lỗi sau khi thử lại`
-21. `SearchServiceImpl` → `SearchReadRepository` — `searchFullTextCandidates(words, filters, viewerId, 121)`
-   - Ngữ cảnh: `Rơi về full-text cho riêng lượt này, không tắt cờ AI`
-22. `SearchReadRepository` → `PostgreSQL` — `SELECT full-text unaccent + VisiblePostSql + bộ lọc LIMIT 121`
-23. `PostgreSQL` → `SearchReadRepository` — `List~CandidateRow~`
-24. `SearchServiceImpl` → `SearchReadRepository` — `searchFullTextCandidates(words, filters, viewerId, 121)` · Nhánh `Lượt gửi tìm mới (cursor == null)` → `Trong ngưỡng cho phép` → `Guest hoặc AI_ENABLED / AI_SEARCH đang tắt`
-25. `SearchReadRepository` → `PostgreSQL` — `SELECT full-text unaccent + VisiblePostSql + bộ lọc LIMIT 121`
-26. `PostgreSQL` → `SearchReadRepository` — `List~CandidateRow~`
-27. `SearchServiceImpl` → `SearchServiceImpl` — `Xác định capped = (rows.size > 120), cắt còn Top 120` · Nhánh `Lượt gửi tìm mới (cursor == null)` → `Trong ngưỡng cho phép`
-28. `SearchServiceImpl` → `SearchRanking` — `rank(top120, sort) (0.8*rel + 0.2*eng, HEAVY x0.5 khi RELEVANCE)`
-29. `SearchRanking` → `SearchServiceImpl` — `Danh sách ứng viên đã xếp hạng`
-30. `SearchServiceImpl` → `SearchReadRepository` — `findVisiblePostsByIds(first15Ids, viewerId)`
-31. `SearchReadRepository` → `PostgreSQL` — `SELECT chi tiết 15 bài đầu`
-32. `PostgreSQL` → `SearchReadRepository` — `List~PostRow~`
-33. `SearchServiceImpl` → `PostCardAssembler` — `assemble(first15Rows, viewerId)`
-34. `PostCardAssembler` → `SearchServiceImpl` — `List~PostCardView~`
-35. `SearchServiceImpl` → `EntitySuggestService` — `findSecondaryResults(normalizedQ, viewerId)`
-36. `EntitySuggestService` → `SearchServiceImpl` — `SuggestResponse (0..3 mục mỗi loại, không trừ rate-limit gợi ý)`
-37. `SearchServiceImpl` → `SearchController` — `SearchResponse(posts, secondaryResults, nextCursor, capped)`
-38. `SearchController` → `Client (DiscoveryApi)` — `200 OK SearchResponse`
+1. **Tiếp nhận yêu cầu tìm bài viết có từ khóa:** `Client (DiscoveryApi)` gửi `GET /api/v1/search/posts?q=...&filters&sort&cursor` tới `SearchController` (sau khi request đã vượt `RequestGateFilter`).
+2. **Trích xuất ngữ cảnh người xem và kiểm tra hợp lệ cơ bản:** `SearchController` lấy `viewerIdOrNull()` từ `CurrentUser`, lấy `clientIp` qua `ClientIpResolver`, đồng thời chặn ngay bằng `401 UNAUTHENTICATED` nếu Guest gửi trực tiếp `following=true` qua API bỏ qua giao diện.
+3. **Ủy thác xử lý xuống `SearchServiceImpl`:** `SearchController` đóng gói tham số vào `SearchCriteria` và gọi `SearchServiceImpl.searchPosts(criteria, viewerId, clientIp)`.
+4. **Nhánh tải trang tiếp theo (`cursor != null`) — Giải mã con trỏ tập ứng viên:** `SearchServiceImpl` **bỏ qua `InMemoryRateLimiter`** (theo `FR-M06-02.30`) và giải mã `CandidateSliceCursor` chứa danh sách `orderedIds` (đã xếp hạng ở trang 1), vị trí `offset` hiện tại và cờ `capped` nhằm chống trôi trang khi dữ liệu thay đổi đồng thời.
+5. **Đọc lại chi tiết 15 bài tiếp theo theo danh sách ID đã chốt:** `SearchServiceImpl` cắt lát tối đa 15 ID từ `offset` và gọi `SearchReadRepository.findVisiblePostsByIds(slice15Ids, viewerId)`.
+6. **Truy vấn PostgreSQL kèm kiểm tra lại quyền hiển thị:** `SearchReadRepository` chạy `SELECT` trên `posts` ghép `users` và `groups` kết hợp `VisiblePostSql` để tự động loại những bài vừa bị ẩn, xóa hoặc rút khỏi nhóm kể từ lúc tải trang 1.
+7. **Nhận danh sách `PostRow` hợp lệ:** `PostgreSQL` trả về các dòng `PostRow` theo đúng thứ tự xếp hạng đã chốt.
+8. **Lắp ráp thẻ bài viết (`PostCardView`):** `SearchServiceImpl` gọi `PostCardAssembler.assemble(rows, viewerId)` để cắt đoạn trích ≤ 150 ký tự không tô sáng, ghép thông tin tác giả/Chủ đề/Tag theo lô, ẩn tác giả bài ẩn danh và gắn cờ `authorBanned` nếu tác giả bị khóa.
+9. **Nhận danh sách `PostCardView` đã lắp ráp:** `PostCardAssembler` trả về danh sách `PostCardView` hoàn chỉnh cho trang hiện tại.
+10. **Đóng gói `SearchResponse` cho trang kế tiếp:** `SearchServiceImpl` tạo `nextCursor` mới (nếu vẫn còn ID sau lát hiện tại), đặt `secondaryResults = null` (client giữ nguyên khối từ trang 1), giữ nguyên cờ `capped` và trả về `SearchController`.
+11. **Phản hồi `200 OK` trang kế tiếp:** `SearchController` trả `200 OK SearchResponse` về cho `Client (DiscoveryApi)`.
+12. **Nhánh lượt gửi tìm mới (`cursor == null`) — Kiểm tra hạn mức tần suất tìm kiếm:** `SearchServiceImpl` gọi `InMemoryRateLimiter.check(key, rule)` với ngưỡng `10 lượt/60s` theo IP cho Guest hoặc `20 lượt/60s` theo `userId` cho User/Mod/Admin (không miễn trừ Mod/Admin).
+13. **Nhánh vượt ngưỡng tần suất — Ném `BusinessException(RATE_LIMITED)`:** `InMemoryRateLimiter` ném ngoại lệ mang `retryAfterSeconds` thoát khỏi service.
+14. **Trả lỗi `429 Too Many Requests`:** `@RestControllerAdvice` (`ApiExceptionHandler`) ánh xạ ngoại lệ thành `429 application/problem+json` kèm header `Retry-After` trả về `Client`.
+15. **Nhánh trong ngưỡng — Đã đăng nhập và `AI_SEARCH` bật — Nhúng vector câu truy vấn đồng bộ:** Trước khi mở kết nối DB chỉ đọc (tránh giữ connection DB khi gọi mạng ngoài), `SearchServiceImpl` kiểm tra `FeatureSwitchService.isAiOn(AI_SEARCH)` và gọi đồng bộ `AiService.embedQuery(normalizedQ)` qua `OpenAiClient` (timeout 5 giây + thử lại tối đa 1 lần sau 2 giây; không lưu từ khóa vào `ai_decision_logs`).
+16. **Nhánh Embedding thành công — Nhận vector 1536 chiều:** `AiService` trả về `Optional.of(float[1536])` đại diện ngữ nghĩa của chuỗi truy vấn.
+17. **Truy vấn ứng viên theo độ tương đồng vector (Semantic):** `SearchServiceImpl` mở giao dịch chỉ đọc và gọi `SearchReadRepository.searchSemanticCandidates(vec, filters, viewerId, 121)` (lấy 121 dòng để biết có vượt trần 120 hay không).
+18. **Thực thi truy vấn cosine trên PostgreSQL:** `SearchReadRepository` chạy `SELECT` tính `relevanceScore = (1 - (p.embedding <=> :queryVec) + 1) / 2` kết hợp `VisiblePostSql`, `FollowingScopeSql.forSearch()` và các bộ lọc (`topicId`, `tag`, `publishedAfter` từ `BusinessTime`), sắp giảm dần và lấy `LIMIT 121`.
+19. **Nhận tập `CandidateRow` ngữ nghĩa:** `PostgreSQL` trả về tối đa 121 bản ghi `CandidateRow` kèm điểm `relevanceScore`, số upvote/bình luận và trạng thái hạn chế `HEAVY` của tác giả.
+20. **Nhánh OpenAI timeout hoặc lỗi sau khi thử lại — Trả `Optional.empty()`:** `AiService` nuốt lỗi hạ tầng và trả `Optional.empty()` mà không tắt công tắc `AI_SEARCH` hệ thống.
+21. **Rơi về truy vấn full-text cho duy nhất lượt này:** `SearchServiceImpl` tách từ bỏ dấu và gọi `SearchReadRepository.searchFullTextCandidates(words, filters, viewerId, 121)`.
+22. **Thực thi truy vấn full-text bỏ dấu trên PostgreSQL:** `SearchReadRepository` lọc `VisiblePostSql` và bộ lọc hiện hành, tính `relevanceScore = matchedWords / totalWords` (không dùng `ts_rank` theo `BR-M06-13`), lấy `LIMIT 121`.
+23. **Nhận tập `CandidateRow` full-text dự phòng:** `PostgreSQL` trả về tối đa 121 `CandidateRow`.
+24. **Nhánh Guest hoặc `AI_ENABLED` / `AI_SEARCH` đang tắt — Truy vấn full-text trực tiếp:** `SearchServiceImpl` bỏ qua hoàn toàn `AiService` và gọi ngay `SearchReadRepository.searchFullTextCandidates(words, filters, viewerId, 121)`.
+25. **Thực thi truy vấn full-text bỏ dấu cho Guest / AI tắt:** `SearchReadRepository` chạy truy vấn `SELECT` full-text bỏ dấu trên `PostgreSQL` với `VisiblePostSql` và các bộ lọc, `LIMIT 121`.
+26. **Nhận tập `CandidateRow` full-text:** `PostgreSQL` trả về tối đa 121 `CandidateRow`.
+27. **Chốt cờ trần 120 ứng viên (`capped`):** `SearchServiceImpl` tính `capped = (rows.size() > 120)` và cắt danh sách ứng viên xuống tối đa 120 bài đầu theo `relevanceScore`.
+28. **Chấm điểm tổng hợp và xếp hạng Top 120:** `SearchServiceImpl` gọi `SearchRanking.rank(top120, sort)` áp dụng min-max chuẩn hóa `engagementRaw = 2*ln(1+upvotes) + ln(1+comments)`, tính `finalScore = 0.8*relevance + 0.2*engagement`, giảm âm thầm `×0.5` cho tác giả `HEAVY` khi `sort == RELEVANCE`, rồi sắp xếp theo `RELEVANCE` / `NEWEST` / `TOP`.
+29. **Nhận danh sách ứng viên đã xếp hạng:** `SearchRanking` trả về danh sách `CandidateRow` theo thứ tự cuối cùng để phân trang.
+30. **Đọc chi tiết 15 bài đầu tiên:** `SearchServiceImpl` lấy tối đa 15 ID đầu và gọi `SearchReadRepository.findVisiblePostsByIds(first15Ids, viewerId)` để nạp đầy đủ nội dung dựng thẻ bài.
+31. **Truy vấn PostgreSQL lấy chi tiết 15 bài đầu:** `SearchReadRepository` chạy `SELECT` lấy thông tin chi tiết các bài thuộc trang 1.
+32. **Nhận danh sách `PostRow` trang 1:** `PostgreSQL` trả về `List<PostRow>` tối đa 15 bài.
+33. **Lắp ráp thẻ bài viết cho trang 1:** `SearchServiceImpl` gọi `PostCardAssembler.assemble(first15Rows, viewerId)` tạo đoạn trích ≤ 150 ký tự không tô sáng, ghép tác giả, Chủ đề, Tag và nhãn tác giả `BANNED`.
+34. **Nhận 15 `PostCardView` hoàn chỉnh:** `PostCardAssembler` trả `List<PostCardView>` về `SearchServiceImpl`.
+35. **Lấy khối `"Kết quả khác"` (Secondary Results):** `SearchServiceImpl` gọi `EntitySuggestService.findSecondaryResults(normalizedQ, viewerId)` để tìm tối đa 3 User, Tag, Topic, Group khớp từ khóa mà **không** trừ hạn mức gợi ý `suggest:*`.
+36. **Nhận `SuggestResponse` kết quả phụ:** `EntitySuggestService` trả về `SuggestResponse` (mỗi loại 0..3 mục, áp dụng đúng điều kiện quyền xem nhóm Private và Tag `ACTIVE`).
+37. **Đóng gói `SearchResponse` kèm `CandidateSliceCursor`:** `SearchServiceImpl` mã hóa danh sách ID còn lại vào `nextCursor` (nếu có > 15 ứng viên) và trả `SearchResponse(posts, secondaryResults, nextCursor, capped)` về `SearchController`.
+38. **Phản hồi `200 OK` trang 1 về trình duyệt:** `SearchController` trả `200 OK SearchResponse` về cho `Client (DiscoveryApi)` để render toàn bộ trang kết quả tìm kiếm.
 
-<!-- sequence-steps:end -->
+<!-- sequence-steps:authored:end -->
 
 ---
 

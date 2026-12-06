@@ -598,36 +598,33 @@ sequenceDiagram
 ```
 ![Tuần tự dùng chung: apiFetch retry TOKEN_EXPIRED và cổng lỗi toàn cục](diagrams/m06-00-fe-auth-retry-sequence.svg)
 
-<!-- sequence-steps:start -->
+<!-- sequence-steps:authored:start -->
 
-**Các bước theo số trên sơ đồ**
+**Thuyết minh các bước theo số trên sơ đồ**
 
-1. `DiscoveryApi (React Query)` → `apiFetch (shared/api.ts)` — `apiFetch("/search/...", { query, signal })`
-2. `apiFetch (shared/api.ts)` → `shared/auth.ts` — `getToken()`
-3. `shared/auth.ts` → `apiFetch (shared/api.ts)` — `accessToken (hoặc null nếu Guest)`
-4. `apiFetch (shared/api.ts)` → `Server (/api/v1/search/**)` — `GET /api/v1/search/... [Authorization: Bearer ...]`
-5. `Server (/api/v1/search/**)` → `apiFetch (shared/api.ts)` — `200 JSON payload` · Nhánh `200 OK`
-6. `apiFetch (shared/api.ts)` → `DiscoveryApi (React Query)` — `resolved typed response`
-7. `Server (/api/v1/search/**)` → `apiFetch (shared/api.ts)` — `401 application/problem+json (code=TOKEN_EXPIRED)` · Nhánh `401 TOKEN_EXPIRED`
-8. `apiFetch (shared/api.ts)` → `shared/auth.ts` — `refreshOnce()`
-9. `shared/auth.ts` → `Server (/api/v1/search/**)` — `POST /api/v1/auth/refresh (cookie ISHARE_RT)`
-   - Ngữ cảnh: `navigator.locks("ishare-refresh") chống 2 tab refresh cùng lúc`
-10. `Server (/api/v1/search/**)` → `shared/auth.ts` — `200 { accessToken, user } + Set-Cookie mới` · Nhánh `401 TOKEN_EXPIRED` → `Refresh thành công`
-11. `shared/auth.ts` → `apiFetch (shared/api.ts)` — `true`
-12. `apiFetch (shared/api.ts)` → `Server (/api/v1/search/**)` — `Gửi lại GET /api/v1/search/... [Bearer mới]`
-13. `Server (/api/v1/search/**)` → `apiFetch (shared/api.ts)` — `200 JSON payload`
-14. `apiFetch (shared/api.ts)` → `DiscoveryApi (React Query)` — `resolved typed response`
-15. `Server (/api/v1/search/**)` → `shared/auth.ts` — `401 REFRESH_TOKEN_INVALID` · Nhánh `401 TOKEN_EXPIRED` → `Refresh thất bại`
-16. `shared/auth.ts` → `shared/auth.ts` — `clearSession()`
-17. `shared/auth.ts` → `apiFetch (shared/api.ts)` — `false`
-18. `apiFetch (shared/api.ts)` → `AppGate` — `emitGlobal(ApiError 401 UNAUTHENTICATED)`
-19. `apiFetch (shared/api.ts)` → `DiscoveryApi (React Query)` — `throw ApiError(401, UNAUTHENTICATED)`
-20. `Server (/api/v1/search/**)` → `apiFetch (shared/api.ts)` — `403/503 application/problem+json` · Nhánh `403 / 503 lỗi toàn hệ thống (MAINTENANCE, ACCOUNT_BANNED, ONBOARDING_REQUIRED, POLICY_CONSENT_REQUIRED)`
-21. `apiFetch (shared/api.ts)` → `AppGate` — `emitGlobal(ApiError)`
-22. `apiFetch (shared/api.ts)` → `DiscoveryApi (React Query)` — `throw ApiError`
-   - Ngữ cảnh: `Chuyển trang bảo trì, /banned, /register/setup hoặc mở PolicyConsentGate`
-23. `Server (/api/v1/search/**)` → `apiFetch (shared/api.ts)` — `429/400 application/problem+json` · Nhánh `429 RATE_LIMITED hoặc 400 VALIDATION_FAILED`
-24. `apiFetch (shared/api.ts)` → `DiscoveryApi (React Query)` — `throw ApiError(status, code, detail, extra)`
-   - Ngữ cảnh: `Màn hình tự xử lý cục bộ qua meta.handledCodes (không nhảy AppGate)`
+1. **Khởi phát yêu cầu HTTP từ tầng API của feature `discovery`:** `DiscoveryApi` (thông qua hook React Query `useSuggest` hoặc `useSearchPosts`) gọi `apiFetch("/search/...", { query, signal })` trong `shared/api.ts`, truyền kèm tham số truy vấn và `AbortSignal` để có thể hủy ngay request cũ khi người dùng gõ tiếp hoặc đổi bộ lọc.
+2. **Đọc access token hiện hành từ bộ quản lý phiên:** `apiFetch` gọi `shared/auth.ts.getToken()` để kiểm tra người dùng hiện tại đã đăng nhập hay đang ở chế độ Guest.
+3. **Nhận kết quả token phiên:** `shared/auth.ts` trả về chuỗi `accessToken` trong bộ nhớ (nếu đã đăng nhập) hoặc `null` (nếu là Guest chưa xác thực).
+4. **Gửi yêu cầu HTTP tới máy chủ tìm kiếm:** `apiFetch` gửi `GET /api/v1/search/...` tới `Server`, tự động đính kèm header `Authorization: Bearer <accessToken>` khi có token (Guest gửi yêu cầu không có header này).
+5. **Nhánh `200 OK` — Nhận dữ liệu hợp lệ từ máy chủ:** Khi request vượt qua `RequestGateFilter` và xử lý thành công, `Server` trả `200 OK` kèm JSON payload của `SuggestResponse` hoặc `SearchResponse`.
+6. **Giải mã và trả kết quả về `DiscoveryApi`:** `apiFetch` parse JSON thành đối tượng typed response và trả Promise hoàn tất cho `DiscoveryApi` để cập nhật cache React Query và giao diện.
+7. **Nhánh `401 TOKEN_EXPIRED` — Access token đã hết hạn:** Khi người dùng đăng nhập gửi kèm Bearer token quá hạn, `Server` (qua `RequestGateFilter`) từ chối với mã `401` định dạng `application/problem+json` mang `code = "TOKEN_EXPIRED"`.
+8. **Kích hoạt làm mới phiên tập trung (`refreshOnce`):** `apiFetch` không đẩy lỗi ngay ra UI mà gọi `shared/auth.ts.refreshOnce()` để tự động xin cấp lại access token mới trước khi thử lại request gốc.
+9. **Gọi endpoint làm mới token có khóa liên tab:** `shared/auth.ts` dùng khóa `navigator.locks("ishare-refresh")` nhằm ngăn nhiều tab hoặc nhiều request song song cùng xoay vòng refresh token, rồi gửi `POST /api/v1/auth/refresh` kèm HttpOnly cookie `ISHARE_RT` tới `Server`.
+10. **Nhánh `Refresh thành công` — Nhận phiên mới từ máy chủ:** `Server` xác thực cookie `ISHARE_RT`, xoay vòng refresh token mới qua header `Set-Cookie` và trả `200 OK` chứa `{ accessToken, user }` mới.
+11. **Xác nhận làm mới thành công về `apiFetch`:** `shared/auth.ts` cập nhật `accessToken` mới vào bộ nhớ và trả `true` về `apiFetch` để kích hoạt lượt gửi lại.
+12. **Gửi lại yêu cầu tìm kiếm gốc với Bearer mới:** `apiFetch` tự động phát lại đúng request `GET /api/v1/search/...` ban đầu cùng header `Authorization: Bearer` mới (chỉ thử lại tối đa 1 lần).
+13. **Nhận dữ liệu thành công ở lượt thử lại:** `Server` xử lý yêu cầu hợp lệ và trả `200 OK` cùng JSON payload.
+14. **Trả kết quả về `DiscoveryApi` một cách trong suốt:** `apiFetch` giải mã JSON và trả về `DiscoveryApi`, giúp người dùng không bị gián đoạn thao tác tìm kiếm hay gợi ý.
+15. **Nhánh `Refresh thất bại` — Refresh token không còn hiệu lực:** Nếu phiên đã bị thu hồi hoặc `ISHARE_RT` hết hạn, `Server` trả `401` với `code = "REFRESH_TOKEN_INVALID"`.
+16. **Dọn trạng thái phiên cục bộ:** `shared/auth.ts` gọi `clearSession()` để xóa `accessToken` và thông tin người dùng hiện hành trên trình duyệt.
+17. **Báo làm mới thất bại về `apiFetch`:** `shared/auth.ts` trả `false` cho `apiFetch` để ngừng thử lại.
+18. **Phát sự kiện lỗi xác thực tới `AppGate`:** `apiFetch` gọi `emitGlobal(ApiError 401 UNAUTHENTICATED)` báo cho `AppGate` điều hướng người dùng sang trang đăng nhập kèm tham số `next`.
+19. **Ném ngoại lệ `ApiError(401, UNAUTHENTICATED)` về React Query:** `apiFetch` ném `ApiError` về `DiscoveryApi` để kết thúc trạng thái loading của truy vấn hiện tại.
+20. **Nhánh `403 / 503 lỗi toàn hệ thống` — Tài khoản hoặc hệ thống bị chặn:** Khi `Server` phát hiện chế độ bảo trì (`503 MAINTENANCE`) hoặc trạng thái tài khoản cần xử lý (`403 ACCOUNT_BANNED`, `ONBOARDING_REQUIRED`, `POLICY_CONSENT_REQUIRED`), máy chủ trả `application/problem+json` tương ứng.
+21. **Chuyển tiếp lỗi toàn cục sang `AppGate`:** `apiFetch` gọi `emitGlobal(ApiError)` để `AppGate` chuyển người dùng tới trang bảo trì, `/banned`, `/register/setup` hoặc mở hộp thoại `PolicyConsentGate`.
+22. **Ném `ApiError` về `DiscoveryApi`:** `apiFetch` ném ngoại lệ về cho caller để dừng luồng render kết quả tìm kiếm.
+23. **Nhánh `429 RATE_LIMITED` hoặc `400 VALIDATION_FAILED` — Lỗi nghiệp vụ xử lý tại chỗ:** Khi vượt hạn mức tần suất hoặc tham số truy vấn sai, `Server` trả `429` (kèm `Retry-After`) hoặc `400` dạng `application/problem+json`.
+24. **Ném `ApiError` để màn hình tự xử lý cục bộ:** Vì mã lỗi đã được khai báo trong `meta.handledCodes` của React Query, `apiFetch` không đẩy sang `AppGate` mà ném `ApiError(status, code, detail, extra)` về `DiscoveryApi` để `SearchBox` (`SCR-M06-01--error`) hoặc `SearchPage` (`SCR-M06-02--error`) tự hiển thị thông báo tại chỗ.
 
-<!-- sequence-steps:end -->
+<!-- sequence-steps:authored:end -->

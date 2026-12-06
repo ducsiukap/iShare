@@ -430,37 +430,37 @@ sequenceDiagram
 
 ![Sơ đồ tuần tự Client cho biến thể Bài viết trong nhóm](diagrams/group-client-sequence.svg)
 
-<!-- sequence-steps:start -->
+<!-- sequence-steps:authored:start -->
 
-**Các bước theo số trên sơ đồ**
+**Thuyết minh các bước theo số trên sơ đồ**
 
-1. `Thành viên / Owner / Admin` → `GroupPage (SCR-M11-03)` — `mở /g/{groupId} và bấm "Đăng bài trong nhóm"`
-2. `GroupPage (SCR-M11-03)` → `PostEditorPage (SCR-M03-01)` — `điều hướng /write?group={groupId}`
-3. `PostEditorPage (SCR-M03-01)` → `Feature API & shared/api.ts` — `getGroup(groupId) + getTopics() + getConfigPublic()`
-4. `Feature API & shared/api.ts` → `Server (/api/v1)` — `GET /api/v1/groups/{groupId}`
-5. `Server (/api/v1)` → `PostEditorPage (SCR-M03-01)` — `403 ProblemDetail ("Hệ thống đang bận, vui lòng thử lại sau") -> hiện ErrorState` · Nhánh `403 FEATURE_DISABLED (cờ GROUP_ENABLED tắt, khác ADMIN)`
-6. `Server (/api/v1)` → `PostEditorPage (SCR-M03-01)` — `hiện dòng "Đăng trong nhóm {name}" và Switch "Đăng ẩn danh" nếu anonymousOn=true` · Nhánh `200 OK GroupView {name, privacy, modState, anonymousOn, preApprovalOn, myRole}`
-7. `Thành viên / Owner / Admin` → `PostEditorPage (SCR-M03-01)` — `nhập tiêu đề, nội dung, chọn Chủ đề, bật/tắt "Đăng ẩn danh" rồi bấm "Gửi bài"`
-8. `PostEditorPage (SCR-M03-01)` → `PostEditorPage (SCR-M03-01)` — `đặt isSubmitting=true (SCR-M03-01 pending)`
-9. `PostEditorPage (SCR-M03-01)` → `Feature API & shared/api.ts` — `createDraft / updatePost (kèm groupId, isAnonymous, attachments {keep, add})` · Nhánh `200 OK GroupView {name, privacy, modState, anonymousOn, preApprovalOn, myRole}` → `Chưa lưu nháp (postId == null) hoặc isDirty == true`
-10. `Feature API & shared/api.ts` → `Server (/api/v1)` — `POST /api/v1/posts hoặc PUT /api/v1/posts/{id}`
-11. `Server (/api/v1)` → `Feature API & shared/api.ts` — `201 / 200 PostDraftResponse {id} hoặc 403 GROUP_LOCKED / 403 FEATURE_DISABLED`
-12. `Feature API & shared/api.ts` → `PostEditorPage (SCR-M03-01)` — `lưu postId, đặt isDirty=false`
-13. `PostEditorPage (SCR-M03-01)` → `Feature API & shared/api.ts` — `submitPost(postId)` · Nhánh `200 OK GroupView {name, privacy, modState, anonymousOn, preApprovalOn, myRole}`
-14. `Feature API & shared/api.ts` → `Server (/api/v1)` — `POST /api/v1/posts/{id}/submit`
-15. `Server (/api/v1)` → `Feature API & shared/api.ts` — `401 TOKEN_EXPIRED -> refreshOnce() -> gửi lại POST /posts/{id}/submit` · Nhánh `200 OK GroupView {name, privacy, modState, anonymousOn, preApprovalOn, myRole}` → `401 TOKEN_EXPIRED`
-16. `Server (/api/v1)` → `PostEditorPage (SCR-M03-01)` — `200 {publishState: PENDING, outcome: PENDING_SCAN}` · Nhánh `200 OK GroupView {name, privacy, modState, anonymousOn, preApprovalOn, myRole}` → `200 OK {outcome: PENDING_SCAN} (User/Mod, AI bật)`
-17. `PostEditorPage (SCR-M03-01)` → `PostDetailPage (SCR-M03-02)` — `chuyển /p/{postId} -> GET /posts/{id} (hiện "Đang kiểm duyệt" — scanning)`
-18. `Server (/api/v1)` → `shared/sse.ts` — `SSE "post.scan-completed" {postId, publishState, outcome}`
-19. `shared/sse.ts` → `PostDetailPage (SCR-M03-02)` — `invalidateQueries(['post', postId]) -> GET /posts/{id}`
-20. `PostDetailPage (SCR-M03-02)` → `Thành viên / Owner / Admin` — `cập nhật Đã đăng / Chờ nhóm duyệt / Chờ Mod (Owner) / Bị từ chối AI (+ Khiếu nại)`
-21. `Server (/api/v1)` → `PostEditorPage (SCR-M03-01)` — `200 {publishState: PENDING, outcome: QUEUED_GROUP_REVIEW}` · Nhánh `200 OK GroupView {name, privacy, modState, anonymousOn, preApprovalOn, myRole}` → `200 OK {outcome: QUEUED_GROUP_REVIEW} (Admin khác Owner hoặc AI tắt, duyệt trước bật)`
-22. `PostEditorPage (SCR-M03-01)` → `PostDetailPage (SCR-M03-02)` — `chuyển /p/{postId} -> hiện trạng thái "Chờ duyệt" trong hàng chờ nhóm`
-23. `Server (/api/v1)` → `PostEditorPage (SCR-M03-01)` — `200 {publishState: PUBLISHED, publishedAt}` · Nhánh `200 OK GroupView {name, privacy, modState, anonymousOn, preApprovalOn, myRole}` → `200 OK {outcome: PUBLISHED} (Owner hoặc duyệt trước tắt khi Admin/AI tắt)`
-24. `PostEditorPage (SCR-M03-01)` → `PostDetailPage (SCR-M03-02)` — `chuyển /p/{postId} -> hiển thị bài Đã đăng ngay (ẩn tên nếu isAnonymous)`
-25. `Server (/api/v1)` → `PostEditorPage (SCR-M03-01)` — `ProblemDetail -> tắt isSubmitting, hiện lỗi ngữ cảnh, giữ nguyên bài soạn` · Nhánh `200 OK GroupView {name, privacy, modState, anonymousOn, preApprovalOn, myRole}` → `403 FEATURE_DISABLED / 403 GROUP_LOCKED / 403 FORBIDDEN / 404 NOT_FOUND / 400 VALIDATION_FAILED`
+1. **Mở trang nhóm và kích hoạt soạn bài trong nhóm:** Thành viên, `OWNER` hoặc `ADMIN` mở trang chi tiết nhóm `/g/{groupId}` (`GroupPage`, `SCR-M11-03`) và bấm nút **"Đăng bài trong nhóm"**.
+2. **Điều hướng sang trình soạn thảo mang ngữ cảnh nhóm:** `GroupPage` chuyển người dùng tới `/write?group={groupId}` trên `PostEditorPage` (`SCR-M03-01`) để khởi tạo phiên soạn thảo gắn `groupId`.
+3. **Nạp song song dữ liệu ngữ cảnh nhóm và cấu hình trình soạn:** `PostEditorPage` gọi `Feature API & shared/api.ts` (`getGroup(groupId)`, `getTopics()`, `getConfigPublic()`) để đọc cấu hình nhóm, danh mục Chủ đề và trạng thái các công tắc AI.
+4. **Gửi yêu cầu đọc thông tin nhóm sang máy chủ:** `Feature API & shared/api.ts` gửi `GET /api/v1/groups/{groupId}` lên `Server`.
+5. **Xử lý khi tính năng nhóm bị tắt (nhánh `403 FEATURE_DISABLED`):** Nếu công tắc `GROUP_ENABLED` đang tắt và người dùng không phải `ADMIN`, `Server` trả `403 ProblemDetail` ("Hệ thống đang bận, vui lòng thử lại sau"); `PostEditorPage` hiển thị `ErrorState` chặn thao tác.
+6. **Hiển thị banner nhóm và tùy chọn ẩn danh (nhánh `200 OK GroupView`):** `Server` trả `GroupView { name, privacy, modState, anonymousOn, preApprovalOn, myRole }`; `PostEditorPage` hiện dòng ngữ cảnh **"Đăng trong nhóm {name}"** và chỉ hiển thị công tắc `Switch` **"Đăng ẩn danh"** khi `anonymousOn = true`.
+7. **Soạn nội dung bài nhóm và bấm gửi:** Tác giả nhập tiêu đề, nội dung, chọn 1–3 Chủ đề, bật/tắt tùy chọn **"Đăng ẩn danh"** (nếu có) rồi bấm **"Gửi bài"**.
+8. **Khóa nút gửi trong lúc xử lý:** `PostEditorPage` đặt `isSubmitting = true` (trạng thái `pending` của `SCR-M03-01`) để chống gửi trùng lặp.
+9. **Tự động lưu nháp hoặc đồng bộ chỉnh sửa bài nhóm (nhánh tùy chọn `postId == null` hoặc `isDirty == true`):** `PostEditorPage` gọi `createDraft` hoặc `updatePost` kèm `groupId`, `isAnonymous` và danh sách `attachments { keep, add }`.
+10. **Gửi dữ liệu bài nhóm lên máy chủ:** `Feature API & shared/api.ts` gửi `POST /api/v1/posts` (nếu tạo mới) hoặc `PUT /api/v1/posts/{id}` (nếu cập nhật) tới `Server`.
+11. **Nhận kết quả lưu nháp bài nhóm:** `Server` trả `201 Created` / `200 OK` kèm `PostDraftResponse { id }` (hoặc trả lỗi `403 GROUP_LOCKED` / `403 FEATURE_DISABLED` nếu nhóm vừa bị khóa/tắt cờ).
+12. **Lưu `postId` và đặt `isDirty = false`:** `Feature API & shared/api.ts` trả kết quả cho `PostEditorPage` để ghi nhận `postId` và sẵn sàng gửi bài.
+13. **Gọi hàm gửi bài trong nhóm:** `PostEditorPage` gọi `submitPost(postId)` qua `Feature API & shared/api.ts`.
+14. **Gửi lệnh đăng bài lên máy chủ:** `Feature API & shared/api.ts` gửi `POST /api/v1/posts/{id}/submit` lên `Server`.
+15. **Tự động làm mới token nếu hết hạn (nhánh tùy chọn `401 TOKEN_EXPIRED`):** Nếu nhận `401 TOKEN_EXPIRED`, `shared/api.ts` chạy `refreshOnce()` (bọc `navigator.locks`) rồi tự phát lại `POST /posts/{id}/submit`.
+16. **Nhận kết quả chờ quét AI bất đồng bộ (nhánh `200 OK { outcome: PENDING_SCAN }`):** Khi User hoặc Mod gửi bài nhóm lúc AI bật, `Server` trả `200 { publishState: PENDING, outcome: PENDING_SCAN }` về `PostEditorPage`.
+17. **Mở trang chi tiết bài viết ở trạng thái đang kiểm duyệt:** `PostEditorPage` điều hướng sang `/p/{postId}` trên `PostDetailPage` (`SCR-M03-02`), gọi `GET /posts/{id}` và hiển thị banner **"Đang kiểm duyệt"** (`scanning`).
+18. **Nhận sự kiện hoàn tất quét AI qua SSE:** Sau khi `PostScanJob` áp ma trận M11 và commit DB, `Server` đẩy SSE `"post.scan-completed" { postId, publishState, outcome }` qua `shared/sse.ts`.
+19. **Làm mới dữ liệu chi tiết bài viết:** `shared/sse.ts` gọi `invalidateQueries(['post', postId])` khiến `PostDetailPage` gọi lại `GET /posts/{id}` lấy trạng thái thực tế từ máy chủ.
+20. **Hiển thị trạng thái cuối sau quét AI cho tác giả:** `PostDetailPage` cập nhật giao diện theo kết quả: **Đã đăng** (`PUBLISHED`), **Chờ quản trị nhóm duyệt** (`isAwaitingGroupReview`), **Chờ Mod hệ thống duyệt** (`isInReviewQueue`, riêng cho `OWNER` nghi ngờ/lỗi AI), hoặc **Bị từ chối AI** (kèm nhóm vi phạm và nút **"Khiếu nại"**).
+21. **Nhận kết quả vào thẳng hàng chờ nhóm (nhánh `200 OK { outcome: QUEUED_GROUP_REVIEW }`):** Khi tác giả là `ADMIN` (khác `OWNER`) hoặc AI tắt trong nhóm bật duyệt trước (`preApprovalOn = true`), `Server` không gọi AI mà trả ngay `200 { publishState: PENDING, outcome: QUEUED_GROUP_REVIEW }`.
+22. **Hiển thị trạng thái chờ quản trị nhóm duyệt:** `PostEditorPage` điều hướng sang `PostDetailPage` (`/p/{postId}`) để hiển thị banner **"Chờ duyệt"** trong hàng chờ của nhóm.
+23. **Nhận kết quả xuất bản tức thì (nhánh `200 OK { outcome: PUBLISHED }`):** Khi `OWNER` (kể cả `ADMIN` là `OWNER`) hoặc thành viên trong nhóm tắt duyệt trước gửi bài lúc AI tắt/`ADMIN` miễn quét, `Server` trả `200 { publishState: PUBLISHED, publishedAt }`.
+24. **Hiển thị bài đã đăng trong nhóm (có ẩn danh nếu chọn):** `PostEditorPage` chuyển sang `PostDetailPage` hiển thị bài ở trạng thái `PUBLISHED` ngay lập tức (hiển thị nhãn ẩn danh nếu `isAnonymous = true`).
+25. **Xử lý lỗi nghiệp vụ hoặc quyền nhóm (nhánh `400`/`403`/`404`):** Nếu cờ nhóm tắt (`FEATURE_DISABLED`), nhóm bị khóa (`GROUP_LOCKED`), mất tư cách thành viên (`FORBIDDEN`/`NOT_FOUND`) hoặc dữ liệu sai (`VALIDATION_FAILED`), `Server` trả `ProblemDetail`; `PostEditorPage` tắt `isSubmitting`, hiện lỗi theo đúng ngữ cảnh và giữ nguyên bài đang soạn.
 
-<!-- sequence-steps:end -->
+<!-- sequence-steps:authored:end -->
 
 ### 3.2. Tuần tự phía Server (Kiểm cờ `GROUP_ENABLED`, SPI `GroupPostPolicy`, gửi và sửa bài nhóm)
 
@@ -557,56 +557,53 @@ sequenceDiagram
 
 ![Sơ đồ tuần tự Server cho biến thể Bài viết trong nhóm](diagrams/group-server-sequence.svg)
 
-<!-- sequence-steps:start -->
+<!-- sequence-steps:authored:start -->
 
-**Các bước theo số trên sơ đồ**
+**Thuyết minh các bước theo số trên sơ đồ**
 
-1. `RequestGateFilter` → `Post & ContentWorkflow Controller` — `createDraft(currentUser, req {groupId != null, isAnonymous})` · Nhánh `POST /api/v1/posts (Tạo nháp bài nhóm — G02)`
-   - Ngữ cảnh: `Đã qua JWT + AccountGate (sid, vai trò DB hiện hành, bảo trì, BANNED)`
-2. `Post & ContentWorkflow Controller` → `FeatureSwitchService` — `requireOn(GROUP_ENABLED, currentUser) (bỏ qua nếu ADMIN)`
-3. `FeatureSwitchService` → `RequestGateFilter` — `ném FEATURE_DISABLED -> ApiExceptionHandler trả 403 "Hệ thống đang bận..."` · Nhánh `POST /api/v1/posts (Tạo nháp bài nhóm — G02)` → `Cờ GROUP_ENABLED tắt và khác ADMIN`
-4. `Post & ContentWorkflow Controller` → `PostServiceImpl` — `createDraft(authorId, draft) [Transactional]` · Nhánh `POST /api/v1/posts (Tạo nháp bài nhóm — G02)` → `Được phép đi tiếp`
-5. `PostServiceImpl` → `GroupPostPolicyImpl (group SPI)` — `evaluate(authorId, groupId)`
-6. `GroupPostPolicyImpl (group SPI)` → `Group & GroupMember Repo` — `findById(groupId) + findByGroupIdAndUserId(groupId, authorId)`
-7. `Group & GroupMember Repo` → `GroupPostPolicyImpl (group SPI)` — `Optional~Group~, Optional~GroupMember~`
-8. `GroupPostPolicyImpl (group SPI)` → `PostServiceImpl` — `GroupPostContext {canPost, groupLocked, anonymousAllowed, preApprovalOn, isOwner, privacy}`
-9. `PostServiceImpl` → `RequestGateFilter` — `ném 403/404/400 (không ghi DB)` · Nhánh `POST /api/v1/posts (Tạo nháp bài nhóm — G02)` → `Được phép đi tiếp` → `!canPost / groupLocked / (isAnonymous && !anonymousAllowed)`
-10. `PostServiceImpl` → `Post (entity)` — `Post.createDraft(authorId, groupId, ..., isAnonymous, now)` · Nhánh `POST /api/v1/posts (Tạo nháp bài nhóm — G02)` → `Được phép đi tiếp` → `Hợp lệ`
-11. `PostServiceImpl` → `Post & Revision Repo` — `save(post) + syncAttachments + Poll + Classification (inactiveTagText)`
-12. `PostServiceImpl` → `RequestGateFilter` — `201 Created PostDraftResponse`
-13. `RequestGateFilter` → `Post & ContentWorkflow Controller` — `submitPost(currentUser, postId)` · Nhánh `POST /api/v1/posts/{id}/submit (Gửi bài nhóm — SC-M03-004 E18-E25, E28-E29, E32-E33)`
-14. `Post & ContentWorkflow Controller` → `ContentWorkflowServiceImpl` — `submitPost(currentUser, postId) (ngoài @Transactional)`
-15. `ContentWorkflowServiceImpl` → `PostServiceImpl` — `readGroupId(postId)`
-16. `ContentWorkflowServiceImpl` → `FeatureSwitchService` — `requireOn(GROUP_ENABLED, currentUser) (bỏ qua nếu ADMIN)` · Nhánh `POST /api/v1/posts/{id}/submit (Gửi bài nhóm — SC-M03-004 E18-E25, E28-E29, E32-E33)` → `groupId != null`
-17. `ContentWorkflowServiceImpl` → `PostServiceImpl` — `submit(currentUser, postId)` · Nhánh `POST /api/v1/posts/{id}/submit (Gửi bài nhóm — SC-M03-004 E18-E25, E28-E29, E32-E33)`
-   - Ngữ cảnh: `Mở giao dịch TransactionTemplate.execute`
-18. `PostServiceImpl` → `Post & Revision Repo` — `findById(postId) -> Post (managed)`
-19. `PostServiceImpl` → `GroupPostPolicyImpl (group SPI)` — `evaluate(authorId, post.groupId)`
-20. `GroupPostPolicyImpl (group SPI)` → `Group & GroupMember Repo` — `findById(groupId) + findByGroupIdAndUserId(groupId, authorId)`
-21. `Group & GroupMember Repo` → `GroupPostPolicyImpl (group SPI)` — `Group, GroupMember`
-22. `GroupPostPolicyImpl (group SPI)` → `PostServiceImpl` — `GroupPostContext`
-23. `PostServiceImpl` → `ContentWorkflowServiceImpl` — `ném 403/404 -> rollback TX` · Nhánh `POST /api/v1/posts/{id}/submit (Gửi bài nhóm — SC-M03-004 E18-E25, E28-E29, E32-E33)` → `!ctx.canPost (E25 mất tư cách thành viên / nhóm khóa-ẩn-xóa)`
-24. `PostServiceImpl` → `Post (entity)` — `publish(null, now) (PUBLISHED, publishedAt, needsEmbedding=true)` · Nhánh `POST /api/v1/posts/{id}/submit (Gửi bài nhóm — SC-M03-004 E18-E25, E28-E29, E32-E33)` → `Hợp lệ gửi bài & 1-3 Topic & recordFeedback` → `currentUser.isAdmin() || !Switch.isAiOn(AI_MODERATION)` → `ctx.isOwner || !ctx.preApprovalOn (E24, E32 khi tắt duyệt trước, E33)`
-25. `PostServiceImpl` → `ContentWorkflowServiceImpl` — `SubmitOutcome(PUBLISHED, groupId, privacy, isAnonymous, firstPublish)`
-26. `ContentWorkflowServiceImpl` → `Notification & GroupQuery` — `notify POST_PUBLISHED + MENTION (lọc thành viên nếu Private)`
-27. `ContentWorkflowServiceImpl` → `Notification & GroupQuery` — `followerIds(authorId) -> lọc isMember nếu Private -> FOLLOWED_USER_NEW_POST` · Nhánh `POST /api/v1/posts/{id}/submit (Gửi bài nhóm — SC-M03-004 E18-E25, E28-E29, E32-E33)` → `Hợp lệ gửi bài & 1-3 Topic & recordFeedback` → `currentUser.isAdmin() || !Switch.isAiOn(AI_MODERATION)` → `ctx.isOwner || !ctx.preApprovalOn (E24, E32 khi tắt duyệt trước, E33)` → `firstPublish && !post.isAnonymous`
-28. `PostServiceImpl` → `Post (entity)` — `enterGroupReviewQueue(null) (PENDING, isAwaitingGroupReview=true)` · Nhánh `POST /api/v1/posts/{id}/submit (Gửi bài nhóm — SC-M03-004 E18-E25, E28-E29, E32-E33)` → `Hợp lệ gửi bài & 1-3 Topic & recordFeedback` → `currentUser.isAdmin() || !Switch.isAiOn(AI_MODERATION)` → `!ctx.isOwner && ctx.preApprovalOn (E24, E32 Admin không phải Owner)`
-29. `PostServiceImpl` → `ContentWorkflowServiceImpl` — `SubmitOutcome(QUEUED_GROUP_REVIEW)`
-30. `PostServiceImpl` → `Post (entity)` — `markPendingScan(now) (PENDING, chưa vào hàng chờ)` · Nhánh `POST /api/v1/posts/{id}/submit (Gửi bài nhóm — SC-M03-004 E18-E25, E28-E29, E32-E33)` → `Hợp lệ gửi bài & 1-3 Topic & recordFeedback` → `User/Mod và AI_MODERATION đang bật (E18-E23, E28-E29)`
-31. `PostServiceImpl` → `ContentWorkflowServiceImpl` — `SubmitOutcome(PENDING_SCAN)`
-32. `ContentWorkflowServiceImpl` → `SseService` — `push thông báo cho người nhận` · Nhánh `POST /api/v1/posts/{id}/submit (Gửi bài nhóm — SC-M03-004 E18-E25, E28-E29, E32-E33)` → `Hợp lệ gửi bài & 1-3 Topic & recordFeedback` → `outcome == PUBLISHED`
-   - Ngữ cảnh: `Commit TransactionTemplate -> flush Post & Notification` · `Sau commit`
-33. `ContentWorkflowServiceImpl` → `RequestGateFilter` — `200 OK SubmitPostResponse` · Nhánh `POST /api/v1/posts/{id}/submit (Gửi bài nhóm — SC-M03-004 E18-E25, E28-E29, E32-E33)` → `Hợp lệ gửi bài & 1-3 Topic & recordFeedback`
-34. `RequestGateFilter` → `Post & ContentWorkflow Controller` — `updatePost(currentUser, postId, request)` · Nhánh `PUT /api/v1/posts/{id} (Sửa bài đã gửi trong nhóm — FR-M11-10.08/09)`
-35. `Post & ContentWorkflow Controller` → `ContentWorkflowServiceImpl` — `updatePost(currentUser, postId, draft)`
-36. `ContentWorkflowServiceImpl` → `FeatureSwitchService` — `requireOn(GROUP_ENABLED, currentUser) (nếu groupId != null)`
-37. `ContentWorkflowServiceImpl` → `PostServiceImpl` — `update(currentUser, postId, draft) [TransactionTemplate]`
-38. `PostServiceImpl` → `GroupPostPolicyImpl (group SPI)` — `canEditOwnContent(authorId, post.groupId)`
-39. `GroupPostPolicyImpl (group SPI)` → `PostServiceImpl` — `false -> ném 404 / 403 GROUP_LOCKED (rollback)` · Nhánh `PUT /api/v1/posts/{id} (Sửa bài đã gửi trong nhóm — FR-M11-10.08/09)` → `Rời nhóm Private hoặc nhóm bị khóa/ẩn`
-40. `PostServiceImpl` → `Post & Revision Repo` — `save(PostRevision) (nếu != DRAFT) + applyEdit + Classification + rescanRequestedAt` · Nhánh `PUT /api/v1/posts/{id} (Sửa bài đã gửi trong nhóm — FR-M11-10.08/09)` → `Public hoặc còn là thành viên Private`
-41. `PostServiceImpl` → `RequestGateFilter` — `200 OK PostDraftResponse`
+1. **Tiếp nhận yêu cầu tạo nháp bài trong nhóm (`POST /api/v1/posts` — `G02`):** Sau khi `RequestGateFilter` hoàn tất JWT và `AccountGate` (`sid`, vai trò DB hiện hành, bảo trì, `BANNED`), request tạo nháp có `groupId != null` được chuyển tới `PostController.createDraft(currentUser, req)`.
+2. **Kiểm tra công tắc tính năng nhóm `GROUP_ENABLED`:** Controller gọi `FeatureSwitchService.requireOn(GROUP_ENABLED, currentUser)` (ngoại lệ cho `ADMIN` theo `FR-M11-17.03`).
+3. **Từ chối khi tính năng nhóm đang tắt (nhánh cờ tắt và khác `ADMIN`):** `FeatureSwitchService` ném `BusinessException(FEATURE_DISABLED)` để `ApiExceptionHandler` trả `403 Forbidden` kèm thông báo `"Hệ thống đang bận, vui lòng thử lại sau"` mà không mở giao dịch DB.
+4. **Mở giao dịch tạo nháp bài nhóm (nhánh được phép đi tiếp):** Controller gọi `PostServiceImpl.createDraft(authorId, draft)` bên trong `@Transactional`.
+5. **Đánh giá quyền đăng bài trong nhóm qua SPI đảo chiều:** `PostServiceImpl` gọi cổng `GroupPostPolicy.evaluate(authorId, groupId)` (interface ở tầng `post`, triển khai `GroupPostPolicyImpl` ở tầng `group` nhằm không vi phạm chiều phụ thuộc `ARCH-001 §5.2`).
+6. **Truy vấn thực thể nhóm và tư cách thành viên:** `GroupPostPolicyImpl` gọi `GroupRepository.findById(groupId)` và `GroupMemberRepository.findByGroupIdAndUserId(groupId, authorId)`.
+7. **Nhận dữ liệu `Group` và `GroupMember`:** Các repository trả về `Optional<Group>` và `Optional<GroupMember>` cho `GroupPostPolicyImpl`.
+8. **Trả gói ngữ cảnh `GroupPostContext`:** `GroupPostPolicyImpl` tổng hợp kết quả thành `GroupPostContext { canPost, groupLocked, anonymousAllowed, preApprovalOn, isOwner, privacy }` trả về cho `PostServiceImpl`.
+9. **Từ chối khi vi phạm điều kiện nhóm hoặc ẩn danh (nhánh không hợp lệ):** Nếu không phải thành viên (`403`/`404`), nhóm đang `LOCKED` (`403 GROUP_LOCKED`), nhóm bị ẩn/xóa (`404`), hoặc payload bật `isAnonymous = true` khi nhóm tắt ẩn danh (`400`), `PostServiceImpl` ném ngoại lệ mà không ghi DB.
+10. **Khởi tạo thực thể `Post` gắn nhóm (nhánh hợp lệ):** `PostServiceImpl` gọi `Post.createDraft(authorId, groupId, ..., isAnonymous, now)` gán trạng thái `DRAFT`, lưu `groupId` và cờ `isAnonymous`.
+11. **Lưu bài nháp cùng tệp tạm, bình chọn và phân loại:** `PostServiceImpl` lưu `Post` qua `PostRepository.save(post)`, đồng bộ tệp tạm (`syncAttachments`), bình chọn nháp (`Poll`), Chủ đề/Tag (`Classification`, cập nhật `inactiveTagText`) và `@mention` trong cùng giao dịch.
+12. **Phản hồi tạo nháp bài nhóm thành công:** Giao dịch commit; `PostServiceImpl` trả `201 Created PostDraftResponse` về cho client.
+13. **Tiếp nhận lệnh gửi bài trong nhóm (`POST /api/v1/posts/{id}/submit` — `SC-M03-004 E18–E33`):** `RequestGateFilter` chuyển request tới `ContentWorkflowController.submitPost(currentUser, postId)`.
+14. **Gọi điều phối workflow ngoài `@Transactional`:** Controller gọi `ContentWorkflowServiceImpl.submitPost(currentUser, postId)` để tách bước kiểm cờ trước giao dịch và đẩy SSE sau commit.
+15. **Đọc `groupId` của bài viết:** `ContentWorkflowServiceImpl` gọi `PostServiceImpl.readGroupId(postId)` để xác định bài có thuộc nhóm hay không.
+16. **Kiểm tra công tắc `GROUP_ENABLED` (nhánh `groupId != null`):** `ContentWorkflowServiceImpl` gọi `FeatureSwitchService.requireOn(GROUP_ENABLED, currentUser)` (bỏ qua nếu `ADMIN`).
+17. **Mở giao dịch `TransactionTemplate` và gọi `PostServiceImpl.submit`:** `ContentWorkflowServiceImpl` mở giao dịch DB và ủy thác xử lý nghiệp vụ gửi bài cho `PostServiceImpl.submit(currentUser, postId)`.
+18. **Tải bản ghi `Post` ở trạng thái managed:** `PostServiceImpl` gọi `PostRepository.findById(postId)` để kiểm tra quyền tác giả, trạng thái `DRAFT`/`REJECTED` và điều kiện tiêu đề/nội dung/Topic.
+19. **Đánh giá lại chính sách nhóm tại thời điểm gửi:** `PostServiceImpl` gọi `GroupPostPolicyImpl.evaluate(authorId, post.groupId)` để bảo đảm tác giả vẫn là thành viên và nhóm chưa bị khóa/ẩn/xóa kể từ lúc lưu nháp (`SC-M03-004/E25`).
+20. **Đọc lại `Group` và `GroupMember` từ DB:** `GroupPostPolicyImpl` gọi `GroupRepository.findById(groupId)` và `GroupMemberRepository.findByGroupIdAndUserId(groupId, authorId)`.
+21. **Nhận thực thể `Group` và `GroupMember`:** Repository trả dữ liệu nhóm và tư cách thành viên hiện hành về `GroupPostPolicyImpl`.
+22. **Trả `GroupPostContext` mới nhất:** `GroupPostPolicyImpl` trả ngữ cảnh quyền nhóm hiện tại về cho `PostServiceImpl`.
+23. **Từ chối và rollback khi mất quyền đăng trong nhóm (nhánh `!ctx.canPost`):** Nếu tác giả vừa rời nhóm/bị kick (`E25`) hoặc nhóm vừa bị khóa/ẩn/xóa, `PostServiceImpl` ném `403`/`404` làm rollback giao dịch.
+24. **Xuất bản ngay trong nhóm (nhánh `ADMIN` miễn quét hoặc AI tắt, và `ctx.isOwner || !ctx.preApprovalOn`):** Sau khi kiểm hợp lệ 1–3 Topic và gọi `recordFeedback`, `PostServiceImpl` gọi `post.publish(null, now)` đặt `publishState = PUBLISHED`, ghi `publishedAt` và bật `needsEmbedding = true` (bao gồm `OWNER` và `ADMIN` là `OWNER` `E33`).
+25. **Trả `SubmitOutcome(PUBLISHED)` kèm ngữ cảnh nhóm và ẩn danh:** `PostServiceImpl` trả `SubmitOutcome(PUBLISHED, groupId, privacy, isAnonymous, firstPublish)` cho `ContentWorkflowServiceImpl`.
+26. **Lưu thông báo đăng bài và `@mention` (có lọc thành viên Private):** `ContentWorkflowServiceImpl` gọi `NotificationService` lưu `POST_PUBLISHED` cho tác giả và `MENTION` (chỉ gửi tới người được phép xem nhóm nếu nhóm Private).
+27. **Lọc và lưu thông báo `FOLLOWED_USER_NEW_POST` (nhánh `firstPublish && !post.isAnonymous`):** Với lần đăng đầu không ẩn danh (`BR-M11-16`), `ContentWorkflowServiceImpl` đọc `followerIds(authorId)`; nếu nhóm Private thì lọc qua `GroupQueryService.isMember` (`BR-M11-14`, `DEC-215`) rồi mới lưu thông báo.
+28. **Đưa thẳng vào hàng chờ duyệt nhóm (nhánh `ADMIN` hoặc AI tắt, `!ctx.isOwner && ctx.preApprovalOn` — `E24`, `E32`):** Dù `ADMIN` miễn quét AI, nếu không là `OWNER` trong nhóm bật duyệt trước (`FR-M11-12.06`), `PostServiceImpl` gọi `post.enterGroupReviewQueue(null)` đặt `publishState = PENDING` và `isAwaitingGroupReview = true`.
+29. **Trả `SubmitOutcome(QUEUED_GROUP_REVIEW)` về workflow:** `PostServiceImpl` báo kết quả bài đã vào hàng duyệt trước của nhóm.
+30. **Đánh dấu bài chờ quét AI bất đồng bộ (nhánh User/Mod khi `AI_MODERATION` bật — `E18–E23`, `E28–E29`):** `PostServiceImpl` gọi `post.markPendingScan(now)` giữ `publishState = PENDING` chưa gán hàng chờ để `PostScanJob` xử lý sau 5 giây.
+31. **Trả `SubmitOutcome(PENDING_SCAN)` về workflow:** `PostServiceImpl` báo bài đã sẵn sàng chờ quét AI.
+32. **Commit giao dịch và đẩy SSE thông báo sau commit (nhánh `outcome == PUBLISHED`):** `TransactionTemplate` commit `Post` và `Notification` vào DB; sau đó `ContentWorkflowServiceImpl` gọi `SseService.push` đẩy thông báo theo thời gian thực.
+33. **Phản hồi gửi bài nhóm thành công:** `ContentWorkflowServiceImpl` trả `200 OK SubmitPostResponse` về cho client.
+34. **Tiếp nhận lệnh sửa bài đã gửi trong nhóm (`PUT /api/v1/posts/{id}` — `FR-M11-10.08/09`):** `RequestGateFilter` chuyển request `PUT` tới `ContentWorkflowController.updatePost(currentUser, postId, request)`.
+35. **Gọi workflow cập nhật bài nhóm:** Controller ủy thác sang `ContentWorkflowServiceImpl.updatePost(currentUser, postId, draft)`.
+36. **Kiểm tra công tắc `GROUP_ENABLED` cho bài nhóm:** Nếu `groupId != null`, `ContentWorkflowServiceImpl` gọi `FeatureSwitchService.requireOn(GROUP_ENABLED, currentUser)` (ngoại lệ `ADMIN`).
+37. **Mở giao dịch `TransactionTemplate` và gọi `PostServiceImpl.update`:** `ContentWorkflowServiceImpl` ủy thác cho `PostServiceImpl.update(currentUser, postId, draft)`.
+38. **Kiểm tra quyền sửa bài cũ theo loại nhóm qua SPI:** `PostServiceImpl` gọi `GroupPostPolicyImpl.canEditOwnContent(authorId, post.groupId)` để phân biệt quy tắc rời nhóm Public (vẫn sửa được) với rời nhóm Private (cấm sửa) và nhóm bị khóa/ẩn.
+39. **Từ chối sửa bài (nhánh rời nhóm Private hoặc nhóm bị khóa/ẩn):** `GroupPostPolicyImpl` trả `false`; `PostServiceImpl` ném `404 NOT_FOUND` (rời nhóm Private hoặc nhóm ẩn) hay `403 GROUP_LOCKED` (nhóm khóa) làm rollback giao dịch.
+40. **Lưu lịch sử `PostRevision`, áp sửa và đặt quét lại (nhánh Public hoặc còn là thành viên Private):** `PostServiceImpl` lưu `PostRevision` (nếu `publishState != DRAFT`), gọi `applyEdit`, đồng bộ tệp/phân loại (`inactiveTagText`) và đặt `rescanRequestedAt` nếu `PUBLISHED && !isAdmin && AI_MODERATION` bật.
+41. **Phản hồi cập nhật bài nhóm thành công:** Giao dịch commit; `PostServiceImpl` trả `200 OK PostDraftResponse` về cho client.
 
-<!-- sequence-steps:end -->
+<!-- sequence-steps:authored:end -->
 
 ### 3.3. Tuần tự Server dùng chung — `PostScanJob` quét AI bất đồng bộ cho bài nhóm
 
@@ -614,62 +611,58 @@ sequenceDiagram
 
 [![Sơ đồ tuần tự Server dùng chung: PostScanJob quét AI bất đồng bộ](../M03_common/diagrams/common-post-scan-job-server-sequence.svg)](../M03_common/diagrams/common-post-scan-job-server-sequence.svg)
 
-<!-- sequence-steps:start -->
+<!-- sequence-steps:authored:start -->
 
-**Các bước theo số trên sơ đồ**
+**Thuyết minh các bước theo số trên sơ đồ**
 
-1. `PostScanJob (workflow, 5s)` → `PostScanServiceImpl (post)` — `pickTasks(BATCH)`
-2. `PostScanServiceImpl (post)` → `PostRepository` — `findPendingUnclaimedAndRescanRequested(BATCH)`
-3. `PostRepository` → `PostScanServiceImpl (post)` — `List~ScanTask~ (snapshot updatedAt / rescanRequestedAt, ảnh, poll, chữ)`
-4. `PostScanServiceImpl (post)` → `PostScanJob (workflow, 5s)` — `List~ScanTask~`
-5. `PostScanJob (workflow, 5s)` → `PostScanServiceImpl (post)` — `callAi(t)` · Nhánh `Với từng ScanTask t trong lô`
-   - Ngữ cảnh: `Bước gọi AI chạy NGOÀI giao dịch DB (không giữ connection pool)`
-6. `PostScanServiceImpl (post)` → `AiServiceImpl (ai)` — `scan(scanInput, AiSubject.post(t.postId))`
-7. `AiServiceImpl (ai)` → `PostScanServiceImpl (post)` — `ModerationResult(AI_OFF) (không ghi AiDecisionLog)` · Nhánh `Với từng ScanTask t trong lô` → `AI_ENABLED hoặc AI_MODERATION đang tắt`
-8. `AiServiceImpl (ai)` → `OpenAI Moderation API` — `POST /v1/moderations (timeout 5s)` · Nhánh `Với từng ScanTask t trong lô` → `AI đang bật`
-9. `AiServiceImpl (ai)` → `AiServiceImpl (ai)` — `chờ 2 giây (FR-M13-01.05)` · Nhánh `Với từng ScanTask t trong lô` → `AI đang bật` → `Lần 1 lỗi mạng / timeout / 5xx`
-10. `AiServiceImpl (ai)` → `OpenAI Moderation API` — `POST /v1/moderations (thử lại đúng 1 lần, timeout 5s)`
-11. `OpenAI Moderation API` → `AiServiceImpl (ai)` — `4 điểm nhóm vi phạm hoặc lỗi` · Nhánh `Với từng ScanTask t trong lô` → `AI đang bật`
-12. `AiServiceImpl (ai)` → `AiServiceImpl (ai)` — `tính maxScore, ViolationCategory, ScoreBand, lưu 1 AiDecisionLog`
-13. `AiServiceImpl (ai)` → `PostScanServiceImpl (post)` — `ModerationResult(SCORED | FAILED, score, category, band)`
-14. `PostScanServiceImpl (post)` → `PostScanJob (workflow, 5s)` — `ScanCall` · Nhánh `Với từng ScanTask t trong lô`
-15. `PostScanJob (workflow, 5s)` → `ContentWorkflowServiceImpl` — `applyScan(t, call) [TransactionTemplate]`
-   - Ngữ cảnh: `Mở giao dịch DB riêng qua TransactionTemplate.execute`
-16. `ContentWorkflowServiceImpl` → `PostScanServiceImpl (post)` — `apply(t, call)`
-17. `PostScanServiceImpl (post)` → `PostRepository` — `findById(t.postId)`
-18. `PostRepository` → `PostScanServiceImpl (post)` — `Optional~Post~ (managed)`
-19. `PostScanServiceImpl (post)` → `ContentWorkflowServiceImpl` — `ScanApplied.SKIPPED (bỏ kết quả cũ, không ghi đè)` · Nhánh `Với từng ScanTask t trong lô` → `Trạng thái / mốc đã đổi (xóa mềm, sửa tiếp, đã xử lý)`
-20. `PostScanServiceImpl (post)` → `GroupPostPolicy (SPI)` — `evaluate(post.authorId, post.groupId)` · Nhánh `Với từng ScanTask t trong lô` → `Khớp snapshot — Nhánh NEW_SUBMISSION (PENDING chưa vào hàng chờ)` → `post.groupId != null`
-21. `GroupPostPolicy (SPI)` → `PostScanServiceImpl (post)` — `GroupPostContext {canPost, isOwner, preApprovalOn, privacy}`
-22. `PostScanServiceImpl (post)` → `Post (entity)` — `markAiRejected(score, category, now)` · Nhánh `Với từng ScanTask t trong lô` → `Khớp snapshot — Nhánh NEW_SUBMISSION (PENDING chưa vào hàng chờ)` → `band == HIGH (score >= 0.9)`
-23. `PostScanServiceImpl (post)` → `ContentWorkflowServiceImpl` — `ScanApplied(REJECTED_BY_AI, finding)`
-24. `ContentWorkflowServiceImpl` → `AiFindingsService (administration)` — `apply(finding)`
-25. `AiFindingsService (administration)` → `ContentWorkflowServiceImpl` — `FindingApplied {aiWarningIssued, banRequested}`
-26. `ContentWorkflowServiceImpl` → `NotificationService` — `notify(authorId, POST_REJECTED hoặc thông báo gộp DEC-198)`
-27. `PostScanServiceImpl (post)` → `Post (entity)` — `enterSystemReviewQueue(scoreOrNull)` · Nhánh `Với từng ScanTask t trong lô` → `Khớp snapshot — Nhánh NEW_SUBMISSION (PENDING chưa vào hàng chờ)` → `band == SUSPICIOUS (0.5..0.9) hoặc FAILED hoặc AI_OFF` → `Ngoài nhóm hoặc Owner nhóm`
-28. `PostScanServiceImpl (post)` → `Post (entity)` — `enterGroupReviewQueue(scoreOrNull)` · Nhánh `Với từng ScanTask t trong lô` → `Khớp snapshot — Nhánh NEW_SUBMISSION (PENDING chưa vào hàng chờ)` → `band == SUSPICIOUS (0.5..0.9) hoặc FAILED hoặc AI_OFF` → `Thành viên khác Owner trong nhóm`
-29. `PostScanServiceImpl (post)` → `ContentWorkflowServiceImpl` — `ScanApplied(QUEUED_FOR_REVIEW)` · Nhánh `Với từng ScanTask t trong lô` → `Khớp snapshot — Nhánh NEW_SUBMISSION (PENDING chưa vào hàng chờ)` → `band == SUSPICIOUS (0.5..0.9) hoặc FAILED hoặc AI_OFF`
-30. `PostScanServiceImpl (post)` → `Post (entity)` — `enterGroupReviewQueue(score)` · Nhánh `Với từng ScanTask t trong lô` → `Khớp snapshot — Nhánh NEW_SUBMISSION (PENDING chưa vào hàng chờ)` → `band == CLEAN (score < 0.5)` → `Thành viên khác Owner trong nhóm và preApprovalOn == true`
-31. `PostScanServiceImpl (post)` → `ContentWorkflowServiceImpl` — `ScanApplied(QUEUED_FOR_GROUP_REVIEW)`
-32. `PostScanServiceImpl (post)` → `Post (entity)` — `publish(score, now) (đặt publishedAt lần đầu, needsEmbedding=true)` · Nhánh `Với từng ScanTask t trong lô` → `Khớp snapshot — Nhánh NEW_SUBMISSION (PENDING chưa vào hàng chờ)` → `band == CLEAN (score < 0.5)` → `Đủ điều kiện xuất bản (ngoài nhóm / Owner / nhóm không duyệt trước)`
-33. `PostScanServiceImpl (post)` → `ContentWorkflowServiceImpl` — `ScanApplied(PUBLISHED, firstPublish)`
-34. `ContentWorkflowServiceImpl` → `NotificationService` — `notify(authorId, POST_PUBLISHED) và notify MENTIONS (DEC-153)`
-35. `ContentWorkflowServiceImpl` → `InteractionQueryService` — `followerIds(authorId)` · Nhánh `Với từng ScanTask t trong lô` → `Khớp snapshot — Nhánh NEW_SUBMISSION (PENDING chưa vào hàng chờ)` → `band == CLEAN (score < 0.5)` → `Đủ điều kiện xuất bản (ngoài nhóm / Owner / nhóm không duyệt trước)` → `firstPublish && !post.isAnonymous`
-36. `InteractionQueryService` → `ContentWorkflowServiceImpl` — `Set~Long~ followerIds`
-37. `ContentWorkflowServiceImpl` → `NotificationService` — `notify FOLLOWED_USER_NEW_POST (lọc quyền xem Private)`
-38. `PostScanServiceImpl (post)` → `Post (entity)` — `clearRescanRequest()` · Nhánh `Với từng ScanTask t trong lô` → `Khớp snapshot — Nhánh RESCAN (PUBLISHED có rescan_requested_at)`
-39. `PostScanServiceImpl (post)` → `Post (entity)` — `markFlagged(score)` · Nhánh `Với từng ScanTask t trong lô` → `Khớp snapshot — Nhánh RESCAN (PUBLISHED có rescan_requested_at)` → `score >= 0.5 (kể cả >= 0.9, BR-M03-26)`
-40. `PostScanServiceImpl (post)` → `ContentWorkflowServiceImpl` — `ScanApplied(FLAGGED, finding)`
-41. `ContentWorkflowServiceImpl` → `AiFindingsService (administration)` — `apply(finding) (thêm mục AI vào ReportCase OPEN)`
-42. `PostScanServiceImpl (post)` → `ContentWorkflowServiceImpl` — `ScanApplied(KEPT_PUBLISHED)` · Nhánh `Với từng ScanTask t trong lô` → `Khớp snapshot — Nhánh RESCAN (PUBLISHED có rescan_requested_at)` → `score < 0.5 hoặc FAILED hoặc AI_OFF`
-43. `ContentWorkflowServiceImpl` → `PostScanJob (workflow, 5s)` — `ScanApplied` · Nhánh `Với từng ScanTask t trong lô`
-   - Ngữ cảnh: `TransactionTemplate commit -> flush Post, ReportCase, Warning, Notification`
-44. `PostScanJob (workflow, 5s)` → `ContentWorkflowServiceImpl` — `pushScanCompleted(applied)` · Nhánh `Với từng ScanTask t trong lô` → `applied != SKIPPED`
-   - Ngữ cảnh: `Gọi SAU COMMIT — ngoài giao dịch DB`
-45. `ContentWorkflowServiceImpl` → `SseService (common)` — `push(authorId, "post.scan-completed", {postId, publishState, modState, outcome})`
-46. `ContentWorkflowServiceImpl` → `SseService (common)` — `push("notification.created" / "notification.unread-count" cho thông báo vừa lưu)`
+1. **Nhặt lô bài viết chờ quét và cần quét lại:** Theo chu kỳ 5 giây (`@Scheduled(fixedDelay = 5_000)`), `PostScanJob` gọi `PostScanServiceImpl.pickTasks(BATCH)` mà không kiểm cờ `GROUP_ENABLED` để các bài nhóm đã gửi không bị treo mãi ở `PENDING` (`IMP-G01`).
+2. **Truy vấn bài chờ quét và bài cần quét lại:** `PostScanServiceImpl` gọi `PostRepository.findPendingUnclaimedAndRescanRequested(BATCH)` đọc các bài `PENDING` chưa vào hàng chờ và các bài `PUBLISHED` có `rescan_requested_at IS NOT NULL`.
+3. **Đóng gói snapshot dữ liệu quét:** `PostRepository` trả dữ liệu tạo `List<ScanTask>` mang mốc `updatedAt`/`rescanRequestedAt`, tiêu đề, văn bản thuần, poll và URL ảnh (bỏ qua tài liệu).
+4. **Trả lô `ScanTask` về job:** `PostScanServiceImpl` trả danh sách tác vụ cho `PostScanJob` duyệt tuần tự từng bài `t`.
+5. **Bắt đầu bước gọi AI ngoài giao dịch DB (vòng lặp từng `ScanTask t`):** `PostScanJob` gọi `PostScanServiceImpl.callAi(t)` ngoài giao dịch để không giữ connection DB khi gọi OpenAI.
+6. **Gửi nội dung tới cổng kiểm duyệt AI:** `PostScanServiceImpl` gọi `AiServiceImpl.scan(scanInput, AiSubject.post(t.postId))`.
+7. **Phản hồi khi công tắc AI tắt (nhánh `AI_ENABLED` hoặc `AI_MODERATION` tắt):** `AiServiceImpl` trả `ModerationResult(AI_OFF)` mà không gọi OpenAI và không ghi `AiDecisionLog`.
+8. **Gọi OpenAI Moderation lần 1 (nhánh AI đang bật):** `AiServiceImpl` gửi `POST /v1/moderations` với timeout 5 giây.
+9. **Chờ 2 giây trước khi thử lại (nhánh lần 1 gặp lỗi mạng/timeout/5xx):** `AiServiceImpl` ngủ đúng 2 giây theo `FR-M13-01.05`.
+10. **Thử lại gọi OpenAI đúng 1 lần:** `AiServiceImpl` gửi lại `POST /v1/moderations` với timeout 5 giây.
+11. **Nhận 4 điểm nhóm vi phạm hoặc lỗi từ OpenAI:** `OpenAI Moderation API` trả kết quả chấm điểm (hoặc báo lỗi nếu cả hai lần thất bại) về `AiServiceImpl`.
+12. **Tính điểm tối đa và lưu đúng 1 `AiDecisionLog`:** `AiServiceImpl` tính `maxScore`, `ViolationCategory`, `ScoreBand` và ghi duy nhất 1 bản ghi `AiDecisionLog` cho cả lần thử lại (`BR-M13-21`).
+13. **Trả `ModerationResult` về dịch vụ quét:** `AiServiceImpl` trả `ModerationResult(SCORED | FAILED, score, category, band)` về `PostScanServiceImpl`.
+14. **Trả gói `ScanCall` về job:** `PostScanServiceImpl` trả `ScanCall` về cho `PostScanJob`.
+15. **Mở giao dịch DB riêng qua `TransactionTemplate`:** `PostScanJob` gọi `ContentWorkflowServiceImpl.applyScan(t, call)` để áp kết quả nguyên tử trong một giao dịch duy nhất.
+16. **Ủy thác áp kết quả quét lên thực thể `Post`:** `ContentWorkflowServiceImpl` gọi `PostScanServiceImpl.apply(t, call)`.
+17. **Đọc lại bản ghi `Post` mới nhất từ DB:** `PostScanServiceImpl` gọi `PostRepository.findById(t.postId)` để kiểm tra trạng thái lạc quan.
+18. **Nhận entity `Post` managed:** `PostRepository` trả `Optional<Post>` đã được Hibernate hydrate.
+19. **Bỏ qua kết quả cũ nếu bài đã thay đổi (nhánh trạng thái/mốc đã đổi):** Nếu bài bị xóa mềm hoặc đã sửa tiếp, `PostScanServiceImpl` trả `ScanApplied.SKIPPED` không ghi đè dữ liệu mới.
+20. **Đánh giá lại chính sách nhóm qua SPI (nhánh `NEW_SUBMISSION`, `post.groupId != null`):** Trọng tâm của biến thể nhóm — `PostScanServiceImpl` gọi `GroupPostPolicy.evaluate(post.authorId, post.groupId)` để biết `canPost`, `isOwner`, `preApprovalOn` và `privacy` (nếu `!canPost` do nhóm vừa khóa/xóa thì thu hồi an toàn về `DRAFT`, `IMP-G05`).
+21. **Nhận ngữ cảnh `GroupPostContext`:** `GroupPostPolicy` trả về `{ canPost, isOwner, preApprovalOn, privacy }` làm căn cứ định tuyến ma trận M11.
+22. **Từ chối bài vi phạm nặng (nhánh `NEW_SUBMISSION`, `band == HIGH`, `score >= 0.9` — `E23`):** Áp dụng cho cả thành viên lẫn `OWNER`; `PostScanServiceImpl` gọi `post.markAiRejected(score, category, now)` đặt `publishState = REJECTED`, lưu `violationCategory` và `rejectedAt`.
+23. **Trả `ScanApplied(REJECTED_BY_AI, finding)` về workflow:** `PostScanServiceImpl` chuyển `finding` về `ContentWorkflowServiceImpl`.
+24. **Áp dụng hậu quả kiểm duyệt AI:** `ContentWorkflowServiceImpl` gọi `AiFindingsService.apply(finding)` để phát cảnh cáo AI (hoặc đánh dấu `BAN_REQUIRED` / mục AI cho Admin).
+25. **Nhận kết quả áp dụng cảnh cáo:** `AiFindingsService` trả về `FindingApplied { aiWarningIssued, banRequested }`.
+26. **Lưu thông báo từ chối cho tác giả:** `ContentWorkflowServiceImpl` gọi `NotificationService.notify(...)` lưu `POST_REJECTED` hoặc thông báo gộp `DEC-198` (trên UI bài bị AI từ chối có cả nút "Sửa bài" và "Khiếu nại", khác bài bị quản trị nhóm từ chối — `IMP-G06`).
+27. **Đưa bài `OWNER` nghi ngờ/lỗi vào hàng chờ Mod hệ thống (nhánh `SUSPICIOUS` `[0.5, 0.9)` hoặc `FAILED`/`AI_OFF`, `OWNER` nhóm — `E21`, `E29`):** Để tránh `OWNER` tự duyệt bài nghi ngờ của mình (`FR-M11-12.18`), `PostScanServiceImpl` gọi `post.enterSystemReviewQueue(scoreOrNull)` bật `isInReviewQueue = true`.
+28. **Đưa bài thành viên nghi ngờ/lỗi vào hàng chờ nhóm (nhánh `SUSPICIOUS`/`FAILED`/`AI_OFF`, thành viên khác `OWNER` — `E20`, `E28`):** `PostScanServiceImpl` gọi `post.enterGroupReviewQueue(scoreOrNull)` bật `isAwaitingGroupReview = true` ngay cả khi nhóm tắt duyệt trước (`FR-M11-12.15`).
+29. **Trả `ScanApplied(QUEUED_FOR_REVIEW)` về workflow:** `PostScanServiceImpl` báo bài đã được đưa vào đúng hàng chờ.
+30. **Chuyển vào hàng duyệt trước của nhóm (nhánh `CLEAN` `< 0.5`, thành viên khác `OWNER` khi `preApprovalOn == true` — `E18`):** Dù nội dung sạch, bài vẫn cần quản trị nhóm phê duyệt nên `PostScanServiceImpl` gọi `post.enterGroupReviewQueue(score)`.
+31. **Trả `ScanApplied(QUEUED_FOR_GROUP_REVIEW)` về workflow:** `PostScanServiceImpl` báo bài đang chờ quản trị nhóm duyệt.
+32. **Xuất bản bài trong nhóm (nhánh `CLEAN` `< 0.5`, `OWNER` `E22` hoặc nhóm tắt duyệt trước `E19`):** `PostScanServiceImpl` gọi `post.publish(score, now)` đặt `publishState = PUBLISHED`, ghi `publishedAt` lần đầu và bật `needsEmbedding = true`.
+33. **Trả `ScanApplied(PUBLISHED, firstPublish)` về workflow:** `PostScanServiceImpl` báo kết quả xuất bản về `ContentWorkflowServiceImpl`.
+34. **Lưu thông báo xuất bản và `@mention`:** `ContentWorkflowServiceImpl` gọi `NotificationService.notify(...)` lưu `POST_PUBLISHED` và `MENTION` (lọc người có quyền xem nhóm nếu Private).
+35. **Lấy danh sách follower (nhánh `firstPublish && !post.isAnonymous`):** Bỏ qua hoàn toàn nếu bài đăng ẩn danh (`IMP-G04`); ngược lại gọi `InteractionQueryService.followerIds(authorId)`.
+36. **Nhận tập `followerIds`:** `InteractionQueryService` trả `Set<Long> followerIds` về `ContentWorkflowServiceImpl`.
+37. **Lọc thành viên Private và lưu thông báo `FOLLOWED_USER_NEW_POST`:** Với nhóm Private, `ContentWorkflowServiceImpl` lọc giữ các follower đang là thành viên nhóm (`IMP-G03`, `DEC-215`) rồi mới lưu thông báo `FOLLOWED_USER_NEW_POST`.
+38. **Xóa cờ yêu cầu quét lại (nhánh `RESCAN` bài nhóm đã sửa):** `PostScanServiceImpl` gọi `post.clearRescanRequest()` xóa `rescan_requested_at`.
+39. **Gắn cờ bài viết khi quét lại có điểm `>= 0.5` (kể cả `>= 0.9`, `BR-M03-26`):** `PostScanServiceImpl` gọi `post.markFlagged(score)` đặt `modState = FLAGGED`, giữ nguyên `publishState = PUBLISHED`.
+40. **Trả `ScanApplied(FLAGGED, finding)` về workflow:** `PostScanServiceImpl` trả kết quả gắn cờ cho `ContentWorkflowServiceImpl`.
+41. **Đưa mục AI vào vụ việc `ReportCase` mở:** `ContentWorkflowServiceImpl` gọi `AiFindingsService.apply(finding)` để thêm mục AI vào `ReportCase` `OPEN`.
+42. **Giữ nguyên trạng thái đang đăng (nhánh `RESCAN`, điểm `< 0.5` hoặc `FAILED`/`AI_OFF`):** `PostScanServiceImpl` trả `ScanApplied(KEPT_PUBLISHED)` mà không đổi trạng thái.
+43. **Commit giao dịch và trả `ScanApplied` về job:** `TransactionTemplate` commit toàn bộ `Post`, `ReportCase`, `Warning` và `Notification` vào DB rồi trả `ScanApplied` cho `PostScanJob`.
+44. **Gọi đẩy SSE sau commit (nhánh `applied != SKIPPED`):** Ngoài giao dịch DB, `PostScanJob` gọi `ContentWorkflowServiceImpl.pushScanCompleted(applied)`.
+45. **Đẩy sự kiện `post.scan-completed` tới trình duyệt tác giả:** `ContentWorkflowServiceImpl` gọi `SseService.push(authorId, "post.scan-completed", { postId, publishState, modState, outcome })` để `PostDetailPage` tự động làm mới ngay.
+46. **Đẩy sự kiện thông báo theo thời gian thực:** `ContentWorkflowServiceImpl` gọi `SseService.push(...)` gửi `notification.created` và `notification.unread-count` cho các người nhận có thông báo vừa lưu.
 
-<!-- sequence-steps:end -->
+<!-- sequence-steps:authored:end -->
 
 ---
 

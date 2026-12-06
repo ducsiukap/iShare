@@ -820,84 +820,80 @@ sequenceDiagram
 
 ![Sơ đồ tuần tự phía Client — M04 Bình luận và trả lời bình luận](diagrams/comment-client-sequence.svg)
 
-<!-- sequence-steps:start -->
+<!-- sequence-steps:authored:start -->
 
-**Các bước theo số trên sơ đồ**
+**Thuyết minh các bước theo số trên sơ đồ**
 
-1. `Actor (Guest / User / Mod-Admin)` → `PostDetailPage / CommentReviewPage` — `Mở /p/:id (hoặc đổi sắp xếp Top / Mới nhất / Cũ nhất)`
-   - Ngữ cảnh: `1. Mở khu bình luận và sắp xếp (SC-M04-001)`
-2. `PostDetailPage / CommentReviewPage` → `CommentSection` — `Truyền postId, commentCount, lockLevel, commentPermission`
-3. `CommentSection` → `PostApi (features/post/api.ts)` — `getComments(postId, sort, cursor)`
-4. `PostApi (features/post/api.ts)` → `apiFetch (shared/api.ts)` — `apiFetch("/posts/{id}/comments", GET, query)`
-5. `apiFetch (shared/api.ts)` → `Server (/api/v1)` — `GET /api/v1/posts/{id}/comments?sort=TOP&cursor=`
-6. `Server (/api/v1)` → `apiFetch (shared/api.ts)` — `401 ProblemDetail(code="TOKEN_EXPIRED")` · Nhánh `401 TOKEN_EXPIRED`
-7. `apiFetch (shared/api.ts)` → `Server (/api/v1)` — `POST /api/v1/auth/refresh (cookie ISHARE_RT, navigator.locks)`
-8. `Server (/api/v1)` → `apiFetch (shared/api.ts)` — `200 AuthResponse(accessToken mới)` · Nhánh `401 TOKEN_EXPIRED` → `Refresh thành công`
-9. `apiFetch (shared/api.ts)` → `Server (/api/v1)` — `Gửi lại GET /api/v1/posts/{id}/comments`
-10. `apiFetch (shared/api.ts)` → `AppGate` — `emitGlobal(ApiError(401, "UNAUTHENTICATED"))` · Nhánh `401 TOKEN_EXPIRED` → `Refresh thất bại`
-11. `AppGate` → `Actor (Guest / User / Mod-Admin)` — `Xóa phiên, chuyển /login?next=/p/:id`
-12. `Server (/api/v1)` → `apiFetch (shared/api.ts)` — `200 CursorPage~CommentView~` · Nhánh `200 OK`
-13. `apiFetch (shared/api.ts)` → `PostApi (features/post/api.ts)` — `CursorPage~CommentView~`
-14. `PostApi (features/post/api.ts)` → `CommentSection` — `Cập nhật cache ["post","comments",postId,sort]`
-15. `CommentSection` → `Actor (Guest / User / Mod-Admin)` — `Hiển thị luồng 2 cấp, trích dẫn 1 dòng, [Bình luận đã bị xóa], hoặc EmptyState`
-16. `Server (/api/v1)` → `apiFetch (shared/api.ts)` — `4xx/503 ProblemDetail(code)` · Nhánh `404 NOT_FOUND / 403 FEATURE_DISABLED / 503 MAINTENANCE`
-17. `apiFetch (shared/api.ts)` → `AppGate` — `emitGlobal nếu mã toàn cục (MAINTENANCE / ACCOUNT_BANNED)`
-18. `CommentSection` → `Actor (Guest / User / Mod-Admin)` — `SCR-SHARED-04 hoặc ErrorState / MaintenancePage`
-19. `Actor (Guest / User / Mod-Admin)` → `CommentSection` — `Nhập vào ô gốc hoặc bấm "Trả lời" trên bình luận đích`
-   - Ngữ cảnh: `2. Viết bình luận gốc hoặc Trả lời 2 cấp (SC-M04-002, SC-M04-003)`
-20. `CommentSection` → `Actor (Guest / User / Mod-Admin)` — `Mở hộp lời mời đăng nhập (không tự chuyển trang)` · Nhánh `Guest bấm "Trả lời"`
-21. `CommentSection` → `CommentComposer` — `Mở/kích hoạt composer (mode="comment" hoặc mode="reply", replyTo)` · Nhánh `User đã đăng nhập đủ quyền`
-22. `Actor (Guest / User / Mod-Admin)` → `CommentComposer` — `Gõ nội dung (7 định dạng BR-M04-01) và bấm "Gửi"`
-23. `CommentComposer` → `CommentComposer` — `countVisibleWords(plainText) (không tính dòng trích tự động)`
-24. `CommentComposer` → `Actor (Guest / User / Mod-Admin)` — `Hiện bộ đếm đỏ (1.001/1.000 từ) + lỗi tại chỗ, giữ nguyên chữ` · Nhánh `User đã đăng nhập đủ quyền` → `Rỗng hoặc > 1.000 từ`
-25. `CommentComposer` → `CommentSection` — `onSubmit(contentJson)` · Nhánh `User đã đăng nhập đủ quyền` → `Hợp lệ <= 1.000 từ`
-26. `CommentSection` → `PostApi (features/post/api.ts)` — `createComment(postId, { replyToCommentId, content })`
-27. `PostApi (features/post/api.ts)` → `apiFetch (shared/api.ts)` — `apiFetch("/posts/{id}/comments", POST, body)`
-28. `apiFetch (shared/api.ts)` → `Server (/api/v1)` — `POST /api/v1/posts/{id}/comments`
-29. `Server (/api/v1)` → `apiFetch (shared/api.ts)` — `201 CommentCreatedResponse(comment, commentCount)` · Nhánh `User đã đăng nhập đủ quyền` → `Hợp lệ <= 1.000 từ` → `201 Created`
-30. `apiFetch (shared/api.ts)` → `PostApi (features/post/api.ts)` — `CommentCreatedResponse`
-31. `PostApi (features/post/api.ts)` → `CommentSection` — `Invalidate ["post","comments",postId] và ["post","detail",postId]`
-32. `CommentSection` → `CommentComposer` — `Xóa rỗng contentJson, đóng replyingTo`
-33. `CommentSection` → `Actor (Guest / User / Mod-Admin)` — `Hiện bình luận mới ngay ở trạng thái Bình thường + cập nhật số đếm`
-34. `Server (/api/v1)` → `apiFetch (shared/api.ts)` — `4xx ProblemDetail(code, errors[])` · Nhánh `User đã đăng nhập đủ quyền` → `Hợp lệ <= 1.000 từ` → `400 VALIDATION_FAILED / 403 POST_LOCKED / 403 COMMENTING_RESTRICTED / 409 CONFLICT`
-35. `apiFetch (shared/api.ts)` → `CommentSection` — `Ném ApiError`
-36. `CommentSection` → `CommentComposer` — `Giữ nguyên contentJson, hiển thị lỗi tại chỗ (và làm mới bài nếu khóa/xung đột)`
-37. `Server (/api/v1)` → `apiFetch (shared/api.ts)` — `401 ProblemDetail(code="UNAUTHENTICATED")` · Nhánh `User đã đăng nhập đủ quyền` → `Hợp lệ <= 1.000 từ` → `401 UNAUTHENTICATED (phiên bị thu hồi giữa lúc soạn)`
-38. `apiFetch (shared/api.ts)` → `AppGate` — `emitGlobal(UNAUTHENTICATED cho mutation)`
-39. `AppGate` → `Actor (Guest / User / Mod-Admin)` — `Mở hộp đăng nhập, giữ nguyên bản nháp đang soạn`
-40. `Server (/api/v1)` → `apiFetch (shared/api.ts)` — `Lỗi mạng / 500 ProblemDetail` · Nhánh `User đã đăng nhập đủ quyền` → `Hợp lệ <= 1.000 từ` → `Lỗi mạng NETWORK_ERROR hoặc 500`
-41. `apiFetch (shared/api.ts)` → `CommentSection` — `Ném ApiError`
-42. `CommentSection` → `CommentComposer` — `Giữ nguyên bản nháp, hiện Toast danger (không tự suy ra rollback)`
-43. `Actor (Guest / User / Mod-Admin)` → `CommentSection` — `Mở menu "..." trên bình luận của mình → chọn "Sửa bình luận"`
-   - Ngữ cảnh: `3. Sửa inline và Xóa trực tiếp bình luận của mình (SC-M04-004, SC-M04-005)`
-44. `CommentSection` → `CommentComposer` — `Chuyển mục sang mode="edit", nạp initialContent`
-45. `Actor (Guest / User / Mod-Admin)` → `CommentComposer` — `Sửa chữ <= 1.000 từ và bấm "Lưu"`
-46. `CommentComposer` → `PostApi (features/post/api.ts)` — `editComment(commentId, { content })`
-47. `PostApi (features/post/api.ts)` → `apiFetch (shared/api.ts)` — `apiFetch("/comments/{id}", PATCH, body)`
-48. `apiFetch (shared/api.ts)` → `Server (/api/v1)` — `PATCH /api/v1/comments/{id}`
-49. `Server (/api/v1)` → `apiFetch (shared/api.ts)` — `200 CommentView(edited=true, editedAt)` · Nhánh `200 OK`
-50. `apiFetch (shared/api.ts)` → `CommentSection` — `Đóng mode="edit", cập nhật nội dung + nhãn "(đã chỉnh sửa)"`
-51. `Server (/api/v1)` → `apiFetch (shared/api.ts)` — `4xx ProblemDetail(code)` · Nhánh `400 / 403 / 409`
-52. `apiFetch (shared/api.ts)` → `CommentComposer` — `Giữ nguyên bản đang sửa, hiển thị lỗi tại chỗ`
-53. `Actor (Guest / User / Mod-Admin)` → `CommentSection` — `Mở menu "..." trên bình luận của mình → chọn "Xóa bình luận" (không hỏi lại)`
-54. `CommentSection` → `PostApi (features/post/api.ts)` — `deleteComment(commentId)`
-55. `PostApi (features/post/api.ts)` → `apiFetch (shared/api.ts)` — `apiFetch("/comments/{id}", DELETE)`
-56. `apiFetch (shared/api.ts)` → `Server (/api/v1)` — `DELETE /api/v1/comments/{id}`
-57. `Server (/api/v1)` → `apiFetch (shared/api.ts)` — `200 CommentDeletedResponse(retainedAsPlaceholder, rootPlaceholderRemoved, commentCount)` · Nhánh `200 OK`
-58. `apiFetch (shared/api.ts)` → `CommentSection` — `Invalidate comments + post detail, hiện [Bình luận đã bị xóa] hoặc bỏ khỏi luồng`
-59. `Server (/api/v1)` → `apiFetch (shared/api.ts)` — `4xx ProblemDetail(code)` · Nhánh `403 / 409`
-60. `apiFetch (shared/api.ts)` → `CommentSection` — `Hiện Toast lỗi và đồng bộ lại danh sách`
-61. `Actor (Guest / User / Mod-Admin)` → `PostDetailPage / CommentReviewPage` — `Mở /c/:id từ thông báo xử lý hoặc khiếu nại`
-   - Ngữ cảnh: `4. Tác giả xem lại chỉ đọc bình luận đã bị xử lý (SC-M04-006)`
-62. `PostDetailPage / CommentReviewPage` → `PostApi (features/post/api.ts)` — `getCommentForReview(commentId)`
-63. `PostApi (features/post/api.ts)` → `apiFetch (shared/api.ts)` — `apiFetch("/comments/{id}", GET)`
-64. `apiFetch (shared/api.ts)` → `Server (/api/v1)` — `GET /api/v1/comments/{id}`
-65. `Server (/api/v1)` → `apiFetch (shared/api.ts)` — `200 CommentAuthorReviewView(chỉ đọc, không có dữ liệu người báo cáo)` · Nhánh `200 OK`
-66. `apiFetch (shared/api.ts)` → `PostDetailPage / CommentReviewPage` — `Hiển thị SCR-M04-02 (Bị ẩn / Đã xóa + lý do được phép + nội dung chỉ đọc)`
-67. `Server (/api/v1)` → `apiFetch (shared/api.ts)` — `403/404 ProblemDetail` · Nhánh `403 FORBIDDEN / 404 NOT_FOUND`
-68. `apiFetch (shared/api.ts)` → `PostDetailPage / CommentReviewPage` — `Hiển thị SCR-M04-02--forbidden ("Bạn không xem được nội dung này")`
+1. **Mở chi tiết bài viết hoặc đổi tiêu chí sắp xếp (`SC-M04-001`):** Người xem (Guest, User hoặc Mod/Admin) mở trang `/p/:id` trên `PostDetailPage` (mặc định `sort = TOP`) hoặc đổi tiêu chí trên `SegmentedControl` sang `Mới nhất` (`NEWEST`) hay `Cũ nhất` (`OLDEST`).
+2. **Truyền ngữ cảnh bài viết xuống khu bình luận:** `PostDetailPage` truyền `postId`, `commentCount`, `lockLevel` và `commentPermission` xuống `CommentSection` để khu bình luận biết hiển thị ô soạn bình thường, thông báo khóa bài, lời mời đăng nhập cho Guest hay cảnh báo hạn chế `HEAVY`.
+3. **Kích hoạt phép đọc luồng bình luận:** `CommentSection` gọi `PostApi.getComments(postId, sort, cursor)` thông qua hook React Query theo khóa `["post", "comments", postId, sort]` để tải trang bình luận gốc và các trả lời cấp 2 tương ứng.
+4. **Ủy thác lớp gọi HTTP dùng chung:** `PostApi` chuyển yêu cầu `GET /posts/{id}/comments` kèm tham số `sort` và `cursor` xuống `apiFetch` (`shared/api.ts`) để gắn header `Authorization: Bearer` (nếu đã đăng nhập) và áp dụng cơ chế xử lý lỗi thống nhất.
+5. **Gửi request đọc danh sách bình luận lên máy chủ:** `apiFetch` phát yêu cầu `GET /api/v1/posts/{id}/comments?sort=TOP&cursor=` tới `Server`.
+6. *(Nhánh `401 TOKEN_EXPIRED`)* Nếu access token hiện tại đã hết hạn 1 giờ, `Server` trả `401` kèm `ProblemDetail(code="TOKEN_EXPIRED")`.
+7. *(Nhánh `401 TOKEN_EXPIRED`)* `apiFetch` tự động gọi `POST /api/v1/auth/refresh` (kèm cookie `ISHARE_RT`, đồng bộ đa tab bằng khóa `navigator.locks("ishare-refresh")`) để xin access token mới mà không làm gián đoạn trải nghiệm người xem.
+8. *(Nhánh `Refresh thành công`)* `Server` trả `200 AuthResponse` chứa `accessToken` mới để `AuthStore` lưu vào bộ nhớ RAM của tab.
+9. *(Nhánh `Refresh thành công`)* `apiFetch` tự động gửi lại đúng request `GET /api/v1/posts/{id}/comments` với token mới vừa làm mới.
+10. *(Nhánh `Refresh thất bại`)* Nếu refresh token đã hết hạn hoặc bị thu hồi, `apiFetch` phát sự kiện lỗi toàn cục `emitGlobal(ApiError(401, "UNAUTHENTICATED"))` sang `AppGate`.
+11. *(Nhánh `Refresh thất bại`)* `AppGate` xóa trạng thái phiên hiện tại và chuyển hướng người dùng sang `/login?next=/p/:id` để đăng nhập lại.
+12. *(Nhánh `200 OK`)* Khi yêu cầu đọc thành công, `Server` trả `200 OK` kèm JSON `CursorPage<CommentView>` gồm các mục bình luận gốc (kèm mảng `replies` cấp 2, cờ `placeholder`, thông tin `repliedTo`) và `nextCursor` cho nút tải thêm.
+13. *(Nhánh `200 OK`)* `apiFetch` giải mã JSON phản hồi thành đối tượng `CursorPage<CommentView>` trả về cho `PostApi`.
+14. *(Nhánh `200 OK`)* `PostApi` cập nhật cache React Query `["post", "comments", postId, sort]` và đẩy dữ liệu xuống `CommentSection`.
+15. *(Nhánh `200 OK`)* `CommentSection` render luồng thảo luận 2 cấp gồm thân bình luận, dòng trích dẫn 1 dòng (hoặc `"trả lời [bình luận đã bị xóa]"`), dấu `[Bình luận đã bị xóa]` đối với gốc đã xóa/ẩn còn trả lời sống, nhãn `(đã chỉnh sửa)` hoặc trạng thái rỗng `EmptyState` nếu bài chưa có bình luận nào.
+16. *(Nhánh lỗi `404` / `403` / `503`)* Nếu bài viết không tồn tại/không được xem (`404 NOT_FOUND`), chức năng nhóm đang tắt (`403 FEATURE_DISABLED`) hoặc hệ thống đang bảo trì (`503 MAINTENANCE`), `Server` trả phản hồi `ProblemDetail` kèm `code` tương ứng.
+17. *(Nhánh lỗi `404` / `403` / `503`)* Với các mã toàn cục như `MAINTENANCE` hoặc `ACCOUNT_BANNED`, `apiFetch` gọi `AppGate.emitGlobal(...)` để lớp bao toàn ứng dụng tiếp quản màn hình.
+18. *(Nhánh lỗi `404` / `403` / `503`)* Giao diện hiển thị trang lỗi tương ứng (`SCR-SHARED-04`, `ErrorState` hoặc `MaintenancePage`), không để lộ nội dung bài viết hay danh sách bình luận.
+19. **Khởi tạo thao tác viết bình luận gốc hoặc trả lời (`SC-M04-002`, `SC-M04-003`):** Người dùng bấm vào ô soạn bình luận gốc đầu khu vực thảo luận, hoặc bấm nút **Trả lời** trên một bình luận gốc hay trả lời đang hiển thị bình thường.
+20. *(Nhánh `Guest bấm "Trả lời"`)* Nếu người dùng là Guest chưa đăng nhập, `CommentSection` bật `guestAuthPromptOpen = true` để mở hộp lời mời đăng nhập ngay tại chỗ (không tự chuyển trang hay gọi API).
+21. *(Nhánh `User đã đăng nhập đủ quyền`)* `CommentSection` kích hoạt `CommentComposer` ở `mode="comment"` (bình luận gốc) hoặc mở composer inline ở `mode="reply"` kèm đối tượng `replyTo` chụp thông tin đích (`commentId`, `rootId`, tên tác giả và đoạn trích 1 dòng).
+22. **Soạn nội dung và bấm Gửi:** Người dùng nhập văn bản trên trình soạn tối giản hỗ trợ đúng 7 định dạng `BR-M04-01` (không đính kèm tệp) rồi bấm nút **Gửi**.
+23. **Đếm số từ phía trình duyệt trước khi gửi:** `CommentComposer` tự gọi `countVisibleWords(plainText)` trên văn bản tác giả tự gõ (tính cả khối blockquote tự gõ, **không** cộng dòng trích dẫn tự động của `replyTo`).
+24. *(Nhánh `Rỗng hoặc > 1.000 từ`)* Nếu văn bản rỗng/chỉ khoảng trắng hoặc vượt 1.000 từ, `CommentComposer` đổi bộ đếm sang trạng thái `danger` (ví dụ `1.001/1.000 từ`), hiển thị lỗi tại chỗ, từ chối gọi API và **giữ nguyên toàn bộ chữ đã gõ** để người dùng rút gọn.
+25. *(Nhánh `Hợp lệ <= 1.000 từ`)* Khi nội dung hợp lệ, `CommentComposer` gọi `onSubmit(contentJson)` truyền tài liệu Tiptap JSON lên `CommentSection` (đồng thời đặt trạng thái `busy` trên nút Gửi để chống bấm lặp).
+26. **Gọi API tạo bình luận:** `CommentSection` gọi `PostApi.createComment(postId, { replyToCommentId, content })` (trong đó `replyToCommentId = null` với bình luận gốc và bằng ID đích cụ thể với trả lời cấp 2).
+27. **Đóng gói request `POST`:** `PostApi` ủy thác cho `apiFetch("/posts/{id}/comments", POST, body)` để gửi JSON payload kèm Bearer token.
+28. **Gửi lệnh tạo bình luận sang máy chủ:** `apiFetch` phát `POST /api/v1/posts/{id}/comments` tới `Server`.
+29. *(Nhánh `201 Created`)* `Server` lưu bình luận mới ở trạng thái `NORMAL` (không quét AI đồng bộ), đồng bộ mention/thông báo và trả `201 Created` kèm `CommentCreatedResponse(comment, commentCount)`.
+30. *(Nhánh `201 Created`)* `apiFetch` giải mã JSON thành `CommentCreatedResponse` trả về cho `PostApi`.
+31. *(Nhánh `201 Created`)* `PostApi` trả kết quả về `CommentSection` để invalidate đồng thời cache `["post", "comments", postId]` và `["post", "detail", postId]` nhằm cập nhật danh sách bình luận cùng số đếm `commentCount`.
+32. *(Nhánh `201 Created`)* `CommentSection` yêu cầu `CommentComposer` xóa rỗng `contentJson` và đóng ngữ cảnh `replyingTo` sau khi gửi thành công.
+33. *(Nhánh `201 Created`)* `CommentSection` hiển thị ngay bình luận gốc hoặc trả lời cấp 2 mới ở trạng thái bình thường và cập nhật số lượng bình luận trên tiêu đề khu vực.
+34. *(Nhánh lỗi nghiệp vụ `400` / `403` / `409`)* Nếu nội dung không qua kiểm tra server-side (`400 VALIDATION_FAILED`), bài vừa bị khóa (`403 POST_LOCKED`), tài khoản ở mức `HEAVY` (`403 COMMENTING_RESTRICTED`) hoặc đích trả lời vừa bị xóa/ẩn giữa lúc soạn (`409 CONFLICT`), `Server` trả `4xx ProblemDetail(code, errors[])`.
+35. *(Nhánh lỗi nghiệp vụ `400` / `403` / `409`)* `apiFetch` ném `ApiError` mang mã lỗi và chi tiết lỗi trường về `CommentSection`.
+36. *(Nhánh lỗi nghiệp vụ `400` / `403` / `409`)* `CommentSection` chuyển lỗi xuống `CommentComposer` để hiển thị cảnh báo tại chỗ mà **vẫn giữ nguyên `contentJson`**, đồng thời làm mới trạng thái bài/luồng nếu bài vừa bị khóa hoặc đích vừa biến mất.
+37. *(Nhánh `401 UNAUTHENTICATED`)* Nếu phiên đăng nhập bị thu hồi ngay giữa lúc người dùng đang soạn bình luận, `Server` trả `401 ProblemDetail(code="UNAUTHENTICATED")`.
+38. *(Nhánh `401 UNAUTHENTICATED`)* `apiFetch` phát `emitGlobal(UNAUTHENTICATED)` chế độ bảo vệ mutation sang `AppGate` thay vì chuyển hướng cứng làm mất nội dung.
+39. *(Nhánh `401 UNAUTHENTICATED`)* `AppGate` mở hộp thoại đăng nhập ngay trên trang hiện tại và giữ nguyên bản nháp người dùng đang soạn.
+40. *(Nhánh `Lỗi mạng` / `500`)* Nếu mất kết nối mạng (`NETWORK_ERROR`) hoặc máy chủ gặp lỗi không mong muốn (`500 ProblemDetail`), `Server` không trả kết quả thành công về `apiFetch`.
+41. *(Nhánh `Lỗi mạng` / `500`)* `apiFetch` ném `ApiError` về `CommentSection` và không tự retry ngầm lệnh `POST` để tránh tạo trùng bình luận.
+42. *(Nhánh `Lỗi mạng` / `500`)* `CommentSection` giữ nguyên bản nháp trong `CommentComposer` và hiển thị `Toast` cảnh báo đỏ (không tự suy ra là server đã rollback, gợi ý người dùng tải lại luồng để đối chiếu).
+43. **Kích hoạt sửa bình luận inline (`SC-M04-004`):** Tác giả mở menu `...` trên chính bình luận bình thường của mình và chọn **Sửa bình luận**.
+44. **Chuyển mục bình luận sang chế độ sửa:** `CommentSection` đặt `editingCommentId` và chuyển `CommentComposer` sang `mode="edit"` nạp sẵn `initialContent` là nội dung hiện hành của bình luận.
+45. **Chỉnh sửa và bấm Lưu:** Tác giả sửa văn bản (vẫn áp dụng kiểm đếm `≤ 1.000` từ như bước 23) rồi bấm nút **Lưu**.
+46. **Gọi API cập nhật bình luận:** `CommentComposer` gọi `PostApi.editComment(commentId, { content })` gửi nội dung Tiptap JSON mới.
+47. **Đóng gói request `PATCH`:** `PostApi` chuyển xuống `apiFetch("/comments/{id}", PATCH, body)` gắn token xác thực.
+48. **Gửi lệnh sửa lên máy chủ:** `apiFetch` gửi `PATCH /api/v1/comments/{id}` tới `Server`.
+49. *(Nhánh `200 OK`)* `Server` lưu nội dung mới, ghi `editedAt` (giữ nguyên `publishedAt` và `modState`, không quét AI ngay) và trả `200 CommentView(edited=true, editedAt)`.
+50. *(Nhánh `200 OK`)* `apiFetch` trả `CommentView` mới về `CommentSection` để đóng `mode="edit"`, cập nhật ngay nội dung mới kèm nhãn `(đã chỉnh sửa)` và làm mới các trích dẫn liên quan.
+51. *(Nhánh lỗi `400` / `403` / `409`)* Nếu nội dung không hợp lệ, bài vừa bị khóa, bình luận vừa bị ẩn/xóa hoặc tác giả đã rời nhóm Private, `Server` trả `4xx ProblemDetail(code)`.
+52. *(Nhánh lỗi `400` / `403` / `409`)* `apiFetch` báo lỗi về `CommentComposer` để giữ nguyên văn bản đang sửa và hiển thị thông báo lỗi tại chỗ.
+53. **Kích hoạt xóa trực tiếp bình luận (`SC-M04-005`):** Tác giả mở menu `...` trên chính bình luận của mình và chọn **Xóa bình luận** — thao tác chạy ngay mà **không mở hộp thoại xác nhận**.
+54. **Gọi API xóa mềm:** `CommentSection` đặt `deletingCommentId` và gọi `PostApi.deleteComment(commentId)`.
+55. **Đóng gói request `DELETE`:** `PostApi` ủy thác `apiFetch("/comments/{id}", DELETE)` gửi lệnh kèm token xác thực.
+56. **Gửi lệnh xóa mềm lên máy chủ:** `apiFetch` gửi `DELETE /api/v1/comments/{id}` tới `Server`.
+57. *(Nhánh `200 OK`)* `Server` đánh dấu xóa mềm (`deletedAt = now`, giữ nguyên `content`), trừ điểm upvote 1 lần và trả `200 CommentDeletedResponse(retainedAsPlaceholder, rootPlaceholderRemoved, commentCount)`.
+58. *(Nhánh `200 OK`)* `apiFetch` trả kết quả cho `CommentSection` để invalidate cache bình luận và chi tiết bài viết: đổi gốc còn trả lời sang dấu `[Bình luận đã bị xóa]`, gỡ hẳn khỏi luồng nếu không còn trả lời bình thường, cập nhật dòng trích dẫn trỏ tới thành `"trả lời [bình luận đã bị xóa]"` và giảm `commentCount`.
+59. *(Nhánh lỗi `403` / `409`)* Nếu bình luận đã bị ẩn/xóa trước đó hoặc tác giả không còn quyền trên nhóm Private, `Server` trả `4xx ProblemDetail(code)`.
+60. *(Nhánh lỗi `403` / `409`)* `apiFetch` báo lỗi về `CommentSection` để hiển thị `Toast` lỗi và đồng bộ lại danh sách bình luận mới nhất từ máy chủ.
+61. **Mở đường dẫn xem lại chỉ đọc (`SC-M04-006`):** Tác giả bấm liên kết từ thông báo xử lý (ví dụ `"Bình luận của bạn đã bị ẩn"`, kết quả báo cáo) hoặc từ trang khiếu nại cảnh cáo/ban để mở `/c/:id` trên `CommentReviewPage`.
+62. **Gọi API nạp nội dung xem lại:** `CommentReviewPage` gọi `PostApi.getCommentForReview(commentId)` để tải dữ liệu chỉ đọc của bình luận đã bị xử lý.
+63. **Đóng gói request `GET /comments/{id}`:** `PostApi` ủy thác cho `apiFetch("/comments/{id}", GET)` kèm Bearer token của tác giả.
+64. **Gửi yêu cầu xem lại lên máy chủ:** `apiFetch` phát `GET /api/v1/comments/{id}` tới `Server`.
+65. *(Nhánh `200 OK`)* Khi xác nhận đúng tác giả và có ngữ cảnh thông báo/khiếu nại hợp lệ, `Server` trả `200 CommentAuthorReviewView` chỉ đọc chứa nội dung gốc đã lưu, trạng thái `Bị ẩn`/`Đã xóa` cùng lý do xử lý được phép (tuyệt đối không có dữ liệu người báo cáo).
+66. *(Nhánh `200 OK`)* `apiFetch` trả dữ liệu về `CommentReviewPage` để hiển thị màn hình `SCR-M04-02` ở chế độ chỉ đọc (không có nút sửa/xóa hay khiếu nại bình luận).
+67. *(Nhánh `403 FORBIDDEN` / `404 NOT_FOUND`)* Nếu người xem không phải chính tác giả (kể cả Mod/Admin), không có ngữ cảnh thông báo/khiếu nại hợp lệ hoặc bình luận không tồn tại, `Server` trả `403`/`404 ProblemDetail`.
+68. *(Nhánh `403 FORBIDDEN` / `404 NOT_FOUND`)* `apiFetch` chuyển lỗi về `CommentReviewPage` để hiển thị trạng thái `SCR-M04-02--forbidden` (`"Bạn không xem được nội dung này"`), không để lộ nội dung hay thông tin kiểm duyệt.
 
-<!-- sequence-steps:end -->
+<!-- sequence-steps:authored:end -->
 
 ### 3.2 Sơ đồ tuần tự phía Server
 
@@ -1028,87 +1024,81 @@ sequenceDiagram
 
 ![Sơ đồ tuần tự phía Server — M04 Bình luận và trả lời bình luận](diagrams/comment-server-sequence.svg)
 
-<!-- sequence-steps:start -->
+<!-- sequence-steps:authored:start -->
 
-**Các bước theo số trên sơ đồ**
+**Thuyết minh các bước theo số trên sơ đồ**
 
-1. `RequestGateFilter` → `AccountGate` — `check(userId, sessionId, path) (khi có JWT)`
-   - Ngữ cảnh: `0. Cổng bảo mật chung cho mọi request (ARCH §5.7.3)`
-2. `AccountGate` → `RequestGateFilter` — `GateResult(decision, currentDbRole)`
-3. `RequestGateFilter` → `RequestGateFilter` — `ProblemWriter ghi 503/401/403 ProblemDetail, dừng chuỗi filter` · Nhánh `Bảo trì (khác ADMIN) / SESSION_REVOKED / BANNED / ONBOARDING / POLICY`
-4. `RequestGateFilter` → `CommentController / ContentWorkflowController` — `GET /api/v1/posts/{postId}/comments?sort=&cursor=`
-   - Ngữ cảnh: `1. GET /api/v1/posts/{id}/comments (SC-M04-001)`
-5. `CommentController / ContentWorkflowController` → `CommentServiceImpl` — `list(postId, sort, viewerIdOrNull, cursor)`
-6. `CommentServiceImpl` → `CommentRepository / PostRepository` — `PostRepository.findById(postId)`
-7. `CommentRepository / PostRepository` → `CommentServiceImpl` — `Optional~Post~`
-8. `CommentServiceImpl` → `GroupPostPolicy / UserQueryService` — `canView(postId, viewerId) (kiểm GROUP_ENABLED nếu có groupId)`
-9. `CommentServiceImpl` → `CommentController / ContentWorkflowController` — `Ném BusinessException(NOT_FOUND) (ApiExceptionHandler → 404)` · Nhánh `Không tồn tại hoặc không có quyền xem bài`
-10. `CommentServiceImpl` → `CommentRepository / PostRepository` — `findRootPageByTop/PublishedAt + findVisibleRepliesByParentIds + findAllById(repliedToIds)` · Nhánh `Được phép xem bài`
-11. `CommentRepository / PostRepository` → `CommentServiceImpl` — `Danh sách Comment gốc, trả lời, đích trích dẫn + upvote counts`
-12. `CommentServiceImpl` → `GroupPostPolicy / UserQueryService` — `UserQueryService.findSummaries(authorIds) + publicAuthor(s, viewer)`
-13. `GroupPostPolicy / UserQueryService` → `CommentServiceImpl` — `Map~Long, PublicAuthor~`
-14. `CommentServiceImpl` → `CommentController / ContentWorkflowController` — `CursorPage~CommentView~ (gốc placeholder, trích 1 dòng hoặc "trả lời [bình luận đã bị xóa]")`
-15. `RequestGateFilter` → `CommentController / ContentWorkflowController` — `POST /api/v1/posts/{postId}/comments (req)`
-   - Ngữ cảnh: `2. POST /api/v1/posts/{id}/comments — Gốc & Trả lời 2 cấp (SC-M04-002, SC-M04-003)`
-16. `CommentController / ContentWorkflowController` → `ContentWorkflowServiceImpl` — `createComment(authorId, postId, req) (ngoài @Transactional)`
-17. `ContentWorkflowServiceImpl` → `CommentServiceImpl` — `create(authorId, postId, req.replyToCommentId, req.content)`
-   - Ngữ cảnh: `Mở TransactionTemplate.execute(...) — tất cả ghi DB cùng 1 giao dịch`
-18. `CommentServiceImpl` → `CommentRepository / PostRepository` — `PostRepository.findById(postId)`
-19. `CommentRepository / PostRepository` → `CommentServiceImpl` — `Post`
-20. `CommentServiceImpl` → `GroupPostPolicy / UserQueryService` — `Kiểm GROUP_ENABLED, canView, lockLevel==NONE, getRestriction.canComment(), GroupPostPolicy.canComment`
-21. `CommentServiceImpl` → `CommentController / ContentWorkflowController` — `Ném BusinessException(POST_LOCKED / COMMENTING_RESTRICTED / FORBIDDEN / NOT_FOUND)` · Nhánh `Bài khóa / HEAVY / nhóm cấm / không thấy bài`
-22. `CommentServiceImpl` → `CommentRepository / PostRepository` — `CommentRepository.findById(replyToCommentId)` · Nhánh `Đủ quyền tạo bình luận` → `replyToCommentId != null (nhánh Trả lời 2 cấp)`
-23. `CommentRepository / PostRepository` → `CommentServiceImpl` — `target Comment`
-24. `CommentServiceImpl` → `CommentController / ContentWorkflowController` — `Ném BusinessException(CONFLICT / NOT_FOUND)` · Nhánh `Đủ quyền tạo bình luận` → `replyToCommentId != null (nhánh Trả lời 2 cấp)` → `target khác bài hoặc !target.isVisible() (đã xóa / Bị ẩn)`
-25. `CommentServiceImpl` → `CommentServiceImpl` — `ContentDocument.plainText(content) — kiểm không rỗng và <= 1.000 từ` · Nhánh `Đủ quyền tạo bình luận`
-26. `CommentServiceImpl` → `CommentController / ContentWorkflowController` — `Ném BusinessException(VALIDATION_FAILED)` · Nhánh `Đủ quyền tạo bình luận` → `Nội dung rỗng hoặc > 1.000 từ`
-27. `CommentServiceImpl` → `Comment (managed entity)` — `Comment.createRoot(...) hoặc Comment.createReply(post, authorId, root, target, content, now)` · Nhánh `Đủ quyền tạo bình luận` → `Nội dung hợp lệ`
-28. `Comment (managed entity)` → `CommentServiceImpl` — `Comment mới (modState=NORMAL, scannedAt=null)`
-29. `CommentServiceImpl` → `CommentRepository / PostRepository` — `CommentRepository.save(comment)`
-30. `CommentRepository / PostRepository` → `CommentServiceImpl` — `Comment đã lưu (id mới), KHÔNG gọi AI đồng bộ`
-31. `CommentServiceImpl` → `ContentWorkflowServiceImpl` — `CommentCreated(comment, post, targetAuthorId)`
-32. `ContentWorkflowServiceImpl` → `MentionService / PointsService / NotificationService` — `MentionService.sync(COMMENT, comment.id, authorId, content)`
-33. `MentionService / PointsService / NotificationService` → `ContentWorkflowServiceImpl` — `newMentionIds`
-34. `ContentWorkflowServiceImpl` → `MentionService / PointsService / NotificationService` — `NotificationService.notify(NEW_COMMENT / REPLY theo MuteService, MENTION luôn gửi)`
-35. `MentionService / PointsService / NotificationService` → `ContentWorkflowServiceImpl` — `Ném DataAccessException → TransactionTemplate rollback toàn bộ (0 Comment/Mention/Notification)` · Nhánh `Đủ quyền tạo bình luận` → `Nội dung hợp lệ` → `Lỗi ghi DB tại NotificationService (ca lỗi sau mutation)`
-36. `MentionService / PointsService / NotificationService` → `ContentWorkflowServiceImpl` — `List~NotificationPush~` · Nhánh `Đủ quyền tạo bình luận` → `Nội dung hợp lệ` → `Commit giao dịch thành công`
-37. `ContentWorkflowServiceImpl` → `SseService` — `Sau commit: send(recipientId, notification.created & unread-count)`
-38. `ContentWorkflowServiceImpl` → `CommentController / ContentWorkflowController` — `201 CommentCreatedResponse(commentView, commentCount)`
-39. `RequestGateFilter` → `CommentController / ContentWorkflowController` — `PATCH /api/v1/comments/{commentId} (req)`
-   - Ngữ cảnh: `3. PATCH /api/v1/comments/{id} và DELETE /api/v1/comments/{id} (SC-M04-004, SC-M04-005)`
-40. `CommentController / ContentWorkflowController` → `ContentWorkflowServiceImpl` — `editComment(authorId, commentId, req.content)`
-41. `ContentWorkflowServiceImpl` → `CommentServiceImpl` — `edit(authorId, commentId, content)`
-42. `CommentServiceImpl` → `CommentRepository / PostRepository` — `findByIdForUpdate(commentId) (ORM hydrate ngầm)`
-43. `CommentRepository / PostRepository` → `CommentServiceImpl` — `Comment (managed)`
-44. `CommentServiceImpl` → `GroupPostPolicy / UserQueryService` — `Kiểm authorId, isVisible(), post.lockLevel==NONE, GroupPostPolicy.canEditOwnContent (không chặn HEAVY)`
-45. `CommentServiceImpl` → `CommentController / ContentWorkflowController` — `Ném BusinessException(FORBIDDEN / CONFLICT / POST_LOCKED / VALIDATION_FAILED)` · Nhánh `Sai quyền / đã xóa / Bị ẩn / bài khóa / rời nhóm Private / nội dung > 1.000 từ`
-46. `CommentServiceImpl` → `Comment (managed entity)` — `edit(content, now) (cập nhật editedAt=now, giữ publishedAt và modState, không quét AI ngay)` · Nhánh `Hợp lệ`
-47. `CommentServiceImpl` → `ContentWorkflowServiceImpl` — `CommentEdited (dirty-checking flush khi commit)`
-48. `ContentWorkflowServiceImpl` → `MentionService / PointsService / NotificationService` — `MentionService.sync + NotificationService.notify(MENTION cho người mới)`
-49. `ContentWorkflowServiceImpl` → `SseService` — `Sau commit: đẩy SSE nếu có mention mới`
-50. `ContentWorkflowServiceImpl` → `CommentController / ContentWorkflowController` — `200 CommentView(edited=true)`
-51. `RequestGateFilter` → `CommentController / ContentWorkflowController` — `DELETE /api/v1/comments/{commentId}`
-52. `CommentController / ContentWorkflowController` → `ContentWorkflowServiceImpl` — `deleteComment(authorId, commentId)`
-53. `ContentWorkflowServiceImpl` → `CommentServiceImpl` — `delete(authorId, commentId)`
-54. `CommentServiceImpl` → `CommentRepository / PostRepository` — `findByIdForUpdate(commentId) (ORM hydrate ngầm)`
-55. `CommentRepository / PostRepository` → `CommentServiceImpl` — `Comment (managed)`
-56. `CommentServiceImpl` → `GroupPostPolicy / UserQueryService` — `Kiểm authorId, !isDeleted(), modState==NORMAL, canEditOwnContent (cho phép khi bài khóa và HEAVY)`
-57. `CommentServiceImpl` → `CommentController / ContentWorkflowController` — `Ném BusinessException(FORBIDDEN / CONFLICT / NOT_FOUND)` · Nhánh `Không đủ điều kiện xóa`
-58. `CommentServiceImpl` → `Comment (managed entity)` — `markDeleted(now) (đặt deletedAt=now, giữ nguyên content)` · Nhánh `Hợp lệ`
-59. `CommentServiceImpl` → `CommentRepository / PostRepository` — `countVisibleRepliesByParentId + countVisibleByPostId`
-60. `CommentServiceImpl` → `ContentWorkflowServiceImpl` — `CommentDeleted(retainedAsPlaceholder, rootPlaceholderRemoved, commentCount)`
-61. `ContentWorkflowServiceImpl` → `MentionService / PointsService / NotificationService` — `PointsService.deductForContent(COMMENT, commentId, authorId) (markPointsDeducted có điều kiện)`
-62. `ContentWorkflowServiceImpl` → `CommentController / ContentWorkflowController` — `200 CommentDeletedResponse (flush và commit)`
-63. `RequestGateFilter` → `CommentController / ContentWorkflowController` — `GET /api/v1/comments/{commentId}`
-   - Ngữ cảnh: `4. GET /api/v1/comments/{id} — Xem lại chỉ đọc của tác giả (SC-M04-006)`
-64. `CommentController / ContentWorkflowController` → `ContentWorkflowServiceImpl` — `getCommentForAuthorReview(viewerId, commentId)`
-65. `ContentWorkflowServiceImpl` → `CommentRepository / PostRepository` — `CommentRepository.findById(commentId)`
-66. `CommentRepository / PostRepository` → `ContentWorkflowServiceImpl` — `Optional~Comment~`
-67. `ContentWorkflowServiceImpl` → `MentionService / PointsService / NotificationService` — `Kiểm viewerId==authorId và ngữ cảnh NotificationQueryService / CommentReviewContextService`
-68. `ContentWorkflowServiceImpl` → `CommentController / ContentWorkflowController` — `Ném BusinessException(FORBIDDEN) (ApiExceptionHandler → 403)` · Nhánh `Khác tác giả hoặc không có ngữ cảnh thông báo/khiếu nại hợp lệ`
-69. `ContentWorkflowServiceImpl` → `CommentController / ContentWorkflowController` — `200 CommentAuthorReviewView (chỉ đọc, ẩn mọi dữ liệu người báo cáo)` · Nhánh `Ngữ cảnh hợp lệ`
+1. **Kiểm tra phiên và trạng thái tài khoản tại cổng bảo mật (`ARCH-001` §5.7.3):** Trước khi request chạm tới bất kỳ controller nào, `RequestGateFilter` kiểm tra cờ bảo trì `MAINTENANCE_MODE` và (khi request có JWT hợp lệ) gọi SPI `AccountGate.check(userId, sessionId, path)` để đối chiếu phiên `sid`, vai trò hiện hành trong DB và trạng thái tài khoản (`BANNED`, `ONBOARDING_REQUIRED`, `POLICY_CONSENT_REQUIRED`).
+2. **Nhận phán quyết từ `AccountGate`:** `AccountGate` trả về `GateResult(decision, currentDbRole)` chứa quyết định cho qua/chặn cùng vai trò DB mới nhất để nạp vào `CurrentUser` (không tin vai trò cũ trong claim JWT).
+3. *(Nhánh bị cổng chặn)* Nếu hệ thống đang bảo trì (ngoại trừ `ADMIN`), phiên `sid` đã bị thu hồi hoặc tài khoản đang bị `BANNED` / chưa hoàn tất onboarding / chưa đồng ý chính sách, `RequestGateFilter` dùng `ProblemWriter` ghi thẳng `503`/`401`/`403 ProblemDetail` và dừng chuỗi filter ngay lập tức.
+4. **Chuyển tiếp yêu cầu đọc luồng bình luận (`SC-M04-001`):** Sau khi qua cổng bảo mật (kể cả Guest không có JWT trên bài công khai), `RequestGateFilter` chuyển `GET /api/v1/posts/{postId}/comments?sort=&cursor=` vào `CommentController`.
+5. **Gọi tầng dịch vụ đọc luồng 2 cấp:** `CommentController` trích `viewerIdOrNull` từ `CurrentUser` và gọi `CommentServiceImpl.list(postId, sort, viewerIdOrNull, cursor)` trong giao dịch chỉ đọc `@Transactional(readOnly = true)`.
+6. **Tải thông tin bài viết cha:** `CommentServiceImpl` gọi `PostRepository.findById(postId)` để kiểm tra sự tồn tại và lấy ngữ cảnh nhóm (`groupId`), trạng thái hiển thị của bài viết.
+7. **Nhận thực thể `Post` từ repository:** `PostRepository` trả `Optional<Post>` (entity managed được ORM hydrate sẵn các cột từ bảng `posts`).
+8. **Kiểm tra quyền xem bài viết và công tắc nhóm:** `CommentServiceImpl` kiểm tra `FeatureSwitchService.requireOn(GROUP_ENABLED, currentUser)` nếu bài thuộc nhóm (miễn `ADMIN`), rồi kiểm quyền xem `canView(postId, viewerId)` (bao gồm `GroupPostPolicy.canView` cho nhóm Private).
+9. *(Nhánh không được xem bài)* Nếu bài không tồn tại, đang ẩn/xóa hoặc người xem ở ngoài nhóm Private, `CommentServiceImpl` ném `BusinessException(NOT_FOUND)` (thoát khỏi controller để `@RestControllerAdvice` `ApiExceptionHandler` ánh xạ sang `404`, không lộ sự tồn tại bài Private).
+10. *(Nhánh được phép xem bài)* `CommentServiceImpl` truy vấn theo lô qua `CommentRepository`: lấy 1 trang bình luận gốc (`findRootPageByTop` hoặc `findRootPageByPublishedAt`, chỉ giữ gốc bình thường hoặc gốc đã xóa/ẩn còn ít nhất một trả lời bình thường), tải toàn bộ trả lời bình thường thuộc các gốc đó (`findVisibleRepliesByParentIds`, cũ→mới), tải đích trích dẫn (`findAllById(repliedToIds)`) và đếm upvote qua `UpvoteRepository`.
+11. *(Nhánh được phép xem bài)* Repository trả danh sách `Comment` gốc, trả lời, đích trích dẫn cùng bản đồ số lượng upvote và trạng thái `upvotedByMe` của người xem hiện tại.
+12. *(Nhánh được phép xem bài)* `CommentServiceImpl` gom toàn bộ `authorId` gọi `UserQueryService.findSummaries(authorIds)` và `publicAuthor(summary, viewer)` để ẩn danh hóa thống nhất tác giả ở trạng thái `DEACTIVATED` (`"Tài khoản tạm thời vô hiệu hoá"`) hoặc `DELETED` (`"[Người dùng đã xóa]"`).
+13. *(Nhánh được phép xem bài)* `UserQueryService` trả về `Map<Long, PublicAuthor>` gồm tên hiển thị công khai, avatar và cờ `profileLinkable`.
+14. *(Nhánh được phép xem bài)* `CommentServiceImpl` lắp ghép từng gốc (đặt `placeholder = true`, `content = null` nếu gốc đã xóa/ẩn) cùng mảng trả lời cấp 2 và dòng trích dẫn 1 dòng (hoặc `repliedTo.deleted = true` cho `"trả lời [bình luận đã bị xóa]"`), rồi trả `CursorPage<CommentView>` về `CommentController` để phản hồi `200 OK`.
+15. **Chuyển tiếp yêu cầu tạo bình luận gốc hoặc trả lời (`SC-M04-002`, `SC-M04-003`):** `RequestGateFilter` xác thực phiên đăng nhập (từ chối Guest ngay bằng `401`) rồi chuyển `POST /api/v1/posts/{postId}/comments` vào `ContentWorkflowController`.
+16. **Ủy thác điều phối ghi liên module ngoài `@Transactional`:** `ContentWorkflowController` gọi `ContentWorkflowServiceImpl.createComment(authorId, postId, req)` — phương thức bao ngoài **không** gắn `@Transactional` để đẩy SSE tách biệt sau khi giao dịch DB đã commit.
+17. **Mở giao dịch ghi nguyên tử và gọi `CommentServiceImpl.create`:** Bên trong `TransactionTemplate.execute(...)`, `ContentWorkflowServiceImpl` gọi `CommentServiceImpl.create(authorId, postId, req.replyToCommentId, req.content)` để mọi lệnh lưu `Comment`, `Mention` và `Notification` diễn ra trong cùng một giao dịch.
+18. **Tải bài viết đích:** `CommentServiceImpl` gọi `PostRepository.findById(postId)` để kiểm tra trạng thái hiện tại của bài viết.
+19. **Nhận thực thể `Post` managed:** `PostRepository` trả về `Post` chứa `publishState`, `modState`, `lockLevel` và `groupId`.
+20. **Kiểm tra đầy đủ điều kiện được phép bình luận:** `CommentServiceImpl` kiểm lần lượt: công tắc `GROUP_ENABLED` (nếu là bài nhóm), `canView`, bài chưa bị khóa (`lockLevel == NONE`), tài khoản không ở mức cảnh cáo `HEAVY` (`UserQueryService.getRestriction.canComment()`), và quyền bình luận trong nhóm (`GroupPostPolicy.canComment`).
+21. *(Nhánh vi phạm điều kiện quyền/khóa)* Nếu bài đã khóa (`POST_LOCKED`), người dùng đang `HEAVY` (`COMMENTING_RESTRICTED`), nhóm cấm bình luận (`FORBIDDEN`) hoặc bài không xem được (`NOT_FOUND`), `CommentServiceImpl` ném `BusinessException` tương ứng để `ApiExceptionHandler` trả `403`/`404` mà không ghi DB.
+22. *(Tùy chọn nhánh trả lời `replyToCommentId != null`)* `CommentServiceImpl` gọi `CommentRepository.findById(replyToCommentId)` để nạp bình luận đích người dùng đang trả lời.
+23. *(Tùy chọn nhánh trả lời)* `CommentRepository` trả về `target Comment` để xác định bài viết cha, trạng thái hiển thị và bình luận gốc cấp 1 (`root = target.parentComment == null ? target : target.parentComment`, bảo đảm luồng luôn dừng ở 2 cấp).
+24. *(Nhánh đích trả lời không hợp lệ)* Nếu `target` thuộc bài khác (`NOT_FOUND`) hoặc `!target.isVisible()` (đích vừa bị xóa/ẩn, kể cả dấu thay thế gốc — `CONFLICT`), `CommentServiceImpl` ném `BusinessException` chấm dứt giao dịch.
+25. **Kiểm tra nội dung phía máy chủ:** `CommentServiceImpl` trích văn bản thuần qua `ContentDocument.plainText(content)` và kiểm tra nội dung không rỗng và không vượt quá 1.000 từ (chỉ tính thân người dùng tự gõ).
+26. *(Nhánh nội dung không hợp lệ)* Nếu văn bản rỗng hoặc vượt 1.000 từ, `CommentServiceImpl` ném `BusinessException(VALIDATION_FAILED)` để `ApiExceptionHandler` trả `400 Bad Request`.
+27. *(Nhánh nội dung hợp lệ)* `CommentServiceImpl` gọi factory miền `Comment.createRoot(...)` (bình luận gốc) hoặc `Comment.createReply(post, authorId, root, target, content, now)` (trả lời cấp 2) để khởi tạo thực thể tuân thủ bất biến hai cấp.
+28. *(Nhánh nội dung hợp lệ)* Thực thể `Comment` mới được khởi tạo với `modState = NORMAL`, `scannedAt = null` và `publishedAt = now`.
+29. *(Nhánh nội dung hợp lệ)* `CommentServiceImpl` gọi `CommentRepository.save(comment)` để lưu bản ghi transient vào bảng `comments`.
+30. *(Nhánh nội dung hợp lệ)* `CommentRepository` trả về thực thể `Comment` đã có `id` mới; toàn bộ quá trình **không gọi `AiService` đồng bộ** để bình luận hiển thị ngay.
+31. *(Nhánh nội dung hợp lệ)* `CommentServiceImpl` trả kết quả nội bộ `CommentCreated(comment, post, targetAuthorId)` về `ContentWorkflowServiceImpl`.
+32. *(Nhánh nội dung hợp lệ)* Trong cùng giao dịch, `ContentWorkflowServiceImpl` gọi `MentionService.sync(COMMENT, comment.id, authorId, content)` để phân tích và lưu các bản ghi `@mention`.
+33. *(Nhánh nội dung hợp lệ)* `MentionService` trả tập `newMentionIds` chứa danh sách ID người dùng mới được nhắc tên.
+34. *(Nhánh nội dung hợp lệ)* `ContentWorkflowServiceImpl` gọi `NotificationService.notify(...)` để tạo thông báo `NEW_COMMENT` cho tác giả bài viết và `REPLY` cho tác giả bình luận đích (có xét `MuteService.isPostMuted`), đồng thời luôn tạo `MENTION` cho các ID trong `newMentionIds`.
+35. *(Nhánh lỗi ghi DB sau mutation)* Nếu `NotificationService` gặp lỗi DB (`DataAccessException`) ngay sau khi `Comment` và `Mention` đã ghi, ngoại lệ thoát khỏi `TransactionTemplate` khiến Spring **rollback toàn bộ giao dịch** (0 dòng `Comment`/`Mention`/`Notification` được giữ lại, không bắn SSE, `ApiExceptionHandler` trả `500`).
+36. *(Nhánh commit giao dịch thành công)* Khi toàn bộ lệnh ghi hoàn tất, `NotificationService` trả `List<NotificationPush>` và `TransactionTemplate` commit đồng thời `comments`, `mentions`, `notifications` vào PostgreSQL.
+37. *(Nhánh commit thành công)* Chỉ **sau khi commit xong**, `ContentWorkflowServiceImpl` gọi `SseService.send(recipientId, ...)` đẩy các sự kiện `notification.created` và `notification.unread-count` tới người nhận đang kết nối (best-effort).
+38. *(Nhánh commit thành công)* `ContentWorkflowServiceImpl` trả `CommentCreatedResponse(commentView, commentCount)` về `ContentWorkflowController` để phản hồi `201 Created`.
+39. **Chuyển tiếp yêu cầu sửa bình luận (`SC-M04-004`):** `RequestGateFilter` chuyển `PATCH /api/v1/comments/{commentId}` vào `ContentWorkflowController`.
+40. **Điều phối lệnh sửa bình luận:** `ContentWorkflowController` gọi `ContentWorkflowServiceImpl.editComment(authorId, commentId, req.content)` (mở giao dịch qua `TransactionTemplate`).
+41. **Ủy thác sửa nội dung cho `CommentServiceImpl`:** `ContentWorkflowServiceImpl` gọi `CommentServiceImpl.edit(authorId, commentId, content)`.
+42. **Khóa bi quan bản ghi bình luận cần sửa:** `CommentServiceImpl` gọi `CommentRepository.findByIdForUpdate(commentId)` để tuần tự hóa với các lệnh xóa hoặc tác vụ `CommentScanJob` chạy song song; Hibernate ORM hydrate ngầm đầy đủ các trường của `Comment`.
+43. **Nhận thực thể `Comment` managed:** `CommentRepository` trả về `Comment` đang được persistence context quản lý.
+44. **Kiểm tra điều kiện được phép sửa:** `CommentServiceImpl` kiểm tra đúng tác giả (`comment.authorId == authorId`, kể cả Mod/Admin cũng không được sửa của người khác), bình luận còn hiển thị (`isVisible()`), bài không bị khóa (`post.lockLevel == NONE`), `GroupPostPolicy.canEditOwnContent` (chặn khi rời nhóm Private, cho phép khi rời nhóm Public), kiểm nội dung `≤ 1.000` từ, và **không chặn mức cảnh cáo `HEAVY`** (`FR-M04-04.11`).
+45. *(Nhánh từ chối sửa)* Nếu sai tác giả (`FORBIDDEN`), bình luận đã xóa/bị ẩn (`CONFLICT`), bài bị khóa (`POST_LOCKED`), rời nhóm Private (`FORBIDDEN`) hoặc nội dung rỗng/`> 1.000` từ (`VALIDATION_FAILED`), `CommentServiceImpl` ném `BusinessException` tương ứng.
+46. *(Nhánh hợp lệ)* `CommentServiceImpl` gọi hàm miền `comment.edit(content, now)` để gán `content` mới và `editedAt = now` (giữ nguyên `publishedAt`, `parentComment`, `repliedTo`, `modState`, không lưu lịch sử sửa, không quét AI ngay; `isScannedCurrent()` dẫn xuất tự động thành `false`).
+47. *(Nhánh hợp lệ)* `CommentServiceImpl` trả `CommentEdited` về `ContentWorkflowServiceImpl`; thay đổi trên entity managed sẽ được Hibernate dirty-checking tự động flush `UPDATE comments` khi commit.
+48. *(Nhánh hợp lệ)* `ContentWorkflowServiceImpl` gọi `MentionService.sync` và `NotificationService.notify(MENTION)` chỉ cho những người dùng **mới** được nhắc thêm sau lần sửa, rồi commit giao dịch.
+49. *(Nhánh hợp lệ)* Sau khi commit thành công, `ContentWorkflowServiceImpl` gọi `SseService.send(...)` nếu phát sinh thông báo `@mention` mới.
+50. *(Nhánh hợp lệ)* `ContentWorkflowServiceImpl` trả `CommentView(edited=true)` về `ContentWorkflowController` để phản hồi `200 OK`.
+51. **Chuyển tiếp yêu cầu xóa mềm bình luận (`SC-M04-005`):** `RequestGateFilter` chuyển `DELETE /api/v1/comments/{commentId}` vào `ContentWorkflowController`.
+52. **Điều phối lệnh xóa mềm:** `ContentWorkflowController` gọi `ContentWorkflowServiceImpl.deleteComment(authorId, commentId)`.
+53. **Ủy thác xóa mềm cho `CommentServiceImpl`:** Bên trong giao dịch, `ContentWorkflowServiceImpl` gọi `CommentServiceImpl.delete(authorId, commentId)`.
+54. **Khóa bi quan bản ghi bình luận cần xóa:** `CommentServiceImpl` gọi `CommentRepository.findByIdForUpdate(commentId)` (ORM hydrate ngầm entity `Comment`).
+55. **Nhận thực thể `Comment` managed:** `CommentRepository` trả về thực thể `Comment` đang được quản lý.
+56. **Kiểm tra điều kiện xóa mềm:** `CommentServiceImpl` kiểm tra đúng tác giả, chưa xóa (`!isDeleted()`), đang ở trạng thái `NORMAL` và `GroupPostPolicy.canEditOwnContent` (chặn rời nhóm Private); **vẫn cho phép xóa khi bài đang khóa và/hoặc tài khoản ở mức `HEAVY`** (`FR-M04-05.08–.09`).
+57. *(Nhánh không đủ điều kiện xóa)* Nếu sai tác giả/rời nhóm Private (`FORBIDDEN`), bình luận đã xóa hoặc đang `HIDDEN` (`CONFLICT`) hay không tồn tại (`NOT_FOUND`), `CommentServiceImpl` ném `BusinessException`.
+58. *(Nhánh hợp lệ)* `CommentServiceImpl` gọi hàm miền `comment.markDeleted(now)` để đặt `deletedAt = now` nhưng **giữ nguyên `content`** trong DB phục vụ kiểm duyệt và xem lại (`FR-M04-05.07`).
+59. *(Nhánh hợp lệ)* `CommentServiceImpl` truy vấn `countVisibleRepliesByParentId` và `countVisibleByPostId` để tính chính xác `retainedAsPlaceholder` (gốc còn trả lời bình thường), `rootPlaceholderRemoved` (vừa xóa trả lời cuối cùng của gốc đã xóa/ẩn) và `commentCount` mới.
+60. *(Nhánh hợp lệ)* `CommentServiceImpl` trả `CommentDeleted(retainedAsPlaceholder, rootPlaceholderRemoved, commentCount)` về `ContentWorkflowServiceImpl`.
+61. *(Nhánh hợp lệ)* Trong cùng giao dịch, `ContentWorkflowServiceImpl` gọi `PointsService.deductForContent(COMMENT, commentId, authorId)` (cập nhật có điều kiện `is_points_deducted = true` qua `PostModerationService.markPointsDeducted` để bảo đảm chỉ trừ điểm upvote đúng một lần).
+62. *(Nhánh hợp lệ)* Hibernate dirty-checking flush cập nhật `deleted_at` cùng lệnh trừ điểm và commit giao dịch; `ContentWorkflowServiceImpl` trả `200 CommentDeletedResponse` về `ContentWorkflowController`.
+63. **Chuyển tiếp yêu cầu xem lại chỉ đọc (`SC-M04-006`):** `RequestGateFilter` chuyển `GET /api/v1/comments/{commentId}` vào `ContentWorkflowController` (được đặt tại `workflow` để kiểm chéo tầng 6–7 mà không vi phạm ranh giới tầng §5.2).
+64. **Gọi nghiệp vụ xem lại của tác giả:** `ContentWorkflowController` gọi `ContentWorkflowServiceImpl.getCommentForAuthorReview(viewerId, commentId)` trong giao dịch chỉ đọc.
+65. **Tải bản ghi bình luận cần xem lại:** `ContentWorkflowServiceImpl` gọi `CommentRepository.findById(commentId)` (kèm bài viết cha để lấy tiêu đề bài).
+66. **Nhận thực thể `Comment`:** `CommentRepository` trả `Optional<Comment>` chứa nội dung gốc đã lưu dù đã xóa mềm hay bị ẩn.
+67. **Kiểm tra quyền tác giả và ngữ cảnh xử lý hợp lệ:** `ContentWorkflowServiceImpl` kiểm tra `viewerId == comment.authorId` (chặn kể cả Mod/Admin xem bình luận người khác tại đường này), kiểm trạng thái `HIDDEN` hoặc đã xóa, và đối chiếu tồn tại ngữ cảnh thông báo/khiếu nại qua `NotificationQueryService.hasAuthorReviewNotification` hoặc `CommentReviewContextService.findAuthorReviewContext`.
+68. *(Nhánh không đủ quyền hoặc thiếu ngữ cảnh)* Nếu không phải chính tác giả hoặc không có ngữ cảnh thông báo/khiếu nại hợp lệ (ví dụ mở trực tiếp URL bình luận tự xóa không liên quan vụ xử lý), `ContentWorkflowServiceImpl` ném `BusinessException(FORBIDDEN)` để `ApiExceptionHandler` trả `403`.
+69. *(Nhánh hợp lệ)* `ContentWorkflowServiceImpl` dựng `CommentAuthorReviewView` chỉ đọc gồm nội dung gốc đã lưu, trạng thái `Bị ẩn`/`Đã xóa`, mô tả xử lý và lý do xử lý được phép (tuyệt đối không truy vấn hay trả dữ liệu người báo cáo), rồi trả `200 OK` về `ContentWorkflowController`.
 
-<!-- sequence-steps:end -->
+<!-- sequence-steps:authored:end -->
 
 ### 3.3 Sơ đồ tuần tự tác vụ nền `CommentScanJob` (30 giây `fixedDelay`)
 
@@ -1181,49 +1171,47 @@ sequenceDiagram
 
 ![Sơ đồ tuần tự tác vụ nền CommentScanJob — Quét AI luồng bình luận theo tốc độ](diagrams/comment-scan-job-sequence.svg)
 
-<!-- sequence-steps:start -->
+<!-- sequence-steps:authored:start -->
 
-**Các bước theo số trên sơ đồ**
+**Thuyết minh các bước theo số trên sơ đồ**
 
-1. `Spring Scheduler (fixedDelay 30s)` → `CommentScanJob (workflow)` — `runOnce() (không @Transactional)`
-2. `CommentScanJob (workflow)` → `AiService (ai)` — `isAvailable(AiFeature.MODERATION) (AI_ENABLED && AI_MODERATION)`
-3. `AiService (ai)` → `CommentScanJob (workflow)` — `false (thoát lượt ngay, không ghi ai_decision_logs)` · Nhánh `AI tắt`
-4. `AiService (ai)` → `CommentScanJob (workflow)` — `true` · Nhánh `AI bật`
-5. `CommentScanJob (workflow)` → `CommentScanServiceImpl (post)` — `pickThreads(BATCH)`
-6. `CommentScanServiceImpl (post)` → `CommentRepository (post)` — `findHotThreadRootIds(now - 5m, threshold=10, BATCH)`
-7. `CommentRepository (post)` → `CommentScanServiceImpl (post)` — `hotRootIds (chỉ đếm trả lời trong cửa sổ trượt)`
-8. `CommentScanServiceImpl (post)` → `CommentRepository (post)` — `findUnscannedInThreads(hotRootIds) (chưa xóa, NORMAL, scannedAt null hoặc < editedAt)`
-9. `CommentRepository (post)` → `CommentScanServiceImpl (post)` — `List~Comment~ (lọc bỏ tác giả có role ADMIN)`
-10. `CommentScanServiceImpl (post)` → `CommentScanJob (workflow)` — `List~CommentScanCandidate~ (chụp plainText, editedAtSnapshot)`
-11. `CommentScanJob (workflow)` → `CommentScanServiceImpl (post)` — `callAi(candidate)` · Nhánh `AI bật` → `Với từng CommentScanCandidate`
-   - Ngữ cảnh: `Gọi OpenAI ngoài giao dịch DB (timeout 5s + thử lại 1 lần sau 2s)`
-12. `CommentScanServiceImpl (post)` → `AiService (ai)` — `scan(ScanInput.ofText(plainText), AiSubject(postId, commentId))`
-13. `AiService (ai)` → `CommentScanServiceImpl (post)` — `ModerationResult(outcome, scoreBand, score, category) (đã ghi 1 ai_decision_logs)`
-14. `CommentScanServiceImpl (post)` → `CommentScanJob (workflow)` — `ScanCall`
-15. `CommentScanJob (workflow)` → `ContentWorkflowServiceImpl (workflow)` — `applyCommentScan(candidate, call)`
-   - Ngữ cảnh: `Mở TransactionTemplate.execute(...) để kiểm lại trạng thái và áp kết quả`
-16. `ContentWorkflowServiceImpl (workflow)` → `CommentRepository (post)` — `findByIdForUpdate(candidate.commentId)`
-17. `CommentRepository (post)` → `ContentWorkflowServiceImpl (workflow)` — `Optional~Comment~ (managed)`
-18. `ContentWorkflowServiceImpl (workflow)` → `ContentWorkflowServiceImpl (workflow)` — `Kiểm lại isVisible(), editedAt == editedAtSnapshot, role DB hiện tại != ADMIN`
-19. `ContentWorkflowServiceImpl (workflow)` → `CommentScanJob (workflow)` — `Bỏ qua kết quả cũ (không sửa DB, giữ ai_decision_logs)` · Nhánh `AI bật` → `Với từng CommentScanCandidate` → `Trạng thái đã đổi (stale) hoặc tác giả là ADMIN`
-20. `ContentWorkflowServiceImpl (workflow)` → `CommentScanJob (workflow)` — `Giữ modState=NORMAL, không đặt scannedAt (FR-M08-08.09)` · Nhánh `AI bật` → `Với từng CommentScanCandidate` → `call.outcome là FAILED hoặc AI_OFF`
-21. `ContentWorkflowServiceImpl (workflow)` → `Comment (managed entity)` — `markScanned(now)` · Nhánh `AI bật` → `Với từng CommentScanCandidate` → `score < 0.5 (CLEAN)`
-22. `ContentWorkflowServiceImpl (workflow)` → `CommentScanJob (workflow)` — `Commit (giữ NORMAL, scannedAt=now)`
-23. `ContentWorkflowServiceImpl (workflow)` → `Comment (managed entity)` — `hideByAi(now) (modState=HIDDEN, scannedAt=now)` · Nhánh `AI bật` → `Với từng CommentScanCandidate` → `0.5 <= score < 0.9 (SUSPICIOUS)`
-24. `ContentWorkflowServiceImpl (workflow)` → `AiFindingsService / PointsService / NotificationService` — `AiFindingsService.apply(finding) (thêm mục AI vào vụ OPEN / mở vụ mới, chưa trừ điểm)`
-25. `ContentWorkflowServiceImpl (workflow)` → `AiFindingsService / PointsService / NotificationService` — `NotificationService.notify(authorId, COMMENT_HIDDEN, refs)`
-26. `AiFindingsService / PointsService / NotificationService` → `ContentWorkflowServiceImpl (workflow)` — `NotificationPush`
-27. `ContentWorkflowServiceImpl (workflow)` → `CommentScanJob (workflow)` — `Commit thành công (trả NotificationPush)`
-28. `CommentScanJob (workflow)` → `SseService (common)` — `Sau commit: send(authorId, notification.created & unread-count)`
-29. `ContentWorkflowServiceImpl (workflow)` → `Comment (managed entity)` — `hideByAi(now) (modState=HIDDEN, scannedAt=now)` · Nhánh `AI bật` → `Với từng CommentScanCandidate` → `score >= 0.9 (HIGH)`
-30. `ContentWorkflowServiceImpl (workflow)` → `AiFindingsService / PointsService / NotificationService` — `AiFindingsService.apply(finding) (warnByAi USER / ban_requested HEAVY / mục AI cho Admin nếu Mod)`
-31. `ContentWorkflowServiceImpl (workflow)` → `AiFindingsService / PointsService / NotificationService` — `PointsService.deductForContent(COMMENT, commentId, authorId) (markPointsDeducted có điều kiện)`
-32. `ContentWorkflowServiceImpl (workflow)` → `AiFindingsService / PointsService / NotificationService` — `NotificationService.notify(authorId, COMMENT_HIDDEN + WARNING_ISSUED nếu có)`
-33. `AiFindingsService / PointsService / NotificationService` → `ContentWorkflowServiceImpl (workflow)` — `List~NotificationPush~`
-34. `ContentWorkflowServiceImpl (workflow)` → `CommentScanJob (workflow)` — `Commit thành công (trả pushes)`
-35. `CommentScanJob (workflow)` → `SseService (common)` — `Sau commit: send(authorId, notification.created & unread-count)`
+1. **Kích hoạt chu kỳ quét AI định kỳ:** `Spring Scheduler` (`@Scheduled(fixedDelay = 30_000)`) gọi `CommentScanJob.runOnce()` sau mỗi 30 giây kể từ khi lượt trước kết thúc; phương thức **không** đặt `@Transactional` để tránh giữ kết nối DB trong lúc gọi OpenAI.
+2. **Kiểm tra công tắc AI kiểm duyệt:** `CommentScanJob` gọi `AiService.isAvailable(AiFeature.MODERATION)` để xác nhận đồng thời hai công tắc `AI_ENABLED` và `AI_MODERATION` đều đang bật.
+3. *(Nhánh `AI tắt`)* `AiService` trả `false`; `CommentScanJob` thoát lượt ngay lập tức, không truy vấn luồng nóng, không gọi OpenAI và không ghi bản ghi nào vào `ai_decision_logs` (`FR-M08-08.10`).
+4. *(Nhánh `AI bật`)* `AiService` trả `true` cho phép `CommentScanJob` bắt đầu nhặt việc theo mô hình đọc trạng thái DB.
+5. **Chọn các luồng bình luận nóng cần quét:** `CommentScanJob` gọi `CommentScanServiceImpl.pickThreads(BATCH)` để gom lô ứng viên cần quét trong lượt này.
+6. **Tìm các luồng đạt ngưỡng tốc độ trả lời:** `CommentScanServiceImpl` gọi `CommentRepository.findHotThreadRootIds(now - 5m, threshold = 10, BATCH)` nhằm tìm các `parent_comment_id` có ít nhất 10 trả lời mới trong cửa sổ trượt 5 phút gần nhất (`TBD-M08-04`, chỉ đếm trả lời cấp 2, không đếm bình luận gốc).
+7. **Nhận danh sách ID bình luận gốc của các luồng nóng:** `CommentRepository` trả `hotRootIds` đã giới hạn theo kích thước lô `BATCH`.
+8. **Truy vấn các bình luận chưa quét hiện hành trong các luồng nóng:** `CommentScanServiceImpl` gọi `CommentRepository.findUnscannedInThreads(hotRootIds)` để lấy cả bình luận gốc và trả lời thuộc các luồng nóng thỏa `deleted_at IS NULL`, `mod_state = NORMAL`, `is_removed_from_group = false` và chưa quét nội dung hiện tại (`scanned_at IS NULL` hoặc `scanned_at < edited_at`).
+9. **Nhận danh sách thực thể và lọc miễn trừ `ADMIN`:** `CommentRepository` trả `List<Comment>`; `CommentScanServiceImpl` đối chiếu vai trò qua `UserQueryService` và loại bỏ toàn bộ bình luận có tác giả hiện là `ADMIN` (`FR-M08-08.12`).
+10. **Chụp ảnh ứng viên bất biến (`CommentScanCandidate`):** `CommentScanServiceImpl` trích văn bản thuần `plainText` và chụp `editedAtSnapshot` cho từng bình luận rồi trả `List<CommentScanCandidate>` về `CommentScanJob` để dùng cho bước gọi AI ngoài giao dịch và kiểm tra stale sau đó.
+11. *(Vòng lặp từng ứng viên)* `CommentScanJob` gọi `CommentScanServiceImpl.callAi(candidate)` hoàn toàn **ngoài giao dịch DB** để thời gian chờ mạng (timeout 5 giây + thử lại 1 lần sau 2 giây) không khóa tài nguyên PostgreSQL.
+12. **Gửi văn bản sang tầng `ai` để chấm điểm:** `CommentScanServiceImpl` gọi `AiService.scan(ScanInput.ofText(plainText), new AiSubject(postId, commentId))`.
+13. **Nhận kết quả chấm điểm kèm nhật ký AI:** `AiService` gọi OpenAI Moderation API, tự ghi 1 bản ghi bất biến vào `ai_decision_logs` (kể cả khi timeout/lỗi, trừ `AI_OFF`) rồi trả `ModerationResult(outcome, scoreBand, score, category)` về `CommentScanServiceImpl`.
+14. **Đóng gói kết quả quét `ScanCall`:** `CommentScanServiceImpl` trả đối tượng `ScanCall` chứa kết quả chấm điểm về cho `CommentScanJob`.
+15. **Mở giao dịch ngắn để áp kết quả quét:** `CommentScanJob` gọi `ContentWorkflowServiceImpl.applyCommentScan(candidate, call)`, phương thức này mở giao dịch cục bộ qua `TransactionTemplate.execute(...)` cho riêng từng bình luận.
+16. **Khóa bi quan bản ghi bình luận trước khi áp:** `ContentWorkflowServiceImpl` gọi `CommentRepository.findByIdForUpdate(candidate.commentId)` nhằm ngăn xung đột đồng thời với thao tác sửa/xóa của tác giả hoặc ẩn thủ công của Mod.
+17. **Nhận thực thể `Comment` managed mới nhất từ DB:** `CommentRepository` trả `Optional<Comment>` ở trạng thái managed.
+18. **Kiểm tra lại trạng thái hiện hành (`stale recheck`):** `ContentWorkflowServiceImpl` đối chiếu lại 3 điều kiện: bình luận vẫn hiển thị (`isVisible()`), `editedAt` vẫn khớp đúng `candidate.editedAtSnapshot` (chưa bị tác giả sửa tiếp trong lúc chờ AI) và vai trò DB hiện tại của tác giả vẫn khác `ADMIN`.
+19. *(Nhánh `stale` hoặc tác giả đã lên `ADMIN`)* Nếu trạng thái đã thay đổi trong lúc gọi AI, `ContentWorkflowServiceImpl` bỏ qua kết quả cũ (không sửa DB, không ghi đè bản mới, vẫn giữ nguyên bản ghi `ai_decision_logs` lịch sử) và trả về `CommentScanJob`.
+20. *(Nhánh `FAILED` hoặc `AI_OFF`)* Nếu lệnh gọi AI thất bại hoặc công tắc bị tắt giữa chừng, `ContentWorkflowServiceImpl` giữ nguyên `modState = NORMAL` và **không** đặt `scannedAt` (`FR-M08-08.09`, không ẩn mù nội dung, để lượt sau quét lại khi AI phục hồi).
+21. *(Nhánh `CLEAN`, `score < 0.5`)* `ContentWorkflowServiceImpl` gọi `comment.markScanned(now)` để ghi nhận `scannedAt = now` trên entity managed mà vẫn giữ `modState = NORMAL`.
+22. *(Nhánh `CLEAN`)* Giao dịch flush `UPDATE comments SET scanned_at = ?` và commit thành công, báo hoàn tất cho `CommentScanJob`.
+23. *(Nhánh `SUSPICIOUS`, `0.5 <= score < 0.9`)* `ContentWorkflowServiceImpl` gọi `comment.hideByAi(now)` chuyển `modState = HIDDEN` và đặt `scannedAt = now` trên entity managed.
+24. *(Nhánh `SUSPICIOUS`)* Trong cùng giao dịch, `ContentWorkflowServiceImpl` gọi `AiFindingsService.apply(finding)` để thêm mục `"Hệ thống (AI)"` vào vụ báo cáo `OPEN` của bình luận (hoặc mở vụ mới cho Mod duyệt), **không** tự cảnh cáo và **chưa** trừ điểm cho tới khi Mod xác nhận vi phạm.
+25. *(Nhánh `SUSPICIOUS`)* `ContentWorkflowServiceImpl` gọi `NotificationService.notify(authorId, COMMENT_HIDDEN, refs)` tạo thông báo để tác giả biết bình luận đã bị ẩn và có đường dẫn `/c/:id` xem lại chỉ đọc.
+26. *(Nhánh `SUSPICIOUS`)* `NotificationService` trả về `NotificationPush` chuẩn bị cho bước đẩy realtime.
+27. *(Nhánh `SUSPICIOUS`)* `TransactionTemplate` flush thay đổi `Comment`, vụ báo cáo AI và thông báo, commit giao dịch nguyên tử rồi trả `NotificationPush` về `CommentScanJob`.
+28. *(Nhánh `SUSPICIOUS`)* Chỉ sau khi commit thành công, `CommentScanJob` gọi `SseService.send(authorId, ...)` đẩy `notification.created` và `notification.unread-count` sang trình duyệt của tác giả.
+29. *(Nhánh `HIGH`, `score >= 0.9`)* `ContentWorkflowServiceImpl` gọi `comment.hideByAi(now)` đặt `modState = HIDDEN` và `scannedAt = now`.
+30. *(Nhánh `HIGH`)* Trong cùng giao dịch, `ContentWorkflowServiceImpl` gọi `AiFindingsService.apply(finding)` để áp xử lý tự động theo vai trò: tự cảnh cáo `warnByAi` cho `USER` chưa `HEAVY`, bật `is_ban_requested = true` trong vụ nếu `USER` đang `HEAVY`, hoặc tạo mục AI chuyển Admin xử lý nếu tác giả là `MODERATOR` (`FR-M08-09`).
+31. *(Nhánh `HIGH`)* `ContentWorkflowServiceImpl` gọi `PointsService.deductForContent(COMMENT, commentId, authorId)` thực hiện cập nhật có điều kiện `markPointsDeducted` nhằm trừ điểm upvote đúng một lần (trạng thái cuối).
+32. *(Nhánh `HIGH`)* `ContentWorkflowServiceImpl` gọi `NotificationService.notify(...)` tạo thông báo `COMMENT_HIDDEN` (và kèm `WARNING_ISSUED` nếu có tự cảnh cáo).
+33. *(Nhánh `HIGH`)* `NotificationService` trả `List<NotificationPush>` chứa các gói thông báo vừa lưu.
+34. *(Nhánh `HIGH`)* `TransactionTemplate` commit đồng thời trạng thái `HIDDEN`, xử lý cảnh cáo/vụ việc, trừ điểm và thông báo vào PostgreSQL rồi trả danh sách `pushes` về `CommentScanJob`.
+35. *(Nhánh `HIGH`)* Sau khi commit hoàn tất, `CommentScanJob` gọi `SseService.send(authorId, ...)` đẩy realtime `notification.created` và `notification.unread-count` tới tác giả.
 
-<!-- sequence-steps:end -->
+<!-- sequence-steps:authored:end -->
 
 ---
 

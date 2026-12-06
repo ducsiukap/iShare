@@ -343,104 +343,94 @@ Luồng phía client dùng chung cho mở hàng chờ, mở chi tiết, nhận x
 
 ![Biểu đồ tuần tự phía client — hàng chờ, mở chi tiết và nhận xử lý](../M08_common/diagrams/m08-common-fe-queue-open-claim-sequence.svg)
 
-<!-- sequence-steps:start -->
+<!-- sequence-steps:authored:start -->
 
-**Các bước theo số trên sơ đồ**
+**Thuyết minh các bước theo số trên sơ đồ**
 
-1. `Mod/Admin` → `ModReportsPage` — `Mở /mod/reports hoặc đổi bộ lọc`
-2. `ModReportsPage` → `ModReportsPage` — `Đọc query params (targetType, source, page)`
-3. `ModReportsPage` → `AdministrationApi` — `getReportCases(filter)`
-4. `AdministrationApi` → `SharedApi.apiFetch` — `apiFetch('/mod/reports', GET, query)`
-5. `SharedApi.apiFetch` → `Server` — `GET /api/v1/mod/reports?targetType=...&source=...&page=1&size=20`
-6. `Server` → `SharedApi.apiFetch` — `401 problem+json (TOKEN_EXPIRED)` · Nhánh `401 TOKEN_EXPIRED`
-7. `SharedApi.apiFetch` → `AuthStore` — `refreshOnce()`
-8. `AuthStore` → `SharedApi.apiFetch` — `true (accessToken mới)`
-9. `SharedApi.apiFetch` → `Server` — `Gửi lại GET /api/v1/mod/reports`
-10. `Server` → `SharedApi.apiFetch` — `PagedResult<CaseRowView>` · Nhánh `200 OK`
-11. `SharedApi.apiFetch` → `AdministrationApi` — `decoded page`
-12. `AdministrationApi` → `ModReportsPage` — `CaseRowView[] + totalItems`
-13. `ModReportsPage` → `ModReportsPage` — `Hiển thị DataTable (hoặc EmptyState nếu rỗng)`
-14. `Server` → `SharedApi.apiFetch` — `problem+json` · Nhánh `403 FORBIDDEN hoặc 503 MAINTENANCE`
-15. `SharedApi.apiFetch` → `ModReportsPage` — `ApiError(code) / emitGlobal`
-   - Ngữ cảnh: `Chuyển ErrorState hoặc AppGate MaintenancePage`
-16. `Mod/Admin` → `ModReportsPage` — `Bấm dòng vụ K81`
-17. `ModReportsPage` → `ModReportCasePage` — `navigate('/mod/reports/81')`
-18. `ModReportCasePage` → `AdministrationApi` — `getReportCase(81)`
-19. `AdministrationApi` → `SharedApi.apiFetch` — `apiFetch('/mod/reports/81', GET)`
-20. `SharedApi.apiFetch` → `Server` — `GET /api/v1/mod/reports/81`
-21. `Server` → `SharedApi.apiFetch` — `CaseDetailView` · Nhánh `200 OK`
-22. `SharedApi.apiFetch` → `AdministrationApi` — `decoded detail`
-23. `AdministrationApi` → `ModReportCasePage` — `CaseDetailView (holdState, target, reports, history, metrics)`
-24. `ModReportCasePage` → `CaseHoldBar` — `render(holdState, holderName)`
-   - Ngữ cảnh: Nhánh `200 OK` → `holdState = HELD_BY_OTHER` · `Chỉ đọc, nút Nhận xử lý tắt, ẩn CaseActionPanel`
-   - Ngữ cảnh: Nhánh `200 OK` → `holdState = RESOLVED` · `Chỉ đọc, hiện khối kết luận đã lưu`
-25. `Mod/Admin` → `CaseHoldBar` — `Bấm Nhận xử lý` · Nhánh `200 OK` → `holdState = UNHELD`
-   - Ngữ cảnh: `Hiện nút Nhận xử lý đang bật`
-26. `CaseHoldBar` → `ModReportCasePage` — `onClaim()`
-27. `ModReportCasePage` → `ModReportCasePage` — `setClaimBusy(true)`
-28. `ModReportCasePage` → `AdministrationApi` — `claimCase(81)`
-29. `AdministrationApi` → `SharedApi.apiFetch` — `apiFetch('/mod/reports/81/claim', POST)`
-30. `SharedApi.apiFetch` → `Server` — `POST /api/v1/mod/reports/81/claim`
-31. `Server` → `SharedApi.apiFetch` — `ClaimResponse` · Nhánh `200 OK` → `holdState = UNHELD` → `200 OK`
-32. `SharedApi.apiFetch` → `AdministrationApi` — `decoded ClaimResponse`
-33. `AdministrationApi` → `ModReportCasePage` — `ClaimResponse`
-34. `ModReportCasePage` → `ModReportCasePage` — `clearReleasedNotice(), invalidateCaseQueries(81), showToast(success)`
-35. `Server` → `SharedApi.apiFetch` — `409 problem+json` · Nhánh `200 OK` → `holdState = UNHELD` → `409 CASE_HELD_BY_OTHER hoặc CASE_ALREADY_CONCLUDED`
-36. `SharedApi.apiFetch` → `AdministrationApi` — `ApiError(code)`
-37. `AdministrationApi` → `ModReportCasePage` — `ApiError(code)`
-38. `ModReportCasePage` → `ModReportCasePage` — `invalidateCaseQueries(81), showToast(warning)`
-39. `ModReportCasePage` → `ModReportCasePage` — `finally setClaimBusy(false)` · Nhánh `200 OK` → `holdState = UNHELD`
-40. `Server` → `SharedApi.apiFetch` — `404 problem+json` · Nhánh `404 NOT_FOUND (vụ tự thân, vụ về Mod khác hoặc không tồn tại)`
-41. `SharedApi.apiFetch` → `ModReportCasePage` — `ApiError(NOT_FOUND)`
-   - Ngữ cảnh: `Hiển thị ErrorState (SCR-SHARED-04 not-found)`
+1. **Mở trang hàng chờ hoặc lọc vụ Người dùng:** Mod hoặc Admin truy cập `/mod/reports` (`SCR-M08-02`) hoặc đổi bộ lọc `Đối tượng = Người dùng`, `Nguồn` hay chuyển trang để tìm vụ cần xử lý.
+2. **Đọc tham số lọc từ URL:** `ModReportsPage` đọc `targetType`, `source` và `page` từ query string nhằm giữ nguyên bộ lọc khi quay lại từ chi tiết vụ.
+3. **Gọi API tải danh sách vụ mở:** `ModReportsPage` gọi `AdministrationApi.getReportCases(filter)` để nạp các vụ đang `OPEN` xếp ưu tiên giảm dần.
+4. **Ủy thác lớp gọi HTTP dùng chung:** `AdministrationApi` chuyển yêu cầu `GET /mod/reports` kèm bộ tham số truy vấn xuống `SharedApi.apiFetch`.
+5. **Gửi request HTTP sang máy chủ:** `SharedApi.apiFetch` gắn `Authorization` token hiện hành và gửi `GET /api/v1/mod/reports?targetType=...&source=...&page=1&size=20` tới `Server`.
+6. **Nhánh `401 TOKEN_EXPIRED` — access token hết hạn:** Khi access token hết hạn 1 giờ, `Server` trả `401 problem+json` kèm mã `TOKEN_EXPIRED`.
+7. **Tự động làm mới phiên một lần:** `SharedApi.apiFetch` gọi `AuthStore.refreshOnce()` để dùng cookie refresh token đổi cặp token mới.
+8. **Nhận xác nhận có access token mới:** `AuthStore` lưu access token mới và trả `true` về cho `SharedApi.apiFetch`.
+9. **Gửi lại yêu cầu đọc hàng chờ:** `SharedApi.apiFetch` tự động phát lại `GET /api/v1/mod/reports` với token mới.
+10. **Nhánh `200 OK` — nhận trang dữ liệu hàng chờ:** `Server` trả `PagedResult<CaseRowView>` gồm danh sách vụ mở, nhãn `Yêu cầu ban` (khi đã chạm trần `HEAVY`), điểm ưu tiên và trạng thái giữ vụ.
+11. **Giải mã dữ liệu phân trang:** `SharedApi.apiFetch` parse JSON thành đối tượng trang chuẩn hóa trả về `AdministrationApi`.
+12. **Trả danh sách vụ cho màn hình:** `AdministrationApi` trả `CaseRowView[]` kèm `totalItems` cho `ModReportsPage`.
+13. **Hiển thị bảng hàng chờ hoặc trạng thái rỗng:** `ModReportsPage` render `DataTable` hoặc `EmptyState` nếu không có vụ khớp bộ lọc.
+14. **Nhánh lỗi `403 FORBIDDEN` hoặc `503 MAINTENANCE`:** Khi tài khoản bị thu hồi quyền kiểm duyệt hoặc hệ thống bảo trì (chặn Mod), `Server` trả `problem+json`.
+15. **Xử lý lỗi quyền hoặc bảo trì trên giao diện:** `SharedApi.apiFetch` ném `ApiError(code)` hoặc phát `emitGlobal` để chuyển sang `ErrorState` hoặc `AppGate MaintenancePage`.
+16. **Chọn vụ Người dùng cần điều tra:** Mod/Admin bấm vào dòng vụ `K81` trên bảng hàng chờ.
+17. **Điều hướng sang trang chi tiết vụ:** `ModReportsPage` gọi `navigate('/mod/reports/81')` mở `ModReportCasePage` (`SCR-M08-03`).
+18. **Gọi API đọc chi tiết vụ Người dùng:** `ModReportCasePage` gọi `AdministrationApi.getReportCase(81)` để nạp hồ sơ tài khoản, lịch sử cảnh cáo/ban, danh sách báo cáo và chỉ số tập trung 90 ngày.
+19. **Ủy thác yêu cầu `GET` chi tiết:** `AdministrationApi` chuyển đường dẫn `/mod/reports/81` xuống `SharedApi.apiFetch`.
+20. **Gửi request đọc chi tiết vụ tới máy chủ:** `SharedApi.apiFetch` phát `GET /api/v1/mod/reports/81` tới `Server`.
+21. **Nhánh `200 OK` — nhận `CaseDetailView`:** `Server` trả `200 OK` chứa hồ sơ tài khoản (không kèm thao tác sửa avatar/bio theo `BR-M08-17`), trạng thái cảnh cáo/ban và `holdState`.
+22. **Giải mã chi tiết vụ:** `SharedApi.apiFetch` giải mã JSON trả về `AdministrationApi`.
+23. **Đưa dữ liệu chi tiết về trang điều tra:** `AdministrationApi` trả `CaseDetailView` cho `ModReportCasePage`.
+24. **Render thanh trạng thái giữ vụ (`CaseHoldBar`):** `ModReportCasePage` truyền `holdState` và `holderName` cho `CaseHoldBar` (`HELD_BY_OTHER` chỉ đọc và ẩn `CaseActionPanel`, `RESOLVED` hiển thị khối kết luận đã lưu).
+25. **Nhánh `holdState = UNHELD` — bấm Nhận xử lý:** Khi vụ chưa có người giữ hợp lệ, Mod/Admin bấm nút **Nhận xử lý** trên `CaseHoldBar`.
+26. **Chuyển sự kiện nhận xử lý về trang cha:** `CaseHoldBar` gọi `onClaim()` báo cho `ModReportCasePage`.
+27. **Khóa nút trong lúc gửi lệnh:** `ModReportCasePage` đặt `setClaimBusy(true)` tránh gửi lặp.
+28. **Gọi hàm nghiệp vụ nhận vụ:** `ModReportCasePage` gọi `AdministrationApi.claimCase(81)`.
+29. **Chuẩn bị lệnh `POST` nhận vụ:** `AdministrationApi` gọi `SharedApi.apiFetch('/mod/reports/81/claim', POST)`.
+30. **Gửi request nhận vụ lên máy chủ:** `SharedApi.apiFetch` gửi `POST /api/v1/mod/reports/81/claim` tới `Server`.
+31. **Nhánh thành công `200 OK`:** `Server` gán quyền giữ vụ nguyên tử (không ghi `ModerationLog`) và trả `ClaimResponse`.
+32. **Giải mã `ClaimResponse`:** `SharedApi.apiFetch` parse JSON trả về `AdministrationApi`.
+33. **Trả kết quả nhận vụ về trang:** `AdministrationApi` chuyển `ClaimResponse` về `ModReportCasePage`.
+34. **Mở khóa khung chế tài tài khoản:** `ModReportCasePage` gọi `clearReleasedNotice()`, `invalidateCaseQueries(81)` (mở nút `Cảnh cáo`, `Ban`, `Cảnh cáo người báo cáo ác ý`) và `showToast(success)`.
+35. **Nhánh tranh chấp `409` khi nhận vụ:** Nếu người khác vừa nhận vụ (`CASE_HELD_BY_OTHER`) hoặc vụ đã đóng (`CASE_ALREADY_CONCLUDED`), `Server` trả `409 problem+json`.
+36. **Chuyển lỗi `409` thành `ApiError`:** `SharedApi.apiFetch` trả `ApiError(code)` về `AdministrationApi`.
+37. **Truyền lỗi `409` về trang chi tiết:** `AdministrationApi` ném `ApiError(code)` lên `ModReportCasePage`.
+38. **Đồng bộ lại trạng thái thực tế của vụ:** `ModReportCasePage` gọi `invalidateCaseQueries(81)` và hiện `Toast` cảnh báo.
+39. **Giải phóng trạng thái bận:** `ModReportCasePage` luôn chạy `finally setClaimBusy(false)`.
+40. **Nhánh `404 NOT_FOUND` khi mở chi tiết:** Nếu vụ không tồn tại hoặc là vụ tự thân / vụ về Mod khác (`BR-M08-46`), `Server` trả `404 problem+json`.
+41. **Hiển thị trang không tìm thấy:** `SharedApi.apiFetch` chuyển `ApiError(NOT_FOUND)` về `ModReportCasePage` để hiển thị `ErrorState` (`SCR-SHARED-04 not-found`).
 
-<!-- sequence-steps:end -->
+<!-- sequence-steps:authored:end -->
 
 ![Biểu đồ tuần tự phía client — mở hộp thoại biện pháp và kết luận vụ](../M08_common/diagrams/m08-common-fe-measure-conclude-sequence.svg)
 
-<!-- sequence-steps:start -->
+<!-- sequence-steps:authored:start -->
 
-**Các bước theo số trên sơ đồ**
+**Thuyết minh các bước theo số trên sơ đồ**
 
-1. `Mod/Admin` → `CaseActionPanel` — `Chọn một biện pháp hoặc nút Kết luận`
-2. `CaseActionPanel` → `ModReportCasePage` — `onCommand(kind, preset)`
-3. `ModReportCasePage` → `ModReportCasePage` — `setDialogState(kind, preset)`
-4. `ModReportCasePage` → `CaseDecisionDialog` — `render(open=true, kind, preset)`
-5. `Mod/Admin` → `CaseDecisionDialog` — `Chọn hình thức/đối tượng (nếu có) và nhập lý do, bấm xác nhận`
-6. `CaseDecisionDialog` → `CaseDecisionDialog` — `validateInput(kind, selectedOption, reason.trim)`
-7. `CaseDecisionDialog` → `CaseDecisionDialog` — `setFieldError("Vui lòng nhập lý do")` · Nhánh `Thiếu lý do hoặc lựa chọn bắt buộc`
-   - Ngữ cảnh: `Giữ hộp thoại, chặn gửi HTTP`
-8. `CaseDecisionDialog` → `ModReportCasePage` — `onSubmit(input)` · Nhánh `Hợp lệ`
-9. `ModReportCasePage` → `ModReportCasePage` — `setIsMutating(true), setCommandError(null)`
-10. `ModReportCasePage` → `AdministrationApi` — `gọi hàm API tương ứng (measure hoặc concludeCase)`
-11. `AdministrationApi` → `SharedApi.apiFetch` — `apiFetch('/mod/reports/' + caseId + '/' + command, POST, body)`
-12. `SharedApi.apiFetch` → `Server` — `POST /api/v1/mod/reports/{caseId}/{command}`
-13. `Server` → `SharedApi.apiFetch` — `MeasureResponse hoặc CaseConcludedResponse` · Nhánh `Hợp lệ` → `200 OK hoặc 201 Created`
-14. `SharedApi.apiFetch` → `AdministrationApi` — `decoded response`
-15. `AdministrationApi` → `ModReportCasePage` — `result`
-16. `ModReportCasePage` → `CaseDecisionDialog` — `close()`
-17. `ModReportCasePage` → `ModReportCasePage` — `invalidateCaseQueries(caseId), showToast(success)`
-   - Ngữ cảnh: `Biện pháp xong vụ vẫn OPEN, Kết luận xong chuyển trạng thái concluded`
-18. `Server` → `SharedApi.apiFetch` — `409 problem+json (BAN_REQUIRED, isBanRequest=true)` · Nhánh `Hợp lệ` → `409 BAN_REQUIRED (đã commit is_ban_request=true trên server)`
-19. `SharedApi.apiFetch` → `AdministrationApi` — `ApiError(BAN_REQUIRED)`
-20. `AdministrationApi` → `ModReportCasePage` — `ApiError(BAN_REQUIRED)`
-21. `ModReportCasePage` → `CaseDecisionDialog` — `close()`
-22. `ModReportCasePage` → `ModReportCasePage` — `invalidateCaseQueries(caseId), showToast(warning)`
-   - Ngữ cảnh: `Tải lại vụ với InlineAlert Yêu cầu ban, gợi ý mở hộp Ban`
-23. `Server` → `SharedApi.apiFetch` — `409 problem+json` · Nhánh `Hợp lệ` → `409 CASE_NOT_HELD (tự nhả 30 phút) hoặc CASE_HELD_BY_OTHER / CASE_ALREADY_CONCLUDED`
-24. `SharedApi.apiFetch` → `AdministrationApi` — `ApiError(code)`
-25. `AdministrationApi` → `ModReportCasePage` — `ApiError(code)`
-26. `ModReportCasePage` → `CaseDecisionDialog` — `close()`
-27. `ModReportCasePage` → `ModReportCasePage` — `setWasReleasedNotice(code == CASE_NOT_HELD), invalidateCaseQueries(caseId)`
-   - Ngữ cảnh: `Hiện trạng thái released, held-by-other hoặc concluded`
-28. `Server` → `SharedApi.apiFetch` — `problem+json` · Nhánh `Hợp lệ` → `400 VALIDATION_FAILED, 403 FORBIDDEN hoặc 409 CONFLICT`
-29. `SharedApi.apiFetch` → `AdministrationApi` — `ApiError(code, errors)`
-30. `AdministrationApi` → `ModReportCasePage` — `ApiError(code, errors)`
-31. `ModReportCasePage` → `CaseDecisionDialog` — `showFieldOrServerError(code, errors)`
-   - Ngữ cảnh: `Giữ hộp thoại và lý do đã nhập để sửa`
-32. `ModReportCasePage` → `ModReportCasePage` — `finally setIsMutating(false)` · Nhánh `Hợp lệ`
+1. **Chọn chế tài tài khoản hoặc kết luận vụ:** Khi đang giữ vụ, Mod/Admin bấm `Cảnh cáo`, `Ban`, `Cảnh cáo người báo cáo ác ý` hoặc nút **Kết luận** trên `CaseActionPanel`.
+2. **Gửi mã lệnh lên trang chi tiết:** `CaseActionPanel` gọi `onCommand(kind, preset)` truyền thao tác và giá trị chọn sẵn cho `ModReportCasePage`.
+3. **Lưu ngữ cảnh hộp thoại:** `ModReportCasePage` gọi `setDialogState(kind, preset)` để mở hộp thoại tương ứng.
+4. **Mở hộp thoại `CaseDecisionDialog` (`SCR-M08-04`):** `ModReportCasePage` render `CaseDecisionDialog` với `open = true`, `kind` và `preset`.
+5. **Chọn hình thức/đối tượng, nhập lý do và bấm xác nhận:** Mod/Admin chọn `BanKind` (`TEMPORARY` / `PERMANENT`) hoặc `targetUserId` (nếu cảnh cáo người báo cáo ác ý), nhập lý do và bấm xác nhận.
+6. **Kiểm tra dữ liệu cục bộ:** `CaseDecisionDialog` chạy `validateInput(kind, selectedOption, reason.trim)` trước khi gửi HTTP.
+7. **Nhánh thiếu dữ liệu bắt buộc:** Nếu lý do rỗng hoặc thiếu lựa chọn bắt buộc, `CaseDecisionDialog` đặt `setFieldError("Vui lòng nhập lý do")`, giữ hộp thoại và chặn gửi yêu cầu.
+8. **Nhánh hợp lệ — gửi dữ liệu về trang cha:** `CaseDecisionDialog` gọi `onSubmit(input)` chuyển dữ liệu hợp lệ lên `ModReportCasePage`.
+9. **Khóa thao tác trong lúc gửi:** `ModReportCasePage` đặt `setIsMutating(true)` và xóa lỗi cũ (`setCommandError(null)`).
+10. **Gọi hàm API chế tài hoặc kết luận:** `ModReportCasePage` gọi `AdministrationApi.warnInCase`, `banInCase` hoặc `concludeCase`.
+11. **Đóng gói yêu cầu `POST`:** `AdministrationApi` gọi `SharedApi.apiFetch('/mod/reports/' + caseId + '/' + command, POST, body)`.
+12. **Gửi lệnh sang máy chủ:** `SharedApi.apiFetch` gửi `POST /api/v1/mod/reports/{caseId}/{command}` tới `Server`.
+13. **Nhánh thành công `200 OK` hoặc `201 Created`:** Máy chủ commit chế tài (hoặc kết luận vụ) và trả `WarningResponse`, `BanResponse` hoặc `CaseConcludedResponse`.
+14. **Giải mã kết quả phản hồi:** `SharedApi.apiFetch` parse JSON trả về `AdministrationApi`.
+15. **Trả kết quả về trang chi tiết:** `AdministrationApi` chuyển `result` về `ModReportCasePage`.
+16. **Đóng hộp thoại:** `ModReportCasePage` gọi `CaseDecisionDialog.close()`.
+17. **Làm mới dữ liệu vụ và báo thành công:** `ModReportCasePage` gọi `invalidateCaseQueries(caseId)` và `showToast(success)` (cảnh cáo/ban xong vụ vẫn `OPEN` và cập nhật `Đã áp dụng`, kết luận xong chuyển `concluded`).
+18. **Nhánh `409 BAN_REQUIRED` (committed non-2xx):** Khi cảnh cáo người đang ở mức `HEAVY`, máy chủ đã commit `report_cases.is_ban_request = true` rồi trả `409 problem+json (BAN_REQUIRED)`.
+19. **Đóng gói `ApiError(BAN_REQUIRED)`:** `SharedApi.apiFetch` trả lỗi cho `AdministrationApi`.
+20. **Chuyển lỗi lên trang chi tiết:** `AdministrationApi` đưa `ApiError(BAN_REQUIRED)` lên `ModReportCasePage`.
+21. **Đóng hộp thoại Cảnh cáo:** `ModReportCasePage` gọi `CaseDecisionDialog.close()`.
+22. **Tải lại vụ bật banner `Yêu cầu ban`:** `ModReportCasePage` gọi `invalidateCaseQueries(caseId)` và `showToast(warning)` để hiện `InlineAlert` yêu cầu ban và gợi ý mở hộp Ban.
+23. **Nhánh `409` mất quyền giữ hoặc vụ đã đóng:** Khi vụ tự nhả sau 30 phút (`CASE_NOT_HELD`), người khác đã nhận (`CASE_HELD_BY_OTHER`), hoặc vụ đã đóng (`CASE_ALREADY_CONCLUDED`), `Server` trả `409 problem+json`.
+24. **Chuyển lỗi `409` thành `ApiError`:** `SharedApi.apiFetch` trả `ApiError(code)` về `AdministrationApi`.
+25. **Truyền lỗi lên trang:** `AdministrationApi` báo `ApiError(code)` lên `ModReportCasePage`.
+26. **Đóng hộp thoại hiện tại:** `ModReportCasePage` gọi `CaseDecisionDialog.close()`.
+27. **Chuyển giao diện về đúng trạng thái vụ:** `ModReportCasePage` đặt `setWasReleasedNotice(code == CASE_NOT_HELD)` và gọi `invalidateCaseQueries(caseId)` để hiện `released`, `held-by-other` hoặc `concluded`.
+28. **Nhánh lỗi kiểm tra hoặc xung đột nghiệp vụ (`400`/`403`/`409 CONFLICT`):** Khi thiếu lý do, Mod cố phạt Mod/Admin, hoặc đối tượng đang có ban `ACTIVE`, `Server` trả `problem+json`.
+29. **Giải mã mã lỗi và danh sách lỗi trường:** `SharedApi.apiFetch` trả `ApiError(code, errors)` cho `AdministrationApi`.
+30. **Chuyển lỗi về trang chi tiết:** `AdministrationApi` đưa `ApiError(code, errors)` lên `ModReportCasePage`.
+31. **Hiển thị lỗi ngay trên hộp thoại:** `ModReportCasePage` gọi `CaseDecisionDialog.showFieldOrServerError(code, errors)` giữ nguyên hộp thoại và lý do đã nhập.
+32. **Giải phóng trạng thái đang gửi:** `ModReportCasePage` chạy `finally setIsMutating(false)` ở mọi nhánh.
 
-<!-- sequence-steps:end -->
+<!-- sequence-steps:authored:end -->
 
 ### 5.2 Phía server
 
@@ -507,42 +497,38 @@ sequenceDiagram
 
 ![Biểu đồ tuần tự phía server — cảnh cáo người dùng và nhánh committed non-2xx BAN_REQUIRED](diagrams/m08-user-be-warn-sequence.svg)
 
-<!-- sequence-steps:start -->
+<!-- sequence-steps:authored:start -->
 
-**Các bước theo số trên sơ đồ**
+**Thuyết minh các bước theo số trên sơ đồ**
 
-1. `Client` → `ModerationWorkflowController` — `POST /api/v1/mod/reports/{caseId}/warnings {targetUserId, reason}`
-2. `ModerationWorkflowController` → `ModerationWorkflowController` — `lấy CurrentUser, kiểm @Valid WarnUserRequest`
-3. `ModerationWorkflowController` → `ModerationWorkflowServiceImpl` — `warnUser(actor, caseId, targetUserId, reason)`
-4. `ModerationWorkflowServiceImpl` → `ModerationWorkflowServiceImpl` — `tx.execute(giao dịch viết)`
-5. `ModerationWorkflowServiceImpl` → `CaseResolutionServiceImpl` — `lockAndVerifyHeld(actor, caseId, now)`
-6. `CaseResolutionServiceImpl` → `CaseResolutionServiceImpl` — `khóa ReportCase, kiểm BR-M08-46, OPEN, giữ 30 phút và touchHold(now)`
-7. `CaseResolutionServiceImpl` → `CaseResolutionServiceImpl` — `requireValidSanctionTarget(ctx, actor, target, isBan=false)`
-8. `CaseResolutionServiceImpl` → `ModerationWorkflowServiceImpl` — `ném BusinessException(403 / 404 / 409)` · Nhánh `Mất quyền giữ, đã đóng hoặc vi phạm phân cấp vai trò (Mod phạt Mod/Admin, phạt AI)`
-9. `ModerationWorkflowServiceImpl` → `Client` — `403 / 404 / 409 ProblemDetail`
-   - Ngữ cảnh: `Giao dịch rollback hoàn toàn, ApiExceptionHandler trả ProblemDetail`
-10. `ModerationWorkflowServiceImpl` → `AccountService` — `getWarningStatusForUpdate(targetUserId)`
-11. `AccountService` → `ModerationWorkflowServiceImpl` — `UserWarningStatus (khóa PESSIMISTIC_WRITE)`
-12. `ModerationWorkflowServiceImpl` → `SanctionServiceImpl` — `evaluateEscalation(warningStatus, now)`
-13. `ModerationWorkflowServiceImpl` → `CaseResolutionServiceImpl` — `markBanRequest(caseId)` · Nhánh `Đang ở mức HEAVY (effectiveCount == 6)` → `targetUserId == caseSubjectUserId`
-   - Ngữ cảnh: `Nếu probationEndsAt <= now thì reset đếm về 0 trước khi kiểm bậc`
-   - Ngữ cảnh: `Đặt report_cases.is_ban_request=true, không tạo cảnh cáo thứ 7`
-14. `ModerationWorkflowServiceImpl` → `ModerationWorkflowServiceImpl` — `COMMIT giao dịch (tx.execute trả WarnTxOutcome.BanRequired)` · Nhánh `Đang ở mức HEAVY (effectiveCount == 6)`
-15. `ModerationWorkflowServiceImpl` → `ModerationWorkflowServiceImpl` — `ném BusinessException(BAN_REQUIRED, caseId, targetUserId, isBanRequest)`
-16. `ModerationWorkflowServiceImpl` → `Client` — `409 BAN_REQUIRED ProblemDetail (committed non-2xx)`
-   - Ngữ cảnh: `Giao dịch ĐÃ COMMIT trước khi ApiExceptionHandler ánh xạ sang 409 BAN_REQUIRED`
-17. `ModerationWorkflowServiceImpl` → `SanctionServiceImpl` — `createWarning(targetUserId, targetRole, actorId, caseId, levelAfter, reason, now)` · Nhánh `effectiveCount < 6 (mức mới LIGHT / MEDIUM / HEAVY)`
-18. `SanctionServiceImpl` → `ModerationWorkflowServiceImpl` — `Warning`
-19. `ModerationWorkflowServiceImpl` → `AccountService` — `applyWarningStatus(targetUserId, nextCount, levelAfter, now + 90d)`
-20. `ModerationWorkflowServiceImpl` → `AuditService` — `both(ModerationEntry(WARN), AdminEntry(WARN))` · Nhánh `effectiveCount < 6 (mức mới LIGHT / MEDIUM / HEAVY)` → `actor là ADMIN`
-21. `ModerationWorkflowServiceImpl` → `AuditService` — `moderation(ModerationEntry(WARN))` · Nhánh `effectiveCount < 6 (mức mới LIGHT / MEDIUM / HEAVY)` → `actor là MODERATOR`
-22. `ModerationWorkflowServiceImpl` → `NotificationService` — `notify(targetUserId, WARNING_ISSUED, warningRefs + appealLink)` · Nhánh `effectiveCount < 6 (mức mới LIGHT / MEDIUM / HEAVY)`
-23. `ModerationWorkflowServiceImpl` → `ModerationWorkflowServiceImpl` — `COMMIT giao dịch`
-24. `ModerationWorkflowServiceImpl` → `SseService` — `send(targetUserId, notification.created + notification.unread-count)`
-25. `ModerationWorkflowServiceImpl` → `ModerationWorkflowController` — `WarningResponse`
-26. `ModerationWorkflowController` → `Client` — `200 OK WarningResponse`
+1. **Tiếp nhận lệnh cảnh cáo người dùng:** `Client` gửi `POST /api/v1/mod/reports/{caseId}/warnings` kèm `{ targetUserId, reason }` tới `ModerationWorkflowController` (đã qua `RequestGateFilter` xác thực phiên và vai trò DB).
+2. **Đọc người thao tác và kiểm hợp lệ đầu vào:** `ModerationWorkflowController` lấy `CurrentUser` và kiểm `@Valid WarnUserRequest` (`targetUserId` hợp lệ, `reason` không rỗng).
+3. **Chuyển lệnh vào tầng workflow:** `ModerationWorkflowController` gọi `ModerationWorkflowServiceImpl.warnUser(actor, caseId, targetUserId, reason)` (phương thức công khai không gắn `@Transactional` để hỗ trợ commit non-2xx và đẩy SSE sau commit).
+4. **Mở giao dịch viết bằng `TransactionTemplate`:** `ModerationWorkflowServiceImpl` thực thi `tx.execute(...)` bắt đầu giao dịch DB.
+5. **Khóa và xác minh quyền giữ vụ:** `ModerationWorkflowServiceImpl` gọi `CaseResolutionServiceImpl.lockAndVerifyHeld(actor, caseId, now)`.
+6. **Kiểm tra trạng thái vụ và gia hạn mốc giữ:** `CaseResolutionServiceImpl` khóa bi quan `ReportCase`, kiểm quy tắc ẩn `BR-M08-46`, vụ còn `OPEN`, quyền giữ trong hạn 30 phút và gọi `touchHold(now)`.
+7. **Kiểm tra hợp lệ đối tượng bị cảnh cáo:** `CaseResolutionServiceImpl` gọi `requireValidSanctionTarget(ctx, actor, target, isBan=false)` xác nhận `targetUserId` thuộc đối tượng vụ hoặc người báo cáo người dùng (`!isAiCreated`) và tuân thủ phân cấp vai trò (`Mod` không phạt `Mod`/`Admin`, `Admin` không phạt `Admin`/chính mình).
+8. **Nhánh vi phạm quyền giữ, trạng thái vụ hoặc phân cấp vai trò:** Nếu không hợp lệ, `CaseResolutionServiceImpl` ném `BusinessException(403 / 404 / 409)`.
+9. **Rollback toàn bộ và trả `ProblemDetail`:** Ngoại lệ làm rollback sạch giao dịch và `ApiExceptionHandler` trả `403` / `404` / `409 ProblemDetail` về `Client`.
+10. **Khóa bi quan trạng thái cảnh cáo của đối tượng:** `ModerationWorkflowServiceImpl` gọi `AccountService.getWarningStatusForUpdate(targetUserId)` để tuần tự hóa các lệnh cảnh cáo đồng thời trên cùng tài khoản.
+11. **Nhận `UserWarningStatus` đang khóa:** `AccountService` trả thực thể `UserWarningStatus` dưới khóa `PESSIMISTIC_WRITE`.
+12. **Đánh giá bậc cảnh cáo leo thang:** `ModerationWorkflowServiceImpl` gọi `SanctionServiceImpl.evaluateEscalation(warningStatus, now)` — tự động đặt lại bộ đếm về `0` nếu `probationEndsAt <= now` (hết hạn thử thách 90 ngày) trước khi tính bậc tiếp theo.
+13. **Nhánh đối tượng đang ở mức `HEAVY` (`effectiveCount == 6`) — đánh dấu yêu cầu ban:** Nếu `targetUserId == caseSubjectUserId`, `ModerationWorkflowServiceImpl` gọi `CaseResolutionServiceImpl.markBanRequest(caseId)` đặt `report_cases.is_ban_request = true` và tuyệt đối không tạo cảnh cáo thứ 7.
+14. **COMMIT giao dịch trước khi báo lỗi (`committed non-2xx`):** `tx.execute(...)` trả về `WarnTxOutcome.BanRequired` và **commit** `is_ban_request = true` cùng `last_holder_action_at` xuống PostgreSQL.
+15. **Ném ngoại lệ `BAN_REQUIRED` ngoài giao dịch:** Sau khi DB đã commit, `ModerationWorkflowServiceImpl` ném `BusinessException(BAN_REQUIRED, caseId, targetUserId, isBanRequest)`.
+16. **Trả `409 BAN_REQUIRED ProblemDetail`:** `ApiExceptionHandler` ánh xạ ngoại lệ thành `409 BAN_REQUIRED` trả về `Client` để tải lại vụ và hiện banner `Vụ có yêu cầu ban`.
+17. **Nhánh `effectiveCount < 6` — tạo bản ghi cảnh cáo:** `ModerationWorkflowServiceImpl` gọi `SanctionServiceImpl.createWarning(targetUserId, targetRole, actorId, caseId, levelAfter, reason, now)` lưu bản ghi `Warning` kèm snapshot `targetRole` và `levelAfter` (`LIGHT` / `MEDIUM` / `HEAVY`).
+18. **Nhận thực thể `Warning` đã lưu:** `SanctionServiceImpl` trả `Warning` vừa chèn về `ModerationWorkflowServiceImpl`.
+19. **Cập nhật bộ đếm cảnh cáo và hạn thử thách 90 ngày:** `ModerationWorkflowServiceImpl` gọi `AccountService.applyWarningStatus(targetUserId, nextCount, levelAfter, now + 90d)` cập nhật bảng `user_warning_statuses`.
+20. **Ghi nhật ký khi actor là Admin:** Nhánh `actor là ADMIN` gọi `AuditService.both(ModerationEntry(WARN), AdminEntry(WARN))` lưu đồng thời `ModerationLog` và `AdminLog`.
+21. **Ghi nhật ký khi actor là Mod:** Nhánh `actor là MODERATOR` gọi `AuditService.moderation(ModerationEntry(WARN))` lưu `ModerationLog`.
+22. **Lưu thông báo cảnh cáo kèm đường dẫn khiếu nại:** `ModerationWorkflowServiceImpl` gọi `NotificationService.notify(targetUserId, WARNING_ISSUED, warningRefs + appealLink)` trong cùng giao dịch (`BR-M08-13`).
+23. **Commit giao dịch nguyên tử:** `TransactionTemplate` commit đồng thời `Warning`, `UserWarningStatus`, `ReportCase.lastHolderActionAt`, nhật ký và thông báo xuống DB.
+24. **Đẩy SSE thông báo thời gian thực sau commit:** Ngoài giao dịch DB, `ModerationWorkflowServiceImpl` gọi `SseService.send(targetUserId, notification.created + notification.unread-count)` tới các phiên đang mở của người bị cảnh cáo.
+25. **Trả DTO kết quả cảnh cáo về controller:** `ModerationWorkflowServiceImpl` trả `WarningResponse` về `ModerationWorkflowController`.
+26. **Phản hồi thành công `200 OK`:** `ModerationWorkflowController` trả `200 OK WarningResponse` cho `Client` đóng hộp thoại và cập nhật vụ.
 
-<!-- sequence-steps:end -->
+<!-- sequence-steps:authored:end -->
 
 #### 5.2.2 Ban người dùng (`POST /api/v1/mod/reports/{caseId}/bans`)
 
@@ -603,42 +589,36 @@ sequenceDiagram
 
 ![Biểu đồ tuần tự phía server — ban người dùng, thu hồi phiên và chuyển Owner](diagrams/m08-user-be-ban-sequence.svg)
 
-<!-- sequence-steps:start -->
+<!-- sequence-steps:authored:start -->
 
-**Các bước theo số trên sơ đồ**
+**Thuyết minh các bước theo số trên sơ đồ**
 
-1. `Client` → `ModerationWorkflowController` — `POST /api/v1/mod/reports/{caseId}/bans {targetUserId, kind, reason}`
-2. `ModerationWorkflowController` → `ModerationWorkflowController` — `lấy CurrentUser, kiểm @Valid BanUserRequest`
-3. `ModerationWorkflowController` → `ModerationWorkflowServiceImpl` — `banUser(actor, caseId, targetUserId, kind, reason)`
-4. `ModerationWorkflowServiceImpl` → `ModerationWorkflowServiceImpl` — `tx.execute(giao dịch viết)`
-5. `ModerationWorkflowServiceImpl` → `CaseResolutionServiceImpl` — `lockAndVerifyHeld(actor, caseId, now) + requireValidSanctionTarget(isBan=true)`
-6. `ModerationWorkflowServiceImpl` → `AccountService` — `getWarningStatusForUpdate(targetUserId)`
-   - Ngữ cảnh: `Khóa ReportCase, kiểm giữ 30 phút, phân cấp vai trò và touchHold(now)`
-7. `ModerationWorkflowServiceImpl` → `SanctionServiceImpl` — `createBan(targetUserId, targetRole, actorId, caseId, kind, reason, now)`
-8. `SanctionServiceImpl` → `ModerationWorkflowServiceImpl` — `ném BusinessException(CONFLICT / FORBIDDEN)` · Nhánh `Người dùng đã có ban ACTIVE hoặc vi phạm quyền`
-   - Ngữ cảnh: `Kiểm không có ban ACTIVE (và partial unique index DB), đếm ban hiệu lực tính 30d/90d/PERMANENT`
-9. `ModerationWorkflowServiceImpl` → `Client` — `409 / 403 ProblemDetail`
-   - Ngữ cảnh: `Giao dịch rollback hoàn toàn, ApiExceptionHandler trả 409 / 403`
-10. `SanctionServiceImpl` → `ModerationWorkflowServiceImpl` — `Ban(banId, kind, duration, endsAt)`
-11. `ModerationWorkflowServiceImpl` → `AccountService` — `changeStatus(targetUserId, BANNED, endsAt)`
-12. `ModerationWorkflowServiceImpl` → `AccountService` — `revokeModeratorRole(targetUserId)` · Nhánh `targetRole == MODERATOR (actor là ADMIN)`
-   - Ngữ cảnh: `Cập nhật users.status=BANNED và user_warning_statuses.ban_ends_at=endsAt`
-13. `ModerationWorkflowServiceImpl` → `AuditService` — `admin(AdminEntry(REVOKE_MOD_ON_BAN, USER, targetUserId, reason))`
-14. `ModerationWorkflowServiceImpl` → `SessionService` — `revokeAll(targetUserId)`
-15. `ModerationWorkflowServiceImpl` → `OwnerSuccessionService` — `handleOwnerUnavailable(targetUserId)`
-16. `ModerationWorkflowServiceImpl` → `AuditService` — `both(ModerationEntry(BAN), AdminEntry(BAN))` · Nhánh `actor là ADMIN`
-   - Ngữ cảnh: `Chuyển Owner nhóm do người bị ban sở hữu hoặc xóa mềm nhóm 1 thành viên (M11)`
-17. `ModerationWorkflowServiceImpl` → `AuditService` — `moderation(ModerationEntry(BAN))` · Nhánh `actor là MODERATOR`
-18. `ModerationWorkflowServiceImpl` → `NotificationService` — `notify(targetUserId, BANNED, banRefs + appealLink)`
-19. `ModerationWorkflowServiceImpl` → `ModerationWorkflowServiceImpl` — `COMMIT giao dịch`
-20. `ModerationWorkflowServiceImpl` → `SseService` — `send(targetUserId, session.revoked)`
-21. `ModerationWorkflowServiceImpl` → `SseService` — `send(targetUserId, notification.created + notification.unread-count)`
-22. `ModerationWorkflowServiceImpl` → `EmailService` — `sendBanNotification(targetEmail, banPayload + appealLink)`
-23. `ModerationWorkflowServiceImpl` → `ModerationWorkflowController` — `BanResponse(banId, caseId, targetUserId, kind, duration, endsAt, modRoleRevoked)`
-   - Ngữ cảnh: `Lỗi SSE hoặc SMTP sau commit chỉ ghi log, không rollback lệnh ban`
-24. `ModerationWorkflowController` → `Client` — `200 OK BanResponse`
+1. **Tiếp nhận lệnh ban tài khoản:** `Client` gửi `POST /api/v1/mod/reports/{caseId}/bans` kèm `{ targetUserId, kind, reason }` (`TEMPORARY` leo thang hoặc `PERMANENT` thủ công) tới `ModerationWorkflowController`.
+2. **Đọc người thao tác và kiểm hợp lệ đầu vào:** `ModerationWorkflowController` lấy `CurrentUser` và kiểm `@Valid BanUserRequest` (`targetUserId`, `kind`, `reason` bắt buộc).
+3. **Chuyển yêu cầu vào tầng workflow:** `ModerationWorkflowController` gọi `ModerationWorkflowServiceImpl.banUser(actor, caseId, targetUserId, kind, reason)` (không gắn `@Transactional` để gửi SSE và email sau khi commit).
+4. **Mở giao dịch viết nguyên tử:** `ModerationWorkflowServiceImpl` gọi `tx.execute(...)` gói toàn bộ nghiệp vụ ban vào một giao dịch PostgreSQL duy nhất.
+5. **Khóa vụ, xác minh quyền giữ và phân cấp đối tượng:** `ModerationWorkflowServiceImpl` gọi `CaseResolutionServiceImpl.lockAndVerifyHeld` + `requireValidSanctionTarget(isBan=true)` để khóa `ReportCase`, kiểm hạn giữ 30 phút, kiểm phân cấp vai trò và gọi `touchHold(now)`.
+6. **Khóa bi quan trạng thái tài khoản bị ban:** `ModerationWorkflowServiceImpl` gọi `AccountService.getWarningStatusForUpdate(targetUserId)` nhằm ngăn hai lệnh ban đồng thời lên cùng một người dùng.
+7. **Khởi tạo bản ghi `Ban` kèm tính thời hạn leo thang:** `ModerationWorkflowServiceImpl` gọi `SanctionServiceImpl.createBan(...)` để kiểm không tồn tại ban `ACTIVE` (kết hợp partial unique index ở DB), đếm số ban hiệu lực (bỏ qua ban đã gỡ khiếu nại) nhằm tính `30d` / `90d` / `PERMANENT` và lưu `Ban` cùng snapshot `targetRole`.
+8. **Nhánh đã có ban `ACTIVE` hoặc vi phạm quyền:** Nếu tài khoản đã bị ban đang hiệu lực hoặc vi phạm phân cấp vai trò, `SanctionServiceImpl` ném `BusinessException(CONFLICT / FORBIDDEN)`.
+9. **Rollback toàn bộ và trả `409` / `403 ProblemDetail`:** Ngoại lệ làm rollback sạch (kể cả `touchHold`, không thu hồi phiên, không chuyển Owner, không ghi log) và `ApiExceptionHandler` trả `409` / `403 ProblemDetail` về `Client`.
+10. **Nhận thực thể `Ban` đã lưu:** `SanctionServiceImpl` trả `Ban(banId, kind, duration, endsAt)` về `ModerationWorkflowServiceImpl`.
+11. **Đổi trạng thái tài khoản sang `BANNED`:** `ModerationWorkflowServiceImpl` gọi `AccountService.changeStatus(targetUserId, BANNED, endsAt)` để cập nhật `users.status = BANNED` và `user_warning_statuses.ban_ends_at = endsAt`.
+12. **Thu hồi vai trò Mod khi Admin ban Mod:** Trong nhánh `targetRole == MODERATOR` (chỉ Admin có quyền), `ModerationWorkflowServiceImpl` gọi `AccountService.revokeModeratorRole(targetUserId)` đưa `users.role` về `USER`.
+13. **Ghi nhật ký quản trị thu hồi vai trò Mod:** Tiếp theo trong cùng nhánh, `ModerationWorkflowServiceImpl` gọi `AuditService.admin(AdminEntry(REVOKE_MOD_ON_BAN, USER, targetUserId, reason))` lưu riêng bản ghi `AdminLog`.
+14. **Thu hồi toàn bộ phiên đăng nhập:** `ModerationWorkflowServiceImpl` gọi `SessionService.revokeAll(targetUserId)` vô hiệu hóa tất cả phiên `sid` hiện hành của người bị ban trong cùng giao dịch.
+15. **Kích hoạt kế thừa Owner nhóm (M11):** `ModerationWorkflowServiceImpl` gọi `OwnerSuccessionService.handleOwnerUnavailable(targetUserId)` để chuyển quyền Owner cho thành viên phù hợp hoặc xóa mềm nhóm chỉ có 1 thành viên.
+16. **Ghi nhật ký `BAN` khi actor là Admin:** Nhánh `actor là ADMIN` gọi `AuditService.both(ModerationEntry(BAN), AdminEntry(BAN))` lưu đồng thời `ModerationLog` và `AdminLog`.
+17. **Ghi nhật ký `BAN` khi actor là Mod:** Nhánh `actor là MODERATOR` gọi `AuditService.moderation(ModerationEntry(BAN))` lưu `ModerationLog`.
+18. **Lưu thông báo bị ban kèm đường dẫn khiếu nại:** `ModerationWorkflowServiceImpl` gọi `NotificationService.notify(targetUserId, BANNED, banRefs + appealLink)` trong cùng giao dịch (`BR-M08-13`).
+19. **Commit giao dịch nguyên tử:** `TransactionTemplate` commit đồng thời `Ban`, `User`, `UserWarningStatus`, `Session`, chuyển Owner nhóm, nhật ký và thông báo xuống PostgreSQL.
+20. **Đẩy SSE `session.revoked` sau commit:** Ngoài giao dịch DB, `ModerationWorkflowServiceImpl` gọi `SseService.send(targetUserId, session.revoked)` để đẩy người bị ban ra khỏi mọi tab trình duyệt đang mở tức thời.
+21. **Đẩy SSE thông báo mới sau commit:** Tiếp tục gọi `SseService.send(targetUserId, notification.created + notification.unread-count)`.
+22. **Gửi email thông báo bị ban kèm đường dẫn khiếu nại:** Gọi `EmailService.sendBanNotification(targetEmail, banPayload + appealLink)` ngoài giao dịch DB (lỗi SSE/SMTP sau commit chỉ ghi log, không rollback lệnh ban).
+23. **Trả DTO kết quả ban về controller:** `ModerationWorkflowServiceImpl` trả `BanResponse(banId, caseId, targetUserId, kind, duration, endsAt, modRoleRevoked)` về `ModerationWorkflowController`.
+24. **Phản hồi thành công `200 OK`:** `ModerationWorkflowController` trả `200 OK BanResponse` cho `Client` để đóng hộp thoại, cập nhật `Đã áp dụng: Ban` và mở khóa nút `Kết luận: Có xử lý`.
 
-<!-- sequence-steps:end -->
+<!-- sequence-steps:authored:end -->
 
 ---
 

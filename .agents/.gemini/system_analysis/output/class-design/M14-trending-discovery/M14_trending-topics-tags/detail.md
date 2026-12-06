@@ -316,56 +316,56 @@ sequenceDiagram
 
 ![Sơ đồ tuần tự chi tiết phía Client — M14 Xem Chủ đề và Tag thịnh hành](diagrams/client-sequence.svg)
 
-<!-- sequence-steps:start -->
+<!-- sequence-steps:authored:start -->
 
-**Các bước theo số trên sơ đồ**
+**Thuyết minh các bước theo số trên sơ đồ**
 
-1. `Người xem (Guest/User/Mod/Admin)` → `TrendingTabs` — `Chọn mục con "Chủ đề" (hoặc "Tag")`
-2. `TrendingTabs` → `HomeFeedPage` — `onSubTabChange("topic" | "tag")`
-3. `HomeFeedPage` → `HomeFeedPage` — `Cập nhật URL ?sub=topic|tag (giữ nguyên trendingSessionNonce)`
-4. `HomeFeedPage` → `TrendingTaxonomyList` — `Mount TrendingTaxonomyList(kind, sessionNonce)`
-5. `TrendingTaxonomyList` → `useTrendingTopics/Tags` — `useTrendingTopics(sessionNonce) / useTrendingTags(sessionNonce)`
-6. `useTrendingTopics/Tags` → `discoveryApi` — `getTrendingTopics(undefined, signal) / getTrendingTags(undefined, signal)`
-7. `discoveryApi` → `apiFetch (shared/api)` — `apiFetch("/trending/topics" | "/trending/tags", { signal })`
-8. `apiFetch (shared/api)` → `shared/auth` — `getToken()`
-9. `shared/auth` → `apiFetch (shared/api)` — `accessToken hoặc null`
-10. `apiFetch (shared/api)` → `Backend API` — `GET /api/v1/trending/{topics|tags} (optional Bearer)`
-11. `Backend API` → `apiFetch (shared/api)` — `401 ProblemDetail (code=TOKEN_EXPIRED)` · Nhánh `401 TOKEN_EXPIRED`
-12. `apiFetch (shared/api)` → `shared/auth` — `refreshOnce()`
-13. `shared/auth` → `apiFetch (shared/api)` — `true (token mới)`
-14. `apiFetch (shared/api)` → `Backend API` — `Gửi lại GET /api/v1/trending/{topics|tags}`
-15. `Backend API` → `apiFetch (shared/api)` — `200 CursorPage<TrendingTopicView | TrendingTagView> (items, nextCursor)` · Nhánh `200 OK (T01..T20 hoặc TG01..TG20)`
-16. `apiFetch (shared/api)` → `discoveryApi` — `CursorPage`
-17. `discoveryApi` → `useTrendingTopics/Tags` — `Lưu vào cache ['discovery','trending',kind,sessionNonce]`
-18. `useTrendingTopics/Tags` → `TrendingTaxonomyList` — `items (20 mục), hasNextPage = (nextCursor != null)`
-19. `TrendingTaxonomyList` → `Người xem (Guest/User/Mod/Admin)` — `Hiển thị <List ordered> + 20 <TrendingRow rank kind name href points />`
-20. `Backend API` → `apiFetch (shared/api)` — `200 { items: [], nextCursor: null }` · Nhánh `200 OK danh sách rỗng (GAP-SC-M14-001)`
-21. `apiFetch (shared/api)` → `useTrendingTopics/Tags` — `Trang rỗng`
-22. `useTrendingTopics/Tags` → `TrendingTaxonomyList` — `items = [], hasNextPage = false`
-23. `TrendingTaxonomyList` → `Người xem (Guest/User/Mod/Admin)` — `Hiển thị EmptyState trung tính (không CTA)`
-24. `Backend API` → `apiFetch (shared/api)` — `503 / 403 ProblemDetail` · Nhánh `503 MAINTENANCE hoặc 403 Gate`
-25. `apiFetch (shared/api)` → `TrendingTaxonomyList` — `onGlobalError → AppGate chuyển SCR-SHARED-03 / /banned / SCR-M01-10`
-26. `Backend API` → `apiFetch (shared/api)` — `NETWORK_ERROR / 500` · Nhánh `Lỗi mạng hoặc 5xx`
-27. `apiFetch (shared/api)` → `useTrendingTopics/Tags` — `throws ApiError`
-28. `useTrendingTopics/Tags` → `TrendingTaxonomyList` — `isError = true`
-29. `TrendingTaxonomyList` → `Người xem (Guest/User/Mod/Admin)` — `Hiển thị EmptyState lỗi + nút "Thử lại"`
-30. `Người xem (Guest/User/Mod/Admin)` → `TrendingTaxonomyList` — `Cuộn tới cuối 20 mục đầu (M3 / E1.3)`
-31. `TrendingTaxonomyList` → `useTrendingTopics/Tags` — `fetchNextPage()`
-32. `useTrendingTopics/Tags` → `discoveryApi` — `getTrendingTopics(nextCursor, signal) / getTrendingTags(nextCursor, signal)`
-33. `discoveryApi` → `apiFetch (shared/api)` — `apiFetch("/trending/{topics|tags}", { query: { cursor }, signal })`
-34. `apiFetch (shared/api)` → `Backend API` — `GET /api/v1/trending/{topics|tags}?cursor=...`
-35. `Backend API` → `apiFetch (shared/api)` — `200 CursorPage (3 mục cuối, rank 21..23, nextCursor = null)` · Nhánh `200 OK (T21..T23 hoặc TG21..TG23, nextCursor = null)`
-36. `apiFetch (shared/api)` → `useTrendingTopics/Tags` — `Nối trang 2, đặt hasNextPage = false`
-37. `useTrendingTopics/Tags` → `TrendingTaxonomyList` — `items (23 mục), hasNextPage = false`
-38. `TrendingTaxonomyList` → `Người xem (Guest/User/Mod/Admin)` — `Hiển thị tiếp 3 TrendingRow cuối và dừng tải thêm`
-39. `Backend API` → `apiFetch (shared/api)` — `409 ProblemDetail (code=CONFLICT)` · Nhánh `409 CONFLICT (snapshot cũ quá 3 lần tính)`
-40. `apiFetch (shared/api)` → `useTrendingTopics/Tags` — `throws ApiError(409, "CONFLICT")`
-41. `useTrendingTopics/Tags` → `TrendingTaxonomyList` — `isFetchNextPageError = true`
-42. `TrendingTaxonomyList` → `Người xem (Guest/User/Mod/Admin)` — `Giữ 20 mục cũ, hiện InlineAlert + nút "Tải danh sách mới"`
-43. `Người xem (Guest/User/Mod/Admin)` → `TrendingTaxonomyList` — `Click TrendingRow (href="/search?topic={id}" hoặc "/search?tag={name}")` · Nhánh `Người xem bấm một dòng Chủ đề hoặc Tag (A09)`
-44. `TrendingTaxonomyList` → `Người xem (Guest/User/Mod/Admin)` — `Điều hướng sang SCR-M06-02 (SearchPage)`
+1. **Chọn mục con Chủ đề hoặc Tag trong tab Thịnh hành:** Người xem (`Guest`, `User`, `Mod` hoặc `Admin`) đang đứng tại tab Thịnh hành trên `SCR-M14-01` bấm chọn mục con `"Chủ đề"` hoặc `"Tag"` trên thanh `TrendingTabs`.
+2. **Báo đổi mục con lên trang chủ:** `TrendingTabs` gọi callback `onSubTabChange("topic" | "tag")` lên `HomeFeedPage`.
+3. **Cập nhật URL nhưng giữ nguyên phiên Thịnh hành:** `HomeFeedPage` đổi query string sang `?sub=topic` hoặc `?sub=tag`, cố ý **giữ nguyên `trendingSessionNonce`** để không xóa cache của mục con `Bài viết` (`SC-M14-001 E3`).
+4. **Khởi tạo vùng danh sách Chủ đề/Tag:** `HomeFeedPage` mount component `TrendingTaxonomyList(kind, sessionNonce)` tương ứng với mục con vừa chọn.
+5. **Kích hoạt hook cuộn vô hạn:** `TrendingTaxonomyList` gọi `useTrendingTopics(sessionNonce)` hoặc `useTrendingTags(sessionNonce)` (TanStack Query với `staleTime: Infinity`) để đọc trang đầu tiên.
+6. **Gọi hàm API đọc danh mục thịnh hành:** Hook gọi `discoveryApi.getTrendingTopics(undefined, signal)` hoặc `getTrendingTags(undefined, signal)` không mang `cursor` để lấy trang đầu.
+7. **Ủy thác lớp gửi HTTP dùng chung:** `discoveryApi` gọi `apiFetch("/trending/topics" | "/trending/tags", { signal })`.
+8. **Đọc access token hiện tại trong bộ nhớ tab:** `apiFetch` gọi `shared/auth.getToken()` để xác định có gắn header xác thực hay không.
+9. **Nhận token hoặc `null`:** `shared/auth` trả chuỗi `accessToken` (nếu đã đăng nhập) hoặc `null` (nếu Guest).
+10. **Gửi request `GET` trang đầu tới máy chủ:** `apiFetch` gửi `GET /api/v1/trending/{topics|tags}` (kèm `Authorization: Bearer` tùy chọn) sang `Backend API`.
+11. **Nhận lỗi access token hết hạn (`Nhánh 401 TOKEN_EXPIRED`):** Nếu người xem đã đăng nhập có token hết hạn, `Backend API` trả `401 ProblemDetail (code = TOKEN_EXPIRED)`.
+12. **Làm mới phiên tự động một lần:** `apiFetch` gọi `shared/auth.refreshOnce()` nhằm lấy access token mới từ cookie phiên.
+13. **Nhận xác nhận đổi token thành công:** `shared/auth` trả `true` kèm access token mới lưu trong bộ nhớ tab.
+14. **Phát lại request với token mới:** `apiFetch` tự động gửi lại `GET /api/v1/trending/{topics|tags}` tới `Backend API` mà không làm gián đoạn trải nghiệm.
+15. **Nhận 20 mục thịnh hành đầu tiên (`Nhánh 200 OK T01..T20 hoặc TG01..TG20`):** `Backend API` trả `200 OK` gồm `CursorPage<TrendingTopicView | TrendingTagView>` với tối đa 20 mục điểm dương xếp hạng `1..20` và `nextCursor`.
+16. **Giải mã payload `CursorPage`:** `apiFetch` trả dữ liệu đã phân tích JSON về cho `discoveryApi`.
+17. **Lưu trang đầu vào cache theo loại và phiên:** `discoveryApi` chuyển kết quả về `useTrendingTopics/Tags` để lưu dưới khóa `['discovery', 'trending', kind, sessionNonce]`.
+18. **Truyền danh sách mục và cờ phân trang sang UI:** Hook trả `items` (20 mục) và `hasNextPage = (nextCursor != null)` cho `TrendingTaxonomyList`.
+19. **Render danh sách có thứ tự bằng `TrendingRow`:** `TrendingTaxonomyList` hiển thị `<List ordered>` kèm 20 dòng `<TrendingRow rank kind name href points />` (Chủ đề có biểu tượng danh mục, Tag tự gắn tiền tố `#` theo `DD-UI-49`).
+20. **Nhận phản hồi danh sách rỗng (`Nhánh 200 OK rỗng — GAP-SC-M14-001`):** Khi chưa có lần tính nào hoặc không có Chủ đề/Tag nào đạt `score > 0`, `Backend API` trả `200 { items: [], nextCursor: null }`.
+21. **Trả trang rỗng về hook:** `apiFetch` chuyển trang rỗng cho `useTrendingTopics/Tags`.
+22. **Báo không còn dữ liệu tải tiếp:** Hook cập nhật `items = []` và `hasNextPage = false` cho `TrendingTaxonomyList`.
+23. **Hiển thị trạng thái rỗng trung tính:** `TrendingTaxonomyList` render `EmptyState` trung tính (không kèm nút CTA điều hướng) cho người xem.
+24. **Nhận mã chặn toàn cục từ cổng bảo mật (`Nhánh 503 MAINTENANCE hoặc 403 Gate`):** `Backend API` trả `503` hoặc `403 ProblemDetail` khi hệ thống bảo trì hoặc tài khoản không qua `AccountGate`.
+25. **Kích hoạt điều hướng chặn toàn cục:** `apiFetch` phát `onGlobalError` để `AppGate` đưa người xem tới `SCR-SHARED-03`, `/banned` hoặc `SCR-M01-10`.
+26. **Gặp lỗi mạng hoặc lỗi máy chủ (`Nhánh Lỗi mạng hoặc 5xx`):** `Backend API` trả `500` hoặc phát sinh lỗi kết nối `NETWORK_ERROR`.
+27. **Ném `ApiError` về tầng hook:** `apiFetch` ném `ApiError` cho `useTrendingTopics/Tags`.
+28. **Đánh dấu trạng thái lỗi trang đầu:** Hook bật `isError = true` xuống `TrendingTaxonomyList`.
+29. **Hiển thị màn hình lỗi kèm nút thử lại:** `TrendingTaxonomyList` hiện `EmptyState` lỗi cùng nút `"Thử lại"` để người xem tải lại thủ công.
+30. **Cuộn tới cuối 20 mục đầu tiên (`M3 / E1.3`):** Người xem cuộn xuống cuối danh sách Chủ đề hoặc Tag, kích hoạt tải trang tiếp theo.
+31. **Gọi nạp trang kế tiếp:** `TrendingTaxonomyList` gọi `fetchNextPage()` trên `useTrendingTopics/Tags`.
+32. **Gửi `nextCursor` sang tầng API:** Hook gọi `discoveryApi.getTrendingTopics(nextCursor, signal)` hoặc `getTrendingTags(nextCursor, signal)` kèm con trỏ ghim snapshot và `lastDisplayedRank = 20`.
+33. **Chuẩn bị request `GET` có tham số `cursor`:** `discoveryApi` ủy thác cho `apiFetch("/trending/{topics|tags}", { query: { cursor }, signal })`.
+34. **Gửi yêu cầu tải trang 2 tới máy chủ:** `apiFetch` gửi `GET /api/v1/trending/{topics|tags}?cursor=...` lên `Backend API`.
+35. **Nhận các mục cuối cùng (`Nhánh 200 OK T21..T23 hoặc TG21..TG23`):** `Backend API` trả `200 CursorPage` gồm 3 mục cuối có `rank = 21..23` và `nextCursor = null`.
+36. **Nối trang 2 vào cache và đánh dấu hết trang:** `apiFetch` trả dữ liệu về hook để nối trang 2 vào mảng trang và đặt `hasNextPage = false`.
+37. **Cập nhật đủ 23 mục xuống giao diện:** Hook truyền `items` (23 mục) và `hasNextPage = false` cho `TrendingTaxonomyList`.
+38. **Hiển thị tiếp 3 dòng cuối và dừng cuộn vô hạn:** `TrendingTaxonomyList` render bổ sung 3 `TrendingRow` cuối cùng và ngưng quan sát cuộn.
+39. **Nhận lỗi hết hạn snapshot khi cuộn (`Nhánh 409 CONFLICT`):** Nếu snapshot đã quá 3 lượt tính gần nhất, `Backend API` trả `409 ProblemDetail (code = CONFLICT)`.
+40. **Ném `ApiError(409)` cục bộ:** `apiFetch` ném `ApiError(409, "CONFLICT")` về cho hook.
+41. **Bật cờ lỗi tải trang sau:** Hook đặt `isFetchNextPageError = true` xuống `TrendingTaxonomyList` mà vẫn giữ nguyên 20 mục đã tải.
+42. **Hiện cảnh báo cập nhật ở chân danh sách:** `TrendingTaxonomyList` giữ nguyên 20 mục cũ trên màn hình và hiển thị `InlineAlert` kèm nút `"Tải danh sách mới"`.
+43. **Bấm một dòng Chủ đề hoặc Tag (`Nhánh tùy chọn A09`):** Người xem bấm vào một `TrendingRow` có `href = "/search?topic={id}"` hoặc `"/search?tag={name}"` (không chứa `#`).
+44. **Điều hướng sang màn hình duyệt bài viết theo bộ lọc:** `TrendingTaxonomyList` điều hướng qua React Router sang `SCR-M06-02` (`SearchPage`) đã áp sẵn bộ lọc Chủ đề hoặc Tag tương ứng.
 
-<!-- sequence-steps:end -->
+<!-- sequence-steps:authored:end -->
 
 ### 3.2 Phía Server (`TrendingController` → `TrendingServiceImpl` → `TrendingReadRepository`)
 
@@ -448,51 +448,46 @@ sequenceDiagram
 
 ![Sơ đồ tuần tự chi tiết phía Server — M14 Xem Chủ đề và Tag thịnh hành](diagrams/server-sequence.svg)
 
-<!-- sequence-steps:start -->
+<!-- sequence-steps:authored:start -->
 
-**Các bước theo số trên sơ đồ**
+**Thuyết minh các bước theo số trên sơ đồ**
 
-1. `SPA Client (apiFetch)` → `RequestGateFilter` — `GET /api/v1/trending/{topics|tags}?cursor=...`
-2. `RequestGateFilter` → `TrendingController` — `topics(cursor) hoặc tags(cursor)`
-   - Ngữ cảnh: `Thực thi cổng chung M14-00 §6 (MAINTENANCE_MODE + AccountGate khi có JWT, / không kiểm GROUP_ENABLED hay GAMIFICATION_ENABLED)`
-3. `TrendingController` → `TrendingServiceImpl` — `trendingService.topics(cursor) / tags(cursor)`
-4. `TrendingServiceImpl` → `TrendingSnapshotCache` — `latestTopicSnapshot() / latestTagSnapshot()` · Nhánh `cursor == null (trang đầu — M2 / E1.2 / E3.1)`
-   - Ngữ cảnh: `Mở giao dịch @Transactional(readOnly = true)`
-5. `TrendingSnapshotCache` → `TrendingServiceImpl` — `Optional.of(snapshot)` · Nhánh `cursor == null (trang đầu — M2 / E1.2 / E3.1)` → `Cache đã có snapshot mới nhất`
-6. `TrendingSnapshotCache` → `TrendingServiceImpl` — `Optional.empty()` · Nhánh `cursor == null (trang đầu — M2 / E1.2 / E3.1)` → `Cache rỗng (server vừa khởi động)`
-7. `TrendingServiceImpl` → `TrendingReadRepository` — `loadLatestTopicSnapshot() / loadLatestTagSnapshot()`
-8. `TrendingReadRepository` → `PostgreSQL` — `SELECT stats JOIN topics/tags WHERE score > 0 AND active ORDER BY score DESC, new_post_count DESC, name ASC, id ASC`
-9. `PostgreSQL` → `TrendingReadRepository` — `Rows đã xếp sẵn`
-10. `TrendingReadRepository` → `TrendingServiceImpl` — `Optional<Snapshot>`
-11. `TrendingServiceImpl` → `TrendingSnapshotCache` — `seedTopicSnapshotIfAbsent(snapshot) / seedTagSnapshotIfAbsent(snapshot)` · Nhánh `cursor == null (trang đầu — M2 / E1.2 / E3.1)` → `Cache rỗng (server vừa khởi động)` → `Có dữ liệu trong DB`
-12. `TrendingSnapshotCache` → `TrendingServiceImpl` — `snapshot`
-13. `TrendingServiceImpl` → `TrendingController` — `CursorPage.last(List.of())` · Nhánh `cursor == null (trang đầu — M2 / E1.2 / E3.1)` → `Không có snapshot nào (bảng rỗng)`
-14. `TrendingController` → `SPA Client (apiFetch)` — `200 OK { items: [], nextCursor: null }`
-   - Ngữ cảnh: Nhánh `cursor == null (trang đầu — M2 / E1.2 / E3.1)` · `startIndex = 0, baseRank = 0`
-15. `TrendingServiceImpl` → `Cursors` — `decodeTaxonomyTrending(cursor)` · Nhánh `cursor != null (cuộn tải tiếp — M4 / E1.4)`
-16. `Cursors` → `TrendingServiceImpl` — `BusinessException(VALIDATION_FAILED)` · Nhánh `cursor != null (cuộn tải tiếp — M4 / E1.4)` → `Cursor sai định dạng`
-17. `TrendingServiceImpl` → `ApiExceptionHandler` — `Ném BusinessException(VALIDATION_FAILED)`
-18. `ApiExceptionHandler` → `SPA Client (apiFetch)` — `400 application/problem+json (code=VALIDATION_FAILED)`
-19. `Cursors` → `TrendingServiceImpl` — `TaxonomyTrendingCursor(computedAt, score, newPostCount, name, entityId, lastRank)` · Nhánh `cursor != null (cuộn tải tiếp — M4 / E1.4)` → `Cursor hợp lệ`
-20. `TrendingServiceImpl` → `TrendingSnapshotCache` — `findTopicSnapshot(computedAt) / findTagSnapshot(computedAt)`
-21. `TrendingSnapshotCache` → `TrendingServiceImpl` — `Optional.empty()` · Nhánh `cursor != null (cuộn tải tiếp — M4 / E1.4)` → `Cursor hợp lệ` → `Snapshot không còn trong 3 lượt gần nhất`
-22. `TrendingServiceImpl` → `ApiExceptionHandler` — `Ném BusinessException(CONFLICT)`
-23. `ApiExceptionHandler` → `SPA Client (apiFetch)` — `409 application/problem+json (code=CONFLICT)`
-24. `TrendingSnapshotCache` → `TrendingServiceImpl` — `Optional.of(snapshot)` · Nhánh `cursor != null (cuộn tải tiếp — M4 / E1.4)` → `Cursor hợp lệ` → `Tìm thấy snapshot đã ghim`
-   - Ngữ cảnh: `Tìm vị trí sau (score, newPostCount, name, entityId), baseRank = lastRank`
-25. `TrendingServiceImpl` → `TrendingReadRepository` — `findActiveTopicIds(candidateIds) / findActiveTagIds(candidateIds)` · Nhánh `Mở rộng lô ứng viên đến khi gom đủ 21 mục hợp lệ hoặc hết snapshot`
-26. `TrendingReadRepository` → `PostgreSQL` — `SELECT id FROM topics WHERE id = ANY(:ids) AND deleted_at IS NULL (hoặc tags WHERE status = 'ACTIVE')`
-27. `PostgreSQL` → `TrendingReadRepository` — `Set<Long> đang hoạt động`
-28. `TrendingReadRepository` → `TrendingServiceImpl` — `activeIds`
-29. `TrendingServiceImpl` → `TrendingServiceImpl` — `Lọc giữ entry có score > 0 && activeIds.contains(entityId)`
-30. `TrendingServiceImpl` → `TrendingServiceImpl` — `hasMore = eligible.size() > 20, cắt tối đa 20 mục, tính rank = baseRank + 1..N (DD-M05-01)`
-31. `TrendingServiceImpl` → `Cursors` — `encodeTaxonomyTrending(computedAt, last.score, last.newPostCount, last.name, last.entityId, lastRank)` · Nhánh `hasMore == true`
-32. `Cursors` → `TrendingServiceImpl` — `nextCursor`
-33. `TrendingServiceImpl` → `TrendingController` — `CursorPage<TrendingTopicView | TrendingTagView>(items, nextCursor)`
-   - Ngữ cảnh: `Đóng @Transactional(readOnly = true)`
-34. `TrendingController` → `SPA Client (apiFetch)` — `200 OK application/json`
+1. **Tiếp nhận yêu cầu đọc danh mục thịnh hành:** `SPA Client (apiFetch)` gửi `GET /api/v1/trending/{topics|tags}?cursor=...` vào `RequestGateFilter`.
+2. **Chuyển tiếp yêu cầu qua cổng bảo mật chung:** Sau khi thực thi `M14-00 §6` (kiểm `MAINTENANCE_MODE` và `AccountGate` khi có JWT, không kiểm cờ `GROUP_ENABLED`/`GAMIFICATION_ENABLED`), `RequestGateFilter` chuyển yêu cầu vào `TrendingController.topics(cursor)` hoặc `tags(cursor)`.
+3. **Ủy thác nghiệp vụ xuống tầng service:** `TrendingController` gọi `TrendingServiceImpl.topics(cursor)` hoặc `tags(cursor)`; proxy Spring mở giao dịch chỉ đọc `@Transactional(readOnly = true)`.
+4. **Tra snapshot mới nhất trong bộ nhớ đệm (`Nhánh cursor == null — trang đầu`):** `TrendingServiceImpl` gọi `TrendingSnapshotCache.latestTopicSnapshot()` hoặc `latestTagSnapshot()` để lấy nhanh bảng xếp hạng hiện hành.
+5. **Nhận ngay bản chụp khi cache đã có dữ liệu (`Nhánh Cache đã có snapshot`):** `TrendingSnapshotCache` trả `Optional.of(snapshot)` về cho `TrendingServiceImpl`.
+6. **Phát hiện cache rỗng lúc khởi động lạnh (`Nhánh Cache rỗng`):** Khi server mới khởi động chưa kịp nạp cache, `TrendingSnapshotCache` trả `Optional.empty()`.
+7. **Đọc khởi động lạnh từ bảng thống kê DB:** `TrendingServiceImpl` gọi `TrendingReadRepository.loadLatestTopicSnapshot()` hoặc `loadLatestTagSnapshot()`.
+8. **Thực thi SQL đọc bảng thống kê kèm danh mục sống:** `TrendingReadRepository` gửi `SELECT` ghép `topic_trending_stats`/`tag_trending_stats` với `topics`/`tags` trên `PostgreSQL`, lọc `score > 0` và `deleted_at IS NULL` / `status = 'ACTIVE'`, sắp xếp `ORDER BY score DESC, new_post_count DESC, name ASC, id ASC`.
+9. **Nhận các dòng đã xếp sẵn từ PostgreSQL:** `PostgreSQL` trả tập bản ghi đúng thứ tự M05 về cho `TrendingReadRepository`.
+10. **Đóng gói `Optional<Snapshot>` trả về service:** `TrendingReadRepository` dựng đối tượng snapshot bất biến trả về cho `TrendingServiceImpl`.
+11. **Gieo snapshot vào bộ nhớ đệm (`Nhánh tùy chọn Có dữ liệu trong DB`):** `TrendingServiceImpl` gọi `TrendingSnapshotCache.seedTopicSnapshotIfAbsent(snapshot)` hoặc `seedTagSnapshotIfAbsent(snapshot)` để phục vụ các lần đọc kế tiếp.
+12. **Nhận lại snapshot đã gieo:** `TrendingSnapshotCache` trả về bản chụp `snapshot` thống nhất.
+13. **Trả trang rỗng khi chưa có dữ liệu điểm dương (`Nhánh tùy chọn Không có snapshot nào`):** Nếu bảng thống kê trống, `TrendingServiceImpl` trả ngay `CursorPage.last(List.of())` về `TrendingController` (`GAP-SC-M14-001`).
+14. **Phản hồi `200 OK` danh sách rỗng:** `TrendingController` trả `200 OK { items: [], nextCursor: null }` về cho `SPA Client`; ngược lại khi có snapshot, service thiết lập `startIndex = 0, baseRank = 0`.
+15. **Giải mã con trỏ phân trang (`Nhánh cursor != null — cuộn tải tiếp`):** `TrendingServiceImpl` gọi `Cursors.decodeTaxonomyTrending(cursor)` để đọc `computedAt`, khóa sắp xếp cuối trang trước và `lastRank`.
+16. **Phát hiện con trỏ bị sai định dạng (`Nhánh Cursor sai định dạng`):** `Cursors` ném `BusinessException(VALIDATION_FAILED)` về `TrendingServiceImpl`.
+17. **Chuyển ngoại lệ xác thực ra tầng web:** `TrendingServiceImpl` để `BusinessException(VALIDATION_FAILED)` thoát lên `ApiExceptionHandler` (không truy vấn DB).
+18. **Phản hồi `400 VALIDATION_FAILED`:** `ApiExceptionHandler` ánh xạ ngoại lệ thành `400 application/problem+json (code = VALIDATION_FAILED)` trả về cho `SPA Client`.
+19. **Nhận bản ghi con trỏ đã giải mã (`Nhánh Cursor hợp lệ`):** `Cursors` trả `TaxonomyTrendingCursor(computedAt, score, newPostCount, name, entityId, lastRank)` về cho `TrendingServiceImpl`.
+20. **Tra bản chụp đã ghim theo `computedAt`:** `TrendingServiceImpl` gọi `TrendingSnapshotCache.findTopicSnapshot(computedAt)` hoặc `findTagSnapshot(computedAt)` để tiếp tục phân trang trên đúng lượt tính ban đầu.
+21. **Không tìm thấy snapshot trong 3 lượt gần nhất (`Nhánh Snapshot hết hạn`):** `TrendingSnapshotCache` trả `Optional.empty()`.
+22. **Ném ngoại lệ `409 CONFLICT`:** `TrendingServiceImpl` ném `BusinessException(CONFLICT)` báo danh sách thịnh hành đã quá cũ so với bộ đệm 3 lượt.
+23. **Phản hồi `409 CONFLICT`:** `ApiExceptionHandler` trả `409 application/problem+json (code = CONFLICT)` về cho `SPA Client`.
+24. **Nhận đúng bản chụp đã ghim (`Nhánh Tìm thấy snapshot`):** `TrendingSnapshotCache` trả `Optional.of(snapshot)`; `TrendingServiceImpl` định vị điểm đứng ngay sau bộ khóa `(score, newPostCount, name, entityId)` và đặt `baseRank = lastRank`.
+25. **Kiểm tra trạng thái hoạt động sống của lô ứng viên (`Vòng lặp mở rộng tới khi gom đủ 21 mục`):** `TrendingServiceImpl` gọi `TrendingReadRepository.findActiveTopicIds(candidateIds)` hoặc `findActiveTagIds(candidateIds)` để lọc bỏ Chủ đề vừa bị xóa mềm hoặc Tag vừa chuyển `DISABLED` giữa hai kỳ tính.
+26. **Truy vấn tập ID đang hoạt động trên DB:** `TrendingReadRepository` gửi `SELECT id FROM topics WHERE id = ANY(:ids) AND deleted_at IS NULL` (hoặc `tags WHERE status = 'ACTIVE'`) xuống `PostgreSQL`.
+27. **Nhận tập ID hợp lệ từ PostgreSQL:** `PostgreSQL` trả về `Set<Long>` gồm các ID danh mục còn sống.
+28. **Trả tập `activeIds` về tầng service:** `TrendingReadRepository` trả `activeIds` cho `TrendingServiceImpl`.
+29. **Lọc giữ ứng viên đạt điều kiện:** `TrendingServiceImpl` giữ lại các `TaxonomyRankEntry` có `score > 0 && activeIds.contains(entityId)` và tiếp tục mở rộng lô nếu chưa đủ `21` mục hợp lệ mà snapshot vẫn còn phần sau.
+30. **Cắt trang 20 mục và tính thứ hạng dẫn xuất `rank`:** `TrendingServiceImpl` xác định `hasMore = eligible.size() > 20`, cắt tối đa 20 mục đầu và gán thứ hạng liên tục `rank = baseRank + 1..N` lúc đọc (`DB-M05 DD-M05-01`, không lưu cột `rank` trong DB).
+31. **Mã hóa con trỏ cho trang tiếp theo (`Nhánh tùy chọn hasMore == true`):** `TrendingServiceImpl` gọi `Cursors.encodeTaxonomyTrending(computedAt, last.score, last.newPostCount, last.name, last.entityId, lastRank)` với `entityId ASC` làm khóa hòa cuối (`GAP-SC-M14-002`).
+32. **Nhận chuỗi `nextCursor`:** `Cursors` trả chuỗi `nextCursor` base64url về cho `TrendingServiceImpl`.
+33. **Đóng giao dịch chỉ đọc và trả trang kết quả về controller:** Giao dịch `@Transactional(readOnly = true)` kết thúc; `TrendingServiceImpl` trả `CursorPage<TrendingTopicView | TrendingTagView>(items, nextCursor)` cho `TrendingController`.
+34. **Phản hồi `200 OK` về trình duyệt:** `TrendingController` trả `200 OK application/json` về cho `SPA Client`.
 
-<!-- sequence-steps:end -->
+<!-- sequence-steps:authored:end -->
 
 ## 4. Kiểm chứng thiết kế theo kịch bản và yêu cầu
 

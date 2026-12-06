@@ -428,24 +428,22 @@ sequenceDiagram
 
 ![Sơ đồ tuần tự cổng đọc dùng chung phía Server — RequestGateFilter và TrendingController](diagrams/common-server-gate-sequence.svg)
 
-<!-- sequence-steps:start -->
+<!-- sequence-steps:authored:start -->
 
-**Các bước theo số trên sơ đồ**
+**Thuyết minh các bước theo số trên sơ đồ**
 
-1. `SPA Client (apiFetch)` → `RequestGateFilter` — `GET /api/v1/trending/{posts|topics|tags}?cursor=... (optional Bearer JWT)`
-2. `RequestGateFilter` → `FeatureSwitchService` — `isOn(ConfigSwitchName.MAINTENANCE_MODE)`
-3. `FeatureSwitchService` → `RequestGateFilter` — `maintenanceOn`
-4. `RequestGateFilter` → `AccountGate (AccountGateImpl)` — `check(jwtUserId, jwtSessionId, requestPath)` · Nhánh `Đã xác thực JWT (User / Mod / Admin)`
-5. `AccountGate (AccountGateImpl)` → `RequestGateFilter` — `GateResult(decision, currentRole)`
-6. `RequestGateFilter` → `SPA Client (apiFetch)` — `503 application/problem+json (code = MAINTENANCE)` · Nhánh `Đã xác thực JWT (User / Mod / Admin)` → `maintenanceOn == true && currentRole != ADMIN`
-7. `RequestGateFilter` → `SPA Client (apiFetch)` — `401 application/problem+json (code = UNAUTHENTICATED)` · Nhánh `Đã xác thực JWT (User / Mod / Admin)` → `decision == SESSION_REVOKED`
-8. `RequestGateFilter` → `SPA Client (apiFetch)` — `403 application/problem+json (code tương ứng)` · Nhánh `Đã xác thực JWT (User / Mod / Admin)` → `decision == BANNED / ONBOARDING_REQUIRED / POLICY_CONSENT_REQUIRED`
-9. `RequestGateFilter` → `TrendingController` — `tiếp tục chuỗi filter vào TrendingController` · Nhánh `Đã xác thực JWT (User / Mod / Admin)` → `decision == ALLOW`
-   - Ngữ cảnh: `Cập nhật SecurityContext theo currentRole từ DB, / không kiểm GROUP_ENABLED hay GAMIFICATION_ENABLED (BR-M14-22)`
-10. `TrendingController` → `SPA Client (apiFetch)` — `200 OK CursorPage<T>`
-11. `RequestGateFilter` → `SPA Client (apiFetch)` — `503 application/problem+json (code = MAINTENANCE)` · Nhánh `Guest (không gửi JWT)` → `maintenanceOn == true`
-12. `RequestGateFilter` → `TrendingController` — `tiếp tục chuỗi filter (viewerId = null)` · Nhánh `Guest (không gửi JWT)` → `maintenanceOn == false`
-13. `TrendingController` → `SPA Client (apiFetch)` — `200 OK CursorPage<T>`
-   - Ngữ cảnh kết thúc: `Nếu controller/service ném BusinessException (400 VALIDATION_FAILED, 409 CONFLICT), / Spring MVC chuyển cho @RestControllerAdvice ApiExceptionHandler trả ProblemDetail`
+1. **Tiếp nhận yêu cầu đọc bảng xếp hạng thịnh hành:** `SPA Client (apiFetch)` gửi `GET /api/v1/trending/{posts|topics|tags}?cursor=...` tới `RequestGateFilter` (có thể kèm header `Authorization: Bearer <accessToken>` nếu người xem đã đăng nhập, hoặc không kèm token nếu là Guest do endpoint mở `permitAll`).
+2. **Kiểm tra trạng thái bảo trì hệ thống:** `RequestGateFilter` gọi `FeatureSwitchService.isOn(ConfigSwitchName.MAINTENANCE_MODE)` trước khi vào logic nghiệp vụ để quyết định có chặn lưu lượng chung trong thời gian bảo trì hay không.
+3. **Nhận cờ bảo trì hiện hành:** `FeatureSwitchService` trả giá trị boolean `maintenanceOn` về cho `RequestGateFilter`.
+4. **Kiểm tra phiên và tài khoản đối với người xem đã đăng nhập (`Nhánh Đã xác thực JWT`):** Khi request mang JWT hợp lệ, `RequestGateFilter` gọi `AccountGateImpl.check(jwtUserId, jwtSessionId, requestPath)` để xác minh phiên `sid` chưa bị thu hồi, nạp vai trò thực tế hiện tại từ DB (`currentRole`) và kiểm tra các điều kiện chặn tài khoản.
+5. **Nhận kết quả cổng tài khoản:** `AccountGateImpl` trả bản ghi `GateResult(decision, currentRole)` về cho `RequestGateFilter` làm căn cứ quyết định cho đi tiếp hay từ chối.
+6. **Chặn non-Admin khi hệ thống đang bảo trì (`Nhánh maintenanceOn == true && currentRole != ADMIN`):** Nếu hệ thống bật chế độ bảo trì và vai trò thực tế trong DB không phải `ADMIN`, `RequestGateFilter` ngắt ngay chuỗi xử lý và trả `503 Service Unavailable` dạng `application/problem+json` (`code = MAINTENANCE`) về cho `SPA Client` để `AppGate` chuyển sang màn hình bảo trì `SCR-SHARED-03`.
+7. **Từ chối phiên đã bị thu hồi (`Nhánh decision == SESSION_REVOKED`):** Nếu phiên `sid` đã bị đăng xuất hoặc thu hồi từ máy chủ, `RequestGateFilter` trả ngay `401 Unauthorized` (`code = UNAUTHENTICATED`) về cho `SPA Client`.
+8. **Chặn tài khoản chưa đủ điều kiện sử dụng (`Nhánh decision == BANNED / ONBOARDING_REQUIRED / POLICY_CONSENT_REQUIRED`):** Khi tài khoản đang bị khóa, chưa hoàn tất bước thiết lập ban đầu hoặc chưa đồng ý phiên bản chính sách hiện hành, `RequestGateFilter` chặn request và trả `403 Forbidden` kèm `code` tương ứng để `AppGate` chuyển tới `/banned`, `/register/verify|setup` hoặc `SCR-M01-10`.
+9. **Cho phép người xem đã đăng nhập đi tiếp vào controller (`Nhánh decision == ALLOW`):** `RequestGateFilter` ghi nhận vai trò `currentRole` từ DB vào `SecurityContext` — đồng thời cố ý **không** kiểm cờ `GROUP_ENABLED` hay `GAMIFICATION_ENABLED` theo `BR-M14-22` — rồi chuyển request qua chuỗi filter vào `TrendingController`.
+10. **Trả kết quả thịnh hành cho người xem đã đăng nhập:** `TrendingController` ủy thác xuống `TrendingService` và trả phản hồi `200 OK` chứa JSON `CursorPage<T>` (danh sách mục thịnh hành và `nextCursor`) về cho `SPA Client`.
+11. **Chặn Guest khi hệ thống đang bảo trì (`Nhánh Guest → maintenanceOn == true`):** Với người xem không gửi JWT, khi `MAINTENANCE_MODE` đang bật thì không có ngoại lệ `ADMIN`, nên `RequestGateFilter` trả ngay `503 Service Unavailable` (`code = MAINTENANCE`) về cho `SPA Client`.
+12. **Cho phép Guest đi tiếp khi hệ thống bình thường (`Nhánh Guest → maintenanceOn == false`):** `RequestGateFilter` cho phép yêu cầu công khai đi tiếp vào `TrendingController` với ngữ cảnh `viewerId = null`.
+13. **Trả kết quả thịnh hành công khai cho Guest:** `TrendingController` hoàn tất đọc bảng xếp hạng chung (giống hệt dữ liệu dành cho người xem đã đăng nhập) và trả `200 OK` kèm JSON `CursorPage<T>` về cho `SPA Client`. Nếu trong quá trình xử lý controller hoặc service ném `BusinessException` (`400 VALIDATION_FAILED` do con trỏ hỏng hoặc `409 CONFLICT` do snapshot quá 3 lượt tính), Spring MVC sẽ tự động chuyển ngoại lệ sang `@RestControllerAdvice` `ApiExceptionHandler` để ánh xạ thành phản hồi RFC 9457 `ProblemDetail`.
 
-<!-- sequence-steps:end -->
+<!-- sequence-steps:authored:end -->

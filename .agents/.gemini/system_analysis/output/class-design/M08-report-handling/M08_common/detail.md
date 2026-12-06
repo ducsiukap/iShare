@@ -641,58 +641,53 @@ sequenceDiagram
 
 ![Biểu đồ tuần tự phía client — hàng chờ, mở chi tiết và nhận xử lý vụ](diagrams/m08-common-fe-queue-open-claim-sequence.svg)
 
-<!-- sequence-steps:start -->
+<!-- sequence-steps:authored:start -->
 
-**Các bước theo số trên sơ đồ**
+**Thuyết minh các bước theo số trên sơ đồ**
 
-1. `Mod/Admin` → `ModReportsPage` — `Mở /mod/reports hoặc đổi bộ lọc`
-2. `ModReportsPage` → `ModReportsPage` — `Đọc query params (targetType, source, page)`
-3. `ModReportsPage` → `AdministrationApi` — `getReportCases(filter)`
-4. `AdministrationApi` → `SharedApi.apiFetch` — `apiFetch('/mod/reports', GET, query)`
-5. `SharedApi.apiFetch` → `Server` — `GET /api/v1/mod/reports?targetType=...&source=...&page=1&size=20`
-6. `Server` → `SharedApi.apiFetch` — `401 problem+json (TOKEN_EXPIRED)` · Nhánh `401 TOKEN_EXPIRED`
-7. `SharedApi.apiFetch` → `AuthStore` — `refreshOnce()`
-8. `AuthStore` → `SharedApi.apiFetch` — `true (accessToken mới)`
-9. `SharedApi.apiFetch` → `Server` — `Gửi lại GET /api/v1/mod/reports`
-10. `Server` → `SharedApi.apiFetch` — `PagedResult<CaseRowView>` · Nhánh `200 OK`
-11. `SharedApi.apiFetch` → `AdministrationApi` — `decoded page`
-12. `AdministrationApi` → `ModReportsPage` — `CaseRowView[] + totalItems`
-13. `ModReportsPage` → `ModReportsPage` — `Hiển thị DataTable (hoặc EmptyState nếu rỗng)`
-14. `Server` → `SharedApi.apiFetch` — `problem+json` · Nhánh `403 FORBIDDEN hoặc 503 MAINTENANCE`
-15. `SharedApi.apiFetch` → `ModReportsPage` — `ApiError(code) / emitGlobal`
-   - Ngữ cảnh: `Chuyển ErrorState hoặc AppGate MaintenancePage`
-16. `Mod/Admin` → `ModReportsPage` — `Bấm dòng vụ K81`
-17. `ModReportsPage` → `ModReportCasePage` — `navigate('/mod/reports/81')`
-18. `ModReportCasePage` → `AdministrationApi` — `getReportCase(81)`
-19. `AdministrationApi` → `SharedApi.apiFetch` — `apiFetch('/mod/reports/81', GET)`
-20. `SharedApi.apiFetch` → `Server` — `GET /api/v1/mod/reports/81`
-21. `Server` → `SharedApi.apiFetch` — `CaseDetailView` · Nhánh `200 OK`
-22. `SharedApi.apiFetch` → `AdministrationApi` — `decoded detail`
-23. `AdministrationApi` → `ModReportCasePage` — `CaseDetailView (holdState, target, reports, history, metrics)`
-24. `ModReportCasePage` → `CaseHoldBar` — `render(holdState, holderName)`
-   - Ngữ cảnh: Nhánh `200 OK` → `holdState = HELD_BY_OTHER` · `Chỉ đọc, nút Nhận xử lý tắt, ẩn CaseActionPanel`
-   - Ngữ cảnh: Nhánh `200 OK` → `holdState = RESOLVED` · `Chỉ đọc, hiện khối kết luận đã lưu`
-25. `Mod/Admin` → `CaseHoldBar` — `Bấm Nhận xử lý` · Nhánh `200 OK` → `holdState = UNHELD`
-   - Ngữ cảnh: `Hiện nút Nhận xử lý đang bật`
-26. `CaseHoldBar` → `ModReportCasePage` — `onClaim()`
-27. `ModReportCasePage` → `ModReportCasePage` — `setClaimBusy(true)`
-28. `ModReportCasePage` → `AdministrationApi` — `claimCase(81)`
-29. `AdministrationApi` → `SharedApi.apiFetch` — `apiFetch('/mod/reports/81/claim', POST)`
-30. `SharedApi.apiFetch` → `Server` — `POST /api/v1/mod/reports/81/claim`
-31. `Server` → `SharedApi.apiFetch` — `ClaimResponse` · Nhánh `200 OK` → `holdState = UNHELD` → `200 OK`
-32. `SharedApi.apiFetch` → `AdministrationApi` — `decoded ClaimResponse`
-33. `AdministrationApi` → `ModReportCasePage` — `ClaimResponse`
-34. `ModReportCasePage` → `ModReportCasePage` — `clearReleasedNotice(), invalidateCaseQueries(81), showToast(success)`
-35. `Server` → `SharedApi.apiFetch` — `409 problem+json` · Nhánh `200 OK` → `holdState = UNHELD` → `409 CASE_HELD_BY_OTHER hoặc CASE_ALREADY_CONCLUDED`
-36. `SharedApi.apiFetch` → `AdministrationApi` — `ApiError(code)`
-37. `AdministrationApi` → `ModReportCasePage` — `ApiError(code)`
-38. `ModReportCasePage` → `ModReportCasePage` — `invalidateCaseQueries(81), showToast(warning)`
-39. `ModReportCasePage` → `ModReportCasePage` — `finally setClaimBusy(false)` · Nhánh `200 OK` → `holdState = UNHELD`
-40. `Server` → `SharedApi.apiFetch` — `404 problem+json` · Nhánh `404 NOT_FOUND (vụ tự thân, vụ về Mod khác hoặc không tồn tại)`
-41. `SharedApi.apiFetch` → `ModReportCasePage` — `ApiError(NOT_FOUND)`
-   - Ngữ cảnh: `Hiển thị ErrorState (SCR-SHARED-04 not-found)`
+1. **Mở trang hàng chờ hoặc thay đổi bộ lọc:** Mod hoặc Admin truy cập `/mod/reports` (`SCR-M08-02`) hoặc đổi bộ lọc `Đối tượng`, `Nguồn`, hay chuyển trang phân trang để tìm vụ báo cáo cần xử lý.
+2. **Đọc trạng thái bộ lọc từ URL:** `ModReportsPage` đồng bộ các tham số `targetType`, `source` và `page` từ query string nhằm bảo đảm giữ đúng ngữ cảnh lọc khi tải lại hoặc quay về từ chi tiết vụ.
+3. **Gọi dịch vụ API tải hàng chờ:** `ModReportsPage` truyền đối tượng lọc `filter` vào `AdministrationApi.getReportCases(filter)` (qua React Query) để lấy danh sách các vụ đang `OPEN`.
+4. **Ủy thác lớp gọi HTTP dùng chung:** `AdministrationApi` chuyển yêu cầu `GET /mod/reports` kèm bộ tham số truy vấn xuống `SharedApi.apiFetch`.
+5. **Gửi request HTTP sang máy chủ:** `SharedApi.apiFetch` gắn `Authorization` token hiện hành và gửi `GET /api/v1/mod/reports?targetType=...&source=...&page=1&size=20` tới `Server`.
+6. **Nhánh `401 TOKEN_EXPIRED` — phát hiện access token hết hạn:** Nếu access token (hạn 1 giờ) đã hết hạn, `Server` trả mã `401` kèm `application/problem+json` mang mã lỗi `TOKEN_EXPIRED`.
+7. **Làm mới phiên tự động một lần:** `SharedApi.apiFetch` gọi `AuthStore.refreshOnce()` để dùng cookie refresh token đổi cặp token mới mà không làm gián đoạn thao tác của staff.
+8. **Nhận xác nhận cấp access token mới:** `AuthStore` lưu access token mới vào bộ nhớ phiên và trả `true` về cho `SharedApi.apiFetch`.
+9. **Gửi lại yêu cầu đọc hàng chờ:** `SharedApi.apiFetch` tự động phát lại `GET /api/v1/mod/reports` với access token vừa làm mới.
+10. **Nhánh `200 OK` — nhận trang dữ liệu hàng chờ:** `Server` trả `200 OK` cùng JSON `PagedResult<CaseRowView>` chứa danh sách vụ `OPEN` đã xếp theo `priorityScore DESC, openedAt ASC` và tổng số vụ mở.
+11. **Giải mã dữ liệu phân trang:** `SharedApi.apiFetch` parse JSON thành đối tượng trang chuẩn hóa và trả về cho `AdministrationApi`.
+12. **Trả danh sách vụ cho màn hình:** `AdministrationApi` trả mảng `CaseRowView[]` kèm `totalItems` để cập nhật cache React Query của `ModReportsPage`.
+13. **Hiển thị bảng hàng chờ hoặc trạng thái rỗng:** `ModReportsPage` render `DataTable` với mã vụ, đối tượng, nhãn `Yêu cầu ban` (nếu có), điểm ưu tiên và trạng thái giữ vụ; nếu `items` rỗng thì hiển thị `EmptyState`.
+14. **Nhánh lỗi `403 FORBIDDEN` hoặc `503 MAINTENANCE`:** Khi staff không còn quyền kiểm duyệt hoặc hệ thống đang bảo trì (chặn Mod, vẫn cho Admin đi qua), `Server` trả `problem+json` tương ứng.
+15. **Phản hồi lỗi quyền hoặc bảo trì trên giao diện:** `SharedApi.apiFetch` ném `ApiError(code)` hoặc phát sự kiện toàn cục qua `emitGlobal` để `ModReportsPage` chuyển sang `ErrorState` hoặc `AppGate` mở trang bảo trì (`SCR-SHARED-03`).
+16. **Chọn một vụ cụ thể để điều tra:** Mod/Admin bấm vào dòng vụ `K81` trên bảng hàng chờ để xem toàn bộ nội dung bị báo cáo và chứng cứ.
+17. **Điều hướng sang trang chi tiết vụ:** `ModReportsPage` gọi `navigate('/mod/reports/81')` chuyển sang `ModReportCasePage` (`SCR-M08-03`).
+18. **Gọi API đọc chi tiết vụ:** `ModReportCasePage` gọi `AdministrationApi.getReportCase(81)` để nạp toàn bộ ngữ cảnh điều tra của vụ `#81`.
+19. **Ủy thác yêu cầu `GET` chi tiết:** `AdministrationApi` chuyển đường dẫn `/mod/reports/81` cùng phương thức `GET` xuống `SharedApi.apiFetch`.
+20. **Gửi request đọc chi tiết vụ tới máy chủ:** `SharedApi.apiFetch` gửi `GET /api/v1/mod/reports/81` kèm xác thực hiện hành tới `Server`.
+21. **Nhánh `200 OK` — nhận gói dữ liệu chi tiết vụ:** `Server` trả `200 OK` chứa `CaseDetailView` (gồm `holdState`, nội dung đích, danh sách báo cáo, ảnh bằng chứng, lịch sử vụ, tóm tắt chế tài đối tượng và chỉ số tập trung 90 ngày).
+22. **Giải mã đối tượng `CaseDetailView`:** `SharedApi.apiFetch` giải mã JSON phản hồi và trả về cho `AdministrationApi`.
+23. **Đưa dữ liệu chi tiết về trang điều tra:** `AdministrationApi` trả `CaseDetailView` cho `ModReportCasePage` để dựng nội dung đối tượng, bảng báo cáo và cột thông tin phụ.
+24. **Hiển thị thanh trạng thái giữ vụ (`CaseHoldBar`):** `ModReportCasePage` truyền `holdState` và `holderName` cho `CaseHoldBar`: nếu `HELD_BY_OTHER` thì mở chế độ chỉ đọc (tắt nút **Nhận xử lý**, ẩn `CaseActionPanel`); nếu `RESOLVED` thì hiển thị khối kết luận đã lưu ở chế độ chỉ đọc.
+25. **Nhánh `holdState = UNHELD` — bấm Nhận xử lý:** Khi vụ đang mở và chưa có người giữ hợp lệ, nút **Nhận xử lý** được bật; Mod/Admin bấm nút này trên `CaseHoldBar` để nhận quyền xử lý vụ.
+26. **Chuyển sự kiện nhận xử lý lên trang cha:** `CaseHoldBar` gọi callback `onClaim()` báo cho `ModReportCasePage` khởi chạy lệnh nhận vụ.
+27. **Khóa nút tránh gửi lặp:** `ModReportCasePage` đặt `setClaimBusy(true)` để khóa nút **Nhận xử lý** và hiển thị trạng thái đang gửi trong suốt quá trình gọi API.
+28. **Gọi hàm nghiệp vụ nhận vụ:** `ModReportCasePage` gọi `AdministrationApi.claimCase(81)` để đăng ký quyền giữ vụ trên máy chủ.
+29. **Chuẩn bị lệnh `POST` nhận vụ:** `AdministrationApi` gọi `SharedApi.apiFetch('/mod/reports/81/claim', POST)` gửi lệnh cập nhật quyền giữ vụ.
+30. **Gửi request nhận vụ lên máy chủ:** `SharedApi.apiFetch` phát `POST /api/v1/mod/reports/81/claim` tới `Server` để thực thi cập nhật nguyên tử có điều kiện.
+31. **Nhánh nhận vụ thành công `200 OK`:** Máy chủ xác nhận vụ khả dụng, gán `holder_id = actorId` cùng mốc `last_holder_action_at` và trả `ClaimResponse`.
+32. **Giải mã `ClaimResponse`:** `SharedApi.apiFetch` giải mã JSON kết quả nhận vụ và trả về `AdministrationApi`.
+33. **Trả kết quả nhận vụ về trang:** `AdministrationApi` chuyển `ClaimResponse` về cho `ModReportCasePage`.
+34. **Làm mới trạng thái giao diện sau khi nhận vụ:** `ModReportCasePage` xóa cờ thông báo tự nhả (`clearReleasedNotice()`), làm mới cache vụ (`invalidateCaseQueries(81)`) để mở khóa khung `CaseActionPanel`, và hiện `Toast` thành công.
+35. **Nhánh tranh chấp `409` khi nhận vụ:** Nếu trong lúc chờ bấm có staff khác đã kịp nhận vụ (`CASE_HELD_BY_OTHER`) hoặc vụ vừa được đóng (`CASE_ALREADY_CONCLUDED`), `Server` trả `409 problem+json`.
+36. **Chuyển lỗi `409` thành `ApiError`:** `SharedApi.apiFetch` đóng gói phản hồi `409` thành `ApiError(code)` trả về `AdministrationApi`.
+37. **Truyền lỗi `409` về trang chi tiết:** `AdministrationApi` ném `ApiError(code)` lên `ModReportCasePage` để xử lý đồng bộ trạng thái.
+38. **Đồng bộ lại trạng thái thực tế của vụ:** `ModReportCasePage` gọi `invalidateCaseQueries(81)` để tải lại trạng thái mới nhất (`held-by-other` hoặc `concluded`) và hiện `Toast` cảnh báo người dùng.
+39. **Giải phóng trạng thái bận của nút nhận vụ:** Dù kết quả `200` hay `409`, `ModReportCasePage` luôn chạy `finally setClaimBusy(false)` để kết thúc trạng thái chờ gửi.
+40. **Nhánh `404 NOT_FOUND` khi mở chi tiết:** Nếu vụ không tồn tại, hoặc là vụ nhắm vào chính staff / Mod khác bị ẩn theo `BR-M08-46`, `Server` trả `404 problem+json`.
+41. **Hiển thị trang không tìm thấy:** `SharedApi.apiFetch` ném `ApiError(NOT_FOUND)` về `ModReportCasePage` để render `ErrorState` (`SCR-SHARED-04 not-found`), không làm lộ sự tồn tại của vụ bị giới hạn phạm vi.
 
-<!-- sequence-steps:end -->
+<!-- sequence-steps:authored:end -->
 
 ### 7.2 Áp biện pháp độc lập và kết luận vụ (`S4–S5`)
 
@@ -756,49 +751,44 @@ sequenceDiagram
 
 ![Biểu đồ tuần tự phía client — áp biện pháp và kết luận vụ](diagrams/m08-common-fe-measure-conclude-sequence.svg)
 
-<!-- sequence-steps:start -->
+<!-- sequence-steps:authored:start -->
 
-**Các bước theo số trên sơ đồ**
+**Thuyết minh các bước theo số trên sơ đồ**
 
-1. `Mod/Admin` → `CaseActionPanel` — `Chọn một biện pháp hoặc nút Kết luận`
-2. `CaseActionPanel` → `ModReportCasePage` — `onCommand(kind, preset)`
-3. `ModReportCasePage` → `ModReportCasePage` — `setDialogState(kind, preset)`
-4. `ModReportCasePage` → `CaseDecisionDialog` — `render(open=true, kind, preset)`
-5. `Mod/Admin` → `CaseDecisionDialog` — `Chọn hình thức/đối tượng (nếu có) và nhập lý do, bấm xác nhận`
-6. `CaseDecisionDialog` → `CaseDecisionDialog` — `validateInput(kind, selectedOption, reason.trim)`
-7. `CaseDecisionDialog` → `CaseDecisionDialog` — `setFieldError("Vui lòng nhập lý do")` · Nhánh `Thiếu lý do hoặc lựa chọn bắt buộc`
-   - Ngữ cảnh: `Giữ hộp thoại, chặn gửi HTTP`
-8. `CaseDecisionDialog` → `ModReportCasePage` — `onSubmit(input)` · Nhánh `Hợp lệ`
-9. `ModReportCasePage` → `ModReportCasePage` — `setIsMutating(true), setCommandError(null)`
-10. `ModReportCasePage` → `AdministrationApi` — `gọi hàm API tương ứng (measure hoặc concludeCase)`
-11. `AdministrationApi` → `SharedApi.apiFetch` — `apiFetch('/mod/reports/' + caseId + '/' + command, POST, body)`
-12. `SharedApi.apiFetch` → `Server` — `POST /api/v1/mod/reports/{caseId}/{command}`
-13. `Server` → `SharedApi.apiFetch` — `MeasureResponse hoặc CaseConcludedResponse` · Nhánh `Hợp lệ` → `200 OK hoặc 201 Created`
-14. `SharedApi.apiFetch` → `AdministrationApi` — `decoded response`
-15. `AdministrationApi` → `ModReportCasePage` — `result`
-16. `ModReportCasePage` → `CaseDecisionDialog` — `close()`
-17. `ModReportCasePage` → `ModReportCasePage` — `invalidateCaseQueries(caseId), showToast(success)`
-   - Ngữ cảnh: `Biện pháp xong vụ vẫn OPEN, Kết luận xong chuyển trạng thái concluded`
-18. `Server` → `SharedApi.apiFetch` — `409 problem+json (BAN_REQUIRED, isBanRequest=true)` · Nhánh `Hợp lệ` → `409 BAN_REQUIRED (đã commit is_ban_request=true trên server)`
-19. `SharedApi.apiFetch` → `AdministrationApi` — `ApiError(BAN_REQUIRED)`
-20. `AdministrationApi` → `ModReportCasePage` — `ApiError(BAN_REQUIRED)`
-21. `ModReportCasePage` → `CaseDecisionDialog` — `close()`
-22. `ModReportCasePage` → `ModReportCasePage` — `invalidateCaseQueries(caseId), showToast(warning)`
-   - Ngữ cảnh: `Tải lại vụ với InlineAlert Yêu cầu ban, gợi ý mở hộp Ban`
-23. `Server` → `SharedApi.apiFetch` — `409 problem+json` · Nhánh `Hợp lệ` → `409 CASE_NOT_HELD (tự nhả 30 phút) hoặc CASE_HELD_BY_OTHER / CASE_ALREADY_CONCLUDED`
-24. `SharedApi.apiFetch` → `AdministrationApi` — `ApiError(code)`
-25. `AdministrationApi` → `ModReportCasePage` — `ApiError(code)`
-26. `ModReportCasePage` → `CaseDecisionDialog` — `close()`
-27. `ModReportCasePage` → `ModReportCasePage` — `setWasReleasedNotice(code == CASE_NOT_HELD), invalidateCaseQueries(caseId)`
-   - Ngữ cảnh: `Hiện trạng thái released, held-by-other hoặc concluded`
-28. `Server` → `SharedApi.apiFetch` — `problem+json` · Nhánh `Hợp lệ` → `400 VALIDATION_FAILED, 403 FORBIDDEN hoặc 409 CONFLICT`
-29. `SharedApi.apiFetch` → `AdministrationApi` — `ApiError(code, errors)`
-30. `AdministrationApi` → `ModReportCasePage` — `ApiError(code, errors)`
-31. `ModReportCasePage` → `CaseDecisionDialog` — `showFieldOrServerError(code, errors)`
-   - Ngữ cảnh: `Giữ hộp thoại và lý do đã nhập để sửa`
-32. `ModReportCasePage` → `ModReportCasePage` — `finally setIsMutating(false)` · Nhánh `Hợp lệ`
+1. **Chọn biện pháp xử lý hoặc lệnh kết luận:** Khi đang giữ vụ (`HELD_BY_ME`), Mod/Admin bấm một nút biện pháp (ẩn nội dung, xét cờ AI, cảnh cáo, ban, ẩn/khóa nhóm) hoặc nút **Kết luận: Có xử lý / Bác bỏ** trên `CaseActionPanel`.
+2. **Báo loại lệnh đã chọn lên trang chi tiết:** `CaseActionPanel` gọi `onCommand(kind, preset)` gửi mã thao tác và giá trị chọn sẵn (ví dụ hướng kết luận hoặc hành động nhóm) về `ModReportCasePage`.
+3. **Cập nhật trạng thái mở hộp thoại:** `ModReportCasePage` gọi `setDialogState(kind, preset)` để lưu ngữ cảnh lệnh cần xác nhận.
+4. **Hiển thị hộp thoại xác nhận (`SCR-M08-04`):** `ModReportCasePage` render `CaseDecisionDialog` với `open = true`, `kind` và `preset` tương ứng để người dùng nhập lý do và tham số bổ sung.
+5. **Nhập tham số và bấm xác nhận:** Mod/Admin chọn hình thức/đối tượng (như `BanKind` hoặc người báo cáo ác ý nếu cần), nhập nội dung lý do và bấm nút xác nhận chính.
+6. **Kiểm tra dữ liệu cục bộ trên hộp thoại:** `CaseDecisionDialog` chạy `validateInput(kind, selectedOption, reason.trim)` nhằm kiểm tra đủ lựa chọn bắt buộc và lý do không toàn khoảng trắng trước khi gọi mạng.
+7. **Nhánh thiếu dữ liệu bắt buộc:** Nếu lý do rỗng hoặc thiếu lựa chọn bắt buộc, `CaseDecisionDialog` gọi `setFieldError("Vui lòng nhập lý do")`, giữ nguyên hộp thoại và chặn gửi HTTP lên máy chủ.
+8. **Nhánh dữ liệu hợp lệ — chuyển payload lên trang cha:** `CaseDecisionDialog` gọi `onSubmit(input)` truyền gói dữ liệu đã hợp lệ về `ModReportCasePage`.
+9. **Bật trạng thái đang xử lý:** `ModReportCasePage` đặt `setIsMutating(true)` và xóa lỗi cũ (`setCommandError(null)`) để khóa nút xác nhận, tránh gửi trùng lệnh.
+10. **Gọi hàm API tương ứng với thao tác:** `ModReportCasePage` ủy quyền sang phương thức tương ứng của `AdministrationApi` (`hideContent`, `reviewFlagged`, `warnInCase`, `banInCase`, `moderateGroup` hoặc `concludeCase`).
+11. **Đóng gói yêu cầu `POST` qua lớp HTTP dùng chung:** `AdministrationApi` gọi `SharedApi.apiFetch('/mod/reports/' + caseId + '/' + command, POST, body)` với JSON payload tương ứng.
+12. **Gửi lệnh đột biến sang máy chủ:** `SharedApi.apiFetch` gửi `POST /api/v1/mod/reports/{caseId}/{command}` kèm token xác thực tới `Server`.
+13. **Nhánh thành công `200 OK` hoặc `201 Created`:** Máy chủ hoàn tất giao dịch commit độc lập và trả về `MeasureResponse` (cho biện pháp) hoặc `CaseConcludedResponse` (cho kết luận vụ).
+14. **Giải mã kết quả phản hồi:** `SharedApi.apiFetch` parse JSON kết quả và trả về `AdministrationApi`.
+15. **Trả kết quả về trang chi tiết:** `AdministrationApi` trả đối tượng `result` về cho `ModReportCasePage`.
+16. **Đóng hộp thoại xác nhận:** `ModReportCasePage` gọi `CaseDecisionDialog.close()` để đóng hộp thoại sau khi lệnh đã commit thành công.
+17. **Làm mới dữ liệu vụ và báo thành công:** `ModReportCasePage` gọi `invalidateCaseQueries(caseId)` và `showToast(success)`; nếu là biện pháp thì vụ vẫn `OPEN` với dòng `Đã áp dụng` mới, còn nếu là kết luận thì trang chuyển sang trạng thái chỉ đọc `concluded`.
+18. **Nhánh `409 BAN_REQUIRED` (committed non-2xx):** Khi cảnh cáo người đang ở mức `HEAVY`, máy chủ đã commit `report_cases.is_ban_request = true` (không tạo cảnh cáo thứ 7) rồi trả `409 problem+json` kèm mã `BAN_REQUIRED`.
+19. **Đóng gói lỗi `BAN_REQUIRED`:** `SharedApi.apiFetch` chuyển phản hồi thành `ApiError(BAN_REQUIRED)` trả về `AdministrationApi`.
+20. **Chuyển lỗi `BAN_REQUIRED` về trang chi tiết:** `AdministrationApi` chuyển `ApiError(BAN_REQUIRED)` lên `ModReportCasePage`.
+21. **Đóng hộp thoại Cảnh cáo:** `ModReportCasePage` đóng `CaseDecisionDialog` vì không thể tiếp tục gửi cảnh cáo khi đối tượng đã chạm trần `HEAVY`.
+22. **Tải lại vụ để bật banner `Yêu cầu ban`:** `ModReportCasePage` gọi `invalidateCaseQueries(caseId)` và `showToast(warning)`; giao diện nạp trạng thái mới từ DB, hiển thị `InlineAlert` **Vụ có yêu cầu ban** và gợi ý chuyển sang mở hộp **Ban**.
+23. **Nhánh `409` mất quyền giữ hoặc vụ đã đóng:** Nếu quyền giữ quá 30 phút không thao tác (`CASE_NOT_HELD`), người khác đã nhận vụ (`CASE_HELD_BY_OTHER`), hoặc vụ đã kết luận (`CASE_ALREADY_CONCLUDED`), `Server` trả `409 problem+json`.
+24. **Chuyển phản hồi mất quyền giữ thành `ApiError`:** `SharedApi.apiFetch` giải mã lỗi thành `ApiError(code)` trả về `AdministrationApi`.
+25. **Truyền lỗi mất quyền giữ về trang:** `AdministrationApi` đưa `ApiError(code)` lên `ModReportCasePage`.
+26. **Đóng hộp thoại đang mở:** `ModReportCasePage` đóng `CaseDecisionDialog` do staff hiện không còn quyền thực thi lệnh trên vụ.
+27. **Đồng bộ lại trạng thái vụ (`released` / `held-by-other` / `concluded`):** `ModReportCasePage` đặt `wasReleasedNotice = (code == CASE_NOT_HELD)` (để hiện thông báo tự nhả 30 phút và bật nút **Nhận xử lý**) rồi gọi `invalidateCaseQueries(caseId)`.
+28. **Nhánh lỗi kiểm tra hoặc xung đột nghiệp vụ (`400` / `403` / `409 CONFLICT`):** Khi dữ liệu sai định dạng, vi phạm phân cấp vai trò, hoặc đối tượng đã ở trạng thái đích (ví dụ bài đã ẩn, đang có ban `ACTIVE`), `Server` trả `problem+json`.
+29. **Giải mã lỗi chi tiết từng trường:** `SharedApi.apiFetch` đóng gói mã lỗi và danh sách `errors` thành `ApiError(code, errors)` trả cho `AdministrationApi`.
+30. **Đưa lỗi về trang chi tiết:** `AdministrationApi` chuyển `ApiError(code, errors)` lên `ModReportCasePage`.
+31. **Hiển thị lỗi ngay trên hộp thoại và giữ nguyên nháp:** `ModReportCasePage` gọi `CaseDecisionDialog.showFieldOrServerError(code, errors)` để báo lỗi tại trường nhập hoặc đầu hộp thoại mà **không** xóa lý do người dùng đã gõ.
+32. **Kết thúc trạng thái đang gửi:** Tại khối `finally`, `ModReportCasePage` gọi `setIsMutating(false)` để mở khóa lại các nút điều khiển sau khi mọi nhánh kết thúc.
 
-<!-- sequence-steps:end -->
+<!-- sequence-steps:authored:end -->
 
 ## 8. Sơ đồ tuần tự phía server dùng chung
 
@@ -874,50 +864,45 @@ sequenceDiagram
 
 ![Biểu đồ tuần tự phía server — hàng chờ, mở chi tiết và nhận xử lý vụ](diagrams/m08-common-be-queue-open-claim-sequence.svg)
 
-<!-- sequence-steps:start -->
+<!-- sequence-steps:authored:start -->
 
-**Các bước theo số trên sơ đồ**
+**Thuyết minh các bước theo số trên sơ đồ**
 
-1. `Client` → `RequestGateFilter` — `GET /api/v1/mod/reports/{caseId} hoặc POST .../claim`
-2. `RequestGateFilter` → `AccountGate` — `check(userId, sessionId, path)`
-3. `AccountGate` → `RequestGateFilter` — `GateResult(ALLOW, currentRole) hoặc quyết định chặn`
-4. `RequestGateFilter` → `Client` — `401 / 403 / 503 ProblemDetail (ProblemWriter)` · Nhánh `Bảo trì, phiên thu hồi, BANNED hoặc vai trò không đủ MODERATOR`
-5. `RequestGateFilter` → `ModReportController` — `chuyển tiếp request kèm SecurityContext (currentRole)`
-6. `ModReportController` → `ReportQueueServiceImpl` — `getDetail(currentUser, caseId)` · Nhánh `Luồng GET /api/v1/mod/reports/{caseId} (mở chi tiết)`
-7. `ReportQueueServiceImpl` → `ReportCaseRepository` — `findById(caseId)`
-8. `ReportCaseRepository` → `ReportQueueServiceImpl` — `Optional<ReportCase> (entity managed)`
-9. `ReportQueueServiceImpl` → `UserQueryService` — `findSummary(subjectUserId)`
-10. `UserQueryService` → `ReportQueueServiceImpl` — `UserSummary (vai trò hiện tại của subject)`
-11. `ReportQueueServiceImpl` → `CaseAccessGuard` — `requireCanAccess(currentUser, reportCase, subject)`
-12. `CaseAccessGuard` → `ReportQueueServiceImpl` — `ném BusinessException(NOT_FOUND)` · Nhánh `Luồng GET /api/v1/mod/reports/{caseId} (mở chi tiết)` → `Tự nhắm mình hoặc Mod xem vụ của Mod khác (BR-M08-46)`
-13. `ReportQueueServiceImpl` → `Client` — `404 NOT_FOUND`
-   - Ngữ cảnh: `ApiExceptionHandler ánh xạ 404 ProblemDetail`
-14. `ReportQueueServiceImpl` → `ReportCase` — `touchHold(now)` · Nhánh `Luồng GET /api/v1/mod/reports/{caseId} (mở chi tiết)` → `Vụ OPEN và chính người giữ mở trong hạn 30 phút`
-   - Ngữ cảnh: `JPA dirty-checking flush last_holder_action_at tại commit`
-15. `ReportQueueServiceImpl` → `ReportRepository` — `findByReportCaseIdWithEvidences(caseId)` · Nhánh `Luồng GET /api/v1/mod/reports/{caseId} (mở chi tiết)`
-16. `ReportRepository` → `ReportQueueServiceImpl` — `List<Report> + evidences`
-17. `ReportQueueServiceImpl` → `ReportCaseRepository` — `findConcludedHistory(targetType, targetId)`
-18. `ReportCaseRepository` → `ReportQueueServiceImpl` — `List<ReportCase> (lịch sử đã đóng)`
-19. `ReportQueueServiceImpl` → `FalseReportMetric` — `targetConcentration(reporterIds, target, now)`
-20. `FalseReportMetric` → `ReportQueueServiceImpl` — `Map<Long, ReporterMetric>`
-21. `ReportQueueServiceImpl` → `ModReportController` — `CaseDetailView`
-   - Ngữ cảnh: `Nạp nội dung đích qua PostQueryService.getForModeration / GroupQueryService / UserQueryService`
-22. `ModReportController` → `Client` — `200 OK CaseDetailView`
-23. `ModReportController` → `ReportQueueServiceImpl` — `claim(currentUser, caseId)` · Nhánh `Luồng POST /api/v1/mod/reports/{caseId}/claim (nhận xử lý)`
-24. `ReportQueueServiceImpl` → `ReportCaseRepository` — `findById(caseId)`
-25. `ReportCaseRepository` → `ReportQueueServiceImpl` — `Optional<ReportCase>`
-26. `ReportQueueServiceImpl` → `CaseAccessGuard` — `requireCanAccess(currentUser, reportCase, subject)`
-27. `ReportQueueServiceImpl` → `ReportCaseRepository` — `claimIfAvailable(caseId, actorId, now, now - 30m)`
-28. `ReportCaseRepository` → `ReportQueueServiceImpl` — `updatedRows (0 hoặc 1)`
-29. `ReportQueueServiceImpl` → `ModReportController` — `ClaimResponse(caseId, actorId, now, expiresAt)` · Nhánh `Luồng POST /api/v1/mod/reports/{caseId}/claim (nhận xử lý)` → `updatedRows == 1`
-   - Ngữ cảnh: `Không ghi ModerationLog (FR-M08-16.07)`
-30. `ModReportController` → `Client` — `200 OK ClaimResponse`
-31. `ReportQueueServiceImpl` → `ReportCaseRepository` — `findById(caseId)` · Nhánh `Luồng POST /api/v1/mod/reports/{caseId}/claim (nhận xử lý)` → `updatedRows == 0`
-32. `ReportCaseRepository` → `ReportQueueServiceImpl` — `ReportCase hiện tại`
-33. `ReportQueueServiceImpl` → `Client` — `409 ProblemDetail`
-   - Ngữ cảnh: `Đã RESOLVED -> 409 CASE_ALREADY_CONCLUDED, người khác giữ -> 409 CASE_HELD_BY_OTHER`
+1. **Tiếp nhận yêu cầu HTTP vào bộ lọc bảo mật:** `Client` gửi `GET /api/v1/mod/reports/{caseId}` (mở chi tiết vụ) hoặc `POST /api/v1/mod/reports/{caseId}/claim` (nhận xử lý) tới `RequestGateFilter`.
+2. **Kiểm tra phiên, vai trò DB và trạng thái hệ thống:** `RequestGateFilter` gọi `AccountGate.check(userId, sessionId, path)` để xác minh phiên `sid` chưa bị thu hồi, tài khoản không `BANNED`, vai trò DB hiện hành tối thiểu là `MODERATOR` và hệ thống không bật bảo trì (trừ Admin).
+3. **Nhận kết quả đánh giá cổng tài khoản:** `AccountGate` trả về `GateResult(ALLOW, currentRole)` nếu hợp lệ hoặc mã từ chối tương ứng.
+4. **Nhánh bị chặn tại cổng bảo mật:** Nếu bảo trì, phiên đã thu hồi, tài khoản bị ban hoặc vai trò DB vừa bị giáng khỏi `MODERATOR`, `RequestGateFilter` dừng sớm và dùng `ProblemWriter` trả `401` / `403` / `503 ProblemDetail` về `Client`.
+5. **Chuyển tiếp request hợp lệ vào controller:** `RequestGateFilter` gắn `SecurityContext` mang `CurrentUser(currentRole)` đã xác thực từ DB và chuyển request tới `ModReportController`.
+6. **Nhánh `GET /mod/reports/{caseId}` — điều phối mở chi tiết:** `ModReportController` gọi `ReportQueueServiceImpl.getDetail(currentUser, caseId)` trong ngữ cảnh giao dịch điều kiện.
+7. **Tải bản ghi vụ báo cáo:** `ReportQueueServiceImpl` gọi `ReportCaseRepository.findById(caseId)` để lấy thực thể vụ báo cáo cần điều tra.
+8. **Nhận thực thể `ReportCase` managed:** `ReportCaseRepository` trả `Optional<ReportCase>` đã được Hibernate ORM hydrate đầy đủ trạng thái, thông tin giữ vụ và tham chiếu đối tượng đích.
+9. **Tra cứu thông tin tóm tắt của đối tượng bị báo cáo:** `ReportQueueServiceImpl` gọi `UserQueryService.findSummary(subjectUserId)` để lấy vai trò hiện tại của tác giả/người dùng/Owner liên quan đến vụ.
+10. **Nhận `UserSummary` của đối tượng:** `UserQueryService` trả `UserSummary` dùng làm đầu vào kiểm tra ranh giới phạm vi truy cập.
+11. **Kiểm tra phạm vi truy cập (`BR-M08-46`):** `ReportQueueServiceImpl` gọi `CaseAccessGuard.requireCanAccess(currentUser, reportCase, subject)` để bảo đảm staff không xem vụ của chính mình và Mod không xem vụ nhắm vào Mod khác.
+12. **Nhánh vi phạm phạm vi — ném `NOT_FOUND`:** Khi phát hiện vụ tự thân hoặc Mod xem vụ của Mod khác, `CaseAccessGuard` ném `BusinessException(NOT_FOUND)` nhằm ẩn hoàn toàn sự tồn tại của vụ.
+13. **Trả `404 NOT_FOUND` cho client:** Ngoại lệ thoát khỏi tầng service được `ApiExceptionHandler` ánh xạ thành `404 ProblemDetail` trả về `Client`.
+14. **Gia hạn mốc giữ vụ có điều kiện (`BR-M08-09`):** Chỉ khi vụ đang `OPEN` và **chính người đang giữ hợp lệ trong hạn 30 phút** mở xem, `ReportQueueServiceImpl` mới gọi `ReportCase.touchHold(now)` để JPA dirty-checking flush `last_holder_action_at` khi commit; người khác xem ở chế độ chỉ đọc sẽ bỏ qua bước này.
+15. **Đọc danh sách báo cáo và ảnh bằng chứng:** `ReportQueueServiceImpl` gọi `ReportRepository.findByReportCaseIdWithEvidences(caseId)` để gom tất cả báo cáo người dùng và AI thuộc vụ.
+16. **Nhận danh sách báo cáo kèm ảnh:** `ReportRepository` trả `List<Report>` đã nạp sẵn `ReportEvidence` liên kết.
+17. **Đọc lịch sử các vụ đã kết luận của đối tượng:** `ReportQueueServiceImpl` gọi `ReportCaseRepository.findConcludedHistory(targetType, targetId)` để phục vụ khối lịch sử kiểm duyệt trên cột phụ.
+18. **Nhận danh sách vụ quá khứ:** `ReportCaseRepository` trả `List<ReportCase>` gồm các vụ đã `RESOLVED` trước đó của cùng đối tượng.
+19. **Tính chỉ số tập trung 90 ngày của người báo cáo:** `ReportQueueServiceImpl` gọi `FalseReportMetric.targetConcentration(reporterIds, target, now)` trên cửa sổ `(now - 90×24h, now]` (bỏ qua báo cáo AI) để phát hiện dấu hiệu báo cáo ác ý có hệ thống (`BR-M08-19`).
+20. **Nhận bản đồ chỉ số tập trung:** `FalseReportMetric` trả `Map<Long, ReporterMetric>` ánh xạ từng người báo cáo với tỷ lệ tập trung tương ứng.
+21. **Tổng hợp và trả `CaseDetailView`:** Sau khi nạp nội dung đích theo đúng ngữ cảnh vụ qua `PostQueryService.getForModeration`, `GroupQueryService` hoặc `UserQueryService`, `ReportQueueServiceImpl` đóng gói `CaseDetailView` trả về `ModReportController`.
+22. **Phản hồi `200 OK` chi tiết vụ:** `ModReportController` trả `200 OK CaseDetailView` cho `Client` dựng đầy đủ màn hình `SCR-M08-03`.
+23. **Nhánh `POST /mod/reports/{caseId}/claim` — điều phối nhận xử lý:** `ModReportController` gọi `ReportQueueServiceImpl.claim(currentUser, caseId)` trong giao dịch `@Transactional`.
+24. **Tải vụ cần nhận xử lý:** `ReportQueueServiceImpl` gọi `ReportCaseRepository.findById(caseId)` kiểm tra tồn tại và lấy đối tượng liên quan.
+25. **Nhận `Optional<ReportCase>`:** `ReportCaseRepository` trả bản ghi vụ tương ứng (nếu không thấy sẽ ném `404 NOT_FOUND`).
+26. **Xác minh phạm vi truy cập trước khi nhận vụ:** `ReportQueueServiceImpl` gọi `CaseAccessGuard.requireCanAccess(currentUser, reportCase, subject)` nhằm chặn nhận vụ tự thân hoặc vụ của Mod khác (`404 NOT_FOUND`).
+27. **Cập nhật quyền giữ nguyên tử có điều kiện:** `ReportQueueServiceImpl` gọi `ReportCaseRepository.claimIfAvailable(caseId, actorId, now, now - 30m)` phát sinh câu `UPDATE` có điều kiện `status = 'OPEN'` và chưa ai giữ / quá hạn 30 phút, chống tranh chấp đồng thời giữa hai Mod ở tầng DB.
+28. **Nhận số dòng cập nhật:** `ReportCaseRepository` trả `updatedRows` (`1` nếu giành quyền giữ thành công, `0` nếu vụ đã đóng hoặc đang có người khác giữ trong hạn 30 phút).
+29. **Nhánh `updatedRows == 1` — trả `ClaimResponse`:** `ReportQueueServiceImpl` tạo `ClaimResponse(caseId, actorId, now, expiresAt)` và trả về `ModReportController` (không ghi `ModerationLog` theo `FR-M08-16.07`).
+30. **Phản hồi nhận vụ thành công:** `ModReportController` trả `200 OK ClaimResponse` về cho `Client` mở khóa khung biện pháp.
+31. **Nhánh `updatedRows == 0` — đọc lại trạng thái vụ hiện tại:** `ReportQueueServiceImpl` gọi lại `ReportCaseRepository.findById(caseId)` để phân biệt chính xác nguyên nhân thất bại.
+32. **Nhận thực thể `ReportCase` mới nhất:** `ReportCaseRepository` trả trạng thái hiện hành (`RESOLVED` hoặc đang có `holderId` khác).
+33. **Trả mã xung đột `409 ProblemDetail`:** `ReportQueueServiceImpl` ném `BusinessException` tương ứng (`CASE_ALREADY_CONCLUDED` nếu vụ đã đóng, `CASE_HELD_BY_OTHER` kèm `holderName` nếu người khác đang giữ) để `ApiExceptionHandler` trả `409 ProblemDetail` về `Client`.
 
-<!-- sequence-steps:end -->
+<!-- sequence-steps:authored:end -->
 
 ### 8.2 Kết luận vụ báo cáo (`POST /api/v1/mod/reports/{caseId}/conclude`)
 
@@ -982,38 +967,33 @@ sequenceDiagram
 
 ![Biểu đồ tuần tự phía server — kết luận vụ báo cáo](diagrams/m08-common-be-conclude-sequence.svg)
 
-<!-- sequence-steps:start -->
+<!-- sequence-steps:authored:start -->
 
-**Các bước theo số trên sơ đồ**
+**Thuyết minh các bước theo số trên sơ đồ**
 
-1. `Client` → `ModerationWorkflowController` — `POST /api/v1/mod/reports/{caseId}/conclude {conclusion, reason}`
-2. `ModerationWorkflowController` → `ModerationWorkflowController` — `lấy CurrentUser, bind caseId, kiểm @Valid ConcludeCaseRequest`
-3. `ModerationWorkflowController` → `ModerationWorkflowServiceImpl` — `concludeCase(actor, caseId, conclusion, reason)`
-4. `ModerationWorkflowServiceImpl` → `ModerationWorkflowServiceImpl` — `tx.execute(transaction)`
-5. `ModerationWorkflowServiceImpl` → `CaseResolutionServiceImpl` — `conclude(actor, caseId, conclusion, reason)`
-6. `CaseResolutionServiceImpl` → `ReportCaseRepository` — `findByIdForUpdate(caseId)`
-7. `ReportCaseRepository` → `CaseResolutionServiceImpl` — `Optional<ReportCase> (khóa PESSIMISTIC_WRITE)`
-8. `CaseResolutionServiceImpl` → `CaseAccessGuard` — `requireHeldByActor(actor, reportCase, subject, now)`
-9. `CaseAccessGuard` → `CaseResolutionServiceImpl` — `ném BusinessException(404/409)` · Nhánh `Không thấy, đã đóng, tự nhả 30 phút hoặc người khác giữ`
-10. `ModerationWorkflowServiceImpl` → `Client` — `404 / 409 ProblemDetail`
-   - Ngữ cảnh: `Giao dịch rollback, ApiExceptionHandler trả 404/409 ProblemDetail`
-11. `CaseResolutionServiceImpl` → `ModerationWorkflowServiceImpl` — `ném BusinessException(BAN_REQUIRED)` · Nhánh `conclusion == ACTION_TAKEN và isBanRequest == true nhưng chưa ban trong vụ`
-12. `ModerationWorkflowServiceImpl` → `Client` — `409 BAN_REQUIRED`
-   - Ngữ cảnh: `Giao dịch rollback, giữ vụ OPEN`
-13. `CaseResolutionServiceImpl` → `ReportCase` — `conclude(conclusion, reason.trim, actorId, now)`
-14. `CaseResolutionServiceImpl` → `AuditService` — `both(ModerationEntry(CONCLUDE_CASE), AdminEntry(CONCLUDE_CASE))` · Nhánh `actor là ADMIN`
-   - Ngữ cảnh: `Đặt status=RESOLVED, conclusion, conclusionReason, concludedById, concludedAt, xóa holderId`
-15. `CaseResolutionServiceImpl` → `AuditService` — `moderation(ModerationEntry(CONCLUDE_CASE))` · Nhánh `actor là MODERATOR`
-16. `CaseResolutionServiceImpl` → `ReportRepository` — `findHumanReporterIdsByCaseId(caseId)`
-17. `ReportRepository` → `CaseResolutionServiceImpl` — `List<Long> humanReporterIds (loại mục AI)`
-18. `CaseResolutionServiceImpl` → `ModerationWorkflowServiceImpl` — `CaseConcludedOutcome(caseView, humanReporterIds, subjectUserId, appliedMeasures)`
-19. `ModerationWorkflowServiceImpl` → `NotificationService` — `notify(reporterId, REPORT_RESULT, genericOutcomeRefs)` · Nhánh `Từng người báo cáo là người dùng (khác actor)`
-   - Ngữ cảnh: `Chỉ kết quả chung, không lộ mức xử lý (BR-M08-12)`
-20. `ModerationWorkflowServiceImpl` → `NotificationService` — `notify(subjectUserId, detailEventType, detailRefs + appealLinkPolicy)` · Nhánh `conclusion == ACTION_TAKEN và có subjectUserId hợp lệ`
-   - Ngữ cảnh: `Ẩn danh tính/lý do/ảnh reporter (BR-M08-14), appealLink chỉ cho bài ẩn/cảnh cáo/ban`
-21. `ModerationWorkflowServiceImpl` → `ModerationWorkflowServiceImpl` — `commit giao dịch (JPA dirty-checking flush ReportCase + insert log và notifications)`
-22. `ModerationWorkflowServiceImpl` → `SseService` — `send(recipientId, notification.created + notification.unread-count)` · Nhánh `Từng người nhận vừa tạo thông báo`
-23. `ModerationWorkflowServiceImpl` → `ModerationWorkflowController` — `CaseConcludedResponse`
-24. `ModerationWorkflowController` → `Client` — `200 OK CaseConcludedResponse`
+1. **Tiếp nhận lệnh kết luận vụ:** `Client` gửi `POST /api/v1/mod/reports/{caseId}/conclude` kèm `{ conclusion, reason }` tới `ModerationWorkflowController` (sau khi đã qua `RequestGateFilter` xác thực phiên và vai trò DB).
+2. **Đọc thông tin người thao tác và kiểm đầu vào:** `ModerationWorkflowController` lấy `CurrentUser` từ `SecurityContext`, gắn `caseId` và xác thực `@Valid ConcludeCaseRequest` (yêu cầu `conclusion` hợp lệ và `reason` không rỗng).
+3. **Chuyển lệnh sang tầng điều phối workflow:** `ModerationWorkflowController` gọi `ModerationWorkflowServiceImpl.concludeCase(actor, caseId, conclusion, reason)` (phương thức công khai không gắn `@Transactional` để kiểm soát đẩy SSE sau khi commit).
+4. **Mở giao dịch viết bằng `TransactionTemplate`:** `ModerationWorkflowServiceImpl` thực thi `tx.execute(...)` để gói toàn bộ việc đóng vụ, ghi nhật ký và lưu bản ghi thông báo vào một giao dịch nguyên tử duy nhất.
+5. **Ủy thác nghiệp vụ đóng vụ:** Trong giao dịch, `ModerationWorkflowServiceImpl` gọi `CaseResolutionServiceImpl.conclude(actor, caseId, conclusion, reason)`.
+6. **Khóa bi quan bản ghi vụ báo cáo:** `CaseResolutionServiceImpl` gọi `ReportCaseRepository.findByIdForUpdate(caseId)` phát sinh `SELECT ... FOR UPDATE` trên `report_cases` nhằm tuần tự hóa mọi lệnh kết luận hoặc áp biện pháp đồng thời.
+7. **Nhận thực thể `ReportCase` đã khóa:** `ReportCaseRepository` trả `Optional<ReportCase>` managed dưới khóa `PESSIMISTIC_WRITE`.
+8. **Xác minh quyền giữ vụ và phạm vi:** `CaseResolutionServiceImpl` gọi `CaseAccessGuard.requireHeldByActor(actor, reportCase, subject, now)` để kiểm tra tồn tại, quy tắc ẩn `BR-M08-46`, trạng thái `OPEN` và hạn giữ 30 phút.
+9. **Nhánh không hợp lệ về quyền giữ hoặc trạng thái vụ:** Nếu vụ không thấy, đã `RESOLVED`, tự nhả sau 30 phút (`CASE_NOT_HELD`) hoặc bị người khác giữ (`CASE_HELD_BY_OTHER`), `CaseAccessGuard` ném `BusinessException(404/409)`.
+10. **Rollback và trả lỗi `404` / `409 ProblemDetail`:** Ngoại lệ thoát khỏi `tx.execute(...)` khiến giao dịch rollback toàn bộ, rồi `ApiExceptionHandler` ánh xạ thành `404` / `409 ProblemDetail` trả về `Client`.
+11. **Nhánh còn yêu cầu ban chưa xử lý:** Nếu `conclusion == ACTION_TAKEN` và `reportCase.isBanRequest == true` nhưng trong vụ chưa có lệnh `Ban` nào, `CaseResolutionServiceImpl` ném `BusinessException(BAN_REQUIRED)`.
+12. **Rollback và trả `409 BAN_REQUIRED`:** Giao dịch rollback giữ nguyên vụ `OPEN` và `ApiExceptionHandler` trả `409 BAN_REQUIRED` để nhắc staff ban trước khi kết luận `Có xử lý`.
+13. **Đóng thực thể `ReportCase` trên tầng miền:** `CaseResolutionServiceImpl` gọi `ReportCase.conclude(conclusion, reason.trim, actorId, now)` đặt `status = RESOLVED`, gán `conclusion`, `conclusionReason`, `concludedById`, `concludedAt` và xóa `holderId` / `lastHolderActionAt`.
+14. **Ghi nhật ký khi actor là Admin:** Nhánh `actor là ADMIN` gọi `AuditService.both(ModerationEntry(CONCLUDE_CASE), AdminEntry(CONCLUDE_CASE))` để lưu đồng thời `ModerationLog` và `AdminLog` trong cùng giao dịch.
+15. **Ghi nhật ký khi actor là Mod:** Nhánh `actor là MODERATOR` gọi `AuditService.moderation(ModerationEntry(CONCLUDE_CASE))` để lưu `ModerationLog`.
+16. **Truy vấn danh sách người báo cáo là người dùng:** `CaseResolutionServiceImpl` gọi `ReportRepository.findHumanReporterIdsByCaseId(caseId)` nhằm lấy các tài khoản đã báo cáo vụ này (loại trừ mục do AI tạo `is_ai_created = true`).
+17. **Nhận danh sách `humanReporterIds`:** `ReportRepository` trả `List<Long>` mã người báo cáo hợp lệ để lập thông báo kết quả chung.
+18. **Trả gói kết quả đóng vụ về workflow:** `CaseResolutionServiceImpl` trả `CaseConcludedOutcome(caseView, humanReporterIds, subjectUserId, appliedMeasures)` cho `ModerationWorkflowServiceImpl`.
+19. **Tạo thông báo chung cho từng người báo cáo:** Với mỗi `reporterId` khác `actor`, `ModerationWorkflowServiceImpl` gọi `NotificationService.notify(reporterId, REPORT_RESULT, genericOutcomeRefs)` chỉ báo kết quả chung và không tiết lộ mức xử lý (`BR-M08-12`).
+20. **Tạo thông báo chi tiết cho đối tượng bị báo cáo khi `ACTION_TAKEN`:** Nếu kết luận là `ACTION_TAKEN` và có `subjectUserId` hợp lệ, `ModerationWorkflowServiceImpl` gọi `NotificationService.notify(subjectUserId, detailEventType, detailRefs + appealLinkPolicy)` — luôn ẩn danh tính, lý do và ảnh của người báo cáo (`BR-M08-14`), và chỉ đính kèm `appealLink` cho bài bị ẩn, cảnh cáo hoặc ban (`BR-M08-13`).
+21. **Commit giao dịch nguyên tử:** `TransactionTemplate` kết thúc và commit một lần duy nhất: Hibernate dirty-checking flush `ReportCase` đã đóng cùng các bản ghi nhật ký và thông báo xuống PostgreSQL.
+22. **Đẩy sự kiện SSE thời gian thực sau commit:** Ngoài giao dịch DB, với từng người nhận vừa có thông báo mới, `ModerationWorkflowServiceImpl` gọi `SseService.send(recipientId, notification.created + notification.unread-count)` để cập nhật chuông thông báo tức thời.
+23. **Trả DTO kết quả kết luận về controller:** `ModerationWorkflowServiceImpl` chuyển `CaseConcludedResponse` về `ModerationWorkflowController`.
+24. **Phản hồi thành công `200 OK`:** `ModerationWorkflowController` trả `200 OK CaseConcludedResponse` cho `Client` chuyển giao diện sang trạng thái chỉ đọc `concluded`.
 
-<!-- sequence-steps:end -->
+<!-- sequence-steps:authored:end -->

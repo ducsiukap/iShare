@@ -269,35 +269,35 @@ sequenceDiagram
 ```
 ![Biểu đồ tuần tự phía Client cho biến thể M06-03 Duyệt bài theo bộ lọc](diagrams/m06-03-client-sequence.svg)
 
-<!-- sequence-steps:start -->
+<!-- sequence-steps:authored:start -->
 
-**Các bước theo số trên sơ đồ**
+**Thuyết minh các bước theo số trên sơ đồ**
 
-1. `Người dùng (Guest/User)` → `SearchPage (SCR-M06-02)` — `Mở /search?topic=1 (hoặc chọn bộ lọc khi q rỗng)`
-2. `SearchPage (SCR-M06-02)` → `SearchPage (SCR-M06-02)` — `Xác định isFilterBrowseMode=true, ép sort còn NEWEST/TOP`
-3. `SearchPage (SCR-M06-02)` → `DiscoveryApi` — `useSearchPosts(topicId=1, sort=NEWEST, cursor=null)`
-4. `DiscoveryApi` → `Server` — `GET /api/v1/search/posts?topicId=1&sort=NEWEST`
-5. `Server` → `DiscoveryApi` — `200 SearchResponse (posts[15], secondary=null, nextCursor, capped=false, activeTopic)` · Nhánh `200 OK có bài viết`
-6. `DiscoveryApi` → `SearchPage (SCR-M06-02)` — `Render TopicHeaderBar, FeedList (ẩn SecondaryResultsCard và Switch AI)`
-7. `Người dùng (Guest/User)` → `TopicHeaderBar / TopicFollowButton` — `Bấm TopicFollowButton` · Nhánh `200 OK có bài viết` → `User bấm nút Theo dõi hoặc Đang theo dõi trên TopicHeaderBar`
-8. `TopicHeaderBar / TopicFollowButton` → `SearchPage (SCR-M06-02)` — `Điều hướng /login?next=/search?topic=1` · Nhánh `200 OK có bài viết` → `User bấm nút Theo dõi hoặc Đang theo dõi trên TopicHeaderBar` → `Là Guest`
-9. `TopicHeaderBar / TopicFollowButton` → `InteractionApi (M07)` — `POST hoặc DELETE /api/v1/topics/1/follow` · Nhánh `200 OK có bài viết` → `User bấm nút Theo dõi hoặc Đang theo dõi trên TopicHeaderBar` → `Đã đăng nhập`
-10. `InteractionApi (M07)` → `Server` — `Gửi yêu cầu cập nhật bảng follows`
-11. `Server` → `InteractionApi (M07)` — `204 No Content`
-12. `InteractionApi (M07)` → `TopicHeaderBar / TopicFollowButton` — `Cập nhật trạng thái following và followerCount`
-13. `Người dùng (Guest/User)` → `SearchPage (SCR-M06-02)` — `Cuộn chạm đáy FeedList (kể cả sau mốc 120 bài)` · Nhánh `200 OK có bài viết` → `Cuộn tải thêm không giới hạn 120 bài`
-14. `SearchPage (SCR-M06-02)` → `DiscoveryApi` — `fetchNextPage(keysetCursor)`
-15. `DiscoveryApi` → `Server` — `GET /api/v1/search/posts?topicId=1&sort=NEWEST&cursor=...`
-16. `Server` → `DiscoveryApi` — `200 SearchResponse (15 bài kế, capped=false)`
-17. `DiscoveryApi` → `SearchPage (SCR-M06-02)` — `Nối thêm bài (không bao giờ hiện dòng end-cap)`
-18. `Người dùng (Guest/User)` → `SearchPage (SCR-M06-02)` — `Bấm nút "Xóa bộ lọc"` · Nhánh `200 OK có bài viết` → `Bấm "Xóa bộ lọc" khi q đang rỗng`
-19. `SearchPage (SCR-M06-02)` → `SearchPage (SCR-M06-02)` — `Xóa query params về /search và hiện SCR-M06-02--idle`
-20. `Server` → `DiscoveryApi` — `200 SearchResponse (posts=[], capped=false, activeTopic)` · Nhánh `200 OK danh sách bài rỗng`
-21. `DiscoveryApi` → `SearchPage (SCR-M06-02)` — `Render EmptyState không có bài phù hợp bộ lọc`
-22. `Server` → `DiscoveryApi` — `429 application/problem+json (Retry-After)` · Nhánh `429 RATE_LIMITED`
-23. `DiscoveryApi` → `SearchPage (SCR-M06-02)` — `Hiện SCR-M06-02--error kèm nút "Thử lại"`
+1. **Mở trang Chủ đề/Tag hoặc chọn bộ lọc khi từ khóa rỗng:** Người dùng (Guest hoặc người đã đăng nhập) truy cập `/search?topic=1` (hoặc `/search?tag=...`, hay bật ít nhất một bộ lọc khi `q` đang rỗng) trên `SearchPage` (`SCR-M06-02`).
+2. **Xác định chế độ duyệt theo bộ lọc (`isFilterBrowseMode`):** `SearchPage` nhận thấy `q` rỗng và có bộ lọc đang bật, lập tức chuyển sang chế độ duyệt (`isFilterBrowseMode = true`), loại tùy chọn `Liên quan` khỏi hộp Sắp xếp và ép `sort` về `NEWEST` (mặc định) hoặc `TOP`, đồng thời không ghi lịch sử tìm kiếm.
+3. **Kích hoạt truy vấn đọc bài trang đầu:** `SearchPage` gọi hook `DiscoveryApi.useSearchPosts(topicId = 1, sort = NEWEST, cursor = null)` để tải 15 bài mới nhất thuộc Chủ đề đang chọn.
+4. **Gửi yêu cầu HTTP duyệt bài sang máy chủ:** `DiscoveryApi` gửi `GET /api/v1/search/posts?topicId=1&sort=NEWEST` tới `Server` (gắn Bearer token nếu người dùng đã đăng nhập).
+5. **Nhánh `200 OK` có bài viết — Nhận danh sách bài và tiêu đề Chủ đề:** `Server` trả `200 OK SearchResponse` gồm 15 `PostCardView`, `secondaryResults = null`, `nextCursor` (keyset cursor), `capped = false` (không giới hạn 120 bài) và `activeTopic` (`id`, `name`, `followerCount`, `following`).
+6. **Hiển thị thanh Chủ đề và danh sách bài viết:** `DiscoveryApi` trả dữ liệu về `SearchPage` để render `TopicHeaderBar` (kèm `TopicFollowButton`), `FeedList` và cột bộ lọc, đồng thời ẩn hoàn toàn `SecondaryResultsCard` và công tắc `"Tìm kiếm thông minh"`.
+7. **Nhánh tùy chọn — Bấm nút Theo dõi / Đang theo dõi trên `TopicHeaderBar`:** Người dùng bấm `TopicFollowButton` để bật hoặc tắt theo dõi Chủ đề hiện tại.
+8. **Nhánh là Guest — Điều hướng tới trang đăng nhập:** Vì Guest chưa có tài khoản, `TopicFollowButton` yêu cầu `SearchPage` điều hướng sang `/login?next=/search?topic=1` để đăng nhập rồi quay lại đúng trang Chủ đề.
+9. **Nhánh đã đăng nhập — Gọi API theo dõi Chủ đề (ranh giới M07):** `TopicFollowButton` gọi `InteractionApi` phát lệnh `POST /api/v1/topics/1/follow` (khi chưa theo dõi) hoặc `DELETE /api/v1/topics/1/follow` (khi đang theo dõi).
+10. **Gửi yêu cầu cập nhật bảng `follows` tới máy chủ:** `InteractionApi` gửi request ghi/xóa liên kết theo dõi Chủ đề sang `Server` (tách khỏi `DiscoveryApi` chỉ đọc).
+11. **Nhận xác nhận thành công `204 No Content`:** `Server` cập nhật xong bảng `follows` và trả `204 No Content` về `InteractionApi`.
+12. **Cập nhật trạng thái nút và số người theo dõi:** `InteractionApi` báo hoàn tất để `TopicHeaderBar` / `TopicFollowButton` cập nhật ngay trạng thái `following` và bộ đếm `followerCount`.
+13. **Nhánh tùy chọn — Cuộn chạm đáy tải thêm không giới hạn 120 bài:** Người dùng cuộn xuống phần tử sentinel cuối `FeedList` (kể cả khi đã qua trang thứ 8, vượt mốc 120 bài).
+14. **Yêu cầu tải trang tiếp bằng keyset cursor:** `SearchPage` gọi `DiscoveryApi.fetchNextPage(keysetCursor)` truyền con trỏ keyset của phần tử cuối trang hiện tại.
+15. **Gửi yêu cầu HTTP tải trang kế tiếp:** `DiscoveryApi` gửi `GET /api/v1/search/posts?topicId=1&sort=NEWEST&cursor=...` sang `Server` (không bị trừ vào hạn mức tìm kiếm).
+16. **Nhận 15 bài kế tiếp (`capped = false`):** `Server` trả `200 OK SearchResponse` chứa tối đa 15 bài kế tiếp và keyset `nextCursor` mới (hoặc `null` khi đã hết toàn bộ bài khớp).
+17. **Nối thêm bài liên tục không hiện `end-cap`:** `DiscoveryApi` ghép dữ liệu mới vào `SearchPage` để nối tiếp các `PostCard` vào `FeedList`, tuyệt đối không hiển thị dòng giới hạn 120 bài `end-cap`.
+18. **Nhánh tùy chọn — Bấm `"Xóa bộ lọc"` khi `q` đang rỗng:** Người dùng bấm nút `"Xóa bộ lọc"` trên cột lọc của `SearchPage`.
+19. **Đưa trang về trạng thái `idle` không gọi API:** `SearchPage` xóa sạch toàn bộ query params về `/search`, tắt truy vấn và hiển thị ngay trạng thái `SCR-M06-02--idle`.
+20. **Nhánh `200 OK` danh sách bài rỗng — Nhận phản hồi 0 bài:** Khi không có bài nào khớp tổ hợp bộ lọc hiện hành (ví dụ Tag `DISABLED` hoặc bộ lọc hẹp), `Server` trả `200 OK SearchResponse` với `posts = []`, `capped = false` và `activeTopic` (nếu lọc đúng 1 Chủ đề).
+21. **Hiển thị trạng thái không có bài phù hợp bộ lọc:** `DiscoveryApi` trả dữ liệu rỗng để `SearchPage` render `EmptyState` thông báo không có bài phù hợp bộ lọc (vẫn giữ `TopicHeaderBar` và cột lọc để người dùng điều chỉnh).
+22. **Nhánh `429 RATE_LIMITED` — Vượt hạn mức tìm kiếm ở lượt mở trang hoặc đổi lọc:** Khi người dùng vượt quá 10 lượt/60 giây (Guest) hoặc 20 lượt/60 giây (User), `Server` trả `429 application/problem+json` kèm header `Retry-After`.
+23. **Hiển thị trạng thái lỗi kèm nút `"Thử lại"`:** `DiscoveryApi` chuyển `ApiError(429, RATE_LIMITED)` về `SearchPage` để hiển thị `SCR-M06-02--error` với nút `"Thử lại"`.
 
-<!-- sequence-steps:end -->
+<!-- sequence-steps:authored:end -->
 
 ### 4.3 Biểu đồ tuần tự phía Server (`GET /api/v1/search/posts` với `q` rỗng + lọc & Follow Topic)
 
@@ -353,39 +353,36 @@ sequenceDiagram
 ```
 ![Biểu đồ tuần tự phía Server cho biến thể M06-03 Duyệt bài theo bộ lọc](diagrams/m06-03-server-sequence.svg)
 
-<!-- sequence-steps:start -->
+<!-- sequence-steps:authored:start -->
 
-**Các bước theo số trên sơ đồ**
+**Thuyết minh các bước theo số trên sơ đồ**
 
-1. `Client` → `SearchController` — `GET /api/v1/search/posts?topicId=1&sort=NEWEST&cursor=...`
-2. `SearchController` → `SearchController` — `Lấy viewerIdOrNull(), clientIp, kiểm Guest + following=true (401)`
-3. `SearchController` → `SearchServiceImpl` — `searchPosts(criteria với q rỗng, viewerId, clientIp)`
-4. `SearchServiceImpl` → `InMemoryRateLimiter` — `check(key, Guest 10/60s hoặc User 20/60s)` · Nhánh `Lượt tải đầu hoặc đổi lọc/sort (cursor == null)`
-5. `InMemoryRateLimiter` → `SearchServiceImpl` — `ném BusinessException(RATE_LIMITED)` · Nhánh `Lượt tải đầu hoặc đổi lọc/sort (cursor == null)` → `Vượt ngưỡng tần suất`
-6. `SearchController` → `Client` — `429 application/problem+json`
-   - Ngữ cảnh: `ApiExceptionHandler ánh xạ sang 429 + Retry-After`
-7. `InMemoryRateLimiter` → `SearchServiceImpl` — `tiếp tục` · Nhánh `Lượt tải đầu hoặc đổi lọc/sort (cursor == null)` → `Hợp lệ`
-8. `SearchServiceImpl` → `SearchServiceImpl` — `Giải mã KeysetPosition từ cursor` · Nhánh `Tải trang tiếp bằng keyset (cursor != null)`
-   - Ngữ cảnh: `Bỏ qua InMemoryRateLimiter (FR-M06-02.30)`
-9. `SearchServiceImpl` → `SearchServiceImpl` — `Chuẩn hóa sort (TOP giữ TOP, còn lại ép NEWEST)`
-   - Ngữ cảnh: `Không gọi AiService, không gọi SearchRanking, không gọi EntitySuggestService`
-10. `SearchServiceImpl` → `SearchReadRepository` — `browsePostsByKeyset(spec, sort, keyset, viewerId, 16)`
-11. `SearchReadRepository` → `PostgreSQL` — `SELECT posts với VisiblePostSql + bộ lọc + keyset LIMIT 16`
-12. `PostgreSQL` → `SearchReadRepository` — `0..16 PostRow`
-13. `SearchServiceImpl` → `SearchReadRepository` — `findTopicHeader(topicId, viewerId)` · Nhánh `cursor == null và lọc đúng 1 Topic`
-14. `SearchReadRepository` → `PostgreSQL` — `SELECT topics + COUNT(follows) + EXISTS(viewer follow)`
-15. `PostgreSQL` → `SearchReadRepository` — `Optional~TopicHeaderView~`
-16. `SearchServiceImpl` → `PostCardAssembler` — `assemble(tối đa 15 dòng đầu, viewerId)`
-17. `PostCardAssembler` → `SearchServiceImpl` — `List~PostCardView~`
-18. `SearchServiceImpl` → `SearchServiceImpl` — `Tạo nextCursor nếu đủ 16 dòng, đặt capped=false và secondaryResults=null`
-19. `SearchServiceImpl` → `SearchController` — `SearchResponse`
-20. `SearchController` → `Client` — `200 OK SearchResponse`
-21. `Client` → `FollowController / FollowService (M07)` — `POST hoặc DELETE /api/v1/topics/1/follow` · Nhánh `User bấm Theo dõi hoặc Bỏ theo dõi Chủ đề (luồng riêng M07)`
-22. `FollowController / FollowService (M07)` → `PostgreSQL` — `INSERT hoặc DELETE bảng follows`
-23. `PostgreSQL` → `FollowController / FollowService (M07)` — `hoàn tất`
-24. `FollowController / FollowService (M07)` → `Client` — `204 No Content`
+1. **Tiếp nhận yêu cầu duyệt bài với từ khóa rỗng:** `Client` gửi `GET /api/v1/search/posts?topicId=1&sort=NEWEST&cursor=...` (không có `q` hoặc `q` rỗng) tới `SearchController`.
+2. **Trích xuất danh tính người xem và kiểm tra quyền bộ lọc:** `SearchController` lấy `viewerIdOrNull()` từ phiên, lấy `clientIp` qua `ClientIpResolver` và chặn bằng `401 UNAUTHENTICATED` nếu Guest gửi trực tiếp `following=true` qua API.
+3. **Ủy thác nhánh duyệt bộ lọc xuống `SearchServiceImpl`:** `SearchController` chuyển `SearchCriteria` (có `q` rỗng và ≥ 1 bộ lọc) xuống `SearchServiceImpl.searchPosts`, kích hoạt luồng `browseByFilters` trong `@Transactional(readOnly = true)`.
+4. **Nhánh lượt tải đầu hoặc đổi lọc/sort (`cursor == null`) — Kiểm tra hạn mức tần suất:** `SearchServiceImpl` gọi `InMemoryRateLimiter.check(key, rule)` áp dụng ngưỡng `10 lượt/60s` theo IP cho Guest hoặc `20 lượt/60s` theo `userId` cho User/Mod/Admin.
+5. **Nhánh vượt ngưỡng tần suất — Ném `BusinessException(RATE_LIMITED)`:** `InMemoryRateLimiter` ném ngoại lệ mang thời gian chờ `retryAfterSeconds` thoát khỏi service.
+6. **Trả lỗi `429 Too Many Requests`:** `@RestControllerAdvice` (`ApiExceptionHandler`) ánh xạ ngoại lệ thành `429 application/problem+json` kèm header `Retry-After` trả về `Client`.
+7. **Nhánh hợp lệ — Cho phép đi tiếp:** `InMemoryRateLimiter` ghi nhận lượt trong cửa sổ trượt 60 giây và trả quyền thực thi cho `SearchServiceImpl`.
+8. **Nhánh tải trang tiếp bằng keyset (`cursor != null`) — Giải mã vị trí keyset:** `SearchServiceImpl` **bỏ qua `InMemoryRateLimiter`** (theo `FR-M06-02.30`) và giải mã `KeysetPosition` (`publishedAt`, `id` hoặc `upvotes`, `publishedAt`, `id`) từ chuỗi `cursor` để duyệt trang kế tiếp ổn định.
+9. **Chuẩn hóa tiêu chí sắp xếp và bỏ qua AI/Ranking/Secondary:** `SearchServiceImpl` giữ `TOP` nếu được chọn, ngược lại ép về `NEWEST` (vì không có điểm liên quan `RELEVANCE`), đồng thời hoàn toàn không gọi `AiService`, `SearchRanking` hay `EntitySuggestService` (nhờ đó tác giả `HEAVY` không bị giảm hạng).
+10. **Truy vấn keyset trên `SearchReadRepository`:** `SearchServiceImpl` gọi `SearchReadRepository.browsePostsByKeyset(spec, sort, keyset, viewerId, 16)` (lấy `PAGE_SIZE + 1 = 16` dòng để nhận biết còn trang kế tiếp hay không).
+11. **Thực thi SQL keyset trên PostgreSQL:** `SearchReadRepository` chạy `SELECT` trên `posts` ghép `VisiblePostSql`, điều kiện lọc (`post_topics`, `tags.status = 'ACTIVE'`, `publishedAfter` theo giờ VN từ `BusinessTime`, `FollowingScopeSql.forSearch()`) và điều kiện keyset với khóa hòa cuối `id DESC`, `LIMIT 16`.
+12. **Nhận tối đa 16 bản ghi `PostRow`:** `PostgreSQL` trả về 0..16 dòng `PostRow` theo đúng thứ tự `NEWEST` hoặc `TOP`.
+13. **Nhánh tùy chọn (`cursor == null` và lọc đúng 1 Topic) — Đọc thông tin tiêu đề Chủ đề:** `SearchServiceImpl` gọi `SearchReadRepository.findTopicHeader(topicId, viewerId)` để nạp dữ liệu cho `TopicHeaderBar` trên trang Chủ đề (`SCR-M06-02--long`).
+14. **Thực thi SQL đọc Chủ đề và trạng thái theo dõi:** `SearchReadRepository` truy vấn `PostgreSQL` lấy tên Chủ đề chưa xóa (`topics.deleted_at IS NULL`), đếm `COUNT(*) FROM follows WHERE topic_id = :topicId` và kiểm tra `EXISTS` xem `viewerId` hiện có đang theo dõi Chủ đề này không.
+15. **Nhận `Optional<TopicHeaderView>`:** `PostgreSQL` trả về thông tin tiêu đề Chủ đề (`id`, `name`, `followerCount`, `following`).
+16. **Lắp ráp tối đa 15 thẻ bài viết:** `SearchServiceImpl` cắt tối đa 15 dòng đầu và gọi `PostCardAssembler.assemble(first15Rows, viewerId)` để dựng đoạn trích ≤ 150 ký tự, ghép tác giả, Chủ đề, Tag và nhãn tác giả `BANNED`.
+17. **Nhận danh sách `PostCardView`:** `PostCardAssembler` trả `List<PostCardView>` hoàn chỉnh về `SearchServiceImpl`.
+18. **Đóng gói keyset `nextCursor` và cố định `capped = false`:** Nếu truy vấn trả đủ 16 dòng, `SearchServiceImpl` mã hóa keyset cursor từ phần tử thứ 15 qua `Cursors`; ngược lại đặt `nextCursor = null`. Luôn đặt `capped = false` và `secondaryResults = null`.
+19. **Trả `SearchResponse` về controller:** Giao dịch chỉ đọc kết thúc; `SearchServiceImpl` trả `SearchResponse` cho `SearchController`.
+20. **Phản hồi `200 OK` về trình duyệt:** `SearchController` trả `200 OK SearchResponse` cho `Client`.
+21. **Nhánh tùy chọn — Luồng riêng theo dõi/bỏ theo dõi Chủ đề (M07):** Khi người dùng đã đăng nhập bấm `TopicFollowButton`, `Client` gửi trực tiếp `POST /api/v1/topics/1/follow` hoặc `DELETE /api/v1/topics/1/follow` tới `FollowController` / `FollowService` thuộc module `interaction` (tách hoàn toàn khỏi module `discovery` chỉ đọc).
+22. **Ghi hoặc xóa bản ghi bảng `follows`:** `FollowService` thực thi `INSERT` (idempotent) hoặc `DELETE` trên bảng `follows` trong `PostgreSQL`.
+23. **Xác nhận hoàn tất cập nhật DB:** `PostgreSQL` commit thay đổi trên bảng `follows` và trả kết quả về `FollowService`.
+24. **Phản hồi `204 No Content`:** `FollowController` trả `204 No Content` về `Client` để `TopicFollowButton` cập nhật trạng thái nút và số người theo dõi.
 
-<!-- sequence-steps:end -->
+<!-- sequence-steps:authored:end -->
 
 ---
 

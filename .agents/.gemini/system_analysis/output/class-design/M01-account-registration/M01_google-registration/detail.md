@@ -626,52 +626,52 @@ sequenceDiagram
 
 [![Sơ đồ tuần tự Client cho Đăng ký và tự liên kết bằng Google](diagrams/google-client-sequence.svg)](diagrams/google-client-sequence.svg)
 
-<!-- sequence-steps:start -->
+<!-- sequence-steps:authored:start -->
 
-**Các bước theo số trên sơ đồ**
+**Thuyết minh các bước theo số trên sơ đồ**
 
-1. `Guest (ACT-001)` → `GoogleLoginButton` — `Bấm nút Google trên /register hoặc /login`
-2. `GoogleLoginButton` → `Google Identity (ACT-004)` — `Khởi tạo xác thực Google Identity Services`
-3. `Google Identity (ACT-004)` → `GoogleLoginButton` — `Hủy / lỗi nhà cung cấp` · Nhánh `Người dùng hủy hoặc Google lỗi (GAP-SC-M01-007)`
-4. `GoogleLoginButton` → `RegisterPage / LoginPage` — `Không gọi server (hiện InlineAlert nếu lỗi kỹ thuật)`
-5. `Google Identity (ACT-004)` → `GoogleLoginButton` — `Trả Google idToken` · Nhánh `Google trả danh tính đã xác thực`
-6. `GoogleLoginButton` → `RegisterPage / LoginPage` — `onIdToken(idToken)`
-7. `RegisterPage / LoginPage` → `shared/auth.ts` — `loginWithGoogle(idToken) (pha 1, không có acceptedPolicyVersionId)`
-8. `shared/auth.ts` → `Server (/api/v1)` — `POST /api/v1/auth/google { idToken, device }`
-9. `Server (/api/v1)` → `shared/auth.ts` — `409 ProblemDetail { code, email, policyVersionId, policyVersion }` · Nhánh `Google trả danh tính đã xác thực` → `409 SIGNUP_CONSENT_REQUIRED - Email mới chưa đồng ý (E16.4)`
-10. `shared/auth.ts` → `RegisterPage / LoginPage` — `Ném ApiError (handled locally)`
-11. `RegisterPage / LoginPage` → `GoogleSignupConsentDialog` — `Mở dialog với pendingConsent = { idToken, email, policyVersionId }`
-12. `GoogleSignupConsentDialog` → `Guest (ACT-001)` — `Hiện SCR-M01-01/04--google-consent (checkbox chưa đánh dấu)`
-13. `Guest (ACT-001)` → `GoogleSignupConsentDialog` — `Bấm "Đọc Điều khoản và Chính sách quyền riêng tư"` · Nhánh `Google trả danh tính đã xác thực` → `409 SIGNUP_CONSENT_REQUIRED - Email mới chưa đồng ý (E16.4)` → `Guest chọn đọc chính sách trước khi đồng ý (E21)`
-14. `GoogleSignupConsentDialog` → `PolicyPage` — `Mở /policy ở tab mới (giữ nguyên dialog và pendingConsent)`
-15. `PolicyPage` → `Server (/api/v1)` — `GET /api/v1/policies/current`
-16. `Server (/api/v1)` → `PolicyPage` — `200 PolicyVersionResponse (không ghi đồng ý)`
-17. `Guest (ACT-001)` → `GoogleSignupConsentDialog` — `Bấm "Hủy" (hoặc bấm "Tạo tài khoản" khi checked=false -> lỗi dưới checkbox)` · Nhánh `Google trả danh tính đã xác thực` → `409 SIGNUP_CONSENT_REQUIRED - Email mới chưa đồng ý (E16.4)` → `Guest bấm "Hủy" / Đóng hoặc không đánh dấu đồng ý (E17)`
-18. `GoogleSignupConsentDialog` → `RegisterPage / LoginPage` — `onCancel() -> xóa pendingConsent, đóng hộp thoại`
-19. `RegisterPage / LoginPage` → `Guest (ACT-001)` — `Quay về trang trước, chưa tạo tài khoản`
-20. `Guest (ACT-001)` → `GoogleSignupConsentDialog` — `Tích checkbox và bấm "Tạo tài khoản"` · Nhánh `Google trả danh tính đã xác thực` → `409 SIGNUP_CONSENT_REQUIRED - Email mới chưa đồng ý (E16.4)` → `Guest đánh dấu đồng ý và bấm "Tạo tài khoản" (E16.5)`
-21. `GoogleSignupConsentDialog` → `RegisterPage / LoginPage` — `onConfirm(policyVersionId)`
-22. `RegisterPage / LoginPage` → `shared/auth.ts` — `loginWithGoogle(idToken, policyVersionId) (pha 2)`
-23. `shared/auth.ts` → `Server (/api/v1)` — `POST /api/v1/auth/google { idToken, acceptedPolicyVersionId, device }`
-24. `Server (/api/v1)` → `shared/auth.ts` — `200 { accessToken, user (displayName từ Google), nextStep: "SETUP" } + Cookie ISHARE_RT` · Nhánh `Google trả danh tính đã xác thực` → `409 SIGNUP_CONSENT_REQUIRED - Email mới chưa đồng ý (E16.4)` → `Guest đánh dấu đồng ý và bấm "Tạo tài khoản" (E16.5)` → `200 OK AuthResponse (E16.6)`
-25. `shared/auth.ts` → `shared/auth.ts` — `applyAuth(res)`
-26. `shared/auth.ts` → `RegisterPage / LoginPage` — `Trả AuthResponse`
-27. `RegisterPage / LoginPage` → `Guest (ACT-001)` — `Đóng dialog, chuyển /register/setup (SCR-M01-03)`
-28. `Server (/api/v1)` → `shared/auth.ts` — `403 / 503 ProblemDetail` · Nhánh `Google trả danh tính đã xác thực` → `409 SIGNUP_CONSENT_REQUIRED - Email mới chưa đồng ý (E16.4)` → `Guest đánh dấu đồng ý và bấm "Tạo tài khoản" (E16.5)` → `403 REGISTRATION_PAUSED (E18) hoặc 503 MAINTENANCE (E19)`
-29. `shared/auth.ts` → `RegisterPage / LoginPage` — `ApiError`
-30. `RegisterPage / LoginPage` → `Guest (ACT-001)` — `Đóng dialog, hiện paused hoặc chuyển MaintenancePage qua AppGate`
-31. `Server (/api/v1)` → `shared/auth.ts` — `200 { accessToken, user, nextStep: "SETUP" | null } + Cookie ISHARE_RT` · Nhánh `Google trả danh tính đã xác thực` → `200 OK AuthResponse - Tự liên kết email sẵn có hoặc đăng nhập Google cũ (E20, SC-M01-007 E68)`
-32. `shared/auth.ts` → `shared/auth.ts` — `applyAuth(res)`
-33. `shared/auth.ts` → `RegisterPage / LoginPage` — `Trả AuthResponse`
-34. `RegisterPage / LoginPage` → `Guest (ACT-001)` — `Nếu nextStep=="SETUP" -> /register/setup, ngược lại -> /`
-35. `Server (/api/v1)` → `shared/auth.ts` — `403 ProblemDetail` · Nhánh `Google trả danh tính đã xác thực` → `403 REGISTRATION_PAUSED / ACCOUNT_DEACTIVATED (E18, E69)`
-36. `shared/auth.ts` → `RegisterPage / LoginPage` — `ApiError (handled locally)`
-37. `RegisterPage / LoginPage` → `Guest (ACT-001)` — `Hiện InlineAlert tạm dừng đăng ký hoặc dẫn sang /reactivate`
-38. `Server (/api/v1)` → `shared/auth.ts` — `503 ProblemDetail { code: "MAINTENANCE" }` · Nhánh `Google trả danh tính đã xác thực` → `503 MAINTENANCE (E19, E71)`
-39. `shared/auth.ts` → `AppGate` — `emitGlobal(ApiError)`
-40. `AppGate` → `Guest (ACT-001)` — `Hiển thị MaintenancePage (SCR-SHARED-03)`
+1. **Kích hoạt đăng nhập/đăng ký bằng Google:** Guest (`ACT-001`) bấm nút Google trên màn hình `/register` (`SCR-M01-01`) hoặc `/login` (`SCR-M01-04`), tương tác trực tiếp với thành phần `GoogleLoginButton`.
+2. **Khởi tạo xác thực Google Identity Services:** `GoogleLoginButton` mở luồng chọn tài khoản của Google Identity Services (`ACT-004`) sử dụng `VITE_GOOGLE_CLIENT_ID`.
+3. *(Nhánh người dùng hủy hoặc Google lỗi — `GAP-SC-M01-007`)* Nếu người dùng tự đóng popup hoặc nhà cung cấp Google trả lỗi kỹ thuật, Google trả trạng thái hủy/lỗi về `GoogleLoginButton`.
+4. *(Nhánh hủy/lỗi nhà cung cấp)* `GoogleLoginButton` dừng tại client mà không gọi API máy chủ (giữ im lặng nếu người dùng tự đóng popup, hoặc báo `InlineAlert` thử lại lên `RegisterPage` / `LoginPage` nếu gặp lỗi kỹ thuật).
+5. *(Nhánh Google trả danh tính hợp lệ)* Google Identity Services cấp chuỗi JWT `idToken` đã ký về cho `GoogleLoginButton`.
+6. **Chuyển `idToken` lên trang chủ quản:** `GoogleLoginButton` gọi callback `onIdToken(idToken)` lên `RegisterPage` hoặc `LoginPage`.
+7. **Gửi pha 1 xác thực Google qua `shared/auth.ts`:** Trang gọi `shared/auth.ts#loginWithGoogle(idToken)` (chưa truyền `acceptedPolicyVersionId` vì chưa biết đây là email mới hay tài khoản đã tồn tại).
+8. **Phát request pha 1 sang máy chủ:** `shared/auth.ts` gửi `POST /api/v1/auth/google { idToken, device }` lên `Server (/api/v1)`.
+9. *(Nhánh `409 SIGNUP_CONSENT_REQUIRED` — email mới, `E16.4`)* Máy chủ xác nhận email Google chưa có tài khoản iShare và trả `409 ProblemDetail { code: "SIGNUP_CONSENT_REQUIRED", email, policyVersionId, policyVersion }` mà chưa ghi DB.
+10. *(Nhánh `SIGNUP_CONSENT_REQUIRED`)* `shared/auth.ts` ném `ApiError` kèm trường `extra` (`email`, `policyVersionId`, `policyVersion`) về trang xử lý cục bộ.
+11. **Mở hộp thoại đồng ý chính sách:** `RegisterPage` / `LoginPage` lưu `pendingConsent = { idToken, email, policyVersionId }` và truyền vào `GoogleSignupConsentDialog`.
+12. **Hiển thị hộp thoại đồng ý cho Guest:** `GoogleSignupConsentDialog` hiển thị trạng thái `SCR-M01-01/04--google-consent` với địa chỉ email Google, liên kết đọc chính sách và ô checkbox mặc định chưa đánh dấu.
+13. *(Tùy chọn đọc chính sách trước khi đồng ý — `E21`)* Guest bấm liên kết `"Đọc Điều khoản và Chính sách quyền riêng tư"` trong `GoogleSignupConsentDialog`.
+14. *(Tùy chọn đọc chính sách)* Hộp thoại mở `PolicyPage` (`/policy`) ở tab mới để tab gốc vẫn giữ nguyên hộp thoại mở và `pendingConsent` trong bộ nhớ.
+15. *(Tùy chọn đọc chính sách)* `PolicyPage` gửi `GET /api/v1/policies/current` lên máy chủ.
+16. *(Tùy chọn đọc chính sách)* Máy chủ trả `200 PolicyVersionResponse` (chỉ đọc, không tự ghi `PolicyConsent`) để Guest đọc rồi quay lại hộp thoại.
+17. *(Nhánh hủy hoặc không đồng ý — `E17`)* Guest bấm nút **Hủy** (hoặc bấm **Tạo tài khoản** khi `checked = false`, hộp thoại sẽ chặn cục bộ và báo lỗi dưới checkbox).
+18. *(Nhánh hủy)* `GoogleSignupConsentDialog` gọi `onCancel()` lên trang để xóa `pendingConsent` và đóng hộp thoại mà không gửi pha 2.
+19. *(Nhánh hủy)* Trang đưa Guest về màn hình trước; chưa có tài khoản hay bản ghi `PolicyConsent` nào được tạo.
+20. *(Nhánh xác nhận đồng ý — `E16.5`)* Guest đánh dấu checkbox đồng ý và bấm nút **Tạo tài khoản** trên `GoogleSignupConsentDialog`.
+21. *(Nhánh xác nhận đồng ý)* `GoogleSignupConsentDialog` gọi `onConfirm(policyVersionId)` chuyển mã phiên bản chính sách đã đồng ý lên `RegisterPage` / `LoginPage`.
+22. **Gửi pha 2 xác thực kèm đồng ý chính sách:** Trang gọi `shared/auth.ts#loginWithGoogle(idToken, policyVersionId)` (bật `isSubmitting` khóa nút tránh bấm lặp).
+23. **Phát request pha 2 lên máy chủ:** `shared/auth.ts` gửi `POST /api/v1/auth/google { idToken, acceptedPolicyVersionId, device }` sang `Server (/api/v1)`.
+24. *(Nhánh pha 2 `200 OK AuthResponse` — `E16.6`)* Máy chủ tạo tài khoản Google (`ACTIVE / USER / EMAIL_VERIFIED`, `displayName` lấy sẵn từ tên Google, không mật khẩu), ghi `PolicyConsent`, mở phiên và trả `200 AuthResponse (nextStep: "SETUP")` kèm cookie HttpOnly `ISHARE_RT`.
+25. *(Nhánh pha 2 `200 OK`)* `shared/auth.ts` gọi nội bộ `applyAuth(res)` lưu `accessToken` vào bộ nhớ RAM và cập nhật `SessionSnapshot`.
+26. *(Nhánh pha 2 `200 OK`)* `shared/auth.ts` trả `AuthResponse` về `RegisterPage` / `LoginPage`.
+27. *(Nhánh pha 2 `200 OK`)* Trang đóng `GoogleSignupConsentDialog`, xóa `pendingConsent` và điều hướng sang `/register/setup` (`SCR-M01-03`) để hoàn tất bước 3.
+28. *(Nhánh pha 2 lỗi `403 REGISTRATION_PAUSED` `E18` hoặc `503 MAINTENANCE` `E19`)* Nếu công tắc tạm dừng hoặc bảo trì vừa bật trước khi gửi pha 2, máy chủ trả `403` hoặc `503 ProblemDetail`.
+29. *(Nhánh pha 2 lỗi `403`/`503`)* `shared/auth.ts` ném `ApiError` về trang (và phát sự kiện toàn cục tới `AppGate` với `503`).
+30. *(Nhánh pha 2 lỗi `403`/`503`)* Trang đóng hộp thoại đồng ý và hiển thị trạng thái tạm dừng đăng ký hoặc để `AppGate` chuyển sang `MaintenancePage`.
+31. *(Nhánh pha 1 `200 OK` — tự liên kết tài khoản email sẵn có hoặc đăng nhập Google cũ, `E20`, `SC-M01-007/E68`)* Khi email Google trùng tài khoản email hợp lệ (tự liên kết không cần hỏi xác nhận) hoặc đã gắn `googleLink` sẵn, máy chủ trả ngay `200 AuthResponse (nextStep: "SETUP" | null)` cùng cookie `ISHARE_RT`.
+32. *(Nhánh pha 1 `200 OK`)* `shared/auth.ts` gọi `applyAuth(res)` lưu phiên vào bộ nhớ.
+33. *(Nhánh pha 1 `200 OK`)* `shared/auth.ts` trả `AuthResponse` về trang.
+34. *(Nhánh pha 1 `200 OK`)* Trang điều hướng sang `/register/setup` nếu tài khoản vừa nâng `NONE → EMAIL_VERIFIED` (`nextStep === "SETUP"`), hoặc vào thẳng `/` nếu đã `SETUP_COMPLETED`.
+35. *(Nhánh pha 1 `403 REGISTRATION_PAUSED` `E18` hoặc `ACCOUNT_DEACTIVATED` `E69`)* Máy chủ từ chối tạo tài khoản Google mới khi tạm dừng đăng ký, hoặc từ chối tự liên kết với tài khoản đang `DEACTIVATED`.
+36. *(Nhánh pha 1 `403`)* `shared/auth.ts` ném `ApiError` về trang xử lý cục bộ.
+37. *(Nhánh pha 1 `403`)* Trang hiển thị `InlineAlert` thông báo tạm dừng đăng ký hoặc trạng thái `SCR-M01-04--deactivated` dẫn sang `/reactivate`.
+38. *(Nhánh pha 1 `503 MAINTENANCE` — `E19`, `E71`)* Khi hệ thống đang bảo trì (email mới hoặc tài khoản sẵn có không phải `ADMIN`), máy chủ trả `503 ProblemDetail { code: "MAINTENANCE" }`.
+39. *(Nhánh pha 1 `503 MAINTENANCE`)* `shared/auth.ts` phát sự kiện toàn cục `emitGlobal(ApiError)` sang `AppGate`.
+40. *(Nhánh pha 1 `503 MAINTENANCE`)* `AppGate` hiển thị màn hình bảo trì `MaintenancePage` (`SCR-SHARED-03`).
 
-<!-- sequence-steps:end -->
+<!-- sequence-steps:authored:end -->
 
 #### Bước 3 — Thiết lập tài khoản dùng chung (`SCR-M01-03`)
 
@@ -679,53 +679,53 @@ Sơ đồ tuần tự Client cho bước 3 (`PUT /api/v1/me/setup`, nạp sẵn 
 
 [![Sơ đồ tuần tự Client dùng chung cho bước 3 Thiết lập tài khoản](../M01_common/diagrams/setup-client-sequence.svg)](../M01_common/diagrams/setup-client-sequence.svg)
 
-<!-- sequence-steps:start -->
+<!-- sequence-steps:authored:start -->
 
-**Các bước theo số trên sơ đồ**
+**Thuyết minh các bước theo số trên sơ đồ**
 
-1. `Chủ tài khoản (ACT-002)` → `AccountSetupPage` — `Mở /register/setup`
-2. `AccountSetupPage` → `user/api.ts` — `useMe() -> getMe()`
-3. `user/api.ts` → `shared/api.ts (apiFetch)` — `apiFetch("/me", { method: "GET" })`
-4. `shared/api.ts (apiFetch)` → `Server (/api/v1)` — `GET /api/v1/me (Bearer accessToken)`
-5. `Server (/api/v1)` → `shared/api.ts (apiFetch)` — `200 MeResponse { verificationLevel, displayName, ... }`
-6. `shared/api.ts (apiFetch)` → `AccountSetupPage` — `Trả MeResponse`
-7. `AccountSetupPage` → `Chủ tài khoản (ACT-002)` — `Chuyển hướng /register/verify (FR-M01-03.08)` · Nhánh `verificationLevel == NONE`
-8. `AccountSetupPage` → `Chủ tài khoản (ACT-002)` — `Chuyển hướng / (đã hoàn tất)` · Nhánh `verificationLevel == SETUP_COMPLETED`
-9. `AccountSetupPage` → `Chủ tài khoản (ACT-002)` — `Hiển thị form bước 3, điền sẵn displayName nếu có (từ Google)` · Nhánh `verificationLevel == EMAIL_VERIFIED`
-10. `Chủ tài khoản (ACT-002)` → `AvatarUpload` — `Chọn tệp ảnh avatar` · Nhánh `Chủ tài khoản chọn ảnh đại diện tùy chọn`
-11. `AvatarUpload` → `shared/api.ts (apiFetch)` — `checkUpload(file, ["image"])`
-12. `shared/api.ts (apiFetch)` → `AvatarUpload` — `"FILE_TYPE_NOT_ALLOWED" | "FILE_TOO_LARGE"` · Nhánh `Chủ tài khoản chọn ảnh đại diện tùy chọn` → `Sai định dạng (kể cả GIF) hoặc > 5 MB`
-13. `AvatarUpload` → `Chủ tài khoản (ACT-002)` — `Hiện lỗi dưới AvatarUpload, không gắn tệp`
-14. `shared/api.ts (apiFetch)` → `AvatarUpload` — `null` · Nhánh `Chủ tài khoản chọn ảnh đại diện tùy chọn` → `Hợp lệ (JPEG/PNG/WebP <= 5 MB)`
-15. `AvatarUpload` → `AccountSetupPage` — `onChange(file) -> lưu avatarFile, tạo preview tròn`
-16. `Chủ tài khoản (ACT-002)` → `AccountSetupPage` — `Nhập username, displayName, tùy chọn bio/gradeLevel rồi bấm "Hoàn tất"`
-17. `AccountSetupPage` → `AccountSetupPage` — `Kiểm tra nhanh phía client, đóng gói FormData(data, avatar?)`
-18. `AccountSetupPage` → `user/api.ts` — `completeSetup(input, avatarFile)`
-19. `user/api.ts` → `shared/api.ts (apiFetch)` — `apiFetch("/me/setup", { method: "PUT", body: formData })`
-20. `shared/api.ts (apiFetch)` → `Server (/api/v1)` — `PUT /api/v1/me/setup (multipart/form-data, Bearer)`
-21. `Server (/api/v1)` → `shared/api.ts (apiFetch)` — `401 ProblemDetail { code: "TOKEN_EXPIRED" }` · Nhánh `Access token hết hạn (401 TOKEN_EXPIRED)`
-22. `shared/api.ts (apiFetch)` → `shared/auth.ts` — `refreshOnce() (navigator.locks "ishare-refresh")`
-23. `shared/auth.ts` → `Server (/api/v1)` — `POST /api/v1/auth/refresh (Cookie ISHARE_RT)`
-24. `Server (/api/v1)` → `shared/auth.ts` — `200 AuthResponse + Set-Cookie mới`
-25. `shared/api.ts (apiFetch)` → `Server (/api/v1)` — `Gửi lại PUT /api/v1/me/setup với accessToken mới`
-26. `Server (/api/v1)` → `shared/api.ts (apiFetch)` — `200 { username, displayName, avatarUrl, verificationLevel: "SETUP_COMPLETED" }` · Nhánh `200 OK (SetupResponse)`
-27. `shared/api.ts (apiFetch)` → `AccountSetupPage` — `Trả SetupResponse`
-28. `AccountSetupPage` → `shared/auth.ts` — `updateSessionUser({ username, displayName, avatarUrl }, null)`
-29. `AccountSetupPage` → `Chủ tài khoản (ACT-002)` — `Điều hướng sang / (SCR-M14-01)`
-30. `Server (/api/v1)` → `shared/api.ts (apiFetch)` — `400 ProblemDetail { code: "VALIDATION_FAILED", errors[] }` · Nhánh `400 VALIDATION_FAILED`
-31. `shared/api.ts (apiFetch)` → `AccountSetupPage` — `Ném ApiError (handled locally)`
-32. `AccountSetupPage` → `Chủ tài khoản (ACT-002)` — `Hiện lỗi dưới từng ô theo errors[].field, giữ nguyên giá trị đã nhập`
-33. `Server (/api/v1)` → `shared/api.ts (apiFetch)` — `409 ProblemDetail { code: "USERNAME_TAKEN" }` · Nhánh `409 USERNAME_TAKEN`
-34. `shared/api.ts (apiFetch)` → `AccountSetupPage` — `Ném ApiError (handled locally)`
-35. `AccountSetupPage` → `Chủ tài khoản (ACT-002)` — `Hiện lỗi dưới ô Username ("Username đã có người dùng")`
-36. `Server (/api/v1)` → `shared/api.ts (apiFetch)` — `413 ProblemDetail { code: "PAYLOAD_TOO_LARGE", maxBytes }` · Nhánh `413 PAYLOAD_TOO_LARGE`
-37. `shared/api.ts (apiFetch)` → `AccountSetupPage` — `Ném ApiError (handled locally)`
-38. `AccountSetupPage` → `Chủ tài khoản (ACT-002)` — `Hiện lỗi dưới AvatarUpload ("Ảnh tối đa 5 MB")`
-39. `Server (/api/v1)` → `shared/api.ts (apiFetch)` — `403 / 503 / 401 ProblemDetail` · Nhánh `403 ONBOARDING_REQUIRED / 503 MAINTENANCE / 401 UNAUTHENTICATED`
-40. `shared/api.ts (apiFetch)` → `AppGate` — `emitGlobal(ApiError)`
-41. `AppGate` → `Chủ tài khoản (ACT-002)` — `Chuyển /register/verify, MaintenancePage hoặc /login?next=/register/setup`
+1. **Mở màn hình thiết lập hồ sơ bước 3:** Chủ tài khoản đã có phiên (`ACT-002`) vào `/register/setup` (`SCR-M01-03`) ngay sau pha 2 tạo tài khoản Google hoặc sau nhánh tự liên kết nâng `NONE → EMAIL_VERIFIED`.
+2. **Yêu cầu đọc tiến độ và tên gợi ý:** `AccountSetupPage` gọi hook `useMe()` (`user/api.ts#getMe()`) để kiểm tra `verificationLevel` và nhận `displayName` nạp sẵn từ tên Google (`FR-M01-04.02`).
+3. **Ủy thác lớp gọi HTTP dùng chung:** `user/api.ts` gọi `shared/api.ts#apiFetch("/me", { method: "GET" })` gắn Bearer JWT.
+4. **Gửi yêu cầu `GET /api/v1/me`:** `shared/api.ts` gửi request có Bearer token sang máy chủ `/api/v1`.
+5. **Nhận `MeResponse` từ máy chủ:** Máy chủ trả `200 OK` gồm `verificationLevel`, `displayName` (đã điền sẵn tên Google ở luồng tạo mới), `email`, `status`, `role`.
+6. **Chuyển `MeResponse` về trang bước 3:** `shared/api.ts` giải mã JSON trả cho `AccountSetupPage`.
+7. *(Nhánh `verificationLevel == NONE`)* Nếu tài khoản chưa xác minh email (`FR-M01-03.08`), `AccountSetupPage` điều hướng về `/register/verify`.
+8. *(Nhánh `verificationLevel == SETUP_COMPLETED`)* Nếu tài khoản đã hoàn tất bước 3, `AccountSetupPage` điều hướng thẳng về trang chủ `/`.
+9. *(Nhánh `verificationLevel == EMAIL_VERIFIED`)* Đúng trạng thái bước 3; `AccountSetupPage` hiển thị biểu mẫu `SCR-M01-03`, giữ `gradeLevel = null` và điền sẵn `displayName` từ Google (người dùng được phép giữ nguyên hoặc sửa).
+10. *(Tùy chọn ảnh đại diện)* Chủ tài khoản chọn tệp ảnh trên thành phần `AvatarUpload`.
+11. *(Tùy chọn ảnh đại diện)* `AvatarUpload` gọi `shared/api.ts#checkUpload(file, ["image"])` để kiểm nhanh định dạng và dung lượng.
+12. *(Nhánh ảnh không hợp lệ)* Nếu là định dạng cấm (kể cả GIF) hoặc vượt 5 MB, `checkUpload` trả `"FILE_TYPE_NOT_ALLOWED"` hoặc `"FILE_TOO_LARGE"`.
+13. *(Nhánh ảnh không hợp lệ)* `AvatarUpload` hiển thị lỗi ngay bên dưới khung ảnh và không gắn tệp lỗi.
+14. *(Nhánh ảnh hợp lệ)* Tệp JPEG/PNG/WebP `≤ 5 MB` trả `null`.
+15. *(Nhánh ảnh hợp lệ)* `AvatarUpload` gọi `onChange(file)` lên `AccountSetupPage` để lưu `avatarFile` và dựng ảnh xem trước hình tròn.
+16. **Điền thông tin hồ sơ và bấm Hoàn tất:** Chủ tài khoản nhập `username` bắt buộc, giữ hoặc sửa `displayName`, nhập tùy chọn `bio`/`gradeLevel` rồi bấm **Hoàn tất**.
+17. **Kiểm tra nhanh và đóng gói `FormData`:** `AccountSetupPage` kiểm tra sơ bộ phía client và tạo `FormData` chứa JSON part `data` cùng tệp tùy chọn `avatar`.
+18. **Gọi hàm hoàn tất thiết lập:** `AccountSetupPage` gọi `user/api.ts#completeSetup(input, avatarFile)`.
+19. **Ủy thác gửi `FormData`:** `user/api.ts` gọi `shared/api.ts#apiFetch("/me/setup", { method: "PUT", body: formData })`.
+20. **Gửi `PUT /api/v1/me/setup` sang máy chủ:** `shared/api.ts` gửi request `multipart/form-data` kèm Bearer JWT tới `Server (/api/v1)`.
+21. *(Tùy chọn `401 TOKEN_EXPIRED`)* Nếu access token hết hạn 1 giờ trước khi bấm **Hoàn tất**, máy chủ trả `401 ProblemDetail { code: "TOKEN_EXPIRED" }`.
+22. *(Tùy chọn `401 TOKEN_EXPIRED`)* `shared/api.ts` gọi `shared/auth.ts#refreshOnce()` (dưới khóa `navigator.locks("ishare-refresh")`) để làm mới token.
+23. *(Tùy chọn `401 TOKEN_EXPIRED`)* `shared/auth.ts` gửi `POST /api/v1/auth/refresh` kèm cookie `ISHARE_RT`.
+24. *(Tùy chọn `401 TOKEN_EXPIRED`)* Máy chủ xoay vòng phiên và trả `200 AuthResponse` cùng `Set-Cookie` mới.
+25. *(Tùy chọn `401 TOKEN_EXPIRED`)* `shared/api.ts` tự động gửi lại `PUT /api/v1/me/setup` với `accessToken` mới, giữ nguyên dữ liệu biểu mẫu.
+26. *(Nhánh `200 OK`)* Máy chủ cập nhật `User` lên `SETUP_COMPLETED`, lưu `Profile` và trả `200 SetupResponse`.
+27. *(Nhánh `200 OK`)* `shared/api.ts` giải mã và trả `SetupResponse` về `AccountSetupPage`.
+28. *(Nhánh `200 OK`)* `AccountSetupPage` gọi `shared/auth.ts#updateSessionUser({ username, displayName, avatarUrl }, null)` đồng bộ phiên hiện hành và xóa `nextStep`.
+29. *(Nhánh `200 OK`)* `AccountSetupPage` điều hướng sang trang chủ `/` (`SCR-M14-01`).
+30. *(Nhánh `400 VALIDATION_FAILED`)* Khi dữ liệu sai quy tắc phía máy chủ, máy chủ trả `400 ProblemDetail` kèm `errors[]`.
+31. *(Nhánh `400 VALIDATION_FAILED`)* `shared/api.ts` ném `ApiError` về `AccountSetupPage` xử lý tại chỗ.
+32. *(Nhánh `400 VALIDATION_FAILED`)* `AccountSetupPage` hiển thị lỗi cạnh từng ô tương ứng và giữ nguyên các giá trị đã nhập.
+33. *(Nhánh `409 USERNAME_TAKEN`)* Khi `username` đã trùng không phân biệt hoa/thường (kể cả tài khoản `DELETED`), máy chủ trả `409 ProblemDetail { code: "USERNAME_TAKEN" }`.
+34. *(Nhánh `409 USERNAME_TAKEN`)* `shared/api.ts` ném `ApiError` về `AccountSetupPage`.
+35. *(Nhánh `409 USERNAME_TAKEN`)* `AccountSetupPage` hiện thông báo `"Username đã có người dùng"` dưới ô `Username`.
+36. *(Nhánh `413 PAYLOAD_TOO_LARGE`)* Khi ảnh đại diện vượt `5 MB`, máy chủ trả `413 ProblemDetail { code: "PAYLOAD_TOO_LARGE", maxBytes }`.
+37. *(Nhánh `413 PAYLOAD_TOO_LARGE`)* `shared/api.ts` ném `ApiError` về `AccountSetupPage`.
+38. *(Nhánh `413 PAYLOAD_TOO_LARGE`)* `AccountSetupPage` hiện lỗi `"Ảnh tối đa 5 MB"` dưới `AvatarUpload`.
+39. *(Nhánh lỗi toàn hệ thống `403`/`503`/`401`)* Khi gặp `ONBOARDING_REQUIRED`, `MAINTENANCE` hoặc `UNAUTHENTICATED`, máy chủ trả `ProblemDetail` tương ứng.
+40. *(Nhánh lỗi toàn hệ thống)* `shared/api.ts` phát `emitGlobal(ApiError)` sang `AppGate`.
+41. *(Nhánh lỗi toàn hệ thống)* `AppGate` điều hướng tới `/register/verify`, `MaintenancePage` hoặc `/login?next=/register/setup`.
 
-<!-- sequence-steps:end -->
+<!-- sequence-steps:authored:end -->
 
 ---
 
@@ -823,59 +823,55 @@ sequenceDiagram
 
 [![Sơ đồ tuần tự Server cho Đăng ký và tự liên kết bằng Google](diagrams/google-server-sequence.svg)](diagrams/google-server-sequence.svg)
 
-<!-- sequence-steps:start -->
+<!-- sequence-steps:authored:start -->
 
-**Các bước theo số trên sơ đồ**
+**Thuyết minh các bước theo số trên sơ đồ**
 
-1. `Client` → `AccountWorkflowController` — `POST /api/v1/auth/google { idToken, acceptedPolicyVersionId?, device }`
-2. `AccountWorkflowController` → `AccountWorkflowServiceImpl` — `loginWithGoogle(GoogleAuthCommand)`
-3. `AccountWorkflowServiceImpl` → `AuthServiceImpl` — `verifyGoogleIdentity(idToken) (ngoài TX DB)`
-4. `AuthServiceImpl` → `GoogleIdTokenVerifier` — `verify(idToken)`
-5. `GoogleIdTokenVerifier` → `Client` — `401 UNAUTHENTICATED (ApiExceptionHandler, no write)` · Nhánh `ID token không hợp lệ hoặc email chưa xác minh (GAP-SC-M01-007)`
-6. `GoogleIdTokenVerifier` → `AuthServiceImpl` — `GoogleIdentity(sub, email, emailVerified=true, googleName)` · Nhánh `ID token hợp lệ`
-7. `AuthServiceImpl` → `AccountWorkflowServiceImpl` — `GoogleIdentity`
-8. `AccountWorkflowServiceImpl` → `AuthServiceImpl` — `authenticateGoogleInTx(identity, acceptedPolicyVersionId, device)`
-   - Ngữ cảnh: `Mở 1 giao dịch DB qua TransactionTemplate`
-9. `AuthServiceImpl` → `UserRepository` — `findByGoogleLink(sub)`
-10. `UserRepository` → `AuthServiceImpl` — `Optional~User~ (bySub)`
-11. `AuthServiceImpl` → `UserRepository` — `findByEmailIgnoreCase(email)` · Nhánh `ID token hợp lệ` → `Không thấy theo sub -> tìm theo email`
-12. `UserRepository` → `AuthServiceImpl` — `Optional~User~ (byEmail)`
-13. `AuthServiceImpl` → `AuthServiceImpl` — `Kiểm MAINTENANCE_MODE và REGISTRATION_PAUSED` · Nhánh `ID token hợp lệ` → `Nhánh A - Email mới chưa thuộc tài khoản nào (E16-E19)`
-14. `AuthServiceImpl` → `Client` — `503 MAINTENANCE hoặc 403 REGISTRATION_PAUSED (no write)` · Nhánh `ID token hợp lệ` → `Nhánh A - Email mới chưa thuộc tài khoản nào (E16-E19)` → `Bảo trì bật (E19) hoặc tạm dừng đăng ký bật (E18)`
-15. `AuthServiceImpl` → `PolicyServiceImpl` — `current()` · Nhánh `ID token hợp lệ` → `Nhánh A - Email mới chưa thuộc tài khoản nào (E16-E19)` → `acceptedPolicyVersionId == null (Pha 1 - E16.4)`
-16. `PolicyServiceImpl` → `AuthServiceImpl` — `PolicyVersion (id, version)`
-17. `AuthServiceImpl` → `Client` — `409 SIGNUP_CONSENT_REQUIRED { email, policyVersionId, policyVersion } (no write)`
-18. `AuthServiceImpl` → `PolicyServiceImpl` — `requireCurrentVersion(acceptedPolicyVersionId)` · Nhánh `ID token hợp lệ` → `Nhánh A - Email mới chưa thuộc tài khoản nào (E16-E19)` → `acceptedPolicyVersionId != null (Pha 2 - E16.6)`
-19. `PolicyServiceImpl` → `AuthServiceImpl` — `PolicyVersion`
-20. `AuthServiceImpl` → `UserRepository` — `save(User.createGoogleUser(email, sub, prefillName, now))`
-21. `UserRepository` → `AuthServiceImpl` — `User (ACTIVE, USER, EMAIL_VERIFIED, password=null)`
-22. `AuthServiceImpl` → `PolicyConsentRepository` — `save(PolicyConsent.create(user, policyVersion, now))`
-23. `PolicyConsentRepository` → `AuthServiceImpl` — `PolicyConsent`
-24. `AuthServiceImpl` → `SessionServiceImpl` — `open(user, device)`
-25. `SessionServiceImpl` → `AuthServiceImpl` — `IssuedSession (JWT 1h + rawRefreshToken 30d)`
-26. `AuthServiceImpl` → `AccountWorkflowServiceImpl` — `GoogleAuthOutcome(authSession, newlyLinked=false, userId)`
-27. `AuthServiceImpl` → `Client` — `503 MAINTENANCE (no write - chưa gắn googleLink)` · Nhánh `ID token hợp lệ` → `Nhánh B - Trùng email tài khoản email sẵn có, googleLink == null (E20, SC-M01-007 E68-E71)` → `MAINTENANCE_MODE == ON và user.role != ADMIN (E71, GAP-SC-M01-003)`
-   - Ngữ cảnh: `Không chịu REGISTRATION_PAUSED (FR-M01-04.11)`
-28. `AuthServiceImpl` → `Client` — `403 ACCOUNT_DEACTIVATED (no write - giữ DEACTIVATED)` · Nhánh `ID token hợp lệ` → `Nhánh B - Trùng email tài khoản email sẵn có, googleLink == null (E20, SC-M01-007 E68-E71)` → `user.status == DEACTIVATED (E69)`
-29. `AuthServiceImpl` → `AuthServiceImpl` — `user.linkGoogle(sub) (nếu NONE -> nâng EMAIL_VERIFIED)` · Nhánh `ID token hợp lệ` → `Nhánh B - Trùng email tài khoản email sẵn có, googleLink == null (E20, SC-M01-007 E68-E71)` → `Tài khoản hợp lệ (ACTIVE hoặc BANNED)`
-30. `AuthServiceImpl` → `SessionServiceImpl` — `open(user, device)`
-31. `SessionServiceImpl` → `AuthServiceImpl` — `IssuedSession`
-32. `AuthServiceImpl` → `AccountWorkflowServiceImpl` — `GoogleAuthOutcome(authSession, newlyLinked=true, userId)`
-33. `AccountWorkflowServiceImpl` → `NotificationServiceImpl` — `notify(userId, GOOGLE_LINKED, emptyRefs) (cùng TX)`
-34. `NotificationServiceImpl` → `AccountWorkflowServiceImpl` — `SavedNotification`
-35. `AccountWorkflowServiceImpl` → `EmailQueueServiceImpl` — `enqueue(userId, GOOGLE_LINKED, null) (cùng TX)`
-36. `EmailQueueServiceImpl` → `AccountWorkflowServiceImpl` — `Đã xếp hàng đợi email M07`
-37. `AuthServiceImpl` → `SessionServiceImpl` — `open(user, device)` · Nhánh `ID token hợp lệ` → `Nhánh C - Tài khoản đã gắn googleLink sẵn`
-   - Ngữ cảnh: `Áp cổng trạng thái (MAINTENANCE / DEACTIVATED / BANNED / ACTIVE) và mở LoginSession`
-38. `SessionServiceImpl` → `AuthServiceImpl` — `IssuedSession`
-39. `AuthServiceImpl` → `AccountWorkflowServiceImpl` — `GoogleAuthOutcome(authSession, newlyLinked=false, userId)`
-40. `AccountWorkflowServiceImpl` → `AccountGate` — `evict(userId) (sau commit)` · Nhánh `ID token hợp lệ`
-   - Ngữ cảnh: `Commit giao dịch DB (nếu lỗi ghi Notification/EmailQueue hoặc đua tranh UNIQUE -> rollback toàn bộ)`
-41. `AccountWorkflowServiceImpl` → `NotificationServiceImpl` — `pushAfterCommit(savedNotification) (SSE best-effort sau commit)` · Nhánh `ID token hợp lệ` → `newlyLinked == true`
-42. `AccountWorkflowServiceImpl` → `AccountWorkflowController` — `AuthSessionResult` · Nhánh `ID token hợp lệ`
-43. `AccountWorkflowController` → `Client` — `200 OK AuthResponse (nextStep="SETUP" | null) + Set-Cookie ISHARE_RT`
+1. **Tiếp nhận yêu cầu xác thực Google:** `Client` gửi `POST /api/v1/auth/google { idToken, acceptedPolicyVersionId?, device }` tới điểm vào duy nhất `AccountWorkflowController` (`vn.ishare.workflow.controller`, đặt ở `workflow` theo `ARCH-001` §5.19 để điều phối liên module `user` và `notification`).
+2. **Ủy thác điều phối cho `AccountWorkflowServiceImpl`:** Controller dựng `GoogleAuthCommand` và gọi `AccountWorkflowServiceImpl.loginWithGoogle(cmd)`.
+3. **Xác thực Google ID token ngoài giao dịch DB:** Để không giữ kết nối PostgreSQL khi kiểm JWKS mạng, `AccountWorkflowServiceImpl` gọi `AuthServiceImpl.verifyGoogleIdentity(idToken)` trước khi mở transaction.
+4. **Kiểm tra chữ ký và claims của Google ID token:** `AuthServiceImpl` gọi `GoogleIdTokenVerifier.verify(idToken)` để xác minh chữ ký RS256 qua JWKS Google, `aud == googleClientId`, `exp > now` và `email_verified == true`.
+5. *(Nhánh ID token không hợp lệ — `GAP-SC-M01-007`)* Nếu token giả mạo, hết hạn, sai `aud` hoặc chưa xác minh email, ngoại lệ `BusinessException(UNAUTHENTICATED)` thoát ra `ApiExceptionHandler` trả `401 UNAUTHENTICATED` về `Client` (no-write).
+6. *(Nhánh ID token hợp lệ)* `GoogleIdTokenVerifier` trả bản ghi `GoogleIdentity(sub, email, emailVerified=true, googleName)` về `AuthServiceImpl`.
+7. **Trả danh tính Google đã xác thực về workflow:** `AuthServiceImpl` trả `GoogleIdentity` lên `AccountWorkflowServiceImpl`.
+8. **Mở một giao dịch DB duy nhất và ủy thác nghiệp vụ tài khoản:** `AccountWorkflowServiceImpl` mở `TransactionTemplate` và gọi `AuthServiceImpl.authenticateGoogleInTx(identity, acceptedPolicyVersionId, device)`.
+9. **Tra cứu tài khoản theo `googleLink` (`sub`):** `AuthServiceImpl` ưu tiên gọi `UserRepository.findByGoogleLink(sub)` để phát hiện tài khoản Google đã liên kết sẵn.
+10. **Nhận kết quả tìm theo `sub`:** `UserRepository` trả `Optional<User> (bySub)`.
+11. *(Nhánh chưa thấy theo `sub`)* `AuthServiceImpl` gọi `UserRepository.findByEmailIgnoreCase(email)` để kiểm tra xem email Google có trùng tài khoản email sẵn có hay chưa.
+12. **Nhận kết quả tìm theo email:** `UserRepository` trả `Optional<User> (byEmail)` (email của tài khoản `DELETED` đã giải phóng nên không khớp).
+13. *(Nhánh A — Email mới chưa có tài khoản, `E16–E19`)* `AuthServiceImpl` kiểm tra công tắc `MAINTENANCE_MODE` và `REGISTRATION_PAUSED`.
+14. *(Nhánh A — Bảo trì hoặc tạm dừng đang bật)* Nếu `MAINTENANCE_MODE=ON` (`E19`) hoặc `REGISTRATION_PAUSED=ON` (`E18`), service ném lỗi `503 MAINTENANCE` hoặc `403 REGISTRATION_PAUSED` về `Client` mà không ghi DB.
+15. *(Nhánh A — Pha 1 `acceptedPolicyVersionId == null`, `E16.4`)* Chưa có xác nhận chính sách từ người dùng; `AuthServiceImpl` gọi `PolicyServiceImpl.current()` để lấy thông tin phiên bản chính sách hiện hành.
+16. *(Nhánh A — Pha 1)* `PolicyServiceImpl` trả thực thể `PolicyVersion (id, version)`.
+17. *(Nhánh A — Pha 1)* `AuthServiceImpl` ném `BusinessException(SIGNUP_CONSENT_REQUIRED)` mang `email`, `policyVersionId`, `policyVersion` → `ApiExceptionHandler` trả `409 SIGNUP_CONSENT_REQUIRED` về `Client` (không ghi DB) để mở `GoogleSignupConsentDialog`.
+18. *(Nhánh A — Pha 2 `acceptedPolicyVersionId != null`, `E16.6`)* Người dùng đã xác nhận đồng ý; `AuthServiceImpl` gọi `PolicyServiceImpl.requireCurrentVersion(acceptedPolicyVersionId)` kiểm khớp phiên bản mới nhất.
+19. *(Nhánh A — Pha 2)* `PolicyServiceImpl` trả `PolicyVersion` hợp lệ.
+20. *(Nhánh A — Pha 2)* `AuthServiceImpl` tạo thực thể `User.createGoogleUser(email, sub, prefillName, now)` (không mật khẩu, nạp sẵn tên Google) và gọi `UserRepository.save(...)`.
+21. *(Nhánh A — Pha 2)* `UserRepository` trả `User` mới ở trạng thái `ACTIVE`, vai trò `USER`, mức xác minh `EMAIL_VERIFIED`, `password = null`.
+22. *(Nhánh A — Pha 2)* Trong cùng TX, `AuthServiceImpl` gọi `PolicyConsentRepository.save(PolicyConsent.create(user, policyVersion, now))` để lưu bằng chứng đồng ý chính sách.
+23. *(Nhánh A — Pha 2)* `PolicyConsentRepository` trả `PolicyConsent` đã lưu.
+24. *(Nhánh A — Pha 2)* `AuthServiceImpl` gọi `SessionServiceImpl.open(user, device)` để tạo `LoginSession` (refresh token 30 ngày) và phát JWT HS256 1 giờ.
+25. *(Nhánh A — Pha 2)* `SessionServiceImpl` trả `IssuedSession`.
+26. *(Nhánh A — Pha 2)* `AuthServiceImpl` trả `GoogleAuthOutcome(authSession, newlyLinked=false, userId)` về `AccountWorkflowServiceImpl`.
+27. *(Nhánh B — Trùng email sẵn có `googleLink == null`, `E71` bảo trì)* Nhánh tự liên kết **không** bị chặn bởi `REGISTRATION_PAUSED` (`FR-M01-04.11`); tuy nhiên nếu `MAINTENANCE_MODE == ON` và `user.role != ADMIN` (`GAP-SC-M01-003`), service dừng ngay trước khi sửa `User` và trả `503 MAINTENANCE` (no-write).
+28. *(Nhánh B — Tài khoản `DEACTIVATED`, `E69`)* Nếu tài khoản email sẵn có đang `DEACTIVATED`, service không gắn `googleLink`, không tự kích hoạt lại và trả `403 ACCOUNT_DEACTIVATED` (no-write).
+29. *(Nhánh B — Tài khoản hợp lệ `ACTIVE`/`BANNED`, `E20`, `E68`)* `AuthServiceImpl` gọi hàm miền `user.linkGoogle(sub)` để gắn `googleLink = sub`, đồng thời nâng `NONE → EMAIL_VERIFIED` nếu chưa xác minh email (`FR-M01-04.09`), giữ nguyên `password` cũ.
+30. *(Nhánh B — Tài khoản hợp lệ)* `AuthServiceImpl` gọi `SessionServiceImpl.open(user, device)` tạo `LoginSession` và JWT.
+31. *(Nhánh B — Tài khoản hợp lệ)* `SessionServiceImpl` trả `IssuedSession`.
+32. *(Nhánh B — Tài khoản hợp lệ)* `AuthServiceImpl` trả `GoogleAuthOutcome(authSession, newlyLinked=true, userId)` về `AccountWorkflowServiceImpl` để kích hoạt ghi chéo module `notification`.
+33. *(Nhánh B — Ghi thông báo trong cùng TX)* Vì `newlyLinked == true`, `AccountWorkflowServiceImpl` gọi `NotificationServiceImpl.notify(userId, GOOGLE_LINKED, emptyRefs)` ngay trong **cùng `TransactionTemplate`** để ghi dòng `notifications`.
+34. *(Nhánh B — Ghi thông báo)* `NotificationServiceImpl` trả `SavedNotification` (giữ lại để đẩy SSE sau commit).
+35. *(Nhánh B — Xếp hàng đợi email bảo mật trong cùng TX)* `AccountWorkflowServiceImpl` gọi `EmailQueueServiceImpl.enqueue(userId, GOOGLE_LINKED, null)` ghi dòng `notification_emails` cho `EmailQueueJob` (M07) xử lý.
+36. *(Nhánh B — Xếp hàng đợi email)* `EmailQueueServiceImpl` xác nhận đã lưu bản ghi hàng đợi email; nếu bước 33 hoặc 35 lỗi DB, Spring rollback toàn bộ TX (hủy cả `googleLink`, nâng `EMAIL_VERIFIED` và `LoginSession`).
+37. *(Nhánh C — Tài khoản đã gắn `googleLink` sẵn)* Sau khi áp cổng trạng thái (`MAINTENANCE`, `DEACTIVATED`, `BANNED`, `ACTIVE`), `AuthServiceImpl` gọi `SessionServiceImpl.open(user, device)`.
+38. *(Nhánh C)* `SessionServiceImpl` trả `IssuedSession`.
+39. *(Nhánh C)* `AuthServiceImpl` trả `GoogleAuthOutcome(authSession, newlyLinked=false, userId)` về `AccountWorkflowServiceImpl`.
+40. **Commit giao dịch và xóa cache cổng chặn:** Khi thoát `TransactionTemplate`, mọi thay đổi (`User` dirty-checking, `PolicyConsent`, `LoginSession`, `Notification`, `NotificationEmail`) được commit nguyên tử vào PostgreSQL; sau commit, `AccountWorkflowServiceImpl` gọi `AccountGate.evict(userId)`.
+41. *(Tùy chọn sau commit khi `newlyLinked == true`)* `AccountWorkflowServiceImpl` gọi `NotificationServiceImpl.pushAfterCommit(savedNotification)` để đẩy SSE `notification.created` và `notification.unread-count` theo cơ chế best-effort (không làm rollback DB nếu kết nối SSE chưa mở — `DEC-069`).
+42. **Trả kết quả phiên về controller:** `AccountWorkflowServiceImpl` trả `AuthSessionResult` cho `AccountWorkflowController`.
+43. **Đặt cookie refresh và phản hồi `200 OK`:** `AccountWorkflowController` gắn `Set-Cookie: ISHARE_RT` qua `RefreshCookies` và trả `200 OK AuthResponse (nextStep = "SETUP" | null)` về `Client`.
 
-<!-- sequence-steps:end -->
+<!-- sequence-steps:authored:end -->
 
 #### Bước 3 — `PUT /api/v1/me/setup` dùng chung
 
@@ -883,42 +879,37 @@ Sơ đồ tuần tự Server cho bước 3 được tái sử dụng trực ti�
 
 [![Sơ đồ tuần tự Server dùng chung cho bước 3 Thiết lập tài khoản](../M01_common/diagrams/setup-server-sequence.svg)](../M01_common/diagrams/setup-server-sequence.svg)
 
-<!-- sequence-steps:start -->
+<!-- sequence-steps:authored:start -->
 
-**Các bước theo số trên sơ đồ**
+**Thuyết minh các bước theo số trên sơ đồ**
 
-1. `Client (AccountSetupPage)` → `RequestGateFilter` — `PUT /api/v1/me/setup (Bearer JWT, multipart data + avatar?)`
-2. `RequestGateFilter` → `AccountGateImpl` — `check(userId, sessionId, "/api/v1/me/setup")`
-3. `AccountGateImpl` → `RequestGateFilter` — `GateResult (MAINTENANCE / SESSION_REVOKED / BANNED)` · Nhánh `Bảo trì (non-ADMIN) / phiên thu hồi / BANNED`
-4. `RequestGateFilter` → `Client (AccountSetupPage)` — `503 MAINTENANCE / 401 UNAUTHENTICATED / 403 ACCOUNT_BANNED (no write)`
-5. `AccountGateImpl` → `RequestGateFilter` — `GateResult(ONBOARDING_REQUIRED hoặc ALLOW, currentRole)` · Nhánh `Cho phép đi vào endpoint allowlist`
-6. `RequestGateFilter` → `MeController` — `Chuyển request tới MeController.completeSetup(req, avatar)`
-7. `MeController` → `AccountServiceImpl` — `completeSetup(userId, SetupCommand, avatar)`
-8. `AccountServiceImpl` → `UserRepository` — `existsByUsernameLower(username.toLowerCase())`
-   - Ngữ cảnh: `Kiểm định danh ngoài giao dịch DB (username, displayName, bio grapheme, gradeLevel)`
-9. `UserRepository` → `AccountServiceImpl` — `boolean exists`
-10. `AccountServiceImpl` → `Client (AccountSetupPage)` — `400 VALIDATION_FAILED (errors[]) hoặc 409 USERNAME_TAKEN (no write)` · Nhánh `Cho phép đi vào endpoint allowlist` → `Dữ liệu sai định dạng hoặc username đã tồn tại`
-   - Ngữ cảnh: `Service ném BusinessException, ApiExceptionHandler ánh xạ RFC 9457`
-11. `AccountServiceImpl` → `CloudinaryFileStorage` — `store(avatar, UploadPolicy.AVATAR, "avatars")` · Nhánh `Cho phép đi vào endpoint allowlist` → `Dữ liệu hợp lệ` → `Có tệp avatar`
-12. `CloudinaryFileStorage` → `Client (AccountSetupPage)` — `400 VALIDATION_FAILED / 413 PAYLOAD_TOO_LARGE (no write)` · Nhánh `Cho phép đi vào endpoint allowlist` → `Dữ liệu hợp lệ` → `Có tệp avatar` → `Sai loại (kể cả GIF) hoặc > 5 MB`
-13. `CloudinaryFileStorage` → `AccountServiceImpl` — `StoredFile(url, publicId)` · Nhánh `Cho phép đi vào endpoint allowlist` → `Dữ liệu hợp lệ` → `Có tệp avatar` → `Upload thành công`
-14. `AccountServiceImpl` → `UserRepository` — `findById(userId)` · Nhánh `Cho phép đi vào endpoint allowlist` → `Dữ liệu hợp lệ`
-   - Ngữ cảnh: `Mở giao dịch DB qua TransactionTemplate`
-15. `UserRepository` → `AccountServiceImpl` — `Optional~User~ (managed entity, ORM hydration ngầm)`
-16. `AccountServiceImpl` → `CloudinaryFileStorage` — `delete(storedFile.publicId)` · Nhánh `Cho phép đi vào endpoint allowlist` → `Dữ liệu hợp lệ` → `status != ACTIVE hoặc verificationLevel == NONE` → `Đã upload avatar trước đó`
-17. `AccountServiceImpl` → `Client (AccountSetupPage)` — `403 ONBOARDING_REQUIRED (step="VERIFY_EMAIL") hoặc 403 FORBIDDEN (rollback)` · Nhánh `Cho phép đi vào endpoint allowlist` → `Dữ liệu hợp lệ` → `status != ACTIVE hoặc verificationLevel == NONE`
-18. `AccountServiceImpl` → `User` — `completeSetup(username, trimmedDisplayName)` · Nhánh `Cho phép đi vào endpoint allowlist` → `Dữ liệu hợp lệ` → `ACTIVE và EMAIL_VERIFIED`
-19. `AccountServiceImpl` → `ProfileRepository` — `save(Profile.create(user, avatarUrl, normalizedBio, gradeLevel))`
-   - Ngữ cảnh: `Đặt username (giữ hoa/thường), displayName, verificationLevel = SETUP_COMPLETED`
-20. `ProfileRepository` → `AccountServiceImpl` — `Profile đã lưu`
-21. `AccountServiceImpl` → `CloudinaryFileStorage` — `delete(storedFile.publicId)` · Nhánh `Cho phép đi vào endpoint allowlist` → `Dữ liệu hợp lệ` → `ACTIVE và EMAIL_VERIFIED` → `Vi phạm duy nhất lower(username) do đua tranh đồng thời` → `Đã upload avatar trước đó`
-   - Ngữ cảnh: `DataIntegrityViolationException -> rollback toàn bộ TX`
-22. `AccountServiceImpl` → `Client (AccountSetupPage)` — `409 USERNAME_TAKEN (ApiExceptionHandler)` · Nhánh `Cho phép đi vào endpoint allowlist` → `Dữ liệu hợp lệ` → `ACTIVE và EMAIL_VERIFIED` → `Vi phạm duy nhất lower(username) do đua tranh đồng thời`
-23. `AccountServiceImpl` → `AccountGateImpl` — `evict(userId)` · Nhánh `Cho phép đi vào endpoint allowlist` → `Dữ liệu hợp lệ` → `ACTIVE và EMAIL_VERIFIED` → `Commit giao dịch thành công (dirty-checking flush User + INSERT Profile)`
-24. `AccountServiceImpl` → `MeController` — `SetupResult`
-25. `MeController` → `Client (AccountSetupPage)` — `200 OK SetupResponse`
+1. **Tiếp nhận yêu cầu thiết lập bước 3:** `Client (AccountSetupPage)` gửi `PUT /api/v1/me/setup` kèm Bearer JWT và thân `multipart/form-data` (phần JSON `data` + tệp `avatar` tùy chọn) vào bộ lọc bảo mật `RequestGateFilter`.
+2. **Kiểm tra cổng bảo mật theo phiên và CSDL:** `RequestGateFilter` gọi `AccountGateImpl.check(userId, sessionId, "/api/v1/me/setup")` để kiểm tra công tắc `MAINTENANCE_MODE`, phiên `sid`, vai trò DB hiện hành và trạng thái tài khoản.
+3. *(Nhánh bị chặn tại cổng)* Nếu bảo trì bật (khác `ADMIN`), phiên bị thu hồi/hết hạn, hoặc tài khoản `BANNED`, `AccountGateImpl` trả `GateResult` từ chối.
+4. *(Nhánh bị chặn tại cổng)* `RequestGateFilter` dừng request trước controller và ghi `503 MAINTENANCE`, `401 UNAUTHENTICATED` hoặc `403 ACCOUNT_BANNED` về `Client` (no-write).
+5. *(Nhánh hợp lệ đi vào allowlist)* Vì `/api/v1/me/setup` thuộc allowlist onboarding, `AccountGateImpl` trả `GateResult(ONBOARDING_REQUIRED hoặc ALLOW, currentRole)`.
+6. **Chuyển tiếp tới controller:** `RequestGateFilter` cập nhật `authorities` theo vai trò DB và chuyển request tới `MeController.completeSetup(req, avatar)`.
+7. **Ủy thác tầng dịch vụ:** `MeController` trích `userId` từ `CurrentUser.require()`, dựng `SetupCommand` và gọi `AccountServiceImpl.completeSetup(userId, SetupCommand, avatar)`.
+8. **Kiểm tra định danh và trùng `username` ngoài giao dịch DB:** `AccountServiceImpl` kiểm tra toàn bộ quy tắc nhập liệu (`username`, `displayName`, `bio` grapheme ≤ 155, `gradeLevel`) rồi gọi `UserRepository.existsByUsernameLower(username.toLowerCase())` kiểm trùng không phân biệt hoa/thường (kể cả tài khoản `DELETED`).
+9. **Nhận kết quả kiểm tra `username`:** `UserRepository` trả `boolean exists` về `AccountServiceImpl`.
+10. *(Nhánh dữ liệu sai định dạng hoặc trùng `username`)* `AccountServiceImpl` ném `BusinessException(VALIDATION_FAILED)` hoặc `BusinessException(USERNAME_TAKEN)`; `ApiExceptionHandler` trả `400 VALIDATION_FAILED (errors[])` hoặc `409 USERNAME_TAKEN` về `Client` (no-write).
+11. *(Nhánh hợp lệ — tùy chọn có tệp `avatar`)* Vẫn ngoài TX DB, `AccountServiceImpl` gọi `CloudinaryFileStorage.store(avatar, UploadPolicy.AVATAR, "avatars")` kiểm tra magic bytes, giới hạn 5 MB và tải ảnh lên Cloudinary.
+12. *(Nhánh ảnh sai định dạng hoặc vượt 5 MB)* Sai định dạng (kể cả GIF) hoặc quá 5 MB được ánh xạ thành `400 VALIDATION_FAILED` hoặc `413 PAYLOAD_TOO_LARGE` mà không mở TX DB.
+13. *(Nhánh tải ảnh thành công)* `CloudinaryFileStorage` trả `StoredFile(url, publicId)` cho bước lưu `Profile` và dự phòng xóa bù nếu TX DB sau đó rollback.
+14. **Mở giao dịch DB và đọc thực thể `User`:** `AccountServiceImpl` mở `TransactionTemplate` và gọi `UserRepository.findById(userId)`.
+15. **Nhận thực thể `User` managed:** `UserRepository` trả `Optional<User>` đã được Hibernate ORM hydrate ngầm.
+16. *(Nhánh sai điều kiện trạng thái — tùy chọn dọn ảnh)* Nếu `status != ACTIVE` hoặc `verificationLevel == NONE` và trước đó đã tải ảnh, `AccountServiceImpl` gọi bù `CloudinaryFileStorage.delete(storedFile.publicId)`.
+17. *(Nhánh sai điều kiện trạng thái)* Giao dịch rollback không ghi DB; `ApiExceptionHandler` trả `403 ONBOARDING_REQUIRED (step="VERIFY_EMAIL")` hoặc `403 FORBIDDEN` về `Client`.
+18. *(Nhánh hợp lệ `ACTIVE` và `EMAIL_VERIFIED`)* `AccountServiceImpl` gọi `User.completeSetup(username, trimmedDisplayName)` để gán `username` (giữ hoa/thường), `displayName` (giữ hoặc đã sửa từ tên Google) và nâng `verificationLevel = SETUP_COMPLETED`.
+19. **Tạo và lưu `Profile`:** Trong cùng giao dịch, `AccountServiceImpl` khởi tạo `Profile.create(user, avatarUrl, normalizedBio, gradeLevel)` và gọi `ProfileRepository.save(...)`.
+20. **Xác nhận lưu `Profile`:** `ProfileRepository` trả về `Profile` đã persist.
+21. *(Nhánh đua tranh `lower(username)` — tùy chọn dọn ảnh)* Nếu đụng chỉ mục duy nhất `uq_users_username_lower` ném `DataIntegrityViolationException`, Spring rollback toàn bộ TX và `AccountServiceImpl` gọi bù `CloudinaryFileStorage.delete(storedFile.publicId)` để xóa ảnh mồ côi.
+22. *(Nhánh đua tranh `lower(username)`)* `AccountServiceImpl` ném `BusinessException(USERNAME_TAKEN)` để `ApiExceptionHandler` trả `409 USERNAME_TAKEN` về `Client`.
+23. *(Nhánh commit thành công)* Hibernate dirty-checking tự flush `UPDATE users` cùng `INSERT profiles` khi commit; ngay sau commit, `AccountServiceImpl` gọi `AccountGateImpl.evict(userId)` để làm mới cache cổng chặn.
+24. **Trả kết quả dịch vụ:** `AccountServiceImpl` trả `SetupResult` (tách khỏi JPA entity) về `MeController`.
+25. **Phản hồi `200 OK`:** `MeController` ánh xạ sang `SetupResponse` và trả `200 OK` về `Client (AccountSetupPage)`.
 
-<!-- sequence-steps:end -->
+<!-- sequence-steps:authored:end -->
 
 ---
 

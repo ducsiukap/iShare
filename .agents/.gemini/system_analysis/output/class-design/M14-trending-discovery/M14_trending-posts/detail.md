@@ -385,56 +385,56 @@ sequenceDiagram
 
 ![Sơ đồ tuần tự Client — M14 Xem bài viết thịnh hành](diagrams/client-sequence.svg)
 
-<!-- sequence-steps:start -->
+<!-- sequence-steps:authored:start -->
 
-**Các bước theo số trên sơ đồ**
+**Thuyết minh các bước theo số trên sơ đồ**
 
-1. `Người xem (Guest/User/Mod/Admin)` → `HomeFeedPage` — `Mở "/" (hoặc tải lại trang)`
-2. `HomeFeedPage` → `HomeFeedPage` — `Khởi tạo activeTab="trending", activeSubTab="post", sessionNonce=1`
-3. `HomeFeedPage` → `FeedList` — `Render FeedList (isLoading=true, 4 Skeleton)`
-4. `HomeFeedPage` → `useTrendingPosts (TanStack Query)` — `useTrendingPosts(sessionNonce=1)`
-5. `useTrendingPosts (TanStack Query)` → `discoveryApi` — `getTrendingPosts(cursor=undefined, signal)`
-6. `discoveryApi` → `apiFetch (shared/api)` — `apiFetch("/trending/posts", { signal })`
-7. `apiFetch (shared/api)` → `shared/auth` — `getToken()`
-8. `shared/auth` → `apiFetch (shared/api)` — `accessToken (hoặc null nếu Guest)`
-9. `apiFetch (shared/api)` → `Server (/api/v1/trending/posts)` — `GET /api/v1/trending/posts`
-10. `Server (/api/v1/trending/posts)` → `apiFetch (shared/api)` — `401 ProblemDetail (code=TOKEN_EXPIRED)` · Nhánh `401 TOKEN_EXPIRED (đã đăng nhập)`
-11. `apiFetch (shared/api)` → `shared/auth` — `refreshOnce()`
-12. `shared/auth` → `apiFetch (shared/api)` — `refreshed (true/false)`
-13. `apiFetch (shared/api)` → `Server (/api/v1/trending/posts)` — `Gửi lại GET /api/v1/trending/posts với accessToken mới` · Nhánh `401 TOKEN_EXPIRED (đã đăng nhập)` → `refreshed == true`
-14. `apiFetch (shared/api)` → `HomeFeedPage` — `emitGlobal(UNAUTHENTICATED) và ném ApiError(401)` · Nhánh `401 TOKEN_EXPIRED (đã đăng nhập)` → `refreshed == false`
-15. `Server (/api/v1/trending/posts)` → `apiFetch (shared/api)` — `200 OK CursorPage<PostCardView> (P01..P20, nextCursor=K0:P20)` · Nhánh `200 OK (có bài hoặc danh sách rỗng)`
-16. `apiFetch (shared/api)` → `discoveryApi` — `CursorPage<PostCardView>`
-17. `discoveryApi` → `useTrendingPosts (TanStack Query)` — `Lưu trang 1 vào cache ["discovery","trending","posts",1]`
-18. `useTrendingPosts (TanStack Query)` → `FeedList` — `items=[P01..P20], hasNextPage=true`
-19. `FeedList` → `Người xem (Guest/User/Mod/Admin)` — `Hiển thị 20 PostCard (không banner "Có bài mới")`
-20. `Server (/api/v1/trending/posts)` → `apiFetch (shared/api)` — `503 hoặc 403 ProblemDetail` · Nhánh `503 MAINTENANCE / 403 ACCOUNT_BANNED / ONBOARDING / POLICY`
-21. `apiFetch (shared/api)` → `HomeFeedPage` — `emitGlobal(ApiError) → AppGate chuyển trang chặn tương ứng`
-22. `Server (/api/v1/trending/posts)` → `apiFetch (shared/api)` — `NETWORK_ERROR hoặc 500` · Nhánh `Lỗi mạng / 5xx`
-23. `apiFetch (shared/api)` → `useTrendingPosts (TanStack Query)` — `Ném ApiError`
-24. `useTrendingPosts (TanStack Query)` → `FeedList` — `error != null`
-25. `FeedList` → `Người xem (Guest/User/Mod/Admin)` — `Hiện "Chưa tải được bảng tin" + nút "Thử lại"`
-26. `Người xem (Guest/User/Mod/Admin)` → `HomeFeedPage` — `Bấm mục con "Chủ đề" rồi bấm lại "Bài viết"` · Nhánh `Chuyển mục con sang Chủ đề rồi quay lại Bài viết (E3)`
-27. `HomeFeedPage` → `HomeFeedPage` — `Đổi ?sub=topic → ?sub=post (giữ sessionNonce=1, không xóa cache K0)`
-28. `useTrendingPosts (TanStack Query)` → `FeedList` — `Trả ngay [P01..P20] và cursor K0:P20 từ cache`
-29. `Người xem (Guest/User/Mod/Admin)` → `FeedList` — `Cuộn xuống cuối danh sách (lúc 10:22, sau khi K1 đã tính)`
-30. `FeedList` → `useTrendingPosts (TanStack Query)` — `fetchNextPage() (hiện "Đang tải thêm bài…")`
-31. `useTrendingPosts (TanStack Query)` → `discoveryApi` — `getTrendingPosts(cursor=K0:P20, signal)`
-32. `discoveryApi` → `apiFetch (shared/api)` — `apiFetch("/trending/posts", { query: { cursor: K0:P20 } })`
-33. `apiFetch (shared/api)` → `Server (/api/v1/trending/posts)` — `GET /api/v1/trending/posts?cursor=K0:P20`
-34. `Server (/api/v1/trending/posts)` → `apiFetch (shared/api)` — `200 OK CursorPage<PostCardView> (P21..P40, nextCursor=K0:P40 hoặc null)` · Nhánh `200 OK (vẫn dùng K0, lọc bỏ bài mất quyền nếu có)`
-35. `apiFetch (shared/api)` → `useTrendingPosts (TanStack Query)` — `Nối trang 2 vào cache`
-36. `useTrendingPosts (TanStack Query)` → `FeedList` — `items=[P01..P40], hasNextPage=(nextCursor!=null)`
-37. `FeedList` → `Người xem (Guest/User/Mod/Admin)` — `Hiển thị thêm các PostCard (nhãn BANNED cho P22, ẩn mức HEAVY P23)`
-38. `Server (/api/v1/trending/posts)` → `apiFetch (shared/api)` — `409 ProblemDetail (code=CONFLICT)` · Nhánh `409 CONFLICT (lượt xem treo quá 3 lần tính)`
-39. `apiFetch (shared/api)` → `useTrendingPosts (TanStack Query)` — `Ném ApiError(409)`
-40. `useTrendingPosts (TanStack Query)` → `FeedList` — `Giữ [P01..P20], báo "Danh sách thịnh hành đã được cập nhật"`
-41. `FeedList` → `Người xem (Guest/User/Mod/Admin)` — `Hiện InlineAlert + nút "Tải danh sách mới"`
-42. `Người xem (Guest/User/Mod/Admin)` → `HomeFeedPage` — `Chọn tab "Mới nhất" rồi chọn lại "Thịnh hành"` · Nhánh `Rời sang tab khác rồi chọn lại "Thịnh hành" (E1)`
-43. `HomeFeedPage` → `HomeFeedPage` — `Tăng sessionNonce=2, xóa cache ["discovery","trending"]`
-44. `HomeFeedPage` → `useTrendingPosts (TanStack Query)` — `Tải trang đầu mới (cursor=undefined → nhận K1)`
+1. **Mở trang chủ hoặc tải lại trang:** Người xem (`Guest`, `User`, `Mod` hoặc `Admin`) truy cập đường dẫn `/` (hoặc tải lại trình duyệt), kích hoạt khởi tạo màn hình `HomeFeedPage` (`SCR-M14-01`).
+2. **Khởi tạo ngữ cảnh lượt xem Thịnh hành:** `HomeFeedPage` thiết lập `activeTab = "trending"`, `activeSubTab = "post"` làm mặc định cho mọi vai trò và gán `sessionNonce = 1` để gắn cố định bộ nhớ đệm của lượt xem hiện tại (`BR-M14-19`).
+3. **Hiển thị khung chờ tải trang đầu:** `HomeFeedPage` render `FeedList` với `isLoading = true` kèm 4 thẻ `Skeleton` tạo cảm giác tải mượt trong lúc chờ máy chủ phản hồi.
+4. **Kích hoạt hook tải bài viết thịnh hành:** `HomeFeedPage` gọi `useTrendingPosts(sessionNonce = 1)` (TanStack Query với `staleTime: Infinity` và `refetchOnWindowFocus: false`) để giữ cố định lần tính `K0` suốt lượt xem.
+5. **Gọi hàm đọc trang đầu ở tầng API tính năng:** `useTrendingPosts` gọi `discoveryApi.getTrendingPosts(cursor = undefined, signal)` với `AbortSignal` nhằm hủy request nếu người dùng rời màn hình giữa chừng.
+6. **Ủy thác lớp gửi HTTP dùng chung:** `discoveryApi` chuyển yêu cầu `GET /trending/posts` sang `apiFetch` trong `shared/api`.
+7. **Lấy access token hiện tại trong bộ nhớ tab:** `apiFetch` gọi `shared/auth.getToken()` để xác định người xem đang ở trạng thái đã đăng nhập hay Guest.
+8. **Nhận token hoặc giá trị `null`:** `shared/auth` trả về chuỗi `accessToken` nếu có phiên đăng nhập, hoặc `null` đối với Guest.
+9. **Gửi request lấy 20 bài viết thịnh hành đầu tiên:** `apiFetch` gắn `Authorization: Bearer` (nếu có) và gửi `GET /api/v1/trending/posts` tới `Server`.
+10. **Nhận lỗi hết hạn access token (`Nhánh 401 TOKEN_EXPIRED`):** Đối với người dùng đã đăng nhập có access token hết hạn, `Server` trả `401 Unauthorized` dạng `ProblemDetail` (`code = TOKEN_EXPIRED`).
+11. **Kích hoạt làm mới token đơn luồng:** `apiFetch` gọi `shared/auth.refreshOnce()` (dùng `navigator.locks("ishare-refresh")` để tránh nhiều request đồng thời cùng gọi refresh).
+12. **Nhận kết quả làm mới phiên:** `shared/auth` trả cờ boolean `refreshed` (`true` nếu đổi được token mới từ cookie `ISHARE_RT`, ngược lại `false`).
+13. **Gửi lại request với access token mới (`Nhánh refreshed == true`):** `apiFetch` tự động phát lại `GET /api/v1/trending/posts` với token mới một cách trong suốt cho người xem.
+14. **Báo hết phiên toàn cục khi refresh thất bại (`Nhánh refreshed == false`):** `apiFetch` phát sự kiện `emitGlobal(UNAUTHENTICATED)` về `HomeFeedPage` / `AppGate` và ném `ApiError(401)` để đưa người dùng về trạng thái cần đăng nhập lại.
+15. **Nhận trang bài viết đầu tiên của lượt tính `K0` (`Nhánh 200 OK`):** `Server` trả `200 OK` chứa `CursorPage<PostCardView>` gồm tối đa 20 bài đầu (`P01..P20`) và con trỏ `nextCursor = K0:P20` (hoặc mảng rỗng kèm `nextCursor = null` nếu chưa có lần tính nào).
+16. **Giải mã payload `CursorPage<PostCardView>`:** `apiFetch` chuyển đổi JSON phản hồi thành đối tượng kiểu `CursorPage<PostCardView>` trả về cho `discoveryApi`.
+17. **Lưu trang 1 vào cache theo `sessionNonce`:** `discoveryApi` trả dữ liệu cho `useTrendingPosts` để TanStack Query lưu dưới khóa `["discovery", "trending", "posts", 1]`.
+18. **Truyền danh sách bài và cờ phân trang sang `FeedList`:** `useTrendingPosts` cung cấp `items = [P01..P20]` và `hasNextPage = true` (do `nextCursor != null`) cho `FeedList`.
+19. **Hiển thị 20 thẻ bài viết thịnh hành:** `FeedList` render 20 `PostCard` đúng thứ tự `K0` cho người xem và cố ý **không** hiển thị banner `"Có bài mới"` theo hợp đồng tab Thịnh hành.
+20. **Nhận phản hồi chặn toàn cục từ cổng bảo mật (`Nhánh 503 MAINTENANCE / 403 Gate`):** `Server` trả `503` (bảo trì) hoặc `403` (`ACCOUNT_BANNED`, `ONBOARDING_REQUIRED`, `POLICY_CONSENT_REQUIRED`) dạng `ProblemDetail`.
+21. **Chuyển hướng trang chặn qua `AppGate`:** `apiFetch` phát `emitGlobal(ApiError)` để `AppGate` điều hướng người xem sang màn hình chặn tương ứng (`SCR-SHARED-03`, `/banned`, `/register/verify|setup` hoặc `SCR-M01-10`).
+22. **Gặp lỗi mạng hoặc lỗi máy chủ (`Nhánh Lỗi mạng / 5xx`):** `Server` trả `500` hoặc lớp mạng phát sinh `NETWORK_ERROR`.
+23. **Ném `ApiError` về tầng query:** `apiFetch` đóng gói lỗi thành `ApiError` và ném về `useTrendingPosts`.
+24. **Bật trạng thái lỗi trên `FeedList`:** `useTrendingPosts` truyền `error != null` xuống `FeedList`.
+25. **Hiển thị màn hình lỗi kèm nút thử lại:** `FeedList` render `EmptyState` lỗi với thông điệp `"Chưa tải được bảng tin"` và nút `"Thử lại"` khớp artboard `SCR-M14-01--error--desktop`.
+26. **Chuyển sang mục con Chủ đề rồi quay lại Bài viết (`Nhánh tùy chọn E3`):** Người xem bấm mục con `"Chủ đề"` rồi bấm lại `"Bài viết"` ngay trong cùng tab Thịnh hành.
+27. **Đổi query string mà giữ nguyên phiên Thịnh hành:** `HomeFeedPage` cập nhật URL `?sub=topic → ?sub=post` nhưng **không** tăng `sessionNonce = 1` và **không** xóa cache `K0`.
+28. **Phục hồi tức thì danh sách `K0` từ cache:** `useTrendingPosts` trả ngay `[P01..P20]` cùng con trỏ `K0:P20` cho `FeedList` mà không gọi lại API, giữ nguyên kết quả lần tính cũ.
+29. **Cuộn xuống cuối danh sách sau thời điểm có lần tính `K1`:** Người xem cuộn chạm chân danh sách (ví dụ lúc 10:22, sau khi job nền đã tính `K1` lúc 10:20).
+30. **Kích hoạt tải trang tiếp theo:** `FeedList` (qua `IntersectionObserver`) gọi `useTrendingPosts.fetchNextPage()` và hiển thị trạng thái `"Đang tải thêm bài…"` ở chân danh sách.
+31. **Gửi con trỏ `K0:P20` sang tầng API:** `useTrendingPosts` gọi `discoveryApi.getTrendingPosts(cursor = K0:P20, signal)` mang theo `computedAt = K0` đã ghim.
+32. **Tạo yêu cầu `GET` có tham số `cursor`:** `discoveryApi` chuyển tiếp sang `apiFetch("/trending/posts", { query: { cursor: K0:P20 } })`.
+33. **Gửi request tải trang tiếp tới máy chủ:** `apiFetch` gửi `GET /api/v1/trending/posts?cursor=K0:P20` lên `Server`.
+34. **Nhận trang bài viết tiếp theo vẫn thuộc `K0` (`Nhánh 200 OK`):** `Server` tra đúng snapshot `K0` (không nhảy sang `K1`), lọc sống các bài mất quyền hoặc quá 28 ngày và trả `200 OK CursorPage<PostCardView>` (`P21..P40`, kèm `nextCursor = K0:P40` hoặc `null` nếu hết).
+35. **Nối trang 2 vào cache hiện tại:** `apiFetch` trả dữ liệu về `useTrendingPosts` để nối `P21..P40` vào danh sách trang trong cache `sessionNonce = 1`.
+36. **Cập nhật danh sách tích lũy xuống `FeedList`:** `useTrendingPosts` truyền `items = [P01..P40]` và `hasNextPage = (nextCursor != null)` cho `FeedList`.
+37. **Hiển thị tiếp các thẻ bài mới nối:** `FeedList` render bổ sung các `PostCard` mới, gồm nhãn `"Tài khoản đã bị khóa"` cho tác giả `BANNED` (`P22`) và hiển thị bình thường (không lộ mức cảnh cáo `HEAVY`) cho `P23`.
+38. **Nhận lỗi hết hạn snapshot khi treo tab quá lâu (`Nhánh 409 CONFLICT`):** Nếu người xem để tab quá 3 lần tính (snapshot `K0` đã bị đẩy khỏi bộ nhớ đệm), `Server` trả `409 Conflict` dạng `ProblemDetail` (`code = CONFLICT`).
+39. **Ném `ApiError(409)` cục bộ:** `apiFetch` ném `ApiError(409)` về `useTrendingPosts` (vì `CONFLICT` không nằm trong nhóm lỗi chuyển trang toàn cục của `AppGate`).
+40. **Giữ nguyên danh sách đã tải và báo hết hạn lượt xem:** `useTrendingPosts` giữ nguyên `[P01..P20]` trên DOM và chuyển trạng thái lỗi cuộn kèm thông điệp `"Danh sách thịnh hành đã được cập nhật"` xuống `FeedList`.
+41. **Hiện cảnh báo kèm nút làm mới ở chân danh sách:** `FeedList` render `InlineAlert` cùng nút `"Tải danh sách mới"` để người xem chủ động mở lượt mới khi muốn.
+42. **Rời sang tab chính khác rồi quay lại Thịnh hành (`Nhánh tùy chọn E1`):** Người xem chọn tab `"Mới nhất"` (hoặc tab chính khác) rồi chọn lại tab `"Thịnh hành"`.
+43. **Khởi tạo lượt xem Thịnh hành mới:** `HomeFeedPage` tăng `sessionNonce = 2` và xóa toàn bộ cache `["discovery", "trending"]` của lượt cũ (`BR-M14-19`).
+44. **Tải trang đầu mới nhất theo `K1`:** `HomeFeedPage` kích hoạt `useTrendingPosts` với `cursor = undefined` để máy chủ ghim lần tính mới nhất `K1`.
 
-<!-- sequence-steps:end -->
+<!-- sequence-steps:authored:end -->
 
 ### 3.2 Sơ đồ tuần tự Server
 
@@ -514,48 +514,40 @@ sequenceDiagram
 
 ![Sơ đồ tuần tự Server — M14 Xem bài viết thịnh hành](diagrams/server-sequence.svg)
 
-<!-- sequence-steps:start -->
+<!-- sequence-steps:authored:start -->
 
-**Các bước theo số trên sơ đồ**
+**Thuyết minh các bước theo số trên sơ đồ**
 
-1. `RequestGateFilter` → `TrendingController` — `GET /api/v1/trending/posts?cursor=...`
-   - Ngữ cảnh: `Đã qua cổng xác thực tùy chọn & MAINTENANCE_MODE / (chi tiết tại M14-00 §6), không kiểm GROUP_ENABLED/GAMIFICATION_ENABLED`
-2. `TrendingController` → `TrendingServiceImpl` — `posts(viewerIdOrNull, cursor)`
-3. `TrendingServiceImpl` → `TrendingSnapshotCache` — `latestPostSnapshot()` · Nhánh `cursor == null (lần tải đầu của lượt xem)`
-   - Ngữ cảnh: `Mở @Transactional(readOnly = true)`
-4. `TrendingSnapshotCache` → `TrendingServiceImpl` — `Optional<PostTrendingSnapshot>`
-5. `TrendingServiceImpl` → `TrendingReadRepository` — `loadLatestPostSnapshot()` · Nhánh `cursor == null (lần tải đầu của lượt xem)` → `Cache rỗng sau khi khởi động server`
-6. `TrendingReadRepository` → `TrendingServiceImpl` — `Optional<PostTrendingSnapshot> từ post_trending_stats`
-7. `TrendingServiceImpl` → `TrendingSnapshotCache` — `seedPostSnapshotIfAbsent(snapshot)` · Nhánh `cursor == null (lần tải đầu của lượt xem)` → `Cache rỗng sau khi khởi động server` → `Có dữ liệu trong DB`
-8. `TrendingSnapshotCache` → `TrendingServiceImpl` — `snapshot`
-9. `TrendingServiceImpl` → `TrendingController` — `CursorPage.last(List.of())` · Nhánh `cursor == null (lần tải đầu của lượt xem)` → `Chưa có lần tính nào khả dụng (GAP-SC-M14-001)`
-10. `TrendingController` → `RequestGateFilter` — `200 OK { items: [], nextCursor: null }`
-11. `TrendingServiceImpl` → `Cursors` — `decodePostTrending(cursor)` · Nhánh `cursor != null (cuộn tải tiếp trong lượt xem)`
-12. `Cursors` → `TrendingServiceImpl` — `throw BusinessException(VALIDATION_FAILED)` · Nhánh `cursor != null (cuộn tải tiếp trong lượt xem)` → `Cursor sai định dạng`
-13. `ApiExceptionHandler` → `RequestGateFilter` — `400 application/problem+json (VALIDATION_FAILED)`
-   - Ngữ cảnh: `Spring MVC chuyển ngoại lệ sang ApiExceptionHandler`
-14. `Cursors` → `TrendingServiceImpl` — `PostTrendingCursor(computedAt, score, publishedAt, postId)` · Nhánh `cursor != null (cuộn tải tiếp trong lượt xem)` → `Cursor hợp lệ`
-15. `TrendingServiceImpl` → `TrendingSnapshotCache` — `findPostSnapshot(computedAt)`
-16. `TrendingSnapshotCache` → `TrendingServiceImpl` — `Optional<PostTrendingSnapshot>`
-17. `TrendingServiceImpl` → `ApiExceptionHandler` — `throw BusinessException(CONFLICT)` · Nhánh `cursor != null (cuộn tải tiếp trong lượt xem)` → `Cursor hợp lệ` → `Không còn trong 3 lần tính gần nhất (hết hạn snapshot)`
-18. `ApiExceptionHandler` → `RequestGateFilter` — `409 application/problem+json (CONFLICT)`
-19. `TrendingServiceImpl` → `TrendingReadRepository` — `findEligiblePostRows(candidateBatchIds, now.minus(28d), remainingNeeded)` · Nhánh `Lặp cho tới khi đủ 21 bài hợp lệ hoặc hết snapshot.entries()`
-   - Ngữ cảnh: `Xác định vị trí sau cursor trong snapshot.entries() / theo khóa (score DESC, publishedAt DESC, postId DESC)`
-20. `TrendingReadRepository` → `TrendingServiceImpl` — `List<PostCardRow> (giữ nguyên thứ tự snapshot)`
-   - Ngữ cảnh: `SQL JdbcClient áp VisiblePostSql (feed chính) / + published_at >= cutoff28d (NOTE-M14-06) + đếm live upvote/comment`
-21. `TrendingServiceImpl` → `PostCardAssembler` — `assemble(pageRows)`
-   - Ngữ cảnh: `hasMore = rows.size() > 20, pageRows = 20 dòng đầu`
-22. `PostCardAssembler` → `User/Topic/Group QueryServices` — `publicAuthors(nonAnonAuthorIds), getClassifications(postIds), findGroups(groupIds)`
-23. `User/Topic/Group QueryServices` → `PostCardAssembler` — `Map tác giả (gồm banned), Map Chủ đề + Tag ACTIVE, Map nhóm Public`
-24. `PostCardAssembler` → `TrendingServiceImpl` — `List<PostCardView>`
-   - Ngữ cảnh: `Bài ẩn danh → author=null, rút excerpt 150 ký tự bằng ContentDocument.plainText`
-25. `TrendingServiceImpl` → `Cursors` — `encodePostTrending(computedAt, lastScore, lastPublishedAt, lastPostId)` · Nhánh `hasMore == true`
-26. `Cursors` → `TrendingServiceImpl` — `nextCursor (base64url)`
-27. `TrendingServiceImpl` → `TrendingController` — `CursorPage<PostCardView>(cards, nextCursor)`
-   - Ngữ cảnh: `Kết thúc giao dịch chỉ đọc`
-28. `TrendingController` → `RequestGateFilter` — `200 OK JSON CursorPage<PostCardView>`
+1. **Chuyển yêu cầu đã qua cổng bảo mật vào controller:** Sau khi hoàn tất kiểm `MAINTENANCE_MODE` và xác thực JWT/`AccountGate` (chi tiết tại `M14-00 §6`, không kiểm cờ `GROUP_ENABLED`/`GAMIFICATION_ENABLED`), `RequestGateFilter` chuyển `GET /api/v1/trending/posts?cursor=...` tới `TrendingController`.
+2. **Ủy thác xử lý nghiệp vụ đọc trang:** `TrendingController` gọi `TrendingServiceImpl.posts(viewerIdOrNull, cursor)`; proxy Spring mở giao dịch chỉ đọc `@Transactional(readOnly = true)` để bảo đảm các truy vấn lọc và ghép thẻ bài nhất quán trên cùng kết nối đọc.
+3. **Tra bản chụp bài viết mới nhất (`Nhánh cursor == null — trang đầu`):** `TrendingServiceImpl` gọi `TrendingSnapshotCache.latestPostSnapshot()` nhằm lấy ngay bảng xếp hạng `K0` gần nhất từ bộ nhớ đệm.
+4. **Nhận kết quả tra cứu từ bộ nhớ đệm:** `TrendingSnapshotCache` trả `Optional<PostTrendingSnapshot>` (có sẵn nếu job đã chạy, hoặc rỗng khi server vừa khởi động).
+5. **Nạp khởi động lạnh từ DB (`Nhánh tùy chọn Cache rỗng`):** Khi cache chưa có dữ liệu sau khi khởi động lại máy chủ, `TrendingServiceImpl` gọi `TrendingReadRepository.loadLatestPostSnapshot()` để đọc bảng `post_trending_stats`.
+6. **Nhận bản chụp nạp từ PostgreSQL:** `TrendingReadRepository` trả `Optional<PostTrendingSnapshot>` đã xếp đúng khóa từ `post_trending_stats`.
+7. **Gieo bản chụp vừa nạp vào bộ nhớ đệm (`Nhánh tùy chọn Có dữ liệu trong DB`):** `TrendingServiceImpl` gọi `TrendingSnapshotCache.seedPostSnapshotIfAbsent(snapshot)` để lưu bản chụp đầu tiên cho các request kế tiếp dùng chung.
+8. **Xác nhận bản chụp đã sẵn sàng trong cache:** `TrendingSnapshotCache` trả về bản chụp `snapshot` thống nhất.
+9. **Trả trang rỗng khi chưa từng có lần tính nào (`Nhánh Chưa có lần tính khả dụng — GAP-SC-M14-001`):** Nếu cả cache lẫn `post_trending_stats` đều trống (trước lần chạy đầu của job), `TrendingServiceImpl` trả ngay `CursorPage.last(List.of())` mà không tính điểm on-demand.
+10. **Phản hồi `200 OK` danh sách rỗng:** `TrendingController` trả `200 OK { items: [], nextCursor: null }` qua `RequestGateFilter` để FE hiển thị `EmptyState` trung tính.
+11. **Giải mã con trỏ phân trang (`Nhánh cursor != null — cuộn tải tiếp`):** `TrendingServiceImpl` gọi `Cursors.decodePostTrending(cursor)` để trích xuất `computedAt` đã ghim và bộ khóa vị trí cuối của trang trước.
+12. **Ném lỗi xác thực khi con trỏ sai định dạng (`Nhánh Cursor sai định dạng`):** `Cursors` phát hiện chuỗi base64/JSON hỏng và ném `BusinessException(VALIDATION_FAILED)` ngay trước khi chạm DB.
+13. **Ánh xạ ngoại lệ `400 VALIDATION_FAILED`:** Ngoại lệ thoát ra tầng web được Spring MVC chuyển cho `@RestControllerAdvice` `ApiExceptionHandler` trả `400 application/problem+json` về cho `RequestGateFilter` / Client.
+14. **Nhận bản ghi con trỏ đã giải mã (`Nhánh Cursor hợp lệ`):** `Cursors` trả `PostTrendingCursor(computedAt, score, publishedAt, postId)` về cho `TrendingServiceImpl`.
+15. **Tra đúng bản chụp của lượt xem đã ghim:** `TrendingServiceImpl` gọi `TrendingSnapshotCache.findPostSnapshot(computedAt)` để tìm lại chính xác bản chụp `K0` bất chấp `K1` đã xuất hiện (`BR-M14-19`).
+16. **Nhận kết quả tra cứu snapshot `K0`:** `TrendingSnapshotCache` trả `Optional<PostTrendingSnapshot>` (tồn tại nếu `K0` còn trong cửa sổ 3 lượt gần nhất).
+17. **Ném lỗi xung đột khi snapshot quá hạn (`Nhánh Không còn trong 3 lần tính gần nhất`):** `TrendingServiceImpl` ném `BusinessException(CONFLICT)` để báo lượt xem treo quá lâu cần tải lại từ đầu (`GAP-SC-M14-001`).
+18. **Ánh xạ ngoại lệ `409 CONFLICT`:** `ApiExceptionHandler` chuyển thành `409 application/problem+json (code = CONFLICT)` trả về cho Client.
+19. **Lọc bài viết hợp lệ theo lô (`Vòng lặp tới khi đủ 21 bài hoặc hết snapshot`):** Sau khi định vị phần tử đứng sau con trỏ theo `(score DESC, publishedAt DESC, postId DESC)`, `TrendingServiceImpl` gọi `TrendingReadRepository.findEligiblePostRows(candidateBatchIds, now.minus(28d), remainingNeeded)` với SQL `JdbcClient` áp `VisiblePostSql` (loại bài xóa mềm, bị ẩn, tác giả `DEACTIVATED`/`DELETED`, nhóm `Private`/ẩn/xóa), điều kiện tuổi thực `published_at >= cutoff28d` (`NOTE-M14-06`) và đếm live upvote/comment.
+20. **Nhận danh sách `PostCardRow` hợp lệ giữ nguyên thứ tự `K0`:** `TrendingReadRepository` trả `List<PostCardRow>` bảo toàn đúng thứ tự xếp hạng của snapshot nhờ `WITH ORDINALITY`.
+21. **Chuyển tối đa 20 dòng đầu sang bộ lắp ráp thẻ bài:** `TrendingServiceImpl` xác định `hasMore = rows.size() > 20`, cắt tối đa 20 dòng `pageRows` và gọi `PostCardAssembler.assemble(pageRows)`.
+22. **Truy vấn theo lô thông tin liên kết từ các module sở hữu:** `PostCardAssembler` gọi một lần theo lô `UserQueryService.publicAuthors(nonAnonAuthorIds)`, `ClassificationService.getClassifications(postIds)` và `GroupQueryService.findGroups(groupIds)` để tránh truy vấn N+1 và tuân thủ ranh giới module.
+23. **Nhận các bản đồ dữ liệu tác giả, phân loại và nhóm:** Các query service trả về `Map` tác giả (kèm cờ `banned`, không có `warningLevel`), `Map` Chủ đề + Tag `ACTIVE`, và `Map` nhóm `Public`.
+24. **Nhận danh sách `PostCardView` hoàn chỉnh:** `PostCardAssembler` đặt `author = null` cho bài ẩn danh (không lộ danh tính hay nhãn `BANNED`), rút gọn `excerpt` 150 ký tự qua `ContentDocument.plainText`, rồi trả `List<PostCardView>` về cho `TrendingServiceImpl`.
+25. **Mã hóa con trỏ trang kế tiếp (`Nhánh tùy chọn hasMore == true`):** Khi có bài thứ 21 hợp lệ chứng tỏ vẫn còn trang sau, `TrendingServiceImpl` gọi `Cursors.encodePostTrending(computedAt, lastScore, lastPublishedAt, lastPostId)` với `postId DESC` làm khóa hòa cuối (`GAP-SC-M14-002`).
+26. **Nhận chuỗi `nextCursor` mờ đục:** `Cursors` trả chuỗi base64url `nextCursor` về cho `TrendingServiceImpl`.
+27. **Đóng giao dịch chỉ đọc và trả trang kết quả về controller:** Giao dịch `@Transactional(readOnly = true)` kết thúc; `TrendingServiceImpl` trả `CursorPage<PostCardView>(cards, nextCursor)` về cho `TrendingController`.
+28. **Phản hồi `200 OK` về trình duyệt:** `TrendingController` trả `200 OK` kèm JSON `CursorPage<PostCardView>` qua `RequestGateFilter` về cho Client.
 
-<!-- sequence-steps:end -->
+<!-- sequence-steps:authored:end -->
 
 ## 4. Ma trận kiểm chứng và các quyết định mở
 

@@ -325,48 +325,45 @@ sequenceDiagram
 
 ![Sơ đồ tuần tự Client chi tiết — M16 Thu hồi tin nhắn](diagrams/recall-message-client-sequence.svg)
 
-<!-- sequence-steps:start -->
+<!-- sequence-steps:authored:start -->
 
-**Các bước theo số trên sơ đồ**
+**Thuyết minh các bước theo số trên sơ đồ**
 
-1. `Người gửi (ACT-012 / ACT-007)` → `MessageBubble / Menu` — `Bấm nút "..." trên tin nhắn của mình`
-2. `MessageBubble / Menu` → `Người gửi (ACT-012 / ACT-007)` — `Mở Menu với "Thu hồi" tắt (aria-disabled) + "Đã quá 5 phút từ lúc gửi nên không thu hồi được." (recall-expired)` · Nhánh `Đã quá 5 phút (Date.now() - sentAt > 300000ms)`
-3. `MessageBubble / Menu` → `Người gửi (ACT-012 / ACT-007)` — `Mở Menu với mục "Thu hồi" đang bật` · Nhánh `Trong hạn <= 5 phút (recall-menu)`
-4. `Người gửi (ACT-012 / ACT-007)` → `MessageBubble / Menu` — `Chọn "Thu hồi" (trực tiếp, không hộp xác nhận)`
-5. `MessageBubble / Menu` → `ConversationPage` — `onRecall(messageId)`
-6. `ConversationPage` → `chatApi` — `useRecallMessageMutation.mutate(messageId)`
-   - Ngữ cảnh: `Đóng Menu, đặt recallingMessageId=messageId chống bấm lặp`
-7. `chatApi` → `apiFetch` — `apiFetch("/messages/" + messageId + "/recall", POST)`
-8. `apiFetch` → `Server` — `POST /api/v1/messages/{id}/recall (Bearer JWT)`
-9. `Server` → `apiFetch` — `401 { code: "TOKEN_EXPIRED" }` · Nhánh `Trong hạn <= 5 phút (recall-menu)` → `401 TOKEN_EXPIRED`
-10. `apiFetch` → `authStore` — `refreshOnce()`
-11. `authStore` → `apiFetch` — `true (accessToken mới)`
-12. `apiFetch` → `Server` — `POST /api/v1/messages/{id}/recall (Bearer JWT mới)`
-13. `Server` → `apiFetch` — `200 { conversationId, messageId, recalled: true }` · Nhánh `Trong hạn <= 5 phút (recall-menu)` → `200 OK`
-14. `apiFetch` → `chatApi` — `MessageRecalledResponse`
-15. `chatApi` → `ConversationPage` — `onSuccess(res)`
-16. `ConversationPage` → `Người gửi (ACT-012 / ACT-007)` — `Đổi tin thành "Tin nhắn đã bị thu hồi" (giữ vị trí, giờ, receipt tin cuối), cập nhật hộp thư nếu là tin mới nhất`
-17. `Server` → `apiFetch` — `403 { code: "MESSAGE_RECALL_FORBIDDEN", detail }` · Nhánh `Trong hạn <= 5 phút (recall-menu)` → `403 MESSAGE_RECALL_FORBIDDEN (quá 300s sát mốc hoặc không phải người gửi)`
-18. `apiFetch` → `chatApi` — `throw ApiError (handled by screen)`
-19. `chatApi` → `ConversationPage` — `onError → giữ nguyên bong bóng, hiện Toast lỗi quá hạn / không có quyền`
-20. `Server` → `apiFetch` — `409 { code: "CONFLICT" }` · Nhánh `Trong hạn <= 5 phút (recall-menu)` → `409 CONFLICT (tin đã thu hồi từ tab khác)`
-21. `apiFetch` → `chatApi` — `throw ApiError (handled by screen)`
-22. `chatApi` → `ConversationPage` — `onError → cập nhật bong bóng thành placeholder và làm mới cache`
-23. `Server` → `apiFetch` — `403 FEATURE_DISABLED / lỗi mạng` · Nhánh `Trong hạn <= 5 phút (recall-menu)` → `403 FEATURE_DISABLED hoặc NETWORK_ERROR / 5xx`
-24. `apiFetch` → `chatApi` — `throw ApiError (handled by screen)`
-25. `chatApi` → `ConversationPage` — `onError → giữ nguyên bong bóng, hiện Toast "Hệ thống đang bận, vui lòng thử lại sau"`
-   - Ngữ cảnh: `Nếu đứt mạng sau commit, SSE nối lại hoặc tải lại sẽ đồng bộ placeholder từ DB`
-26. `Server` → `apiFetch` — `403 / 404 ProblemDetail` · Nhánh `Trong hạn <= 5 phút (recall-menu)` → `403 FORBIDDEN (thành viên cũ) / 404 NOT_FOUND (người ngoài cuộc)`
-27. `apiFetch` → `chatApi` — `throw ApiError`
-28. `chatApi` → `ConversationPage` — `Làm mới trạng thái chỉ đọc hoặc hiện ErrorState "Nội dung không tồn tại"`
-29. `Server` → `apiFetch` — `403 / 503 / 401 ProblemDetail` · Nhánh `Trong hạn <= 5 phút (recall-menu)` → `403 ACCOUNT_BANNED / 503 MAINTENANCE / 401 UNAUTHENTICATED`
-30. `apiFetch` → `AppGate` — `Mã toàn cục chưa xử lý ở màn hình`
-31. `AppGate` → `Người gửi (ACT-012 / ACT-007)` — `Điều hướng /banned, trang bảo trì hoặc mở hộp đăng nhập`
-32. `Server` → `SseProvider` — `event: chat.recalled { conversationId, messageId }`
-   - Ngữ cảnh: `Phía các tab và thành viên ACTIVE khác (sau commit)`
-33. `SseProvider` → `ConversationPage` — `Đổi tin messageId thành "Tin nhắn đã bị thu hồi" ngay lập tức, giữ receipt tin cuối, cập nhật hộp thư nếu là tin mới nhất`
+1. **Mở menu thao tác trên bong bóng tin của mình:** Người gửi (`ACT-012` hoặc `ACT-007` khi cờ tắt) bấm nút `"…"` trên một bong bóng tin nhắn do chính mình gửi (chưa thu hồi, đang là thành viên `ACTIVE`) tại `MessageBubble / Menu`.
+2. *(Nhánh đã quá 5 phút tại client — `Date.now() - sentAt > 300000ms`)* `MessageBubble / Menu` mở danh sách thao tác ở trạng thái `recall-expired`: mục `"Thu hồi"` bị tắt (`aria-disabled="true"`) kèm dòng giải thích `"Đã quá 5 phút từ lúc gửi nên không thu hồi được."` và không phát yêu cầu HTTP.
+3. *(Nhánh còn trong hạn ≤ 5 phút — `recall-menu`)* `MessageBubble / Menu` mở danh sách thao tác với duy nhất một mục `"Thu hồi"` đang bật (chỉ có một kiểu thu hồi cho mọi thành viên, không có "Xóa ở phía tôi" hay "Sửa").
+4. **Chọn lệnh thu hồi trực tiếp:** Người gửi bấm vào mục `"Thu hồi"` trên menu (thực thi trực tiếp không bật hộp thoại xác nhận phụ theo artboard `SCR-M16-02--recall-menu`).
+5. **Báo lệnh thu hồi lên trang cuộc trò chuyện:** `MessageBubble / Menu` gọi callback `onRecall(messageId)` lên `ConversationPage`.
+6. **Khóa bấm lặp và gọi mutation thu hồi:** `ConversationPage` đóng `Menu`, đặt `recallingMessageId = messageId` để chống gửi trùng cùng một tin, rồi gọi `chatApi.useRecallMessageMutation.mutate(messageId)`.
+7. **Ủy thác lớp gọi HTTP dùng chung:** `chatApi` chuyển lệnh `POST /messages/{messageId}/recall` xuống `apiFetch` (đã đăng ký các mã lỗi nghiệp vụ trong `meta.handledCodes` để màn hình tự xử lý).
+8. **Gửi yêu cầu thu hồi lên máy chủ:** `apiFetch` đính kèm `Authorization: Bearer <accessToken>` và gửi `POST /api/v1/messages/{id}/recall` tới `Server`.
+9. *(Nhánh `401 TOKEN_EXPIRED`)* Nếu access token vừa hết hạn 1 giờ ngay tại thời điểm bấm thu hồi, `Server` trả `401` kèm `code: "TOKEN_EXPIRED"`.
+10. *(Nhánh `401 TOKEN_EXPIRED`)* `apiFetch` gọi `authStore.refreshOnce()` (khóa đa tab) để xin access token mới.
+11. *(Nhánh `401 TOKEN_EXPIRED`)* `authStore` hoàn tất làm mới và trả `true` cùng `accessToken` mới.
+12. *(Nhánh `401 TOKEN_EXPIRED`)* `apiFetch` tự động gửi lại đúng yêu cầu `POST /api/v1/messages/{id}/recall` với Bearer JWT mới (miễn server nhận trong hạn `≤ 300s`).
+13. *(Nhánh `200 OK`)* `Server` đặt `messages.is_recalled = true` (xóa mềm, giữ `content` gốc trong DB), commit và trả `200 OK` kèm JSON `{ conversationId, messageId, recalled: true }`.
+14. *(Nhánh `200 OK`)* `apiFetch` giải mã JSON thành đối tượng `MessageRecalledResponse` trả về cho `chatApi`.
+15. *(Nhánh `200 OK`)* `chatApi` kích hoạt callback `onSuccess(res)` của `ConversationPage`.
+16. *(Nhánh `200 OK`)* `ConversationPage` cập nhật tại chỗ tin `messageId` trong cache sang `{ content: null, recalled: true }` (đổi sang khung nét đứt `"Tin nhắn đã bị thu hồi"`, gỡ nút `"…"`, giữ nguyên vị trí, giờ gửi và trạng thái đọc nếu là tin mới nhất), đồng thời cập nhật snippet hộp thư nếu đó là tin mới nhất của cuộc.
+17. *(Nhánh `403 MESSAGE_RECALL_FORBIDDEN` — quá 300 giây sát ranh giới hoặc không phải người gửi)* `Server` từ chối lệnh bằng `403` `ProblemDetail` kèm `code: "MESSAGE_RECALL_FORBIDDEN"` và thông điệp giải thích.
+18. *(Nhánh `403 MESSAGE_RECALL_FORBIDDEN`)* `apiFetch` ném `ApiError` (màn hình tự xử lý) lên `chatApi`.
+19. *(Nhánh `403 MESSAGE_RECALL_FORBIDDEN`)* `chatApi` gọi `onError` trên `ConversationPage` để giữ nguyên bong bóng tin cũ, mở khóa `recallingMessageId` và hiện `Toast` báo quá hạn 5 phút hoặc không có quyền.
+20. *(Nhánh `409 CONFLICT` — tin đã thu hồi từ tab khác)* Nếu tin nhắn vốn đã bị thu hồi trước đó, `Server` trả `409` kèm `code: "CONFLICT"`.
+21. *(Nhánh `409 CONFLICT`)* `apiFetch` ném `ApiError(CONFLICT)` về `chatApi`.
+22. *(Nhánh `409 CONFLICT`)* `chatApi` báo `onError` để `ConversationPage` đồng bộ ngay bong bóng sang trạng thái giữ chỗ `"Tin nhắn đã bị thu hồi"` và làm mới cache cuộc trò chuyện.
+23. *(Nhánh `403 FEATURE_DISABLED`, `NETWORK_ERROR` hoặc `5xx`)* Khi cờ Chat tắt (≠ `ADMIN`), lỗi hệ thống 5xx hoặc mất kết nối mạng, `Server` hoặc tầng mạng trả lỗi tương ứng.
+24. *(Nhánh `403 FEATURE_DISABLED` / lỗi mạng / `5xx`)* `apiFetch` ném `ApiError` về `chatApi` để màn hình tự xử lý.
+25. *(Nhánh `403 FEATURE_DISABLED` / lỗi mạng / `5xx`)* `chatApi` gọi `onError` trên `ConversationPage` để giữ nguyên bong bóng và hiện `Toast` `"Hệ thống đang bận, vui lòng thử lại sau"` (nếu đứt mạng sau khi server đã commit, kết nối lại SSE hoặc tải lại trang sẽ tự đồng bộ trạng thái placeholder từ DB).
+26. *(Nhánh `403 FORBIDDEN` thành viên cũ hoặc `404 NOT_FOUND` người ngoài cuộc)* Khi người gọi vừa rời/bị xóa khỏi nhóm hoặc không thuộc cuộc trò chuyện, `Server` trả `403` hoặc `404` `ProblemDetail`.
+27. *(Nhánh `403 FORBIDDEN` / `404 NOT_FOUND`)* `apiFetch` ném `ApiError` lên `chatApi`.
+28. *(Nhánh `403 FORBIDDEN` / `404 NOT_FOUND`)* `chatApi` báo về `ConversationPage` để làm mới cuộc sang trạng thái chỉ đọc (`403`) hoặc hiển thị màn hình `ErrorState` `"Nội dung không tồn tại"` (`404`).
+29. *(Nhánh lỗi toàn cục `403 ACCOUNT_BANNED` / `503 MAINTENANCE` / `401 UNAUTHENTICATED`)* Khi tài khoản bị khóa, hệ thống bảo trì hoặc phiên thu hồi, `Server` trả `ProblemDetail` tương ứng.
+30. *(Nhánh lỗi toàn cục)* `apiFetch` chuyển mã lỗi chưa được màn hình xử lý sang `AppGate`.
+31. *(Nhánh lỗi toàn cục)* `AppGate` điều hướng người dùng sang `/banned`, trang bảo trì hoặc mở hộp thoại đăng nhập.
+32. **Nhận sự kiện SSE `chat.recalled` sau commit ở các tab và thành viên `ACTIVE` khác:** Sau khi giao dịch DB commit, `Server` đẩy `event: chat.recalled { conversationId, messageId }` tới `SseProvider` của các tab và thành viên `ACTIVE` đang trực tuyến.
+33. **Cập nhật giao diện tức thời qua SSE:** `SseProvider` thông báo tới `ConversationPage` để đổi ngay tin `messageId` thành `"Tin nhắn đã bị thu hồi"`, giữ nguyên trạng thái đọc của tin mới nhất và cập nhật snippet hộp thư nếu tin bị thu hồi là tin mới nhất.
 
-<!-- sequence-steps:end -->
+<!-- sequence-steps:authored:end -->
 
 ### 3.2 Sơ đồ tuần tự Server (chi tiết)
 
@@ -443,48 +440,42 @@ sequenceDiagram
 
 ![Sơ đồ tuần tự Server chi tiết — M16 Thu hồi tin nhắn](diagrams/recall-message-server-sequence.svg)
 
-<!-- sequence-steps:start -->
+<!-- sequence-steps:authored:start -->
 
-**Các bước theo số trên sơ đồ**
+**Thuyết minh các bước theo số trên sơ đồ**
 
-1. `RequestGateFilter` → `AccountGate` — `check(userId, sessionId, path)`
-2. `AccountGate` → `RequestGateFilter` — `GateResult(!ALLOW)` · Nhánh `Bảo trì, phiên thu hồi hoặc BANNED / ONBOARDING / POLICY`
-   - Ngữ cảnh: `ProblemWriter trả 503 / 401 / 403, dừng trước controller`
-3. `AccountGate` → `RequestGateFilter` — `GateResult(ALLOW, currentRole)` · Nhánh `GateResult(ALLOW, currentRole)`
-4. `RequestGateFilter` → `MessageController` — `recall(messageId)`
-5. `MessageController` → `FeatureSwitchService` — `requireOn(CHAT_ENABLED, currentUser)`
-6. `FeatureSwitchService` → `MessageController` — `throw BusinessException(FEATURE_DISABLED)` · Nhánh `GateResult(ALLOW, currentRole)` → `Cờ tắt và !currentUser.isAdmin()`
-   - Ngữ cảnh: `ApiExceptionHandler trả 403 "Hệ thống đang bận, vui lòng thử lại sau"`
-7. `MessageController` → `MessageServiceImpl` — `recall(callerId, messageId)` · Nhánh `GateResult(ALLOW, currentRole)` → `Cờ bật hoặc ADMIN`
-8. `MessageServiceImpl` → `TransactionTemplate` — `execute(TransactionCallback)`
-9. `TransactionTemplate` → `MessageRepository` — `findByIdForUpdate(messageId)`
-   - Ngữ cảnh: `Bắt đầu giao dịch PostgreSQL`
-10. `MessageRepository` → `TransactionTemplate` — `Optional.empty()` · Nhánh `GateResult(ALLOW, currentRole)` → `Cờ bật hoặc ADMIN` → `Không tồn tại tin nhắn`
-11. `TransactionTemplate` → `MessageServiceImpl` — `throw BusinessException(NOT_FOUND)`
-   - Ngữ cảnh: `ApiExceptionHandler trả 404 NOT_FOUND`
-12. `MessageRepository` → `TransactionTemplate` — `Message (id=#50, conversationId)` · Nhánh `GateResult(ALLOW, currentRole)` → `Cờ bật hoặc ADMIN` → `Tìm thấy Message (managed, locked)`
-13. `TransactionTemplate` → `ConversationMemberRepository` — `findByConversationIdAndUserId(conversationId, callerId)`
-14. `ConversationMemberRepository` → `TransactionTemplate` — `Optional.empty()` · Nhánh `GateResult(ALLOW, currentRole)` → `Cờ bật hoặc ADMIN` → `Tìm thấy Message (managed, locked)` → `Không có bản ghi thành viên (người ngoài cuộc kể cả MOD/ADMIN)`
-15. `TransactionTemplate` → `MessageServiceImpl` — `throw BusinessException(NOT_FOUND)`
-16. `ConversationMemberRepository` → `TransactionTemplate` — `ConversationMember(LEFT/REMOVED)` · Nhánh `GateResult(ALLOW, currentRole)` → `Cờ bật hoặc ADMIN` → `Tìm thấy Message (managed, locked)` → `Thành viên cũ (LEFT / REMOVED)`
-17. `TransactionTemplate` → `MessageServiceImpl` — `throw BusinessException(FORBIDDEN)`
-18. `ConversationMemberRepository` → `TransactionTemplate` — `ConversationMember(ACTIVE)` · Nhánh `GateResult(ALLOW, currentRole)` → `Cờ bật hoặc ADMIN` → `Tìm thấy Message (managed, locked)` → `Thành viên ACTIVE`
-19. `TransactionTemplate` → `Message` — `recall(callerId, clock.instant())`
-20. `Message` → `TransactionTemplate` — `throw BusinessException(MESSAGE_RECALL_FORBIDDEN)` · Nhánh `GateResult(ALLOW, currentRole)` → `Cờ bật hoặc ADMIN` → `Tìm thấy Message (managed, locked)` → `Thành viên ACTIVE` → `Không phải senderId (kể cả Admin nhóm chat)`
-21. `Message` → `TransactionTemplate` — `throw BusinessException(CONFLICT)` · Nhánh `GateResult(ALLOW, currentRole)` → `Cờ bật hoặc ADMIN` → `Tìm thấy Message (managed, locked)` → `Thành viên ACTIVE` → `Đã thu hồi trước đó (isRecalled == true)`
-22. `Message` → `TransactionTemplate` — `throw BusinessException(MESSAGE_RECALL_FORBIDDEN)` · Nhánh `GateResult(ALLOW, currentRole)` → `Cờ bật hoặc ADMIN` → `Tìm thấy Message (managed, locked)` → `Thành viên ACTIVE` → `Quá 300 giây (now - sentAt > 300s)`
-23. `Message` → `TransactionTemplate` — `void (dirty-checking đánh dấu UPDATE)` · Nhánh `GateResult(ALLOW, currentRole)` → `Cờ bật hoặc ADMIN` → `Tìm thấy Message (managed, locked)` → `Thành viên ACTIVE` → `Hợp lệ (đúng sender, chưa thu hồi, elapsed <= 300s)`
-   - Ngữ cảnh: `Đặt isRecalled=true, giữ nguyên content gốc, không sửa last_read_message_id`
-24. `TransactionTemplate` → `ConversationMemberRepository` — `findActiveUserIdsByConversationId(conversationId)`
-25. `ConversationMemberRepository` → `TransactionTemplate` — `activeMemberIds`
-26. `TransactionTemplate` → `MessageServiceImpl` — `RecallCommitResult (Flush UPDATE & COMMIT giao dịch)`
-27. `MessageServiceImpl` → `ChatRealtime` — `pushRecalled(activeMemberIds, MessageRecalledEvent(convId, messageId))`
-   - Ngữ cảnh: `Giao dịch đã commit — bắt đầu đẩy SSE sau commit`
-28. `ChatRealtime` → `SseService` — `sendToAll(activeMemberIds, SseMessage("chat.recalled", event))`
-29. `MessageServiceImpl` → `MessageController` — `MessageRecalledView(convId, messageId, true)`
-30. `MessageController` → `RequestGateFilter` — `200 OK (MessageRecalledResponse)`
+1. **Kiểm tra cổng bảo mật và tài khoản:** `RequestGateFilter` giải mã JWT lấy `userId`, `sessionId` rồi gọi `AccountGate.check(userId, sessionId, path)` để kiểm bảo trì, hiệu lực phiên `sid`, vai trò DB hiện hành và chặn tài khoản `BANNED` / chưa hoàn tất điều kiện.
+2. *(Nhánh cổng từ chối)* Nếu đang bảo trì, phiên đã thu hồi hoặc tài khoản bị khóa/chưa đủ điều kiện, `AccountGate` trả `GateResult(!ALLOW)`; `RequestGateFilter` trả `503`/`401`/`403` qua `ProblemWriter` và dừng request trước controller.
+3. *(Nhánh cổng cho phép)* `AccountGate` trả `GateResult(ALLOW, currentRole)` để gắn `CurrentUser` vào `SecurityContext`.
+4. **Chuyển yêu cầu vào `MessageController`:** `RequestGateFilter` chuyển request `POST /api/v1/messages/{id}/recall` tới `MessageController.recall(messageId)`.
+5. **Kiểm tra công tắc tính năng `CHAT_ENABLED`:** `MessageController` gọi `FeatureSwitchService.requireOn(CHAT_ENABLED, currentUser)` (miễn chặn với `ADMIN` hệ thống).
+6. *(Nhánh cờ `CHAT_ENABLED` tắt và không phải `ADMIN`)* `FeatureSwitchService` ném `BusinessException(FEATURE_DISABLED)` kèm `"Hệ thống đang bận, vui lòng thử lại sau"`; `ApiExceptionHandler` trả `403` (đồng hồ 5 phút của tin nhắn vẫn trôi thực theo `FR-M16-15.08`, không đóng băng).
+7. *(Nhánh cờ bật hoặc `ADMIN`)* `MessageController` gọi `MessageServiceImpl.recall(callerId, messageId)`. Phương thức này **không gắn `@Transactional`** để bảo đảm SSE chỉ phát sau khi commit DB xong.
+8. **Mở giao dịch tường minh qua `TransactionTemplate`:** `MessageServiceImpl` gọi `TransactionTemplate.execute(TransactionCallback)` nhằm kiểm soát ranh giới commit PostgreSQL chính xác và tránh lỗi self-invocation của `@Transactional` (`ARCH-001 §5.5`).
+9. **Khóa bi quan bản ghi tin nhắn cần thu hồi:** Bên trong giao dịch, callback gọi `MessageRepository.findByIdForUpdate(messageId)` (`SELECT ... FOR UPDATE`, join `Conversation`) để vừa nạp thực thể `Message` vừa tuần tự hóa hai lệnh thu hồi đồng thời vào cùng một tin.
+10. *(Nhánh tin nhắn không tồn tại)* `MessageRepository` trả `Optional.empty()`.
+11. *(Nhánh tin nhắn không tồn tại)* Callback ném `BusinessException(NOT_FOUND)` làm rollback giao dịch; `ApiExceptionHandler` trả `404 NOT_FOUND` (không lộ tồn tại tin nhắn).
+12. *(Nhánh tìm thấy tin nhắn)* `MessageRepository` trả entity `Message` managed đã khóa dòng (`id = #50`, kèm `conversationId`).
+13. **Kiểm tra tư cách thành viên của người gọi:** Callback gọi `ConversationMemberRepository.findByConversationIdAndUserId(conversationId, callerId)` để xác nhận người gọi thuộc cuộc trò chuyện chứa tin nhắn này.
+14. *(Nhánh người ngoài cuộc, kể cả `MODERATOR`/`ADMIN` hệ thống)* `ConversationMemberRepository` trả `Optional.empty()`.
+15. *(Nhánh người ngoài cuộc)* Callback ném `BusinessException(NOT_FOUND)` (`404`) để không tiết lộ sự tồn tại của cuộc trò chuyện hay tin nhắn.
+16. *(Nhánh thành viên cũ `LEFT` hoặc `REMOVED`)* `ConversationMemberRepository` trả `ConversationMember` có trạng thái khác `ACTIVE`.
+17. *(Nhánh thành viên cũ)* Callback ném `BusinessException(FORBIDDEN)` (`403`, không ghi DB, giữ nguyên lịch sử chỉ đọc trước `leftAt`).
+18. *(Nhánh thành viên `ACTIVE`)* `ConversationMemberRepository` trả `ConversationMember(ACTIVE)` xác nhận người gọi là thành viên hiện tại hợp lệ.
+19. **Thực thi bất biến thu hồi trên thực thể miền `Message`:** Callback gọi `Message.recall(callerId, clock.instant())` để chính thực thể `Message` kiểm tra toàn bộ quy tắc nghiệp vụ bằng thời gian UTC hiện hành.
+20. *(Nhánh không phải người gửi — kể cả Admin nhóm chat)* Nếu `!senderId.equals(callerId)`, `Message.recall` ném `BusinessException(MESSAGE_RECALL_FORBIDDEN)` (`403`, rollback sạch).
+21. *(Nhánh đã thu hồi trước đó)* Nếu `this.recalled == true` (kể cả khi tab thứ hai tới sau khi tab thứ nhất vừa commit), `Message.recall` ném `BusinessException(CONFLICT)` (`409`, không ghi lặp, không phát SSE lặp).
+22. *(Nhánh quá thời hạn 300 giây)* Nếu `now - sentAt > 300s` (ví dụ `301s`), `Message.recall` ném `BusinessException(MESSAGE_RECALL_FORBIDDEN)` (`403`, không ghi DB; đúng `300s` vẫn hợp lệ theo `SC-M16-005 E1`).
+23. *(Nhánh hợp lệ — đúng người gửi, chưa thu hồi, `elapsed <= 300s`)* `Message.recall` đặt `this.recalled = true` trên entity managed, **giữ nguyên `content` gốc** trong DB và **không sửa `conversation_members.last_read_message_id`** để giữ receipt của tin mới nhất, rồi trả `void` (Hibernate dirty-checking tự đánh dấu `UPDATE messages SET is_recalled = true`).
+24. **Đọc danh sách thành viên `ACTIVE` để đẩy SSE:** Callback gọi `ConversationMemberRepository.findActiveUserIdsByConversationId(conversationId)` lấy danh sách `userId` các thành viên hiện tại của cuộc trò chuyện (không gửi SSE cho thành viên cũ).
+25. **Nhận tập `activeMemberIds`:** `ConversationMemberRepository` trả `List<Long>` `activeMemberIds`.
+26. **Flush & commit giao dịch PostgreSQL:** Callback trả `RecallCommitResult(convId, messageId, activeMemberIds)` kết thúc `TransactionTemplate.execute(...)`; Hibernate flush `UPDATE messages SET is_recalled = true WHERE id = ?` và commit bền vững vào PostgreSQL (nếu lỗi lúc flush/commit, toàn bộ giao dịch rollback và không phát SSE).
+27. **Phát sự kiện thu hồi sau commit:** `MessageServiceImpl` (ngoài giao dịch) gọi `ChatRealtime.pushRecalled(activeMemberIds, MessageRecalledEvent(convId, messageId))`; không gọi module `notification` vì thu hồi không tạo thông báo M07 và không đổi số cuộc chưa đọc.
+28. **Đẩy SSE `chat.recalled` qua `SseService`:** `ChatRealtime` gọi `SseService.sendToAll(activeMemberIds, SseMessage("chat.recalled", event))` gửi best-effort tới mọi kết nối đang mở của thành viên `ACTIVE`.
+29. **Trả `MessageRecalledView` về controller:** `MessageServiceImpl` đóng gói `MessageRecalledView(convId, messageId, true)` trả về cho `MessageController`.
+30. **Phản hồi `200 OK`:** `MessageController` ánh xạ sang `MessageRecalledResponse` (`{ conversationId, messageId, recalled: true }`) và trả HTTP `200 OK` qua `RequestGateFilter` về trình duyệt người gửi.
 
-<!-- sequence-steps:end -->
+<!-- sequence-steps:authored:end -->
 
 ---
 

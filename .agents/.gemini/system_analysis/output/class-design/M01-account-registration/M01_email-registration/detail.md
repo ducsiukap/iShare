@@ -691,73 +691,73 @@ sequenceDiagram
 
 [![Sơ đồ tuần tự Client cho Bước 1 và Bước 2 Đăng ký email](diagrams/email-client-sequence.svg)](diagrams/email-client-sequence.svg)
 
-<!-- sequence-steps:start -->
+<!-- sequence-steps:authored:start -->
 
-**Các bước theo số trên sơ đồ**
+**Thuyết minh các bước theo số trên sơ đồ**
 
-1. `Guest (ACT-001)` → `RegisterPage` — `Mở /register`
-2. `RegisterPage` → `user/api.ts` — `getPublicConfig() và getCurrentPolicy()`
-3. `user/api.ts` → `shared/api.ts` — `GET /config/public và GET /policies/current`
-4. `shared/api.ts` → `Server (/api/v1)` — `GET /api/v1/config/public & /policies/current`
-5. `Server (/api/v1)` → `shared/api.ts` — `200 { REGISTRATION_PAUSED, MAINTENANCE_MODE } & { id, version }`
-6. `shared/api.ts` → `RegisterPage` — `Cập nhật isRegistrationPaused, policyVersionId`
-7. `RegisterPage` → `Guest (ACT-001)` — `Hiện InlineAlert tạm dừng, khóa form (SCR-M01-01--paused)` · Nhánh `REGISTRATION_PAUSED == true`
-8. `Guest (ACT-001)` → `RegisterPage` — `Bấm liên kết "Điều khoản và Chính sách quyền riêng tư"` · Nhánh `Cho phép đăng ký` → `Guest chọn đọc chính sách trước khi đồng ý (E7)`
-9. `RegisterPage` → `PolicyPage` — `Mở /policy ở tab mới (giữ nguyên dữ liệu đang nhập)`
-10. `PolicyPage` → `Server (/api/v1)` — `GET /api/v1/policies/current`
-11. `Server (/api/v1)` → `PolicyPage` — `200 PolicyVersionResponse (không ghi đồng ý)`
-12. `PolicyPage` → `Guest (ACT-001)` — `Hiển thị trang chính sách (SCR-M01-09)`
-13. `Guest (ACT-001)` → `RegisterPage` — `Nhập email, mật khẩu (giữ khoảng trắng), đánh dấu đồng ý và bấm "Tạo tài khoản"` · Nhánh `Cho phép đăng ký`
-14. `RegisterPage` → `RegisterPage` — `Kiểm tra nhanh phía client (email, độ dài 8-64, consentAccepted)`
-15. `RegisterPage` → `Guest (ACT-001)` — `Hiện lỗi cạnh từng ô, giữ nguyên giá trị đã nhập (SCR-M01-01--validation)` · Nhánh `Cho phép đăng ký` → `Lỗi validation cục bộ (E1, E2, E4)`
-16. `RegisterPage` → `user/api.ts` — `register({ email, password, policyVersionId })` · Nhánh `Cho phép đăng ký` → `Hợp lệ cục bộ`
-17. `user/api.ts` → `shared/api.ts` — `apiFetch("/auth/register", { method: "POST", body })`
-18. `shared/api.ts` → `Server (/api/v1)` — `POST /api/v1/auth/register`
-19. `Server (/api/v1)` → `shared/api.ts` — `201 { email, verificationSentAt, resendCooldownSeconds: 60 }` · Nhánh `Cho phép đăng ký` → `Hợp lệ cục bộ` → `201 Created (M4)`
-20. `shared/api.ts` → `RegisterPage` — `Trả RegisterResponse`
-21. `RegisterPage` → `VerifyEmailPage` — `Lưu pendingEmail vào state/sessionStorage, chuyển /register/verify`
-22. `VerifyEmailPage` → `Guest (ACT-001)` — `Hiện SCR-M01-02--cooldown (nút "Gửi lại sau 60 giây")`
-23. `Server (/api/v1)` → `shared/api.ts` — `409 ProblemDetail { code: "EMAIL_TAKEN" }` · Nhánh `Cho phép đăng ký` → `Hợp lệ cục bộ` → `409 EMAIL_TAKEN (E3)`
-24. `shared/api.ts` → `RegisterPage` — `ApiError (handled locally)`
-25. `RegisterPage` → `Guest (ACT-001)` — `Hiện InlineAlert đỏ kèm nút "Đăng nhập" và "Quên mật khẩu" (SCR-M01-01--error)`
-26. `Server (/api/v1)` → `shared/api.ts` — `400 / 403 ProblemDetail` · Nhánh `Cho phép đăng ký` → `Hợp lệ cục bộ` → `400 VALIDATION_FAILED / 403 REGISTRATION_PAUSED`
-27. `shared/api.ts` → `RegisterPage` — `ApiError (handled locally)`
-28. `RegisterPage` → `Guest (ACT-001)` — `Hiện fieldErrors hoặc trạng thái paused`
-29. `Server (/api/v1)` → `shared/api.ts` — `503 ProblemDetail { code: "MAINTENANCE" }` · Nhánh `Cho phép đăng ký` → `Hợp lệ cục bộ` → `503 MAINTENANCE (E6)`
-30. `shared/api.ts` → `AppGate` — `emitGlobal(ApiError)`
-31. `AppGate` → `Guest (ACT-001)` — `Hiển thị MaintenancePage (SCR-SHARED-03)`
-32. `Guest (ACT-001)` → `VerifyEmailPage` — `Bấm "Gửi lại email"` · Nhánh `Chủ tài khoản yêu cầu gửi lại email xác minh (E42, E43, E44)`
-33. `VerifyEmailPage` → `user/api.ts` — `resendVerification(pendingEmail)`
-34. `user/api.ts` → `shared/api.ts` — `POST /api/v1/auth/register/resend { email }`
-35. `shared/api.ts` → `Server (/api/v1)` — `POST /api/v1/auth/register/resend`
-36. `Server (/api/v1)` → `shared/api.ts` — `200 { sentAt, resendCooldownSeconds: 60 }` · Nhánh `Chủ tài khoản yêu cầu gửi lại email xác minh (E42, E43, E44)` → `200 OK (đủ 60 giây)`
-37. `shared/api.ts` → `VerifyEmailPage` — `Đặt cooldownSeconds = 60`
-38. `VerifyEmailPage` → `Guest (ACT-001)` — `Hiện SCR-M01-02--cooldown (link cũ mất hiệu lực)`
-39. `Server (/api/v1)` → `shared/api.ts` — `429 ProblemDetail { code: "RATE_LIMITED", retryAfterSeconds }` · Nhánh `Chủ tài khoản yêu cầu gửi lại email xác minh (E42, E43, E44)` → `429 RATE_LIMITED (chưa đủ 60 giây - E44)`
-40. `shared/api.ts` → `VerifyEmailPage` — `ApiError (handled locally)`
-41. `VerifyEmailPage` → `Guest (ACT-001)` — `Khóa nút "Gửi lại sau {retryAfterSeconds} giây"`
-42. `Server (/api/v1)` → `shared/api.ts` — `503 ProblemDetail` · Nhánh `Chủ tài khoản yêu cầu gửi lại email xác minh (E42, E43, E44)` → `503 lỗi gửi email (GAP-SC-M01-008)`
-43. `shared/api.ts` → `VerifyEmailPage` — `ApiError (handled locally)`
-44. `VerifyEmailPage` → `Guest (ACT-001)` — `Hiện SCR-M01-02--error ("Hệ thống đang bận, vui lòng thử lại sau")`
-45. `Guest (ACT-001)` → `VerifyEmailPage` — `Mở magic link từ hộp thư (/verify-email?token=...)`
-46. `VerifyEmailPage` → `user/api.ts` — `verifyEmail(token, navigator.userAgent)`
-47. `user/api.ts` → `shared/api.ts` — `POST /api/v1/auth/verify-email { token, device }`
-48. `shared/api.ts` → `Server (/api/v1)` — `POST /api/v1/auth/verify-email`
-49. `Server (/api/v1)` → `shared/api.ts` — `200 { accessToken, user, nextStep: "SETUP" } + Set-Cookie ISHARE_RT` · Nhánh `200 OK AuthResponse (M6, E38)`
-50. `shared/api.ts` → `VerifyEmailPage` — `Trả AuthResponse`
-51. `VerifyEmailPage` → `shared/auth.ts` — `acceptAuthResponse(res)`
-52. `VerifyEmailPage` → `Guest (ACT-001)` — `Chuyển hướng sang /register/setup (SCR-M01-03)`
-53. `Server (/api/v1)` → `shared/api.ts` — `409 ProblemDetail { code: "MAGIC_LINK_EXPIRED" }` · Nhánh `409 MAGIC_LINK_EXPIRED (E8, E39)`
-54. `shared/api.ts` → `VerifyEmailPage` — `ApiError`
-55. `VerifyEmailPage` → `Guest (ACT-001)` — `Hiện SCR-M01-02--expired + nút "Gửi lại email"`
-56. `Server (/api/v1)` → `shared/api.ts` — `409 ProblemDetail { code: "MAGIC_LINK_USED", reason: "REPLACED" }` · Nhánh `409 MAGIC_LINK_USED (reason == REPLACED - E9, E41)`
-57. `shared/api.ts` → `VerifyEmailPage` — `ApiError`
-58. `VerifyEmailPage` → `Guest (ACT-001)` — `Hiện SCR-M01-02--replaced (cảnh báo link cũ không còn hiệu lực)`
-59. `Server (/api/v1)` → `shared/api.ts` — `409 ProblemDetail { code: "MAGIC_LINK_USED", reason: "USED" }` · Nhánh `409 MAGIC_LINK_USED (reason == USED - E10, E40)`
-60. `shared/api.ts` → `VerifyEmailPage` — `ApiError`
-61. `VerifyEmailPage` → `Guest (ACT-001)` — `Hiện SCR-M01-02--used kèm nút "Đăng nhập"`
+1. **Mở màn hình đăng ký:** Guest (`ACT-001`) truy cập `/register` (`SCR-M01-01`) để bắt đầu tạo tài khoản mới bằng email và mật khẩu.
+2. **Yêu cầu tải cấu hình công khai và chính sách hiện hành:** Khi trang mount, `RegisterPage` gọi đồng thời `user/api.ts#getPublicConfig()` và `getCurrentPolicy()` để biết trạng thái công tắc tạm dừng đăng ký và lấy `policyVersionId` bắt buộc gửi kèm lệnh đăng ký (`FR-M01-01.14`).
+3. **Ủy thác lớp gửi HTTP dùng chung:** `user/api.ts` chuyển hai yêu cầu `GET /config/public` và `GET /policies/current` xuống `shared/api.ts`.
+4. **Gửi yêu cầu đọc cấu hình và chính sách tới máy chủ:** `shared/api.ts` gọi `GET /api/v1/config/public` và `GET /api/v1/policies/current` sang `Server (/api/v1)`.
+5. **Nhận trạng thái công tắc và phiên bản chính sách:** Máy chủ trả `200 OK` gồm cờ `{ REGISTRATION_PAUSED, MAINTENANCE_MODE }` và bản ghi chính sách hiện hành `{ id, version }`.
+6. **Cập nhật trạng thái khởi tạo trang đăng ký:** `shared/api.ts` trả dữ liệu về `RegisterPage` để lưu `isRegistrationPaused` và `policyVersionId` vào state cục bộ.
+7. *(Nhánh `REGISTRATION_PAUSED == true`)* Nếu hệ thống đang tạm dừng đăng ký mới (`E5`), `RegisterPage` hiển thị `InlineAlert` thông báo tạm dừng và khóa toàn bộ biểu mẫu (`SCR-M01-01--paused`).
+8. *(Nhánh cho phép đăng ký — tùy chọn đọc chính sách `E7`)* Guest bấm liên kết `"Điều khoản và Chính sách quyền riêng tư"` cạnh ô đồng ý để xem nội dung đầy đủ trước khi quyết định.
+9. *(Tùy chọn đọc chính sách)* `RegisterPage` mở `PolicyPage` (`/policy`) ở tab mới nhằm giữ nguyên các giá trị email/mật khẩu đang nhập dở trên tab đăng ký.
+10. *(Tùy chọn đọc chính sách)* `PolicyPage` gửi `GET /api/v1/policies/current` lên máy chủ để nạp toàn văn chính sách hiện hành.
+11. *(Tùy chọn đọc chính sách)* Máy chủ trả `200 PolicyVersionResponse` (thao tác chỉ đọc, **không** tự ghi `PolicyConsent` theo `FR-M01-15.05`).
+12. *(Tùy chọn đọc chính sách)* `PolicyPage` hiển thị đầy đủ phiên bản, mục lục `TableOfContents` và nội dung chính sách (`SCR-M01-09`) cho Guest đọc rồi quay lại tab đăng ký.
+13. **Nhập thông tin đăng ký và gửi biểu mẫu:** Guest điền `email`, `password` (giữ nguyên mọi khoảng trắng đầu/cuối/giữa theo `FR-M01-01.11`), đánh dấu ô đồng ý chính sách và bấm nút **Tạo tài khoản**.
+14. **Kiểm tra nhanh phía client:** `RegisterPage` kiểm tra định dạng email, độ dài mật khẩu `8–64` ký tự và `consentAccepted === true` trước khi phát request mạng.
+15. *(Nhánh lỗi validation cục bộ `E1`, `E2`, `E4`)* Nếu thiếu email/mật khẩu, độ dài ngoài `8–64` ký tự hoặc chưa đánh dấu đồng ý, `RegisterPage` hiển thị lỗi ngay cạnh từng ô và giữ nguyên giá trị đã nhập (`SCR-M01-01--validation`).
+16. *(Nhánh hợp lệ cục bộ)* `RegisterPage` gọi `user/api.ts#register({ email, password, policyVersionId })` (bật trạng thái `busy` chống gửi lặp).
+17. **Chuẩn bị lệnh `POST /auth/register`:** `user/api.ts` chuyển payload xuống `shared/api.ts#apiFetch("/auth/register", { method: "POST", body })`.
+18. **Gửi yêu cầu tạo tài khoản lên máy chủ:** `shared/api.ts` phát `POST /api/v1/auth/register` tới `Server (/api/v1)`.
+19. *(Nhánh `201 Created` — `M4`)* Máy chủ tạo tài khoản `NONE`, ghi `PolicyConsent`, phát magic link đầu tiên và trả `201 { email, verificationSentAt, resendCooldownSeconds: 60 }`.
+20. *(Nhánh `201 Created`)* `shared/api.ts` giải mã JSON và trả `RegisterResponse` về `RegisterPage`.
+21. *(Nhánh `201 Created`)* `RegisterPage` lưu `pendingEmail` vào router state kèm `sessionStorage` (để giữ địa chỉ email khi tải lại trang) rồi điều hướng sang `VerifyEmailPage` (`/register/verify`).
+22. *(Nhánh `201 Created`)* `VerifyEmailPage` hiển thị trạng thái chờ xác minh có bộ đếm lùi 60 giây (`SCR-M01-02--cooldown`, nút `"Gửi lại sau 60 giây"`).
+23. *(Nhánh `409 EMAIL_TAKEN` — `E3`)* Nếu email đã thuộc một tài khoản tồn tại, máy chủ trả `409 ProblemDetail { code: "EMAIL_TAKEN" }`.
+24. *(Nhánh `409 EMAIL_TAKEN`)* `shared/api.ts` ném `ApiError` về `RegisterPage` để xử lý cục bộ.
+25. *(Nhánh `409 EMAIL_TAKEN`)* `RegisterPage` hiển thị `InlineAlert` màu đỏ kèm lối chuyển nhanh sang **Đăng nhập** và **Quên mật khẩu** (`SCR-M01-01--error`).
+26. *(Nhánh `400 VALIDATION_FAILED` hoặc `403 REGISTRATION_PAUSED`)* Nếu dữ liệu vi phạm kiểm tra máy chủ hoặc công tắc tạm dừng vừa bật trước lúc gửi, máy chủ trả `400` hoặc `403 ProblemDetail`.
+27. *(Nhánh `400`/`403`)* `shared/api.ts` ném `ApiError` về `RegisterPage` xử lý tại chỗ.
+28. *(Nhánh `400`/`403`)* `RegisterPage` hiển thị lỗi dưới từng trường (`fieldErrors`) hoặc khóa form sang trạng thái `paused`.
+29. *(Nhánh `503 MAINTENANCE` — `E6`)* Nếu hệ thống đang bật chế độ bảo trì, `RequestGateFilter` trả `503 ProblemDetail { code: "MAINTENANCE" }`.
+30. *(Nhánh `503 MAINTENANCE`)* `shared/api.ts` phát sự kiện lỗi toàn hệ thống `emitGlobal(ApiError)` sang `AppGate`.
+31. *(Nhánh `503 MAINTENANCE`)* `AppGate` chuyển toàn màn hình sang `MaintenancePage` (`SCR-SHARED-03`).
+32. *(Tùy chọn gửi lại email xác minh — `E42`, `E43`, `E44`)* Khi hết thời gian chờ (hoặc người dùng cần link mới), Guest bấm nút **Gửi lại email** trên `VerifyEmailPage`.
+33. *(Tùy chọn gửi lại)* `VerifyEmailPage` gọi `user/api.ts#resendVerification(pendingEmail)` với địa chỉ email đang chờ xác minh.
+34. *(Tùy chọn gửi lại)* `user/api.ts` gọi `shared/api.ts` chuẩn bị yêu cầu `POST /api/v1/auth/register/resend { email }`.
+35. *(Tùy chọn gửi lại)* `shared/api.ts` gửi `POST /api/v1/auth/register/resend` sang máy chủ.
+36. *(Nhánh gửi lại `200 OK` — đủ 60 giây)* Máy chủ vô hiệu link cũ, phát link mới qua SMTP và trả `200 { sentAt, resendCooldownSeconds: 60 }`.
+37. *(Nhánh gửi lại `200 OK`)* `shared/api.ts` trả kết quả về `VerifyEmailPage` để đặt lại `cooldownSeconds = 60`.
+38. *(Nhánh gửi lại `200 OK`)* `VerifyEmailPage` hiển thị `SCR-M01-02--cooldown` thông báo đã gửi email mới và liên kết cũ đã hết hiệu lực.
+39. *(Nhánh `429 RATE_LIMITED` — chưa đủ 60 giây, `E44`)* Nếu chưa đủ 60 giây kể từ `magic_links.sent_at`, máy chủ từ chối bằng `429 ProblemDetail { code: "RATE_LIMITED", retryAfterSeconds }`.
+40. *(Nhánh `429 RATE_LIMITED`)* `shared/api.ts` ném `ApiError` về `VerifyEmailPage` xử lý cục bộ.
+41. *(Nhánh `429 RATE_LIMITED`)* `VerifyEmailPage` đồng bộ bộ đếm lùi bằng `retryAfterSeconds` và khóa nút `"Gửi lại sau {retryAfterSeconds} giây"`.
+42. *(Nhánh `503` lỗi gửi email — `GAP-SC-M01-008`)* Nếu máy chủ gặp lỗi SMTP sau khi đã phát link mới, máy chủ trả `503 ProblemDetail`.
+43. *(Nhánh `503` lỗi gửi email)* `shared/api.ts` ném `ApiError` về `VerifyEmailPage` xử lý cục bộ.
+44. *(Nhánh `503` lỗi gửi email)* `VerifyEmailPage` hiển thị trạng thái `SCR-M01-02--error` (`"Hệ thống đang bận, vui lòng thử lại sau"`).
+45. **Mở magic link xác minh từ hộp thư:** Guest bấm liên kết trong email mở URL `/verify-email?token=...` trên `VerifyEmailPage`.
+46. **Tự động kích hoạt lệnh xác minh:** `VerifyEmailPage` dùng `verifiedRefGuard` (tránh React StrictMode gọi trùng) gọi `user/api.ts#verifyEmail(token, navigator.userAgent)` gửi kèm chuỗi mô tả thiết bị.
+47. **Ủy thác lớp gọi HTTP:** `user/api.ts` chuyển payload `{ token, device }` sang `shared/api.ts` để gọi `POST /api/v1/auth/verify-email`.
+48. **Gửi yêu cầu xác minh tới máy chủ:** `shared/api.ts` gửi `POST /api/v1/auth/verify-email` lên `Server (/api/v1)`.
+49. *(Nhánh `200 OK AuthResponse` — `M6`, `E38`)* Máy chủ xác minh thành công, nâng tài khoản `NONE → EMAIL_VERIFIED`, mở phiên đăng nhập và trả `200 { accessToken, user, nextStep: "SETUP" }` kèm cookie HttpOnly `Set-Cookie: ISHARE_RT`.
+50. *(Nhánh `200 OK`)* `shared/api.ts` giải mã JSON và trả `AuthResponse` về `VerifyEmailPage`.
+51. *(Nhánh `200 OK`)* `VerifyEmailPage` gọi `shared/auth.ts#acceptAuthResponse(res)` để lưu `accessToken` vào bộ nhớ RAM của tab, cập nhật ngữ cảnh `ACT-002` và xóa `pendingEmail` trong `sessionStorage`.
+52. *(Nhánh `200 OK`)* `VerifyEmailPage` điều hướng thẳng sang `/register/setup` (`SCR-M01-03`) để thực hiện bước 3.
+53. *(Nhánh `409 MAGIC_LINK_EXPIRED` — `E8`, `E39`)* Nếu liên kết đã quá 1 giờ kể từ `sent_at`, máy chủ trả `409 ProblemDetail { code: "MAGIC_LINK_EXPIRED" }`.
+54. *(Nhánh `409 MAGIC_LINK_EXPIRED`)* `shared/api.ts` ném `ApiError` về `VerifyEmailPage`.
+55. *(Nhánh `409 MAGIC_LINK_EXPIRED`)* `VerifyEmailPage` hiển thị cảnh báo hết hạn (`SCR-M01-02--expired`) kèm nút **Gửi lại email** để phát liên kết mới.
+56. *(Nhánh `409 MAGIC_LINK_USED` với `reason == "REPLACED"` — `E9`, `E41`)* Nếu Guest bấm vào link cũ đã bị thay thế bởi lần gửi lại mới hơn, máy chủ trả `409 ProblemDetail { code: "MAGIC_LINK_USED", reason: "REPLACED" }`.
+57. *(Nhánh `REPLACED`)* `shared/api.ts` ném `ApiError` về `VerifyEmailPage`.
+58. *(Nhánh `REPLACED`)* `VerifyEmailPage` hiển thị trạng thái `SCR-M01-02--replaced` cảnh báo liên kết cũ không còn hiệu lực (nhắc mở email mới nhất).
+59. *(Nhánh `409 MAGIC_LINK_USED` với `reason == "USED"` — `E10`, `E40`)* Nếu liên kết đã được dùng trước đó (hoặc tài khoản đã xác minh), máy chủ trả `409 ProblemDetail { code: "MAGIC_LINK_USED", reason: "USED" }` mà không hạ mức xác minh.
+60. *(Nhánh `USED`)* `shared/api.ts` ném `ApiError` về `VerifyEmailPage`.
+61. *(Nhánh `USED`)* `VerifyEmailPage` hiển thị trạng thái `SCR-M01-02--used` kèm nút **Đăng nhập** để chủ tài khoản đăng nhập và đi tiếp bước còn lại.
 
-<!-- sequence-steps:end -->
+<!-- sequence-steps:authored:end -->
 
 #### Bước 3 — Thiết lập tài khoản dùng chung (`SCR-M01-03`)
 
@@ -765,53 +765,53 @@ Sơ đồ tuần tự Client cho bước 3 (`PUT /api/v1/me/setup`) được tá
 
 [![Sơ đồ tuần tự Client dùng chung cho bước 3 Thiết lập tài khoản](../M01_common/diagrams/setup-client-sequence.svg)](../M01_common/diagrams/setup-client-sequence.svg)
 
-<!-- sequence-steps:start -->
+<!-- sequence-steps:authored:start -->
 
-**Các bước theo số trên sơ đồ**
+**Thuyết minh các bước theo số trên sơ đồ**
 
-1. `Chủ tài khoản (ACT-002)` → `AccountSetupPage` — `Mở /register/setup`
-2. `AccountSetupPage` → `user/api.ts` — `useMe() -> getMe()`
-3. `user/api.ts` → `shared/api.ts (apiFetch)` — `apiFetch("/me", { method: "GET" })`
-4. `shared/api.ts (apiFetch)` → `Server (/api/v1)` — `GET /api/v1/me (Bearer accessToken)`
-5. `Server (/api/v1)` → `shared/api.ts (apiFetch)` — `200 MeResponse { verificationLevel, displayName, ... }`
-6. `shared/api.ts (apiFetch)` → `AccountSetupPage` — `Trả MeResponse`
-7. `AccountSetupPage` → `Chủ tài khoản (ACT-002)` — `Chuyển hướng /register/verify (FR-M01-03.08)` · Nhánh `verificationLevel == NONE`
-8. `AccountSetupPage` → `Chủ tài khoản (ACT-002)` — `Chuyển hướng / (đã hoàn tất)` · Nhánh `verificationLevel == SETUP_COMPLETED`
-9. `AccountSetupPage` → `Chủ tài khoản (ACT-002)` — `Hiển thị form bước 3, điền sẵn displayName nếu có (từ Google)` · Nhánh `verificationLevel == EMAIL_VERIFIED`
-10. `Chủ tài khoản (ACT-002)` → `AvatarUpload` — `Chọn tệp ảnh avatar` · Nhánh `Chủ tài khoản chọn ảnh đại diện tùy chọn`
-11. `AvatarUpload` → `shared/api.ts (apiFetch)` — `checkUpload(file, ["image"])`
-12. `shared/api.ts (apiFetch)` → `AvatarUpload` — `"FILE_TYPE_NOT_ALLOWED" | "FILE_TOO_LARGE"` · Nhánh `Chủ tài khoản chọn ảnh đại diện tùy chọn` → `Sai định dạng (kể cả GIF) hoặc > 5 MB`
-13. `AvatarUpload` → `Chủ tài khoản (ACT-002)` — `Hiện lỗi dưới AvatarUpload, không gắn tệp`
-14. `shared/api.ts (apiFetch)` → `AvatarUpload` — `null` · Nhánh `Chủ tài khoản chọn ảnh đại diện tùy chọn` → `Hợp lệ (JPEG/PNG/WebP <= 5 MB)`
-15. `AvatarUpload` → `AccountSetupPage` — `onChange(file) -> lưu avatarFile, tạo preview tròn`
-16. `Chủ tài khoản (ACT-002)` → `AccountSetupPage` — `Nhập username, displayName, tùy chọn bio/gradeLevel rồi bấm "Hoàn tất"`
-17. `AccountSetupPage` → `AccountSetupPage` — `Kiểm tra nhanh phía client, đóng gói FormData(data, avatar?)`
-18. `AccountSetupPage` → `user/api.ts` — `completeSetup(input, avatarFile)`
-19. `user/api.ts` → `shared/api.ts (apiFetch)` — `apiFetch("/me/setup", { method: "PUT", body: formData })`
-20. `shared/api.ts (apiFetch)` → `Server (/api/v1)` — `PUT /api/v1/me/setup (multipart/form-data, Bearer)`
-21. `Server (/api/v1)` → `shared/api.ts (apiFetch)` — `401 ProblemDetail { code: "TOKEN_EXPIRED" }` · Nhánh `Access token hết hạn (401 TOKEN_EXPIRED)`
-22. `shared/api.ts (apiFetch)` → `shared/auth.ts` — `refreshOnce() (navigator.locks "ishare-refresh")`
-23. `shared/auth.ts` → `Server (/api/v1)` — `POST /api/v1/auth/refresh (Cookie ISHARE_RT)`
-24. `Server (/api/v1)` → `shared/auth.ts` — `200 AuthResponse + Set-Cookie mới`
-25. `shared/api.ts (apiFetch)` → `Server (/api/v1)` — `Gửi lại PUT /api/v1/me/setup với accessToken mới`
-26. `Server (/api/v1)` → `shared/api.ts (apiFetch)` — `200 { username, displayName, avatarUrl, verificationLevel: "SETUP_COMPLETED" }` · Nhánh `200 OK (SetupResponse)`
-27. `shared/api.ts (apiFetch)` → `AccountSetupPage` — `Trả SetupResponse`
-28. `AccountSetupPage` → `shared/auth.ts` — `updateSessionUser({ username, displayName, avatarUrl }, null)`
-29. `AccountSetupPage` → `Chủ tài khoản (ACT-002)` — `Điều hướng sang / (SCR-M14-01)`
-30. `Server (/api/v1)` → `shared/api.ts (apiFetch)` — `400 ProblemDetail { code: "VALIDATION_FAILED", errors[] }` · Nhánh `400 VALIDATION_FAILED`
-31. `shared/api.ts (apiFetch)` → `AccountSetupPage` — `Ném ApiError (handled locally)`
-32. `AccountSetupPage` → `Chủ tài khoản (ACT-002)` — `Hiện lỗi dưới từng ô theo errors[].field, giữ nguyên giá trị đã nhập`
-33. `Server (/api/v1)` → `shared/api.ts (apiFetch)` — `409 ProblemDetail { code: "USERNAME_TAKEN" }` · Nhánh `409 USERNAME_TAKEN`
-34. `shared/api.ts (apiFetch)` → `AccountSetupPage` — `Ném ApiError (handled locally)`
-35. `AccountSetupPage` → `Chủ tài khoản (ACT-002)` — `Hiện lỗi dưới ô Username ("Username đã có người dùng")`
-36. `Server (/api/v1)` → `shared/api.ts (apiFetch)` — `413 ProblemDetail { code: "PAYLOAD_TOO_LARGE", maxBytes }` · Nhánh `413 PAYLOAD_TOO_LARGE`
-37. `shared/api.ts (apiFetch)` → `AccountSetupPage` — `Ném ApiError (handled locally)`
-38. `AccountSetupPage` → `Chủ tài khoản (ACT-002)` — `Hiện lỗi dưới AvatarUpload ("Ảnh tối đa 5 MB")`
-39. `Server (/api/v1)` → `shared/api.ts (apiFetch)` — `403 / 503 / 401 ProblemDetail` · Nhánh `403 ONBOARDING_REQUIRED / 503 MAINTENANCE / 401 UNAUTHENTICATED`
-40. `shared/api.ts (apiFetch)` → `AppGate` — `emitGlobal(ApiError)`
-41. `AppGate` → `Chủ tài khoản (ACT-002)` — `Chuyển /register/verify, MaintenancePage hoặc /login?next=/register/setup`
+1. **Mở màn hình thiết lập hồ sơ bước 3:** Chủ tài khoản đã có phiên (`ACT-002`) điều hướng vào `/register/setup` (`SCR-M01-03`) ngay sau khi xác minh email thành công ở bước 2.
+2. **Yêu cầu kiểm tra tiến độ tài khoản:** `AccountSetupPage` gọi hook `useMe()` của `user/api.ts` (`getMe()`) để đọc `verificationLevel` và thông tin tài khoản hiện hành từ máy chủ.
+3. **Ủy thác lớp gọi HTTP dùng chung:** `user/api.ts` gọi `apiFetch("/me", { method: "GET" })` qua `shared/api.ts` để gắn header Bearer JWT và xử lý lỗi chuẩn hóa.
+4. **Gửi yêu cầu đọc hồ sơ hiện tại:** `shared/api.ts` gửi `GET /api/v1/me` kèm `accessToken` sang máy chủ `/api/v1`.
+5. **Nhận `MeResponse` từ máy chủ:** Máy chủ trả `200 OK` gồm `verificationLevel`, `displayName`, `email`, `status`, `role`.
+6. **Chuyển `MeResponse` về trang bước 3:** `shared/api.ts` giải mã JSON và trả `MeResponse` cho `AccountSetupPage`.
+7. *(Nhánh `verificationLevel == NONE`)* Nếu tài khoản chưa xác minh email (`FR-M01-03.08`), `AccountSetupPage` chuyển hướng về `/register/verify`.
+8. *(Nhánh `verificationLevel == SETUP_COMPLETED`)* Nếu tài khoản đã hoàn tất bước 3 trước đó, `AccountSetupPage` chuyển hướng thẳng về trang chủ `/`.
+9. *(Nhánh `verificationLevel == EMAIL_VERIFIED`)* Đúng trạng thái bước 3; `AccountSetupPage` hiển thị biểu mẫu `SCR-M01-03` (`gradeLevel` mặc định `null`, `displayName` rỗng ở luồng email hoặc điền sẵn nếu có từ Google).
+10. *(Tùy chọn ảnh đại diện)* Chủ tài khoản chọn một tệp ảnh trên thành phần `AvatarUpload`.
+11. *(Tùy chọn ảnh đại diện)* `AvatarUpload` gọi `shared/api.ts#checkUpload(file, ["image"])` để kiểm nhanh MIME và dung lượng.
+12. *(Nhánh ảnh sai định dạng hoặc > 5 MB)* Nếu tệp là GIF/định dạng không hỗ trợ hoặc quá 5 MB, `checkUpload` trả `"FILE_TYPE_NOT_ALLOWED"` hoặc `"FILE_TOO_LARGE"`.
+13. *(Nhánh ảnh không hợp lệ)* `AvatarUpload` báo lỗi ngay dưới khung ảnh và không gắn tệp lỗi vào state.
+14. *(Nhánh ảnh hợp lệ)* Với tệp JPEG/PNG/WebP `≤ 5 MB`, `checkUpload` trả `null`.
+15. *(Nhánh ảnh hợp lệ)* `AvatarUpload` gọi `onChange(file)` lên `AccountSetupPage` để lưu `avatarFile` và dựng xem trước hình tròn.
+16. **Nhập dữ liệu hồ sơ và bấm Hoàn tất:** Chủ tài khoản nhập `username`, `displayName` và các trường tùy chọn (`bio`, `gradeLevel`) rồi bấm **Hoàn tất**.
+17. **Kiểm tra nhanh và đóng gói `FormData`:** `AccountSetupPage` kiểm sơ bộ phía client và tạo `FormData` chứa JSON part `data` cùng tệp tùy chọn `avatar`.
+18. **Gọi hàm nghiệp vụ hoàn tất bước 3:** `AccountSetupPage` gọi `user/api.ts#completeSetup(input, avatarFile)`.
+19. **Chuyển `FormData` sang lớp gọi HTTP:** `user/api.ts` gọi `apiFetch("/me/setup", { method: "PUT", body: formData })`.
+20. **Gửi request `multipart/form-data` lên máy chủ:** `shared/api.ts` gửi `PUT /api/v1/me/setup` kèm Bearer JWT tới `Server (/api/v1)`.
+21. *(Tùy chọn `401 TOKEN_EXPIRED`)* Nếu access token vừa hết hạn 1 giờ, máy chủ trả `401 ProblemDetail { code: "TOKEN_EXPIRED" }`.
+22. *(Tùy chọn `401 TOKEN_EXPIRED`)* `shared/api.ts` gọi `shared/auth.ts#refreshOnce()` dưới khóa `navigator.locks("ishare-refresh")` để làm mới phiên an toàn giữa các tab.
+23. *(Tùy chọn `401 TOKEN_EXPIRED`)* `shared/auth.ts` gửi `POST /api/v1/auth/refresh` kèm cookie HttpOnly `ISHARE_RT`.
+24. *(Tùy chọn `401 TOKEN_EXPIRED`)* Máy chủ xoay vòng phiên và trả `200 AuthResponse` cùng `Set-Cookie` mới.
+25. *(Tùy chọn `401 TOKEN_EXPIRED`)* `shared/api.ts` tự động gửi lại `PUT /api/v1/me/setup` với `accessToken` mới mà không làm mất dữ liệu biểu mẫu.
+26. *(Nhánh `200 OK`)* Máy chủ hoàn tất cập nhật `User` và `Profile`, trả `200 SetupResponse` với `verificationLevel: "SETUP_COMPLETED"`.
+27. *(Nhánh `200 OK`)* `shared/api.ts` giải mã và trả `SetupResponse` về `AccountSetupPage`.
+28. *(Nhánh `200 OK`)* `AccountSetupPage` gọi `shared/auth.ts#updateSessionUser({ username, displayName, avatarUrl }, null)` đồng bộ thông tin phiên và xóa `nextStep`.
+29. *(Nhánh `200 OK`)* `AccountSetupPage` điều hướng người dùng sang trang chủ `/` (`SCR-M14-01`).
+30. *(Nhánh `400 VALIDATION_FAILED`)* Nếu dữ liệu vi phạm kiểm tra máy chủ, máy chủ trả `400 ProblemDetail` kèm mảng `errors[]`.
+31. *(Nhánh `400 VALIDATION_FAILED`)* `shared/api.ts` ném `ApiError` về `AccountSetupPage` xử lý cục bộ.
+32. *(Nhánh `400 VALIDATION_FAILED`)* `AccountSetupPage` hiển thị lỗi cạnh đúng các trường trong `errors[]` và giữ nguyên giá trị đã nhập.
+33. *(Nhánh `409 USERNAME_TAKEN`)* Nếu `username` đã trùng không phân biệt hoa/thường (kể cả tài khoản `DELETED`), máy chủ trả `409 ProblemDetail { code: "USERNAME_TAKEN" }`.
+34. *(Nhánh `409 USERNAME_TAKEN`)* `shared/api.ts` ném `ApiError` về `AccountSetupPage`.
+35. *(Nhánh `409 USERNAME_TAKEN`)* `AccountSetupPage` hiển thị lỗi `"Username đã có người dùng"` dưới ô `Username`.
+36. *(Nhánh `413 PAYLOAD_TOO_LARGE`)* Nếu tệp ảnh vượt `5 MB`, máy chủ trả `413 ProblemDetail { code: "PAYLOAD_TOO_LARGE", maxBytes }`.
+37. *(Nhánh `413 PAYLOAD_TOO_LARGE`)* `shared/api.ts` ném `ApiError` về `AccountSetupPage`.
+38. *(Nhánh `413 PAYLOAD_TOO_LARGE`)* `AccountSetupPage` báo `"Ảnh tối đa 5 MB"` ngay dưới `AvatarUpload`.
+39. *(Nhánh lỗi toàn hệ thống `403`/`503`/`401`)* Khi chưa xác minh email (`ONBOARDING_REQUIRED`), hệ thống bảo trì (`MAINTENANCE`), hoặc hết phiên (`UNAUTHENTICATED`), máy chủ trả `ProblemDetail` tương ứng.
+40. *(Nhánh lỗi toàn hệ thống)* `shared/api.ts` phát `emitGlobal(ApiError)` sang `AppGate`.
+41. *(Nhánh lỗi toàn hệ thống)* `AppGate` điều hướng người dùng tới `/register/verify`, `MaintenancePage` hoặc `/login?next=/register/setup`.
 
-<!-- sequence-steps:end -->
+<!-- sequence-steps:authored:end -->
 
 ---
 
@@ -921,74 +921,64 @@ sequenceDiagram
 
 [![Sơ đồ tuần tự Server cho Bước 1 và Bước 2 Đăng ký email](diagrams/email-server-sequence.svg)](diagrams/email-server-sequence.svg)
 
-<!-- sequence-steps:start -->
+<!-- sequence-steps:authored:start -->
 
-**Các bước theo số trên sơ đồ**
+**Thuyết minh các bước theo số trên sơ đồ**
 
-1. `Client` → `RequestGateFilter` — `POST /api/v1/auth/register { email, password, policyVersionId }`
-   - Ngữ cảnh: `Luồng 1 - Bước 1 Đăng ký bằng email (POST /api/v1/auth/register)`
-2. `RequestGateFilter` → `Client` — `503 MAINTENANCE (no write)` · Nhánh `MAINTENANCE_MODE == ON (E6)`
-3. `RequestGateFilter` → `AuthController` — `register(RegisterRequest)` · Nhánh `Bảo trì tắt`
-4. `AuthController` → `AuthServiceImpl` — `register(RegisterCommand)`
-5. `AuthServiceImpl` → `AuthServiceImpl` — `Kiểm REGISTRATION_PAUSED, email, password 8-64 (không trim)`
-6. `AuthServiceImpl` → `PolicyServiceImpl` — `requireCurrentVersion(policyVersionId)`
-7. `PolicyServiceImpl` → `AuthServiceImpl` — `PolicyVersion`
-8. `AuthServiceImpl` → `UserRepository` — `existsByEmailIgnoreCase(email)`
-9. `UserRepository` → `AuthServiceImpl` — `boolean exists`
-10. `AuthServiceImpl` → `Client` — `403 REGISTRATION_PAUSED / 400 VALIDATION_FAILED / 409 EMAIL_TAKEN (no write)` · Nhánh `Bảo trì tắt` → `Vi phạm công tắc / validation / email trùng (E1-E5)`
-   - Ngữ cảnh: `Ném BusinessException -> ApiExceptionHandler ánh xạ ProblemDetail`
-11. `AuthServiceImpl` → `UserRepository` — `save(User.createEmailUser(email, hash, now))` · Nhánh `Bảo trì tắt` → `Hợp lệ`
-   - Ngữ cảnh: `Băm mật khẩu bằng PasswordEncoder ngoài TX, rồi mở TransactionTemplate`
-12. `UserRepository` → `AuthServiceImpl` — `User (ACTIVE, USER, NONE)`
-13. `AuthServiceImpl` → `PolicyConsentRepository` — `save(PolicyConsent.create(user, policyVersion, now))`
-14. `PolicyConsentRepository` → `AuthServiceImpl` — `PolicyConsent`
-15. `AuthServiceImpl` → `EmailVerificationServiceImpl` — `createLinkInTx(user, now)`
-16. `EmailVerificationServiceImpl` → `MagicLinkRepository` — `save(MagicLink.createVerification(user, sha256(rawToken), now))`
-17. `MagicLinkRepository` → `EmailVerificationServiceImpl` — `MagicLink (L1, isUsed=false)`
-18. `AuthServiceImpl` → `EmailVerificationServiceImpl` — `deliverVerificationEmail(email, rawToken) (sau commit)`
-   - Ngữ cảnh: `Commit giao dịch DB (rollback nếu đua tranh email UNIQUE -> 409 EMAIL_TAKEN)`
-19. `EmailVerificationServiceImpl` → `SmtpMailGateway` — `send(email, subject, verifyLink)`
-20. `SmtpMailGateway` → `EmailVerificationServiceImpl` — `Hoàn tất (hoặc bắt MailException -> verificationEmailSent=false)`
-21. `AuthServiceImpl` → `AuthController` — `RegisterResult`
-22. `AuthController` → `Client` — `201 Created RegisterResponse`
-23. `Client` → `AuthController` — `POST /api/v1/auth/register/resend { email }`
-   - Ngữ cảnh: `Luồng 2 - Gửi lại email xác minh (POST /api/v1/auth/register/resend)`
-24. `AuthController` → `EmailVerificationServiceImpl` — `resend(email)`
-25. `EmailVerificationServiceImpl` → `UserRepository` — `findByEmailIgnoreCase(email)`
-26. `UserRepository` → `EmailVerificationServiceImpl` — `Optional~User~ (managed entity)`
-27. `EmailVerificationServiceImpl` → `MagicLinkRepository` — `findTopByUserIdAndPurposeOrderBySentAtDescIdDesc(userId, EMAIL_VERIFICATION)` · Nhánh `Tài khoản ACTIVE và verificationLevel == NONE`
-   - Ngữ cảnh: `Mở TransactionTemplate (không bị chặn bởi REGISTRATION_PAUSED)`
-28. `MagicLinkRepository` → `EmailVerificationServiceImpl` — `Optional~MagicLink~ (L1)`
-29. `EmailVerificationServiceImpl` → `Client` — `429 RATE_LIMITED + Retry-After + retryAfterSeconds (no write)` · Nhánh `Tài khoản ACTIVE và verificationLevel == NONE` → `now - L1.sentAt < 60 giây (E44)`
-30. `EmailVerificationServiceImpl` → `MagicLinkRepository` — `invalidateUnusedByUserAndPurpose(userId, EMAIL_VERIFICATION)` · Nhánh `Tài khoản ACTIVE và verificationLevel == NONE` → `Đủ 60 giây (E42, E43)`
-31. `EmailVerificationServiceImpl` → `MagicLinkRepository` — `save(MagicLink.createVerification(user, sha256(rawToken2), now))`
-32. `MagicLinkRepository` → `EmailVerificationServiceImpl` — `MagicLink (L2)`
-33. `EmailVerificationServiceImpl` → `SmtpMailGateway` — `send(email, subject, verifyLink2) (sau commit)`
-   - Ngữ cảnh: `Commit giao dịch DB`
-34. `SmtpMailGateway` → `EmailVerificationServiceImpl` — `MailException` · Nhánh `Tài khoản ACTIVE và verificationLevel == NONE` → `Đủ 60 giây (E42, E43)` → `SMTP lỗi sau commit (GAP-SC-M01-008)`
-35. `EmailVerificationServiceImpl` → `Client` — `503 SERVICE_UNAVAILABLE (committed non-2xx)`
-36. `SmtpMailGateway` → `EmailVerificationServiceImpl` — `OK` · Nhánh `Tài khoản ACTIVE và verificationLevel == NONE` → `Đủ 60 giây (E42, E43)` → `SMTP thành công`
-37. `EmailVerificationServiceImpl` → `AuthController` — `ResendResult`
-38. `AuthController` → `Client` — `200 OK ResendVerificationResponse`
-39. `Client` → `AuthController` — `POST /api/v1/auth/verify-email { token, device }`
-   - Ngữ cảnh: `Luồng 3 - Xác minh magic link (POST /api/v1/auth/verify-email)`
-40. `AuthController` → `EmailVerificationServiceImpl` — `verify(rawToken, device)`
-41. `EmailVerificationServiceImpl` → `MagicLinkRepository` — `findByToken(tokenHash)`
-   - Ngữ cảnh: `Băm tokenHasher.hash(rawToken) và mở TransactionTemplate`
-42. `MagicLinkRepository` → `EmailVerificationServiceImpl` — `Optional~MagicLink~ (managed entity + User)`
-43. `EmailVerificationServiceImpl` → `MagicLinkRepository` — `findTopByUserIdAndPurposeOrderBySentAtDescIdDesc(userId, EMAIL_VERIFICATION)`
-44. `MagicLinkRepository` → `EmailVerificationServiceImpl` — `Optional~MagicLink~ (latestLink)`
-45. `EmailVerificationServiceImpl` → `Client` — `409 MAGIC_LINK_USED (reason="REPLACED", no write)` · Nhánh `Link bị link mới hơn thay thế (E9, E41)`
-46. `EmailVerificationServiceImpl` → `Client` — `409 MAGIC_LINK_USED (reason="USED", no write)` · Nhánh `Link đã dùng hoặc user != NONE (E10, E40)`
-47. `EmailVerificationServiceImpl` → `Client` — `409 MAGIC_LINK_EXPIRED (no write)` · Nhánh `Quá 1 giờ từ sentAt (E8, E39)`
-48. `EmailVerificationServiceImpl` → `EmailVerificationServiceImpl` — `link.markUsed() và user.markEmailVerified() (NONE -> EMAIL_VERIFIED)` · Nhánh `Link hợp lệ (M6, E38)`
-49. `EmailVerificationServiceImpl` → `SessionServiceImpl` — `open(user, device)`
-50. `SessionServiceImpl` → `EmailVerificationServiceImpl` — `IssuedSession (JWT 1h + rawRefreshToken 30d)`
-51. `EmailVerificationServiceImpl` → `AuthController` — `AuthSessionResult`
-   - Ngữ cảnh: `Commit TX (dirty-checking flush MagicLink & User + INSERT LoginSession), xóa cache AccountGate`
-52. `AuthController` → `Client` — `200 OK AuthResponse (nextStep="SETUP") + Set-Cookie ISHARE_RT`
+1. **Tiếp nhận yêu cầu tạo tài khoản email (Luồng 1):** `Client` gửi `POST /api/v1/auth/register` kèm `{ email, password, policyVersionId }` tới bộ lọc bảo mật `RequestGateFilter`.
+2. *(Nhánh `MAINTENANCE_MODE == ON` — `E6`)* Khi chế độ bảo trì đang bật (`FR-M01-01.12`), `RequestGateFilter` chặn ngay trước controller và trả `503 MAINTENANCE` (không ghi bất kỳ dữ liệu nào vào DB).
+3. *(Nhánh bảo trì tắt)* `RequestGateFilter` chuyển request tới `AuthController.register(RegisterRequest)`.
+4. **Ủy thác xử lý đăng ký cho tầng dịch vụ:** `AuthController` chuẩn hóa `email` (trim + lowercase), **giữ nguyên khoảng trắng của `password`**, tạo `RegisterCommand` và gọi `AuthServiceImpl.register(RegisterCommand)`.
+5. **Kiểm tra công tắc tạm dừng và định dạng đầu vào:** Ngoài giao dịch DB, `AuthServiceImpl` kiểm tra `REGISTRATION_PAUSED`, định dạng email và độ dài mật khẩu `8–64` ký tự (không cắt khoảng trắng theo `FR-M01-01.11`).
+6. **Xác minh phiên bản chính sách được đồng ý:** `AuthServiceImpl` gọi `PolicyServiceImpl.requireCurrentVersion(policyVersionId)` để đảm bảo `policyVersionId` khớp đúng phiên bản chính sách hiện hành mới nhất (`FR-M01-01.14`).
+7. **Nhận thực thể `PolicyVersion` hiện hành:** `PolicyServiceImpl` trả về `PolicyVersion` hợp lệ để gắn vào bản ghi `PolicyConsent`.
+8. **Kiểm tra trùng email:** `AuthServiceImpl` gọi `UserRepository.existsByEmailIgnoreCase(email)` để phát hiện sớm email đã có tài khoản.
+9. **Nhận kết quả kiểm tra email:** `UserRepository` trả `boolean exists` về `AuthServiceImpl`.
+10. *(Nhánh vi phạm công tắc / validation / email trùng — `E1–E5`)* `AuthServiceImpl` ném `BusinessException` và để `@RestControllerAdvice` (`ApiExceptionHandler`) ánh xạ thành `403 REGISTRATION_PAUSED`, `400 VALIDATION_FAILED` hoặc `409 EMAIL_TAKEN` về `Client` (no-write rejection).
+11. *(Nhánh hợp lệ — bắt đầu lưu nguyên tử)* Sau khi băm mật khẩu bằng `PasswordEncoder` **ngoài TX DB** (tránh giữ kết nối DB lúc BCrypt chạy), `AuthServiceImpl` mở `TransactionTemplate` và gọi `UserRepository.save(User.createEmailUser(email, hash, now))`.
+12. **Nhận thực thể `User` đã lưu:** `UserRepository` trả `User` mới ở trạng thái `ACTIVE`, vai trò `USER`, mức xác minh `NONE` (`isRoot = false`, `totalPoints = 0`).
+13. **Lưu bằng chứng đồng ý chính sách:** Trong cùng giao dịch, `AuthServiceImpl` gọi `PolicyConsentRepository.save(PolicyConsent.create(user, policyVersion, now))` để ghi bảng `policy_consents`.
+14. **Xác nhận lưu `PolicyConsent`:** `PolicyConsentRepository` trả về `PolicyConsent` đã persist.
+15. **Khởi tạo magic link xác minh trong cùng giao dịch:** `AuthServiceImpl` gọi `EmailVerificationServiceImpl.createLinkInTx(user, now)` để sinh token ngẫu nhiên 32 byte (`TokenHasher.newOpaqueToken`) và băm SHA-256 trước khi lưu.
+16. **Lưu thực thể `MagicLink`:** `EmailVerificationServiceImpl` gọi `MagicLinkRepository.save(MagicLink.createVerification(user, sha256(rawToken), now))` với `purpose = EMAIL_VERIFICATION` và `isUsed = false`.
+17. **Xác nhận lưu `MagicLink` đầu tiên (`L1`):** `MagicLinkRepository` trả `MagicLink (L1)` về `EmailVerificationServiceImpl`; kết thúc khối `TransactionTemplate` và commit nguyên tử 3 bảng `users`, `policy_consents`, `magic_links` (nếu hai request cùng email đua tranh `UNIQUE`, Spring rollback sạch cả 3 bảng và trả `409 EMAIL_TAKEN`).
+18. **Gửi email xác minh sau commit:** Khi dữ liệu đã chắc chắn commit vào PostgreSQL (theo `ARCH-001` §5.5), `AuthServiceImpl` gọi `EmailVerificationServiceImpl.deliverVerificationEmail(email, rawToken)`.
+19. **Phát email trực tiếp qua SMTP:** `EmailVerificationServiceImpl` dựng đường dẫn `${frontendBaseUrl}/verify-email?token=${rawToken}` và gọi `SmtpMailGateway.send(email, subject, verifyLink)` (không qua hàng đợi M07 để email đến tức thời).
+20. **Nhận kết quả gửi SMTP:** `SmtpMailGateway` hoàn tất gửi thư (hoặc nếu gặp `MailException` theo `GAP-SC-M01-008`, service ghi log cảnh báo và đặt `verificationEmailSent = false` để người dùng vẫn sang màn hình chờ bấm gửi lại).
+21. **Trả kết quả đăng ký về controller:** `AuthServiceImpl` đóng gói `RegisterResult` trả về `AuthController`.
+22. **Phản hồi `201 Created`:** `AuthController` trả `201 Created RegisterResponse` (gồm `email`, `verificationSentAt`, `resendCooldownSeconds = 60`, `verificationEmailSent`) về `Client`.
+23. **Tiếp nhận yêu cầu gửi lại email xác minh (Luồng 2):** `Client` gửi `POST /api/v1/auth/register/resend { email }` tới `AuthController`.
+24. **Ủy thác xử lý gửi lại:** `AuthController` chuẩn hóa email và gọi `EmailVerificationServiceImpl.resend(email)` (không bị chặn bởi `REGISTRATION_PAUSED` theo `FR-M01-01.09`).
+25. **Đọc tài khoản theo email:** `EmailVerificationServiceImpl` gọi `UserRepository.findByEmailIgnoreCase(email)` để tìm tài khoản cần phát link mới.
+26. **Nhận kết quả tìm tài khoản:** `UserRepository` trả `Optional<User>` (managed entity; nếu không tồn tại hoặc không phải `ACTIVE/NONE`, service trả `200` im lặng chống lộ email).
+27. *(Tùy chọn khi tài khoản `ACTIVE` và `verificationLevel == NONE`)* Mở `TransactionTemplate`, `EmailVerificationServiceImpl` gọi `MagicLinkRepository.findTopByUserIdAndPurposeOrderBySentAtDescIdDesc(userId, EMAIL_VERIFICATION)` để lấy liên kết gần nhất `L1` làm mốc tính giới hạn 60 giây.
+28. **Nhận magic link gần nhất (`L1`):** `MagicLinkRepository` trả `Optional<MagicLink> (L1)` chứa dấu thời gian `sentAt`.
+29. *(Nhánh chưa đủ 60 giây — `E44`)* Nếu `now - L1.sentAt < 60 giây`, `EmailVerificationServiceImpl` tính `retryAfterSeconds` và ném `BusinessException(RATE_LIMITED)` → `ApiExceptionHandler` trả `429 RATE_LIMITED` kèm header `Retry-After` mà không ghi DB, giữ nguyên hiệu lực của `L1`.
+30. *(Nhánh đủ 60 giây — `E42`, `E43`)* `EmailVerificationServiceImpl` gọi `MagicLinkRepository.invalidateUnusedByUserAndPurpose(userId, EMAIL_VERIFICATION)` đánh dấu `is_used = true` cho các link chưa dùng trước đó nhằm vô hiệu hoàn toàn `L1`.
+31. **Lưu magic link mới (`L2`):** Trong cùng giao dịch, `EmailVerificationServiceImpl` tạo token ngẫu nhiên mới, băm SHA-256 và gọi `MagicLinkRepository.save(MagicLink.createVerification(user, sha256(rawToken2), now))`.
+32. **Xác nhận lưu `L2` và commit TX:** `MagicLinkRepository` trả `MagicLink (L2)` và `TransactionTemplate` commit nguyên tử việc vô hiệu `L1` + chèn `L2`.
+33. **Gửi email chứa link `L2` sau commit:** Sau khi commit DB, `EmailVerificationServiceImpl` gọi `SmtpMailGateway.send(email, subject, verifyLink2)`.
+34. *(Nhánh SMTP lỗi sau commit — `GAP-SC-M01-008`)* `SmtpMailGateway` ném `MailException` do lỗi hạ tầng gửi thư.
+35. *(Nhánh SMTP lỗi sau commit)* `EmailVerificationServiceImpl` ném `BusinessException(SERVICE_UNAVAILABLE)` → `Client` nhận `503 SERVICE_UNAVAILABLE` (ca **committed non-2xx**: DB đã lưu `L2` và vô hiệu `L1`, không giả vờ rollback).
+36. *(Nhánh SMTP thành công)* `SmtpMailGateway` xác nhận gửi thư thành công (`OK`).
+37. *(Nhánh SMTP thành công)* `EmailVerificationServiceImpl` trả `ResendResult(sentAt, 60)` về `AuthController`.
+38. *(Nhánh SMTP thành công)* `AuthController` trả `200 OK ResendVerificationResponse` về `Client`.
+39. **Tiếp nhận yêu cầu xác minh magic link (Luồng 3):** `Client` gửi `POST /api/v1/auth/verify-email { token, device }` tới `AuthController`.
+40. **Ủy thác xác minh token:** `AuthController` gọi `EmailVerificationServiceImpl.verify(rawToken, device)`.
+41. **Tra cứu `MagicLink` theo bản băm SHA-256:** `EmailVerificationServiceImpl` băm `tokenHasher.hash(rawToken)`, mở `TransactionTemplate` và gọi `MagicLinkRepository.findByToken(tokenHash)`.
+42. **Nhận thực thể `MagicLink` kèm `User`:** `MagicLinkRepository` trả `Optional<MagicLink>` ở trạng thái managed cùng quan hệ `User` trong persistence context.
+43. **Tra cứu liên kết mới nhất của tài khoản:** `EmailVerificationServiceImpl` gọi `MagicLinkRepository.findTopByUserIdAndPurposeOrderBySentAtDescIdDesc(userId, EMAIL_VERIFICATION)` để phân biệt liên kết đã bị thay thế (`REPLACED`) với liên kết đã dùng (`USED`).
+44. **Nhận `latestLink`:** `MagicLinkRepository` trả `Optional<MagicLink> (latestLink)` về `EmailVerificationServiceImpl`.
+45. *(Nhánh link bị link mới hơn thay thế — `E9`, `E41`)* Nếu `latestLink.id != link.id`, service ném lỗi `409 MAGIC_LINK_USED` kèm `reason = "REPLACED"` về `Client` (no-write).
+46. *(Nhánh link đã dùng hoặc tài khoản không còn `NONE` — `E10`, `E40`)* Nếu `link.isUsed == true` hoặc `user.verificationLevel != NONE`, service ném lỗi `409 MAGIC_LINK_USED` kèm `reason = "USED"` về `Client` (giữ nguyên trạng thái tài khoản, không hạ về `NONE`).
+47. *(Nhánh link quá 1 giờ — `E8`, `E39`)* Nếu `now.isAfter(link.sentAt + 1h)`, service ném lỗi `409 MAGIC_LINK_EXPIRED` về `Client` (no-write).
+48. *(Nhánh link hợp lệ — `M6`, `E38`)* `EmailVerificationServiceImpl` gọi hai hàm miền `link.markUsed()` (`isUsed = true`) và `user.markEmailVerified()` (chuyển `verificationLevel` từ `NONE → EMAIL_VERIFIED`) trên các thực thể managed.
+49. **Mở phiên đăng nhập ngay trong cùng giao dịch:** `EmailVerificationServiceImpl` gọi `SessionServiceImpl.open(user, device)` để tạo `LoginSession` (`refreshToken` băm SHA-256, hạn 30 ngày) và phát JWT HS256 hạn 1 giờ (`GAP-SC-M01-002` / `ARCH-001` §8.1).
+50. **Nhận cặp token phiên mới:** `SessionServiceImpl` trả `IssuedSession` (gồm `accessToken` và `rawRefreshToken`) về `EmailVerificationServiceImpl`.
+51. **Commit nguyên tử và xóa cache cổng chặn:** `TransactionTemplate` commit đồng thời `UPDATE magic_links`, `UPDATE users` (qua Hibernate dirty-checking) và `INSERT login_sessions`; ngay sau commit, service gọi `AccountGate.evict(user.id)` và trả `AuthSessionResult` về `AuthController`.
+52. **Gắn cookie refresh và phản hồi `200 OK`:** `AuthController` đặt header `Set-Cookie: ISHARE_RT` (HttpOnly, Secure, SameSite=Strict, `Path=/api/v1/auth`) qua `RefreshCookies` và trả `200 OK AuthResponse (nextStep = "SETUP")` về `Client`.
 
-<!-- sequence-steps:end -->
+<!-- sequence-steps:authored:end -->
 
 #### Bước 3 — `PUT /api/v1/me/setup` dùng chung
 
@@ -996,42 +986,37 @@ Sơ đồ tuần tự Server cho bước 3 được tái sử dụng trực ti�
 
 [![Sơ đồ tuần tự Server dùng chung cho bước 3 Thiết lập tài khoản](../M01_common/diagrams/setup-server-sequence.svg)](../M01_common/diagrams/setup-server-sequence.svg)
 
-<!-- sequence-steps:start -->
+<!-- sequence-steps:authored:start -->
 
-**Các bước theo số trên sơ đồ**
+**Thuyết minh các bước theo số trên sơ đồ**
 
-1. `Client (AccountSetupPage)` → `RequestGateFilter` — `PUT /api/v1/me/setup (Bearer JWT, multipart data + avatar?)`
-2. `RequestGateFilter` → `AccountGateImpl` — `check(userId, sessionId, "/api/v1/me/setup")`
-3. `AccountGateImpl` → `RequestGateFilter` — `GateResult (MAINTENANCE / SESSION_REVOKED / BANNED)` · Nhánh `Bảo trì (non-ADMIN) / phiên thu hồi / BANNED`
-4. `RequestGateFilter` → `Client (AccountSetupPage)` — `503 MAINTENANCE / 401 UNAUTHENTICATED / 403 ACCOUNT_BANNED (no write)`
-5. `AccountGateImpl` → `RequestGateFilter` — `GateResult(ONBOARDING_REQUIRED hoặc ALLOW, currentRole)` · Nhánh `Cho phép đi vào endpoint allowlist`
-6. `RequestGateFilter` → `MeController` — `Chuyển request tới MeController.completeSetup(req, avatar)`
-7. `MeController` → `AccountServiceImpl` — `completeSetup(userId, SetupCommand, avatar)`
-8. `AccountServiceImpl` → `UserRepository` — `existsByUsernameLower(username.toLowerCase())`
-   - Ngữ cảnh: `Kiểm định danh ngoài giao dịch DB (username, displayName, bio grapheme, gradeLevel)`
-9. `UserRepository` → `AccountServiceImpl` — `boolean exists`
-10. `AccountServiceImpl` → `Client (AccountSetupPage)` — `400 VALIDATION_FAILED (errors[]) hoặc 409 USERNAME_TAKEN (no write)` · Nhánh `Cho phép đi vào endpoint allowlist` → `Dữ liệu sai định dạng hoặc username đã tồn tại`
-   - Ngữ cảnh: `Service ném BusinessException, ApiExceptionHandler ánh xạ RFC 9457`
-11. `AccountServiceImpl` → `CloudinaryFileStorage` — `store(avatar, UploadPolicy.AVATAR, "avatars")` · Nhánh `Cho phép đi vào endpoint allowlist` → `Dữ liệu hợp lệ` → `Có tệp avatar`
-12. `CloudinaryFileStorage` → `Client (AccountSetupPage)` — `400 VALIDATION_FAILED / 413 PAYLOAD_TOO_LARGE (no write)` · Nhánh `Cho phép đi vào endpoint allowlist` → `Dữ liệu hợp lệ` → `Có tệp avatar` → `Sai loại (kể cả GIF) hoặc > 5 MB`
-13. `CloudinaryFileStorage` → `AccountServiceImpl` — `StoredFile(url, publicId)` · Nhánh `Cho phép đi vào endpoint allowlist` → `Dữ liệu hợp lệ` → `Có tệp avatar` → `Upload thành công`
-14. `AccountServiceImpl` → `UserRepository` — `findById(userId)` · Nhánh `Cho phép đi vào endpoint allowlist` → `Dữ liệu hợp lệ`
-   - Ngữ cảnh: `Mở giao dịch DB qua TransactionTemplate`
-15. `UserRepository` → `AccountServiceImpl` — `Optional~User~ (managed entity, ORM hydration ngầm)`
-16. `AccountServiceImpl` → `CloudinaryFileStorage` — `delete(storedFile.publicId)` · Nhánh `Cho phép đi vào endpoint allowlist` → `Dữ liệu hợp lệ` → `status != ACTIVE hoặc verificationLevel == NONE` → `Đã upload avatar trước đó`
-17. `AccountServiceImpl` → `Client (AccountSetupPage)` — `403 ONBOARDING_REQUIRED (step="VERIFY_EMAIL") hoặc 403 FORBIDDEN (rollback)` · Nhánh `Cho phép đi vào endpoint allowlist` → `Dữ liệu hợp lệ` → `status != ACTIVE hoặc verificationLevel == NONE`
-18. `AccountServiceImpl` → `User` — `completeSetup(username, trimmedDisplayName)` · Nhánh `Cho phép đi vào endpoint allowlist` → `Dữ liệu hợp lệ` → `ACTIVE và EMAIL_VERIFIED`
-19. `AccountServiceImpl` → `ProfileRepository` — `save(Profile.create(user, avatarUrl, normalizedBio, gradeLevel))`
-   - Ngữ cảnh: `Đặt username (giữ hoa/thường), displayName, verificationLevel = SETUP_COMPLETED`
-20. `ProfileRepository` → `AccountServiceImpl` — `Profile đã lưu`
-21. `AccountServiceImpl` → `CloudinaryFileStorage` — `delete(storedFile.publicId)` · Nhánh `Cho phép đi vào endpoint allowlist` → `Dữ liệu hợp lệ` → `ACTIVE và EMAIL_VERIFIED` → `Vi phạm duy nhất lower(username) do đua tranh đồng thời` → `Đã upload avatar trước đó`
-   - Ngữ cảnh: `DataIntegrityViolationException -> rollback toàn bộ TX`
-22. `AccountServiceImpl` → `Client (AccountSetupPage)` — `409 USERNAME_TAKEN (ApiExceptionHandler)` · Nhánh `Cho phép đi vào endpoint allowlist` → `Dữ liệu hợp lệ` → `ACTIVE và EMAIL_VERIFIED` → `Vi phạm duy nhất lower(username) do đua tranh đồng thời`
-23. `AccountServiceImpl` → `AccountGateImpl` — `evict(userId)` · Nhánh `Cho phép đi vào endpoint allowlist` → `Dữ liệu hợp lệ` → `ACTIVE và EMAIL_VERIFIED` → `Commit giao dịch thành công (dirty-checking flush User + INSERT Profile)`
-24. `AccountServiceImpl` → `MeController` — `SetupResult`
-25. `MeController` → `Client (AccountSetupPage)` — `200 OK SetupResponse`
+1. **Tiếp nhận yêu cầu thiết lập bước 3:** `Client (AccountSetupPage)` gửi `PUT /api/v1/me/setup` kèm Bearer JWT và thân `multipart/form-data` (phần JSON `data` + tệp `avatar` tùy chọn) tới `RequestGateFilter`.
+2. **Kiểm tra cổng bảo mật theo phiên và CSDL:** `RequestGateFilter` gọi `AccountGateImpl.check(userId, sessionId, "/api/v1/me/setup")` để kiểm tra công tắc `MAINTENANCE_MODE`, phiên `sid`, vai trò DB hiện hành và trạng thái tài khoản.
+3. *(Nhánh bị chặn tại cổng)* Nếu hệ thống đang bảo trì (tài khoản khác `ADMIN`), phiên `sid` đã bị thu hồi/hết hạn, hoặc tài khoản đang `BANNED`, `AccountGateImpl` trả `GateResult` từ chối tương ứng.
+4. *(Nhánh bị chặn tại cổng)* `RequestGateFilter` dừng request trước controller và ghi `503 MAINTENANCE`, `401 UNAUTHENTICATED` hoặc `403 ACCOUNT_BANNED` về `Client` (no-write).
+5. *(Nhánh hợp lệ đi vào allowlist)* Vì `PUT /api/v1/me/setup` thuộc allowlist của bước onboarding, `AccountGateImpl` trả `GateResult(ONBOARDING_REQUIRED hoặc ALLOW, currentRole)` về cho bộ lọc.
+6. **Chuyển tiếp request tới controller:** `RequestGateFilter` cập nhật `authorities` theo vai trò DB hiện tại và chuyển request vào `MeController.completeSetup(req, avatar)`.
+7. **Ủy thác tầng dịch vụ:** `MeController` lấy `userId` từ `CurrentUser.require()`, dựng `SetupCommand` và gọi `AccountServiceImpl.completeSetup(userId, SetupCommand, avatar)`.
+8. **Kiểm tra dữ liệu và kiểm trùng `username` ngoài giao dịch DB:** `AccountServiceImpl` kiểm tra toàn bộ ràng buộc trường (`username`, `displayName`, `bio` grapheme ≤ 155, `gradeLevel`) rồi gọi `UserRepository.existsByUsernameLower(username.toLowerCase())` kiểm trùng không phân biệt hoa/thường (kể cả tài khoản `DELETED`).
+9. **Nhận kết quả kiểm tra `username`:** `UserRepository` trả `boolean exists` về `AccountServiceImpl`.
+10. *(Nhánh dữ liệu sai hoặc trùng `username`)* `AccountServiceImpl` ném `BusinessException(VALIDATION_FAILED)` hoặc `BusinessException(USERNAME_TAKEN)`; `ApiExceptionHandler` ánh xạ thành `400 VALIDATION_FAILED (errors[])` hoặc `409 USERNAME_TAKEN` về `Client` (no-write).
+11. *(Nhánh hợp lệ — tùy chọn có tệp `avatar`)* Vẫn ngoài giao dịch DB, `AccountServiceImpl` gọi `CloudinaryFileStorage.store(avatar, UploadPolicy.AVATAR, "avatars")` để kiểm định dạng/magic bytes, giới hạn 5 MB và tải ảnh lên Cloudinary.
+12. *(Nhánh ảnh sai định dạng hoặc quá 5 MB)* Nếu tệp sai loại (kể cả GIF) hoặc vượt `5 MB`, lỗi từ `CloudinaryFileStorage` được ánh xạ thành `400 VALIDATION_FAILED` hoặc `413 PAYLOAD_TOO_LARGE` mà không mở TX DB.
+13. *(Nhánh tải ảnh thành công)* `CloudinaryFileStorage` trả về `StoredFile(url, publicId)` dùng cho bước lưu `Profile` và dự phòng xóa bù nếu TX DB sau đó rollback.
+14. **Mở giao dịch DB và đọc `User`:** `AccountServiceImpl` mở `TransactionTemplate` và gọi `UserRepository.findById(userId)`.
+15. **Nhận thực thể `User` managed:** `UserRepository` trả về `Optional<User>` đã được Hibernate ORM hydrate ngầm.
+16. *(Nhánh sai điều kiện trạng thái — tùy chọn dọn ảnh)* Nếu `status != ACTIVE` hoặc `verificationLevel == NONE` và đã tải ảnh trước đó, `AccountServiceImpl` gọi bù `CloudinaryFileStorage.delete(storedFile.publicId)`.
+17. *(Nhánh sai điều kiện trạng thái)* Giao dịch rollback không ghi DB; `ApiExceptionHandler` trả `403 ONBOARDING_REQUIRED (step="VERIFY_EMAIL")` hoặc `403 FORBIDDEN` về `Client`.
+18. *(Nhánh hợp lệ `ACTIVE` và `EMAIL_VERIFIED`)* `AccountServiceImpl` gọi hàm miền `User.completeSetup(username, trimmedDisplayName)` để gán `username` (giữ hoa/thường), `displayName` đã trim và nâng `verificationLevel = SETUP_COMPLETED`.
+19. **Tạo và lưu thực thể `Profile`:** Trong cùng giao dịch, `AccountServiceImpl` tạo `Profile.create(user, avatarUrl, normalizedBio, gradeLevel)` và gọi `ProfileRepository.save(...)`.
+20. **Xác nhận lưu `Profile`:** `ProfileRepository` trả về bản ghi `Profile` đã được persist.
+21. *(Nhánh đua tranh `lower(username)` — tùy chọn dọn ảnh)* Nếu hai request song song đụng chỉ mục duy nhất `uq_users_username_lower` ném `DataIntegrityViolationException`, Spring rollback toàn bộ TX và `AccountServiceImpl` gọi `CloudinaryFileStorage.delete(storedFile.publicId)` để xóa ảnh mồ côi.
+22. *(Nhánh đua tranh `lower(username)`)* `AccountServiceImpl` ném `BusinessException(USERNAME_TAKEN)` để `ApiExceptionHandler` trả `409 USERNAME_TAKEN` về `Client`.
+23. *(Nhánh commit thành công)* Hibernate dirty-checking tự động flush `UPDATE users` cùng `INSERT profiles` khi commit TX; ngay sau commit, `AccountServiceImpl` gọi `AccountGateImpl.evict(userId)` để làm mới cache cổng chặn.
+24. **Trả kết quả dịch vụ:** `AccountServiceImpl` trả bản ghi `SetupResult` (tách khỏi JPA entity) về `MeController`.
+25. **Phản hồi `200 OK`:** `MeController` ánh xạ sang `SetupResponse` và trả `200 OK` về `Client (AccountSetupPage)`.
 
-<!-- sequence-steps:end -->
+<!-- sequence-steps:authored:end -->
 
 ---
 

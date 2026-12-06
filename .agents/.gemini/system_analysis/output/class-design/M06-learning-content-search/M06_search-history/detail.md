@@ -197,40 +197,36 @@ sequenceDiagram
 ```
 ![Biểu đồ tuần tự phía Client cho biến thể M06-04 Lịch sử tìm kiếm cục bộ](diagrams/m06-04-client-sequence.svg)
 
-<!-- sequence-steps:start -->
+<!-- sequence-steps:authored:start -->
 
-**Các bước theo số trên sơ đồ**
+**Thuyết minh các bước theo số trên sơ đồ**
 
-1. `Người dùng (Guest/User)` → `SearchBox (SCR-M06-01)` — `Focus vào SearchField khi ô trống`
-   - Ngữ cảnh: `100% phía Client, không có lời gọi API ghi hay đọc lịch sử máy chủ`
-2. `SearchBox (SCR-M06-01)` → `SearchHistoryStore` — `read()`
-3. `SearchHistoryStore` → `WindowLocalStorage` — `getItem("ishare.search.history.v1")`
-4. `WindowLocalStorage` → `SearchHistoryStore` — `JSON array (mới nhất ở vị trí 0)` · Nhánh `Có 1..10 mục hợp lệ`
-5. `SearchHistoryStore` → `SearchBox (SCR-M06-01)` — `historyItems (1..10 phần tử)`
-6. `SearchBox (SCR-M06-01)` → `SearchBox (SCR-M06-01)` — `Mở Combobox ("Tìm kiếm gần đây trên thiết bị này" + "Xóa toàn bộ")`
-7. `Người dùng (Guest/User)` → `SearchBox (SCR-M06-01)` — `Bấm hoặc nhấn Enter trên mục q` · Nhánh `Có 1..10 mục hợp lệ` → `Người dùng chọn một mục lịch sử q`
-8. `SearchBox (SCR-M06-01)` → `SearchHistoryStore` — `record(q) (trim, xóa trùng, chèn đầu, cắt còn 10)`
-9. `SearchHistoryStore` → `WindowLocalStorage` — `setItem("ishare.search.history.v1", JSON)`
-10. `SearchHistoryStore` → `SearchBox (SCR-M06-01)` — `Danh sách mới đã cập nhật`
-   - Ngữ cảnh: `Nếu StorageError thì giữ memoryFallback, không chặn tìm kiếm`
-11. `SearchBox (SCR-M06-01)` → `React Router` — `navigate("/search?q=" + encodeURIComponent(q))`
-   - Ngữ cảnh: `Bàn giao sang M06_query-search để gọi API tìm bài viết`
-12. `Người dùng (Guest/User)` → `SearchBox (SCR-M06-01)` — `Bấm nút "Xóa toàn bộ"` · Nhánh `Có 1..10 mục hợp lệ` → `Người dùng bấm "Xóa toàn bộ"`
-13. `SearchBox (SCR-M06-01)` → `SearchHistoryStore` — `clear()`
-14. `SearchHistoryStore` → `WindowLocalStorage` — `removeItem("ishare.search.history.v1")`
-15. `SearchHistoryStore` → `SearchBox (SCR-M06-01)` — `[]`
-16. `SearchBox (SCR-M06-01)` → `SearchBox (SCR-M06-01)` — `Đóng popover tức thì (không gọi API)`
-17. `WindowLocalStorage` → `SearchHistoryStore` — `null` · Nhánh `Danh sách rỗng (0 mục) hoặc dữ liệu JSON hỏng đã tự dọn`
-18. `SearchHistoryStore` → `SearchBox (SCR-M06-01)` — `[]`
-19. `SearchBox (SCR-M06-01)` → `SearchBox (SCR-M06-01)` — `Giữ popover lịch sử đóng`
-20. `Người dùng (Guest/User)` → `AuthSession (shared/auth.ts)` — `logout()` · Nhánh `Người dùng đã đăng nhập bấm Đăng xuất (AUT-M06-002)`
-21. `AuthSession (shared/auth.ts)` → `SearchHistoryStore` — `clear() (trong khối finally để luôn xóa lịch sử cục bộ)`
-   - Ngữ cảnh: `Gọi POST /api/v1/auth/logout (M01) thu hồi phiên`
-22. `SearchHistoryStore` → `WindowLocalStorage` — `removeItem("ishare.search.history.v1")`
-23. `AuthSession (shared/auth.ts)` → `BroadcastChannel (ishare-auth)` — `postMessage("logout")`
-24. `BroadcastChannel (ishare-auth)` → `SearchBox (SCR-M06-01)` — `Thông báo các tab khác đặt historyItems = []`
+1. **Focus vào ô tìm kiếm đang trống:** Người dùng (Guest hoặc người đã đăng nhập) đặt con trỏ vào `SearchField` trên `SearchBox` (`SCR-M06-01`) khi ô nhập đang rỗng; toàn bộ thao tác lịch sử diễn ra 100% phía Client và không gọi API máy chủ.
+2. **Đọc danh sách lịch sử từ bộ quản lý cục bộ:** `SearchBox` gọi `SearchHistoryStore.read()` để nạp danh sách từ khóa gần đây lưu trên trình duyệt hiện tại.
+3. **Truy xuất chuỗi JSON từ `localStorage`:** `SearchHistoryStore` gọi `WindowLocalStorage.getItem("ishare.search.history.v1")` để đọc dữ liệu bền vững cục bộ.
+4. **Nhánh có 1..10 mục hợp lệ — Nhận mảng JSON đã lưu:** `WindowLocalStorage` trả về chuỗi JSON array gồm 1..10 từ khóa đã được sắp theo thứ tự mới nhất ở vị trí đầu (`index 0`).
+5. **Trả danh sách lịch sử về `SearchBox`:** `SearchHistoryStore` kiểm tra hợp lệ qua `parseSafe` và trả mảng `historyItems` (1..10 phần tử) về `SearchBox`.
+6. **Mở popover lịch sử cục bộ (`SCR-M06-01--empty`):** `SearchBox` mở `Combobox` hiển thị tiêu đề `"Tìm kiếm gần đây trên thiết bị này"`, tối đa 10 chuỗi tìm kiếm và nút `"Xóa toàn bộ"` (không có nút xóa từng dòng lẻ).
+7. **Nhánh người dùng chọn một mục lịch sử `q`:** Người dùng bấm chuột hoặc nhấn `Enter` vào một mục `q` trong danh sách lịch sử của `SearchBox`.
+8. **Đẩy mục vừa chọn lên đầu danh sách (`AUT-M06-001`):** `SearchBox` gọi `SearchHistoryStore.record(q)` để `trim()`, loại bản sao trùng chính xác, chèn `q` vào vị trí 0 và cắt tối đa 10 phần tử trước khi điều hướng.
+9. **Ghi đè mảng lịch sử mới vào `localStorage`:** `SearchHistoryStore` tuần tự hóa mảng mới thành JSON và gọi `WindowLocalStorage.setItem("ishare.search.history.v1", JSON)` (nếu trình duyệt ném `SecurityError` hoặc `QuotaExceededError`, store bắt lỗi an toàn và giữ trong `memoryFallback` để không chặn việc tìm kiếm).
+10. **Cập nhật state danh sách mới về `SearchBox`:** `SearchHistoryStore` trả mảng `historyItems` vừa cập nhật về `SearchBox` và thông báo cho các listener đăng ký.
+11. **Điều hướng sang trang kết quả tìm kiếm (`M06_query-search`):** `SearchBox` đóng popover và gọi `React Router.navigate("/search?q=" + encodeURIComponent(q))` để bàn giao sang luồng tìm bài viết (kể cả trang đích sau đó gặp `429` hay 0 kết quả thì mục `q` vẫn đã được đẩy lên đầu).
+12. **Nhánh người dùng bấm `"Xóa toàn bộ"` (`SC-M06-006`):** Người dùng bấm nút `"Xóa toàn bộ"` ở góc trên popover lịch sử trên `SearchBox`.
+13. **Kích hoạt lệnh xóa sạch cục bộ:** `SearchBox` gọi `SearchHistoryStore.clear()` ngay lập tức mà không mở hộp thoại xác nhận và không gọi API máy chủ.
+14. **Xóa khóa lưu trữ khỏi `localStorage`:** `SearchHistoryStore` gọi `WindowLocalStorage.removeItem("ishare.search.history.v1")` đồng thời làm rỗng `memoryFallback`.
+15. **Trả danh sách rỗng về `SearchBox`:** `SearchHistoryStore` trả `[]` để cập nhật state `historyItems` trên giao diện.
+16. **Đóng popover lịch sử tức thì:** `SearchBox` đóng `Combobox` ngay lập tức (do danh sách rỗng 0 mục không hiển thị khung lịch sử).
+17. **Nhánh danh sách rỗng (0 mục) hoặc JSON hỏng đã tự dọn:** Khi chưa từng tìm kiếm hoặc dữ liệu lỗi bị `parseSafe` xóa khóa, `WindowLocalStorage` trả `null`.
+18. **Trả mảng rỗng về `SearchBox`:** `SearchHistoryStore` trả `[]` cho `SearchBox`.
+19. **Giữ popover lịch sử đóng:** `SearchBox` giữ `Combobox` ở trạng thái đóng, không hiện khung lịch sử rỗng trên giao diện.
+20. **Nhánh tùy chọn — Người dùng đã đăng nhập bấm Đăng xuất (`AUT-M06-002`):** Người dùng bấm đăng xuất kích hoạt `AuthSession.logout()` trong `shared/auth.ts` (gọi `POST /api/v1/auth/logout` thuộc M01 để thu hồi phiên trên máy chủ).
+21. **Tự động xóa sạch lịch sử trong khối `finally`:** `AuthSession` luôn gọi `SearchHistoryStore.clear()` trong khối `finally` (bảo đảm lịch sử cục bộ vẫn bị xóa sạch theo `BR-M06-20` ngay cả khi request đăng xuất mạng bị lỗi).
+22. **Gỡ bỏ khóa lịch sử khỏi `localStorage`:** `SearchHistoryStore` gọi `WindowLocalStorage.removeItem("ishare.search.history.v1")` xóa hoàn toàn lịch sử trên thiết bị dùng chung.
+23. **Phát tín hiệu đăng xuất tới mọi tab trình duyệt đang mở:** `AuthSession` gọi `BroadcastChannel("ishare-auth").postMessage("logout")` để đồng bộ đa tab tức thì.
+24. **Các tab khác tự động xóa state lịch sử đang giữ:** `BroadcastChannel` chuyển thông điệp `"logout"` tới `SearchBox` ở mọi tab khác đang mở, đặt `historyItems = []` và đóng popover lịch sử nếu đang mở.
 
-<!-- sequence-steps:end -->
+<!-- sequence-steps:authored:end -->
 
 ---
 

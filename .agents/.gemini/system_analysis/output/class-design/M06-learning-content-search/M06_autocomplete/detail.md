@@ -299,33 +299,30 @@ sequenceDiagram
 ```
 ![Biểu đồ tuần tự phía Client cho biến thể M06-01 Gợi ý thực thể khi gõ](diagrams/m06-01-client-sequence.svg)
 
-<!-- sequence-steps:start -->
+<!-- sequence-steps:authored:start -->
 
-**Các bước theo số trên sơ đồ**
+**Thuyết minh các bước theo số trên sơ đồ**
 
-1. `Người dùng (Guest/User)` → `SearchBox (SCR-M06-01)` — `Gõ ký tự vào SearchField (vd. "toan")`
-2. `SearchBox (SCR-M06-01)` → `SearchBox (SCR-M06-01)` — `Cập nhật query, đặt lại timer debounce 300 ms`
-3. `SearchBox (SCR-M06-01)` → `DiscoveryApi (useSuggest)` — `Hủy timer và AbortSignal yêu cầu đang chờ` · Nhánh `Xóa hết chữ hoặc chỉ còn khoảng trắng`
-4. `SearchBox (SCR-M06-01)` → `Combobox Popover` — `Chuyển về danh sách lịch sử cục bộ (SCR-M06-01--empty)`
-5. `SearchBox (SCR-M06-01)` → `DiscoveryApi (useSuggest)` — `Kích hoạt useSuggest(debouncedQuery, viewerKey)` · Nhánh `Đủ 300 ms không gõ thêm (trimmed >= 1 ký tự)`
-6. `DiscoveryApi (useSuggest)` → `Server (/api/v1/search/suggest)` — `GET /api/v1/search/suggest?q=toan [Bearer tùy chọn]`
-   - Ngữ cảnh: `Hủy request trước qua AbortSignal nếu còn dang dở`
-7. `Server (/api/v1/search/suggest)` → `DiscoveryApi (useSuggest)` — `200 SuggestResponse (users, tags, topics, groups)` · Nhánh `Đủ 300 ms không gõ thêm (trimmed >= 1 ký tự)` → `200 OK có ít nhất 1 mục gợi ý`
-8. `DiscoveryApi (useSuggest)` → `SearchBox (SCR-M06-01)` — `Trả dữ liệu gợi ý`
-9. `SearchBox (SCR-M06-01)` → `Combobox Popover` — `Render các nhóm không rỗng, tô đậm chuỗi khớp và dòng chân Enter`
-10. `Người dùng (Guest/User)` → `Combobox Popover` — `Bấm chọn User / Tag / Topic / Group` · Nhánh `Đủ 300 ms không gõ thêm (trimmed >= 1 ký tự)` → `200 OK có ít nhất 1 mục gợi ý` → `Người dùng chọn một mục gợi ý`
-11. `Combobox Popover` → `SearchBox (SCR-M06-01)` — `onSelectSuggestion(item)`
-12. `SearchBox (SCR-M06-01)` → `React Router` — `navigate(/u/... | /search?tag=... | /search?topic=... | /g/...)`
-   - Ngữ cảnh: `Không gọi SearchHistoryStore.record() (BR-M06-20)`
-13. `Server (/api/v1/search/suggest)` → `DiscoveryApi (useSuggest)` — `200 { users:[], tags:[], topics:[], groups:[] }` · Nhánh `Đủ 300 ms không gõ thêm (trimmed >= 1 ký tự)` → `200 OK cả 4 danh sách đều rỗng`
-14. `DiscoveryApi (useSuggest)` → `SearchBox (SCR-M06-01)` — `Trả dữ liệu rỗng`
-15. `SearchBox (SCR-M06-01)` → `Combobox Popover` — `Hiện SCR-M06-01--no-result ("Không có gợi ý cho ...")`
-16. `Server (/api/v1/search/suggest)` → `DiscoveryApi (useSuggest)` — `429 application/problem+json (Retry-After)` · Nhánh `Đủ 300 ms không gõ thêm (trimmed >= 1 ký tự)` → `429 RATE_LIMITED (vượt 30/phút Guest hoặc 45/phút User)`
-17. `DiscoveryApi (useSuggest)` → `SearchBox (SCR-M06-01)` — `ApiError(429, RATE_LIMITED) (xử lý cục bộ, không nhảy AppGate)`
-18. `SearchBox (SCR-M06-01)` → `Combobox Popover` — `Hiện SCR-M06-01--error ("Quá nhiều yêu cầu tìm kiếm...")`
-   - Ngữ cảnh: `Người dùng vẫn có thể nhấn Enter để gửi tìm bài viết`
+1. **Nhập ký tự vào ô tìm kiếm toàn cục:** Người dùng (Guest hoặc người đã đăng nhập) gõ ký tự vào `SearchField` nằm trong `SearchBox` (`SCR-M06-01`), ví dụ chuỗi `"toan"`.
+2. **Cập nhật trạng thái nhập và đặt lại bộ đếm debounce:** `SearchBox` cập nhật state `query`, đặt lại chỉ mục phím điều hướng `activeIndex = -1` và khởi động lại bộ đếm debounce 300 ms để tránh gửi request liên tục theo từng phím bấm.
+3. **Nhánh xóa hết chữ hoặc chỉ còn khoảng trắng — Hủy yêu cầu đang chờ:** Khi `query.trim() === ""`, `SearchBox` lập tức hủy timer debounce và kích hoạt `AbortSignal` trên `DiscoveryApi` (`useSuggest`) để hủy mọi yêu cầu gợi ý đang bay, tránh dữ liệu cũ trả về đè lên giao diện.
+4. **Chuyển popover về danh sách lịch sử cục bộ:** `SearchBox` chuyển `Combobox Popover` sang chế độ hiển thị lịch sử tìm kiếm cục bộ (`SCR-M06-01--empty`, bàn giao cho luồng `M06_search-history`) mà không đợi 300 ms.
+5. **Nhánh đủ 300 ms không gõ thêm — Kích hoạt truy vấn gợi ý:** Sau 300 ms với chuỗi đã `trim()` có ít nhất 1 ký tự, `SearchBox` kích hoạt hook `DiscoveryApi.useSuggest(debouncedQuery, viewerKey)` (gắn `viewerKey` vào `queryKey` để tách cache giữa Guest và người đăng nhập có nhóm Private).
+6. **Gửi yêu cầu HTTP lấy gợi ý thực thể:** `DiscoveryApi` tự động hủy request gợi ý trước đó qua `AbortSignal` nếu vẫn đang xử lý, rồi gửi `GET /api/v1/search/suggest?q=toan` tới `Server` kèm header `Authorization: Bearer` nếu người dùng đã đăng nhập.
+7. **Nhánh `200 OK` có ít nhất 1 mục gợi ý — Nhận danh sách gợi ý:** `Server` trả `200 OK` kèm JSON `SuggestResponse` gồm 4 mảng `users`, `tags`, `topics`, `groups` (mỗi loại từ 0 đến tối đa 3 mục).
+8. **Đẩy dữ liệu gợi ý về `SearchBox`:** `DiscoveryApi` lưu cache ngắn hạn (`staleTime = 15s`) và trả đối tượng `SuggestResponse` về `SearchBox`.
+9. **Hiển thị các nhóm gợi ý và tô đậm chuỗi khớp:** `SearchBox` gọi tiện ích `splitHighlightSegments` (so khớp bỏ dấu tiếng Việt song song với vị trí gốc) để tô đậm phần khớp trong từng mục, chỉ render các nhóm không rỗng trên `Combobox Popover` kèm dòng chân hướng dẫn nhấn `Enter` để tìm bài viết (`SCR-M06-01--default`).
+10. **Nhánh tùy chọn — Người dùng chọn một mục gợi ý:** Người dùng bấm chuột hoặc nhấn `Enter` vào một mục `User`, `Tag`, `Topic` hoặc `Group` trên `Combobox Popover`.
+11. **Báo sự kiện chọn mục về `SearchBox`:** `Combobox Popover` gọi callback `onSelectSuggestion(item)` truyền loại thực thể và định danh đích lên `SearchBox`.
+12. **Điều hướng thẳng tới trang đích mà không ghi lịch sử:** `SearchBox` đóng popover và gọi `React Router.navigate(...)` chuyển sang `/u/{username}`, `/search?tag={name}`, `/search?topic={id}` hoặc `/g/{id}`; tuyệt đối **không** gọi `SearchHistoryStore.record()` theo đúng `BR-M06-20`.
+13. **Nhánh `200 OK` cả 4 danh sách rỗng — Không tìm thấy thực thể khớp:** Khi không có Người dùng, Tag, Chủ đề hay Nhóm nào khớp (hoặc mọi ứng viên đều bị lọc quyền xem/trạng thái), `Server` trả `200 OK` với cả 4 mảng rỗng.
+14. **Trả kết quả rỗng về `SearchBox`:** `DiscoveryApi` chuyển `SuggestResponse` rỗng lên `SearchBox`.
+15. **Hiển thị trạng thái không có gợi ý:** `SearchBox` render trạng thái `SCR-M06-01--no-result` (`"Không có gợi ý cho …"`) trong `Combobox Popover` và vẫn giữ dòng gợi ý nhấn `Enter` để tìm bài viết.
+16. **Nhánh `429 RATE_LIMITED` — Vượt hạn mức gợi ý:** Khi người dùng vượt quá 30 lượt/60 giây (Guest) hoặc 45 lượt/60 giây (User/Mod/Admin), `Server` trả `429` định dạng `application/problem+json` kèm header `Retry-After`.
+17. **Xử lý lỗi cục bộ không chuyển `AppGate`:** `DiscoveryApi` trả `ApiError(429, RATE_LIMITED)` về `SearchBox` (do đã đăng ký `meta.handledCodes = ['RATE_LIMITED']`).
+18. **Hiển thị thông báo quá tần suất trong popover:** `SearchBox` render `SCR-M06-01--error` (`"Quá nhiều yêu cầu tìm kiếm…"`) trong `Combobox Popover`; người dùng vẫn có thể nhấn `Enter` để gửi tìm bài viết vì hạn mức gợi ý tách biệt với hạn mức tìm bài.
 
-<!-- sequence-steps:end -->
+<!-- sequence-steps:authored:end -->
 
 ### 4.3 Biểu đồ tuần tự phía Server (`GET /api/v1/search/suggest`)
 
@@ -378,41 +375,39 @@ sequenceDiagram
 ```
 ![Biểu đồ tuần tự phía Server cho biến thể M06-01 Gợi ý thực thể khi gõ](diagrams/m06-01-server-sequence.svg)
 
-<!-- sequence-steps:start -->
+<!-- sequence-steps:authored:start -->
 
-**Các bước theo số trên sơ đồ**
+**Thuyết minh các bước theo số trên sơ đồ**
 
-1. `Client (DiscoveryApi)` → `RequestGateFilter` — `GET /api/v1/search/suggest?q=toan`
-2. `RequestGateFilter` → `RequestGateFilter` — `Kiểm bảo trì và xác thực Bearer (nếu có)`
-3. `RequestGateFilter` → `SearchController` — `Chuyển tiếp request cùng SecurityContext (viewerId hoặc null)`
-4. `SearchController` → `SearchController` — `Trích xuất viewerIdOrNull() và clientIp`
-5. `SearchController` → `EntitySuggestServiceImpl` — `suggest("toan", viewerId, clientIp)`
-6. `EntitySuggestServiceImpl` → `EntitySuggestServiceImpl` — `Chuẩn hóa rawQuery.trim()`
-7. `EntitySuggestServiceImpl` → `SearchController` — `SuggestResponse.empty()` · Nhánh `Chuỗi sau trim rỗng`
-8. `SearchController` → `Client (DiscoveryApi)` — `200 { users:[], tags:[], topics:[], groups:[] }`
-9. `EntitySuggestServiceImpl` → `InMemoryRateLimiter` — `check(key, Guest 30/60s hoặc User 45/60s)` · Nhánh `Có ký tự hợp lệ`
-10. `InMemoryRateLimiter` → `EntitySuggestServiceImpl` — `ném BusinessException(RATE_LIMITED, retryAfterSeconds)` · Nhánh `Có ký tự hợp lệ` → `Vượt ngưỡng tần suất gợi ý`
-11. `SearchController` → `Client (DiscoveryApi)` — `429 application/problem+json + Header Retry-After`
-   - Ngữ cảnh: `Spring @RestControllerAdvice (ApiExceptionHandler) bắt ngoại lệ`
-12. `InMemoryRateLimiter` → `EntitySuggestServiceImpl` — `hợp lệ` · Nhánh `Có ký tự hợp lệ` → `Trong ngưỡng cho phép`
-13. `EntitySuggestServiceImpl` → `SearchReadRepository` — `suggestUsers(contains, prefix, 3)`
-   - Ngữ cảnh: `Không gọi AiService, mở giao dịch chỉ đọc`
-14. `SearchReadRepository` → `PostgreSQL` — `SELECT users (ACTIVE và SETUP_COMPLETED, unaccent) LIMIT 3`
-15. `PostgreSQL` → `SearchReadRepository` — `List~UserSuggestItem~`
-16. `EntitySuggestServiceImpl` → `SearchReadRepository` — `suggestTags(contains, prefix, 3)`
-17. `SearchReadRepository` → `PostgreSQL` — `SELECT tags (status = ACTIVE, unaccent) LIMIT 3`
-18. `PostgreSQL` → `SearchReadRepository` — `List~TagSuggestItem~`
-19. `EntitySuggestServiceImpl` → `SearchReadRepository` — `suggestTopics(contains, prefix, 3)`
-20. `SearchReadRepository` → `PostgreSQL` — `SELECT topics (deleted_at IS NULL, unaccent) LIMIT 3`
-21. `PostgreSQL` → `SearchReadRepository` — `List~TopicSuggestItem~`
-22. `EntitySuggestServiceImpl` → `SearchReadRepository` — `suggestGroups(contains, prefix, viewerId, 3)`
-23. `SearchReadRepository` → `PostgreSQL` — `SELECT groups (PUBLIC hoặc PRIVATE có viewerId trong group_members) LIMIT 3`
-24. `PostgreSQL` → `SearchReadRepository` — `List~GroupSuggestItem~`
-25. `SearchReadRepository` → `EntitySuggestServiceImpl` — `Tổng hợp 4 danh sách (mỗi loại 0..3 mục)`
-26. `EntitySuggestServiceImpl` → `SearchController` — `SuggestResponse`
-27. `SearchController` → `Client (DiscoveryApi)` — `200 OK SuggestResponse`
+1. **Tiếp nhận yêu cầu gợi ý tại bộ lọc bảo mật:** `Client (DiscoveryApi)` gửi `GET /api/v1/search/suggest?q=toan` tới `RequestGateFilter` ở đầu chuỗi filter Spring Security.
+2. **Kiểm tra bảo trì và xác thực phiên tùy chọn:** `RequestGateFilter` kiểm tra cờ `MAINTENANCE_MODE`; nếu request có Bearer token thì xác thực chữ ký JWT, hạn token, `sid` và trạng thái tài khoản qua `AccountGate` (Guest không có token được đi qua nếu hệ thống không bảo trì).
+3. **Chuyển tiếp yêu cầu vào `SearchController`:** `RequestGateFilter` nạp ngữ cảnh `SecurityContext` (gồm `viewerId` nếu đã đăng nhập hoặc `null` nếu Guest) và chuyển tiếp request tới `SearchController`.
+4. **Trích xuất danh tính người xem và địa chỉ IP:** `SearchController` gọi `CurrentUser.viewerIdOrNull()` để lấy `viewerId` và nhờ `ClientIpResolver.resolve(req)` xác định `clientIp` dùng làm khóa rate-limit cho Guest.
+5. **Ủy thác xử lý xuống tầng dịch vụ:** `SearchController` gọi `EntitySuggestServiceImpl.suggest("toan", viewerId, clientIp)`.
+6. **Chuẩn hóa từ khóa đầu vào:** `EntitySuggestServiceImpl` cắt khoảng trắng hai đầu bằng `rawQuery.trim()` để kiểm tra tính hợp lệ của chuỗi tìm kiếm.
+7. **Nhánh chuỗi sau `trim()` rỗng — Trả đối tượng rỗng ngay:** Nếu chuỗi rỗng (không có ký tự hợp lệ), `EntitySuggestServiceImpl` trả ngay `SuggestResponse.empty()` mà không trừ hạn mức tần suất và không truy vấn DB.
+8. **Phản hồi `200 OK` rỗng về client:** `SearchController` trả JSON `{ users: [], tags: [], topics: [], groups: [] }` về cho `Client`.
+9. **Nhánh có ký tự hợp lệ — Kiểm tra hạn mức tần suất gợi ý:** `EntitySuggestServiceImpl` gọi `InMemoryRateLimiter.check(key, rule)` với khóa `suggest:ip:{ip}` (`30 lượt/60s` cho Guest) hoặc `suggest:user:{id}` (`45 lượt/60s` cho User/Mod/Admin), hoàn toàn tách biệt với ngân sách tìm bài `search:*`.
+10. **Nhánh vượt ngưỡng tần suất — Ném ngoại lệ `RATE_LIMITED`:** Khi số lượt trong cửa sổ trượt 60 giây đã chạm trần, `InMemoryRateLimiter` ném `BusinessException(RATE_LIMITED, retryAfterSeconds)` thoát khỏi service.
+11. **Ánh xạ ngoại lệ sang `429 Too Many Requests`:** `@RestControllerAdvice` (`ApiExceptionHandler`) bắt `BusinessException` và trả về `429 application/problem+json` kèm header `Retry-After` cho `Client`.
+12. **Nhánh trong ngưỡng cho phép — Ghi nhận lượt và tiếp tục:** `InMemoryRateLimiter` xác nhận hợp lệ; `EntitySuggestServiceImpl` thoát ký tự wildcard (`\`, `%`, `_`) tạo `containsPattern` và `prefixPattern`, rồi mở giao dịch chỉ đọc `@Transactional(readOnly = true)` (tuyệt đối không gọi `AiService`).
+13. **Truy vấn gợi ý Người dùng:** `EntitySuggestServiceImpl` gọi `SearchReadRepository.suggestUsers(contains, prefix, 3)` để lấy tối đa 3 người dùng khớp tên hiển thị hoặc `username`.
+14. **Thực thi SQL trên bảng `users`:** `SearchReadRepository` chạy truy vấn `SELECT` trên `PostgreSQL` với điều kiện cứng `status = 'ACTIVE' AND verification_level = 'SETUP_COMPLETED'` (loại tài khoản chưa hoàn tất bước 3, bị khóa hoặc đã ẩn/xóa) cùng `immutable_unaccent`, ưu tiên khớp đầu chuỗi, `LIMIT 3`.
+15. **Nhận danh sách `UserSuggestItem`:** `PostgreSQL` trả về 0..3 bản ghi `UserSuggestItem(id, username, displayName, avatarUrl)`.
+16. **Truy vấn gợi ý Tag:** `EntitySuggestServiceImpl` gọi `SearchReadRepository.suggestTags(contains, prefix, 3)` lấy tối đa 3 Tag hoạt động.
+17. **Thực thi SQL trên bảng `tags`:** `SearchReadRepository` truy vấn `PostgreSQL` với điều kiện `status = 'ACTIVE'` (tuyệt đối loại Tag `DISABLED` theo `FR-M05-09.02` và `FR-M06-03.04`) cùng `immutable_unaccent`, `LIMIT 3`.
+18. **Nhận danh sách `TagSuggestItem`:** `PostgreSQL` trả về 0..3 bản ghi `TagSuggestItem(id, name)`.
+19. **Truy vấn gợi ý Chủ đề:** `EntitySuggestServiceImpl` gọi `SearchReadRepository.suggestTopics(contains, prefix, 3)` lấy tối đa 3 Chủ đề chưa bị xóa.
+20. **Thực thi SQL trên bảng `topics`:** `SearchReadRepository` truy vấn `PostgreSQL` với điều kiện `deleted_at IS NULL` và `immutable_unaccent`, `LIMIT 3`.
+21. **Nhận danh sách `TopicSuggestItem`:** `PostgreSQL` trả về 0..3 bản ghi `TopicSuggestItem(id, name)`.
+22. **Truy vấn gợi ý Nhóm theo quyền xem:** `EntitySuggestServiceImpl` gọi `SearchReadRepository.suggestGroups(contains, prefix, viewerId, 3)` truyền `viewerId` để lọc nhóm Private.
+23. **Thực thi SQL trên bảng `groups` và `group_members`:** `SearchReadRepository` truy vấn `PostgreSQL` với điều kiện `is_deleted = false AND mod_state <> 'HIDDEN'` và chỉ lấy nhóm `PUBLIC` hoặc nhóm `PRIVATE` có dòng khớp `viewerId` trong `group_members` (Guest chỉ thấy `PUBLIC`, Mod/Admin không có ngoại lệ), `LIMIT 3`.
+24. **Nhận danh sách `GroupSuggestItem`:** `PostgreSQL` trả về 0..3 bản ghi `GroupSuggestItem(id, name, privacy)`.
+25. **Trả đủ 4 nhóm gợi ý về tầng dịch vụ:** `SearchReadRepository` hoàn tất 4 truy vấn chỉ đọc (mỗi loại 0..3 mục) và trả dữ liệu về `EntitySuggestServiceImpl`.
+26. **Đóng gói DTO `SuggestResponse`:** `EntitySuggestServiceImpl` đóng gói 4 danh sách vào record `SuggestResponse(users, tags, topics, groups)` và kết thúc giao dịch chỉ đọc, trả về `SearchController`.
+27. **Phản hồi `200 OK` về trình duyệt:** `SearchController` tuần tự hóa `SuggestResponse` thành JSON trả `200 OK` cho `Client (DiscoveryApi)` để hiển thị ngay trong popover gợi ý.
 
-<!-- sequence-steps:end -->
+<!-- sequence-steps:authored:end -->
 
 ---
 

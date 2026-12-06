@@ -303,40 +303,36 @@ sequenceDiagram
 
 ![Sơ đồ tuần tự chi tiết phía Server — M14 Tác vụ nền tính điểm Chủ đề và Tag thịnh hành](diagrams/server-sequence.svg)
 
-<!-- sequence-steps:start -->
+<!-- sequence-steps:authored:start -->
 
-**Các bước theo số trên sơ đồ**
+**Thuyết minh các bước theo số trên sơ đồ**
 
-1. `Spring Scheduler (@Scheduled fixedDelay=15m)` → `TrendingJob` — `refreshTopicAndTagTrending()`
-2. `TrendingJob` → `TrendingServiceImpl` — `recomputeTopicAndTagTrending()`
-3. `TrendingServiceImpl` → `TrendingReadRepository` — `loadTopicWindowActivities(windowStart, computedAt)`
-   - Ngữ cảnh: `Mở giao dịch @Transactional (READ COMMITTED), / chốt computedAt = Instant.now(clock) và windowStart = computedAt - 7 days`
-4. `TrendingReadRepository` → `PostgreSQL` — `CTE visible_posts (VisiblePostSql, mọi tuổi bài) + hoạt động [windowStart, T] JOIN post_topics + topics (deleted_at IS NULL)`
-5. `PostgreSQL` → `TrendingReadRepository` — `ResultSet tổng hợp theo Topic sống`
-6. `TrendingReadRepository` → `TrendingServiceImpl` — `List<TaxonomyActivityRow> (topics)`
-7. `TrendingServiceImpl` → `TrendingReadRepository` — `loadTagWindowActivities(windowStart, computedAt)`
-8. `TrendingReadRepository` → `PostgreSQL` — `CTE visible_posts + hoạt động [windowStart, T] JOIN post_tags + tags (status = 'ACTIVE')`
-9. `PostgreSQL` → `TrendingReadRepository` — `ResultSet tổng hợp theo Tag ACTIVE`
-10. `TrendingReadRepository` → `TrendingServiceImpl` — `List<TaxonomyActivityRow> (tags)`
-11. `TrendingServiceImpl` → `TrendingCalculator` — `Tính taxonomyScore = newPosts + 2U + C + B cho từng Topic và Tag, lọc score > 0`
-12. `TrendingCalculator` → `TrendingServiceImpl` — `Tập Topic và Tag điểm dương đã xếp (score DESC, newPostCount DESC, VI name ASC, id ASC)`
-13. `TrendingServiceImpl` → `TopicTrendingStatRepository` — `deleteAllInBatch() + flush() + saveAll(List<TopicTrendingStat>)`
-14. `TopicTrendingStatRepository` → `PostgreSQL` — `DELETE & INSERT batch topic_trending_stats (không lưu cột rank)`
-15. `TrendingServiceImpl` → `TagTrendingStatRepository` — `deleteAllInBatch() + flush() + saveAll(List<TagTrendingStat>)`
-16. `TagTrendingStatRepository` → `PostgreSQL` — `DELETE & INSERT batch tag_trending_stats và COMMIT nguyên tử` · Nhánh `Ghi cả hai bảng thành công và commit giao dịch`
-17. `PostgreSQL` → `TagTrendingStatRepository` — `Đã commit cả hai bảng (MVCC)`
-18. `TagTrendingStatRepository` → `TrendingServiceImpl` — `List<TagTrendingStat>`
-19. `TrendingServiceImpl` → `TrendingJob` — `TaxonomyTrendingBatch(topicSnapshot, tagSnapshot)`
-20. `TrendingJob` → `TrendingSnapshotCache` — `putTopicSnapshot(topicSnapshot)`
-   - Ngữ cảnh: `Chỉ cập nhật bộ nhớ đệm SAU KHI giao dịch DB đã commit`
-21. `TrendingJob` → `TrendingSnapshotCache` — `putTagSnapshot(tagSnapshot)`
-22. `TrendingSnapshotCache` → `TrendingJob` — `void`
-   - Ngữ cảnh: `Giữ tối đa 3 lượt gần nhất cho cả Topic và Tag`
-23. `TagTrendingStatRepository` → `PostgreSQL` — `ROLLBACK toàn bộ giao dịch (khôi phục đồng thời cả topic_trending_stats và tag_trending_stats)` · Nhánh `Lỗi CSDL (DataAccessException)`
-24. `TrendingServiceImpl` → `TrendingJob` — `DataAccessException`
-   - Ngữ cảnh: `Không cập nhật TrendingSnapshotCache, / ghi log ERROR và chờ chu kỳ fixedDelay 15 phút kế tiếp`
+1. **Kích hoạt tác vụ nền tính điểm Chủ đề & Tag:** `Spring Scheduler` (`@Scheduled(fixedDelay = 15m)`) gọi `TrendingJob.refreshTopicAndTagTrending()` sau mỗi chu kỳ 15 phút kể từ khi lượt trước hoàn tất, đáp ứng độ trễ phản ánh `≤ 30` phút theo `FR-M05-05.02` và `BR-M05-30`.
+2. **Mở giao dịch đồng bộ cho cả hai bảng thống kê:** `TrendingJob` gọi sang bean tách biệt `TrendingServiceImpl.recomputeTopicAndTagTrending()`, mở một giao dịch PostgreSQL `@Transactional(READ COMMITTED)` và chốt chung một cặp mốc cửa sổ trượt `7 × 24` giờ `[windowStart = computedAt - 7 days, computedAt]` cho cả Chủ đề và Tag.
+3. **Yêu cầu tổng hợp hoạt động 7 ngày theo Chủ đề:** `TrendingServiceImpl` gọi `TrendingReadRepository.loadTopicWindowActivities(windowStart, computedAt)` để gom hoạt động trong cửa sổ trượt của mọi Chủ đề còn tồn tại.
+4. **Thực thi truy vấn CTE tổng hợp Chủ đề trên CSDL:** `TrendingReadRepository` gửi câu lệnh SQL qua `JdbcClient` tới `PostgreSQL`: CTE `visible_posts` áp `VisiblePostSql` trên mọi bài feed chính **bất kể ngày đăng bài**, gom bài mới + upvote bài (kể cả từ tài khoản `DELETED`) + comment/reply `NORMAL` + bookmark còn tồn tại trong `[windowStart, computedAt]`, rồi ghép `post_topics` và `topics` (`deleted_at IS NULL`) để cộng đủ điểm cho từng Chủ đề.
+5. **Nhận kết quả tổng hợp Chủ đề từ CSDL:** `PostgreSQL` trả `ResultSet` gồm `entity_id`, `name`, `new_post_count`, `upvote_count`, `comment_count`, `bookmark_count` của từng Chủ đề còn hoạt động.
+6. **Chuyển đổi kết quả Chủ đề sang DTO đọc:** `TrendingReadRepository` ánh xạ các dòng SQL thành `List<TaxonomyActivityRow>` (nhánh Chủ đề) trả về cho `TrendingServiceImpl`.
+7. **Yêu cầu tổng hợp hoạt động 7 ngày theo Tag:** `TrendingServiceImpl` gọi tiếp `TrendingReadRepository.loadTagWindowActivities(windowStart, computedAt)` trên cùng cửa sổ thời gian để gom hoạt động của mọi Tag đang hoạt động.
+8. **Thực thi truy vấn CTE tổng hợp Tag trên CSDL:** `TrendingReadRepository` gửi truy vấn tương tự xuống `PostgreSQL`, ghép `post_tags` và `tags` với điều kiện lọc `tags.status = 'ACTIVE'` để loại hoàn toàn Tag đã bị vô hiệu hóa (`DISABLED`).
+9. **Nhận kết quả tổng hợp Tag từ CSDL:** `PostgreSQL` trả `ResultSet` tổng hợp các chỉ số 7 ngày cho từng Tag `ACTIVE`.
+10. **Chuyển đổi kết quả Tag sang DTO đọc:** `TrendingReadRepository` ánh xạ kết quả thành `List<TaxonomyActivityRow>` (nhánh Tag) trả về cho `TrendingServiceImpl`.
+11. **Tính điểm nguyên, lọc điểm dương và sắp xếp xếp hạng:** `TrendingServiceImpl` gọi `TrendingCalculator` tính `taxonomyScore = newPosts + 2U + C + B` cho từng Chủ đề và Tag, loại bỏ hoàn toàn các mục có `score <= 0` (`FR-M05-05.14`), rồi sắp xếp theo `TAXONOMY_RANK_COMPARATOR` (`score DESC`, `newPostCount DESC`, tên tiếng Việt `VI_COLLATOR` `ASC`, `entityId ASC`).
+12. **Nhận hai danh sách xếp hạng đã chuẩn hóa:** `TrendingCalculator` trả hai tập `TaxonomyRankEntry` chỉ gồm Chủ đề và Tag điểm dương đã được sắp thứ tự xác định tuyệt đối.
+13. **Thay thế bảng `topic_trending_stats` trong giao dịch:** `TrendingServiceImpl` dựng `List<TopicTrendingStat>` (chỉ gồm `topicId`, `score`, `newPostCount`, `computedAt`, **không** có cột `rank` theo `DD-M05-01`) rồi gọi `TopicTrendingStatRepository.deleteAllInBatch()`, `flush()` và `saveAll(...)`.
+14. **Ghi lô bảng Chủ đề thịnh hành xuống CSDL:** `TopicTrendingStatRepository` thực thi `DELETE` và `INSERT` theo lô xuống `topic_trending_stats` trên `PostgreSQL` trong giao dịch hiện hành (chưa commit để giữ đồng bộ với bảng Tag).
+15. **Thay thế bảng `tag_trending_stats` trong cùng giao dịch:** `TrendingServiceImpl` dựng `List<TagTrendingStat>` (không lưu `rank`) rồi gọi `TagTrendingStatRepository.deleteAllInBatch()`, `flush()` và `saveAll(...)`.
+16. **Ghi lô bảng Tag và commit nguyên tử cả hai bảng (`Nhánh Ghi cả hai bảng thành công`):** `TagTrendingStatRepository` thực thi `DELETE` và `INSERT` theo lô xuống `tag_trending_stats` trên `PostgreSQL` và thực hiện `COMMIT` đồng thời cho cả hai bảng thống kê.
+17. **Xác nhận hoàn tất commit MVCC từ CSDL:** `PostgreSQL` hoàn tất chuyển trạng thái nguyên tử cho cả `topic_trending_stats` và `tag_trending_stats` cùng mốc `computedAt`, bảo đảm người đọc đồng thời không bao giờ thấy trạng thái nửa vời.
+18. **Trả tập entity Tag đã lưu về service:** `TagTrendingStatRepository` trả `List<TagTrendingStat>` về cho `TrendingServiceImpl`.
+19. **Trả gói hai bản chụp bất biến sau commit về tác vụ nền:** Giao dịch `@Transactional` kết thúc thành công; `TrendingServiceImpl` trả `TaxonomyTrendingBatch(topicSnapshot, tagSnapshot)` về cho `TrendingJob`.
+20. **Cập nhật bộ nhớ đệm Chủ đề sau commit:** `TrendingJob` gọi `TrendingSnapshotCache.putTopicSnapshot(topicSnapshot)` để nạp bảng xếp hạng Chủ đề mới nhất vào bộ nhớ đệm (chỉ chạy sau khi DB đã commit).
+21. **Cập nhật bộ nhớ đệm Tag sau commit:** `TrendingJob` gọi tiếp `TrendingSnapshotCache.putTagSnapshot(tagSnapshot)` để nạp bảng xếp hạng Tag mới nhất tương ứng.
+22. **Xác nhận hoàn tất cập nhật cache 3 kỳ:** `TrendingSnapshotCache` giữ tối đa 3 lượt gần nhất cho cả Chủ đề lẫn Tag (để các lượt cuộn đang mở ở `M14_trending-topics-tags` tiếp tục ổn định theo `GAP-SC-M14-002`) và trả `void` về cho `TrendingJob`.
+23. **Hoàn tác đồng thời cả hai bảng khi gặp lỗi CSDL (`Nhánh Lỗi CSDL DataAccessException`):** Nếu xảy ra lỗi kết nối hoặc ràng buộc khóa ngoại ở bất kỳ bước ghi nào của `topic_trending_stats` hay `tag_trending_stats`, giao dịch PostgreSQL tự `ROLLBACK` hoàn toàn, khôi phục nguyên trạng dữ liệu kỳ trước cho cả hai bảng để tránh lệch mốc `computedAt`.
+24. **Thoát ngoại lệ về `TrendingJob` để ghi nhật ký và chờ chu kỳ kế tiếp:** `TrendingServiceImpl` ném `DataAccessException` ra `TrendingJob`; `TrendingJob` bắt ngoại lệ, không cập nhật `TrendingSnapshotCache`, ghi log mức `ERROR` và giữ scheduler chạy lại ở chu kỳ `fixedDelay` 15 phút kế tiếp.
 
-<!-- sequence-steps:end -->
+<!-- sequence-steps:authored:end -->
 
 ## 4. Kiểm chứng thiết kế theo kịch bản và yêu cầu
 

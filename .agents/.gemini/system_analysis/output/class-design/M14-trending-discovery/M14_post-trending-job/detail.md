@@ -268,38 +268,33 @@ sequenceDiagram
 
 ![Sơ đồ tuần tự chi tiết phía Server — M14 Tác vụ nền tính điểm Bài viết thịnh hành](diagrams/server-sequence.svg)
 
-<!-- sequence-steps:start -->
+<!-- sequence-steps:authored:start -->
 
-**Các bước theo số trên sơ đồ**
+**Thuyết minh các bước theo số trên sơ đồ**
 
-1. `Spring Scheduler (@Scheduled fixedDelay=15m)` → `TrendingJob` — `refreshPostTrending()`
-2. `TrendingJob` → `TrendingServiceImpl` — `recomputePostTrending()`
-3. `TrendingServiceImpl` → `TrendingReadRepository` — `loadPostActivities(cutoff28d)`
-   - Ngữ cảnh: `Mở giao dịch @Transactional (READ COMMITTED), / lấy computedAt = Instant.now(clock) và cutoff28d = computedAt - 28 days`
-4. `TrendingReadRepository` → `PostgreSQL` — `SELECT posts JOIN users LEFT JOIN groups + COUNT(upvotes, comments, bookmarks) WHERE VisiblePostSql AND published_at >= cutoff28d`
-5. `PostgreSQL` → `TrendingReadRepository` — `ResultSet bài feed chính tuổi <= 28 ngày kèm (U, C, B)`
-6. `TrendingReadRepository` → `TrendingServiceImpl` — `List<PostActivityRow>`
-7. `TrendingServiceImpl` → `TrendingCalculator` — `postScore(publishedAt, computedAt, u, c, b)` · Nhánh `Với từng PostActivityRow`
-8. `TrendingCalculator` → `TrendingServiceImpl` — `score (double)`
-   - Ngữ cảnh: `ageDays = (computedAt - publishedAt) / 24h (giữ phần lẻ), / score = 0.5^(ageDays/7) * (1 + 2U + C + B), không ngưỡng tối thiểu`
-9. `TrendingServiceImpl` → `TrendingServiceImpl` — `Sắp xếp PostRankEntry theo (score DESC, publishedAt DESC, postId DESC) và dựng List<PostTrendingStat>`
-10. `TrendingServiceImpl` → `PostTrendingStatRepository` — `deleteAllInBatch()`
-11. `PostTrendingStatRepository` → `PostgreSQL` — `DELETE FROM post_trending_stats`
-12. `TrendingServiceImpl` → `PostTrendingStatRepository` — `flush()`
-13. `TrendingServiceImpl` → `PostTrendingStatRepository` — `saveAll(List<PostTrendingStat>)`
-14. `PostTrendingStatRepository` → `PostgreSQL` — `INSERT batch post_trending_stats(post_id, score, computed_at) và COMMIT` · Nhánh `Ghi DB thành công và commit giao dịch`
-15. `PostgreSQL` → `PostTrendingStatRepository` — `Đã commit nguyên tử (MVCC)`
-16. `PostTrendingStatRepository` → `TrendingServiceImpl` — `List<PostTrendingStat>`
-17. `TrendingServiceImpl` → `TrendingJob` — `PostTrendingSnapshot(computedAt, immutableEntries)`
-18. `TrendingJob` → `TrendingSnapshotCache` — `putPostSnapshot(snapshot)`
-   - Ngữ cảnh: `Chỉ cập nhật bộ nhớ đệm SAU KHI giao dịch DB đã commit`
-19. `TrendingSnapshotCache` → `TrendingJob` — `void`
-   - Ngữ cảnh: `Lưu snapshot mới (K1), giữ lại tối đa 3 lượt gần nhất (K0 vẫn còn cho lượt đang cuộn)`
-20. `PostTrendingStatRepository` → `PostgreSQL` — `ROLLBACK toàn bộ giao dịch (khôi phục nguyên vẹn dữ liệu K0 trong bảng)` · Nhánh `Lỗi CSDL (DataAccessException)`
-21. `TrendingServiceImpl` → `TrendingJob` — `DataAccessException`
-   - Ngữ cảnh: `Không gọi snapshotCache.putPostSnapshot(), / ghi log ERROR và chờ chu kỳ fixedDelay 15 phút kế tiếp`
+1. **Kích hoạt tác vụ nền theo chu kỳ cố định:** `Spring Scheduler` (`@Scheduled(fixedDelay = 15m)`) gọi `TrendingJob.refreshPostTrending()` sau khi lượt trước kết thúc 15 phút (bảo đảm độ trễ phản ánh tương tác mới `≤ 30` phút theo `FR-M14-03.15` mà không chồng lấp tiến trình trên đơn instance).
+2. **Mở luồng tính toán có giao dịch ở tầng service:** `TrendingJob` gọi sang bean tách biệt `TrendingServiceImpl.recomputePostTrending()` (để proxy `@Transactional` hoạt động đúng). Giao dịch PostgreSQL mức `READ COMMITTED` được mở, đồng thời khóa một mốc thời gian duy nhất `computedAt = Instant.now(clock)` và mốc cắt `cutoff28d = computedAt - 28 days` cho toàn lô.
+3. **Yêu cầu đọc lô dữ liệu hoạt động bài viết:** `TrendingServiceImpl` gọi `TrendingReadRepository.loadPostActivities(cutoff28d)` nhằm lấy tất cả bài đủ điều kiện trên feed chính có tuổi thực không quá 28 ngày cùng bộ đếm tương tác hiện hành.
+4. **Thực thi truy vấn SQL đọc xuyên module qua `JdbcClient`:** `TrendingReadRepository` gửi câu lệnh `SELECT` ghép `posts`, `users`, `groups` kèm tổng hợp `upvotes` (`post_id IS NOT NULL`), `comments` (`NORMAL`, chưa xóa mềm, chưa gỡ khỏi nhóm) và `bookmarks` hiện có xuống `PostgreSQL`, áp dụng `VisiblePostSql.MAIN_FEED_PREDICATE` và `p.published_at >= :cutoff28d` (không kiểm cờ `GROUP_ENABLED`/`GAMIFICATION_ENABLED`).
+5. **Nhận tập bản ghi tổng hợp từ CSDL:** `PostgreSQL` trả `ResultSet` gồm `post_id`, `published_at` và các số đếm `(U, C, B)` của mọi bài feed chính tuổi `≤ 28` ngày (bao gồm bài của tác giả `BANNED`/`HEAVY` và bài chưa có tương tác nào).
+6. **Ánh xạ sang danh sách bản ghi đọc:** `TrendingReadRepository` đóng gói kết quả SQL thành `List<PostActivityRow>` và trả về cho `TrendingServiceImpl`.
+7. **Tính điểm suy giảm cho từng bài (`Vòng lặp với từng PostActivityRow`):** `TrendingServiceImpl` gọi `TrendingCalculator.postScore(publishedAt, computedAt, u, c, b)` để tính điểm theo công thức bán rã 7 ngày `0.5^(ageDays/7) × (1 + 2U + C + B)` trên tuổi thực liên tục `ageDays` (giữ nguyên phần lẻ, không áp ngưỡng tương tác tối thiểu theo `BR-M14-12`).
+8. **Nhận điểm thực `double` của bài viết:** `TrendingCalculator` trả giá trị `score` về cho `TrendingServiceImpl` để gom thành `PostRankEntry(postId, score, publishedAt)`.
+9. **Sắp xếp bảng xếp hạng và dựng tập entity lưu trữ:** `TrendingServiceImpl` sắp xếp toàn bộ `PostRankEntry` theo bộ khóa xác định `(score DESC, publishedAt DESC, postId DESC)` (`POST_RANK_COMPARATOR`) rồi tạo `List<PostTrendingStat>` (chỉ lưu `postId`, `score`, `computedAt`; không lưu cột `age` theo `DB-M14 DD-M14-01`).
+10. **Xóa toàn bộ dữ liệu kỳ trước trong bảng thống kê:** `TrendingServiceImpl` gọi `PostTrendingStatRepository.deleteAllInBatch()` trong cùng giao dịch để loại bỏ cả các bài đã vượt 28 ngày hoặc không còn đủ điều kiện hiển thị.
+11. **Phát lệnh xóa xuống CSDL:** `PostTrendingStatRepository` thực thi `DELETE FROM post_trending_stats` trên `PostgreSQL` (nhờ MVCC, các truy vấn HTTP đọc song song vẫn thấy dữ liệu kỳ `K0` cũ nguyên vẹn cho tới khi commit).
+12. **Đẩy lệnh xóa ra cơ sở dữ liệu trước khi chèn lô mới:** `TrendingServiceImpl` gọi `PostTrendingStatRepository.flush()` nhằm bảo đảm `DELETE` hoàn tất trên kết nối giao dịch trước khi chèn các bản ghi trùng khóa chính `post_id`.
+13. **Lưu lô toàn bộ kết quả mới:** `TrendingServiceImpl` gọi `PostTrendingStatRepository.saveAll(List<PostTrendingStat>)` để nạp toàn bộ điểm mới của kỳ `K1` xuống bảng thống kê.
+14. **Chèn theo lô và commit nguyên tử (`Nhánh Ghi DB thành công`):** `PostTrendingStatRepository` gửi lệnh `INSERT` theo lô `post_trending_stats(post_id, score, computed_at)` tới `PostgreSQL` và thực hiện `COMMIT` toàn bộ giao dịch.
+15. **Xác nhận hoàn tất commit từ CSDL:** `PostgreSQL` hoàn tất chuyển trạng thái MVCC nguyên tử từ `K0` sang `K1` và xác nhận về cho `PostTrendingStatRepository`.
+16. **Trả tập entity đã lưu về service:** `PostTrendingStatRepository` trả `List<PostTrendingStat>` đã lưu về cho `TrendingServiceImpl`.
+17. **Trả bản chụp bất biến sau commit về tác vụ nền:** Giao dịch `@Transactional` kết thúc thành công; `TrendingServiceImpl` trả `PostTrendingSnapshot(computedAt, immutableEntries)` về cho `TrendingJob`.
+18. **Cập nhật bộ nhớ đệm 3 lượt tính sau khi DB đã commit:** `TrendingJob` gọi `TrendingSnapshotCache.putPostSnapshot(snapshot)` để lưu bản chụp `K1` mới nhất lên đầu hàng đợi (chỉ thực hiện **sau commit** để cache không bao giờ lệch hoặc chứa dữ liệu chưa lưu DB).
+19. **Xác nhận lưu snapshot thành công:** `TrendingSnapshotCache` giữ lại tối đa 3 lượt tính gần nhất (bảo toàn `K0` cho các lượt đang cuộn theo `BR-M14-19`) và trả `void` về cho `TrendingJob`, kết thúc lượt chạy.
+20. **Hoàn tác toàn bộ giao dịch khi gặp lỗi CSDL (`Nhánh Lỗi CSDL DataAccessException`):** Nếu bước `deleteAllInBatch` hoặc `saveAll` phát sinh lỗi kết nối hay vi phạm khóa ngoại, giao dịch PostgreSQL tự động `ROLLBACK` hoàn toàn, khôi phục nguyên vẹn toàn bộ bảng `post_trending_stats` của kỳ `K0` cũ.
+21. **Thoát ngoại lệ về `TrendingJob` để ghi nhật ký và chờ chu kỳ sau:** `TrendingServiceImpl` ném `DataAccessException` ra `TrendingJob`; `TrendingJob` bắt ngoại lệ, **không** gọi `TrendingSnapshotCache.putPostSnapshot`, ghi log mức `ERROR` để vận hành theo dõi và giữ tiến trình scheduler sống cho chu kỳ `fixedDelay` 15 phút kế tiếp.
 
-<!-- sequence-steps:end -->
+<!-- sequence-steps:authored:end -->
 
 ## 4. Kiểm chứng thiết kế theo kịch bản và yêu cầu
 

@@ -30,9 +30,13 @@
 4. **Bao phủ cổng bảo mật & auth khi liên quan:** thể hiện `RequestGateFilter` / `AccountGate` (`sid`, vai trò DB hiện hành, `MAINTENANCE`, `BANNED`, `ONBOARDING_REQUIRED`, `POLICY_CONSENT_REQUIRED`) và `401 TOKEN_EXPIRED` retry.
 
 ### Tiếp thu các điểm mạnh về FR/SC, artboard & báo cáo
-5. **Tạo sơ đồ tuần tự tóm tắt riêng cho `report.md` khi sơ đồ ở `detail.md` quá dày:**
-   - Giữ sơ đồ chi tiết đầy đủ (gồm auth, mapping, lỗi kỹ thuật, sub-sequence) ở `detail.md`.
-   - Trong `report.md` (đánh số mục khớp mã module, ví dụ `5.1` cho M01, `5.3` cho M03, `5.4` cho M04, `5.6` cho M06, `5.8` cho M08, `5.14` cho M14, `5.16` cho M16), nếu sơ đồ ở `detail.md` dài (> ~30 bước hoặc > 8 participant) thì vẽ **sơ đồ tuần tự tóm tắt riêng** (`diagrams/report-*-sequence.svg`, ~6–8 participant chính, ~14–28 bước) giữ đủ thành phần chính, quyết định, thay đổi trạng thái, dựng DTO/entity và kết quả trả về; nếu sơ đồ đã gọn và rõ thì tái sử dụng trực tiếp SVG của `detail.md`.
+5. **Sơ đồ lớp và tuần tự trong `report.md` cô đọng theo đúng báo cáo mẫu (`report-5.1.2-5.1.3.pdf`):**
+   - **Giữ đầy đủ chi tiết kỹ thuật trong `detail.md`:** mọi lớp hạ tầng (`RequestGateFilter`, `AccountGate`, `ApiExceptionHandler`, `RequireAuth`, `ConsoleLayout`, `SharedAuth`, `AppGate`, `ToastManager`, DTO request/response, enum) và toàn bộ nhánh ngoại lệ (`400`/`401`/`403`/`404`/`409`/`500`, rollback, retry, idempotent, cancel) nằm ở `detail.md`.
+   - **Biểu đồ lớp trong `report.md` (`5.x.2`) chỉ vẽ các lớp cốt lõi theo tầng** (`diagrams/*-report-client-classes.svg`, `diagrams/*-report-server-classes.svg`, dùng `namespace` Mermaid):
+     - **Client (3 tầng):** `View` (chỉ các Page/Dialog chính của tính năng — bỏ layout, guard, toast, error helper), `API` (feature API + `SharedApi`), `Entities` (chỉ các model dữ liệu chính — bỏ `PagedResult`, `ApiError`, kiểu lỗi cục bộ).
+     - **Server (4 tầng):** `Controller`, `Service` (interface + impl nghiệp vụ cốt lõi và cổng truy vấn/audit liên quan trực tiếp), `Repository`, `Entities` (chỉ các thực thể miền và quan hệ). Bỏ filter bảo mật chung, `@RestControllerAdvice`, `CurrentUser`, lớp request/response DTO đơn giản và hộp enum rời (chỉ nêu kiểu trực tiếp trong chữ ký hàm).
+     - Mô tả cấu trúc theo từng tầng và các hàm chính ngay phía trên mỗi biểu đồ giống mục 5.1.2 báo cáo mẫu.
+   - **Biểu đồ tuần tự trong `report.md` (`5.x.3`) chỉ vẽ luồng chuẩn (happy path — không có nhánh exception)** (`diagrams/*-report-*-sequence.svg`), thực thi tuyến tính từ đầu tới cuối trong điều kiện thuận lợi, **dùng đúng các thành phần cốt lõi xuất hiện trong biểu đồ lớp của `report.md`** (bỏ `RequestGateFilter`/`AccountGateImpl`/`break`/`alt` lỗi, dẫn liên kết về `detail.md` cho toàn bộ nhánh ngoại lệ). Giữ đủ các bước gọi, dựng DTO/view/entity, lưu trữ và kết quả trả về.
 6. **Không bịa ràng buộc ngoài FR / DB / UI:** không tự đặt giới hạn độ dài chuỗi, bộ lọc hay nút bấm không có trong FR/DB/artboard; mọi đề xuất kỹ thuật bắt buộc đánh dấu rõ `(đề xuất thiết kế)`.
 7. **Soi kỹ artboard thực tế và ghi nhận mọi lệch nguồn:** đối chiếu chính xác artboard `.dc.html` với `screen-inventory.md`, `routes.md`, `SC-Mxx` và `ARCH-001`; ghi rõ từng sai lệch cụ thể và quyết định xử lý. Nếu SC lệch ARCH v0.5, theo SC và báo lại để tổng hợp vào `arch-conflicts.md`.
 8. **Chính xác theo cơ chế Spring MVC / JPA:**
@@ -44,8 +48,9 @@
 
 - Không dùng dấu `;` trong `Note` của `sequenceDiagram` (thay bằng `,` hoặc `<br/>`).
 - Không dùng từ khóa dành riêng `Actor` làm alias participant trong `sequenceDiagram` (dùng `U` hoặc `UserActor`, ví dụ `actor U as ...`).
-- Trong `classDiagram`, mỗi thành viên lớp và dấu `}` nằm trên dòng riêng (không viết inline `class A { ... }`). Dùng `~T~` cho generic (`Optional~Post~`, `List~String~`). Không dùng thêm dấu `:` trong nhãn quan hệ (ví dụ tránh `: mounts in /p/:id`, viết `: mounts in post detail`).
+- Trong `classDiagram`, mỗi thành viên lớp và dấu `}` nằm trên dòng riêng (không viết inline `class A { ... }`). Dùng `~T~` cho generic (`Optional~Post~`, `List~String~`). Kiểu trả về của phương thức viết cách bằng dấu cách **không** có dấu `:` (`+save(x: Foo) Foo`, không viết `+save(x: Foo): Foo` để tránh Mermaid render `: :`). Không dùng thêm dấu `:` trong nhãn quan hệ (ví dụ tránh `: mounts in /p/:id`, viết `: mounts in post detail`). Khi dùng `namespace`, đặt toàn bộ quan hệ ngoài khối `namespace { ... }`.
 - Ngay dưới **mỗi** khối ```` ```mermaid ```` phải có dòng ảnh trỏ vào `diagrams/<ten>.svg` trong **chính thư mục** chứa file `.md` đó; mỗi tệp SVG chỉ định nghĩa nguồn Mermaid **đúng một lần** trong toàn thư mục feature.
+- Ngay dưới **mỗi** hình sơ đồ tuần tự (trong cả `detail.md` và `report.md`), **bắt buộc** tự viết thuyết minh tiếng Việt theo số bước `1..N` trong cặp thẻ `<!-- sequence-steps:authored:start --> ... <!-- sequence-steps:authored:end -->`: mỗi bước phải giải thích rõ **bước này làm gì, vì sao gọi và các đối tượng/DTO/khóa/nhánh được tạo dùng để làm gì** (không để khối tự sinh cơ học `A → B — method(...)`).
 - Sau khi viết xong toàn bộ file `.md`:
-  1. Chạy `python .agent-instructions\skills\designing-class-diagrams\tools\sync_sequence_steps.py <feature-dir>` và xác nhận exit code `0`.
+  1. Chạy `python .agent-instructions\skills\designing-class-diagrams\tools\sync_sequence_steps.py <feature-dir> --check --require-authored` và xác nhận exit code `0` (khớp đủ `1..N` cho mọi sơ đồ tuần tự trong cả `detail.md` và `report.md`).
   2. Chạy kiểm tra cú pháp Mermaid lint và liên kết nội bộ bằng Python (không chạy `mmdc` trong subagent — điều phối viên sẽ chạy `render_mermaid.py` tập trung để tránh xung đột Chrome/Puppeteer).

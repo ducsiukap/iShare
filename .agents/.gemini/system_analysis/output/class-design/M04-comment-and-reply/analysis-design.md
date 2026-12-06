@@ -394,8 +394,8 @@ Thiết kế backend tuân thủ nghiêm ngặt phân tầng `ARCH-001` v0.5 §5
 
 #### Tham chiếu sơ đồ lớp chi tiết và báo cáo
 
-- Biểu đồ lớp phía Client đầy đủ (thuộc tính hiển thị + trạng thái ẩn nằm trong từng lớp UML): xem [detail.md — Biểu đồ lớp phía Client](detail.md#biểu-đồ-lớp-phía-client) (`diagrams/client-classes.svg`), được nhúng lại tại [report.md — 5.4.2](report.md#542-sơ-đồ-lớp).
-- Biểu đồ lớp phía Server hợp nhất theo 4 layer và phân tầng module: xem [detail.md — Biểu đồ lớp phía Server](detail.md#biểu-đồ-lớp-phía-server) (`diagrams/server-classes.svg`), được nhúng lại tại [report.md — 5.4.2](report.md#542-sơ-đồ-lớp).
+- Biểu đồ lớp phía Client đầy đủ (thuộc tính hiển thị + trạng thái ẩn nằm trong từng lớp UML): xem [detail.md — Biểu đồ lớp phía Client](detail.md#12-biểu-đồ-lớp-phía-client) (`diagrams/client-classes.svg`); phiên bản cô đọng theo 3 tầng cho báo cáo xem [report.md — 5.4.2](report.md#542-biểu-đồ-lớp) (`diagrams/M04-comment-report-client-classes.svg`).
+- Biểu đồ lớp phía Server hợp nhất theo 4 layer và phân tầng module: xem [detail.md — Biểu đồ lớp phía Server](detail.md#13-biểu-đồ-lớp-phía-server) (`diagrams/server-classes.svg`); phiên bản cô đọng theo tầng cho báo cáo xem [report.md — 5.4.2](report.md#542-biểu-đồ-lớp) (`diagrams/M04-comment-report-server-classes.svg`).
 
 #### Giả định triển khai theo SC NOTE / TBD và phụ thuộc chờ cập nhật DB/CD/ARCH
 

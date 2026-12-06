@@ -481,53 +481,53 @@ sequenceDiagram
 
 [![Sơ đồ tuần tự Client dùng chung cho bước 3 Thiết lập tài khoản](diagrams/setup-client-sequence.svg)](diagrams/setup-client-sequence.svg)
 
-<!-- sequence-steps:start -->
+<!-- sequence-steps:authored:start -->
 
-**Các bước theo số trên sơ đồ**
+**Thuyết minh các bước theo số trên sơ đồ**
 
-1. `Chủ tài khoản (ACT-002)` → `AccountSetupPage` — `Mở /register/setup`
-2. `AccountSetupPage` → `user/api.ts` — `useMe() -> getMe()`
-3. `user/api.ts` → `shared/api.ts (apiFetch)` — `apiFetch("/me", { method: "GET" })`
-4. `shared/api.ts (apiFetch)` → `Server (/api/v1)` — `GET /api/v1/me (Bearer accessToken)`
-5. `Server (/api/v1)` → `shared/api.ts (apiFetch)` — `200 MeResponse { verificationLevel, displayName, ... }`
-6. `shared/api.ts (apiFetch)` → `AccountSetupPage` — `Trả MeResponse`
-7. `AccountSetupPage` → `Chủ tài khoản (ACT-002)` — `Chuyển hướng /register/verify (FR-M01-03.08)` · Nhánh `verificationLevel == NONE`
-8. `AccountSetupPage` → `Chủ tài khoản (ACT-002)` — `Chuyển hướng / (đã hoàn tất)` · Nhánh `verificationLevel == SETUP_COMPLETED`
-9. `AccountSetupPage` → `Chủ tài khoản (ACT-002)` — `Hiển thị form bước 3, điền sẵn displayName nếu có (từ Google)` · Nhánh `verificationLevel == EMAIL_VERIFIED`
-10. `Chủ tài khoản (ACT-002)` → `AvatarUpload` — `Chọn tệp ảnh avatar` · Nhánh `Chủ tài khoản chọn ảnh đại diện tùy chọn`
-11. `AvatarUpload` → `shared/api.ts (apiFetch)` — `checkUpload(file, ["image"])`
-12. `shared/api.ts (apiFetch)` → `AvatarUpload` — `"FILE_TYPE_NOT_ALLOWED" | "FILE_TOO_LARGE"` · Nhánh `Chủ tài khoản chọn ảnh đại diện tùy chọn` → `Sai định dạng (kể cả GIF) hoặc > 5 MB`
-13. `AvatarUpload` → `Chủ tài khoản (ACT-002)` — `Hiện lỗi dưới AvatarUpload, không gắn tệp`
-14. `shared/api.ts (apiFetch)` → `AvatarUpload` — `null` · Nhánh `Chủ tài khoản chọn ảnh đại diện tùy chọn` → `Hợp lệ (JPEG/PNG/WebP <= 5 MB)`
-15. `AvatarUpload` → `AccountSetupPage` — `onChange(file) -> lưu avatarFile, tạo preview tròn`
-16. `Chủ tài khoản (ACT-002)` → `AccountSetupPage` — `Nhập username, displayName, tùy chọn bio/gradeLevel rồi bấm "Hoàn tất"`
-17. `AccountSetupPage` → `AccountSetupPage` — `Kiểm tra nhanh phía client, đóng gói FormData(data, avatar?)`
-18. `AccountSetupPage` → `user/api.ts` — `completeSetup(input, avatarFile)`
-19. `user/api.ts` → `shared/api.ts (apiFetch)` — `apiFetch("/me/setup", { method: "PUT", body: formData })`
-20. `shared/api.ts (apiFetch)` → `Server (/api/v1)` — `PUT /api/v1/me/setup (multipart/form-data, Bearer)`
-21. `Server (/api/v1)` → `shared/api.ts (apiFetch)` — `401 ProblemDetail { code: "TOKEN_EXPIRED" }` · Nhánh `Access token hết hạn (401 TOKEN_EXPIRED)`
-22. `shared/api.ts (apiFetch)` → `shared/auth.ts` — `refreshOnce() (navigator.locks "ishare-refresh")`
-23. `shared/auth.ts` → `Server (/api/v1)` — `POST /api/v1/auth/refresh (Cookie ISHARE_RT)`
-24. `Server (/api/v1)` → `shared/auth.ts` — `200 AuthResponse + Set-Cookie mới`
-25. `shared/api.ts (apiFetch)` → `Server (/api/v1)` — `Gửi lại PUT /api/v1/me/setup với accessToken mới`
-26. `Server (/api/v1)` → `shared/api.ts (apiFetch)` — `200 { username, displayName, avatarUrl, verificationLevel: "SETUP_COMPLETED" }` · Nhánh `200 OK (SetupResponse)`
-27. `shared/api.ts (apiFetch)` → `AccountSetupPage` — `Trả SetupResponse`
-28. `AccountSetupPage` → `shared/auth.ts` — `updateSessionUser({ username, displayName, avatarUrl }, null)`
-29. `AccountSetupPage` → `Chủ tài khoản (ACT-002)` — `Điều hướng sang / (SCR-M14-01)`
-30. `Server (/api/v1)` → `shared/api.ts (apiFetch)` — `400 ProblemDetail { code: "VALIDATION_FAILED", errors[] }` · Nhánh `400 VALIDATION_FAILED`
-31. `shared/api.ts (apiFetch)` → `AccountSetupPage` — `Ném ApiError (handled locally)`
-32. `AccountSetupPage` → `Chủ tài khoản (ACT-002)` — `Hiện lỗi dưới từng ô theo errors[].field, giữ nguyên giá trị đã nhập`
-33. `Server (/api/v1)` → `shared/api.ts (apiFetch)` — `409 ProblemDetail { code: "USERNAME_TAKEN" }` · Nhánh `409 USERNAME_TAKEN`
-34. `shared/api.ts (apiFetch)` → `AccountSetupPage` — `Ném ApiError (handled locally)`
-35. `AccountSetupPage` → `Chủ tài khoản (ACT-002)` — `Hiện lỗi dưới ô Username ("Username đã có người dùng")`
-36. `Server (/api/v1)` → `shared/api.ts (apiFetch)` — `413 ProblemDetail { code: "PAYLOAD_TOO_LARGE", maxBytes }` · Nhánh `413 PAYLOAD_TOO_LARGE`
-37. `shared/api.ts (apiFetch)` → `AccountSetupPage` — `Ném ApiError (handled locally)`
-38. `AccountSetupPage` → `Chủ tài khoản (ACT-002)` — `Hiện lỗi dưới AvatarUpload ("Ảnh tối đa 5 MB")`
-39. `Server (/api/v1)` → `shared/api.ts (apiFetch)` — `403 / 503 / 401 ProblemDetail` · Nhánh `403 ONBOARDING_REQUIRED / 503 MAINTENANCE / 401 UNAUTHENTICATED`
-40. `shared/api.ts (apiFetch)` → `AppGate` — `emitGlobal(ApiError)`
-41. `AppGate` → `Chủ tài khoản (ACT-002)` — `Chuyển /register/verify, MaintenancePage hoặc /login?next=/register/setup`
+1. **Mở màn hình thiết lập hồ sơ bước 3:** Chủ tài khoản đã có phiên (`ACT-002`) điều hướng vào `/register/setup` (`SCR-M01-03`) sau khi hoàn tất bước 2 xác minh email hoặc pha 2 đăng ký Google (hoặc khi `AppGate` tự điều hướng từ mã `ONBOARDING_REQUIRED`).
+2. **Yêu cầu kiểm tra tiến độ tài khoản:** `AccountSetupPage` gọi hook `useMe()` của `user/api.ts` (gọi xuống `getMe()`) để đọc mức xác minh hiện hành và tên hiển thị nạp sẵn từ máy chủ thay vì tin vào trạng thái bộ nhớ cũ.
+3. **Ủy thác lớp gọi HTTP dùng chung:** `user/api.ts` gọi `apiFetch("/me", { method: "GET" })` của `shared/api.ts` để gắn header `Authorization: Bearer <accessToken>` và xử lý lỗi chuẩn hóa.
+4. **Gửi yêu cầu đọc thông tin tài khoản hiện tại:** `shared/api.ts` gửi `GET /api/v1/me` kèm Bearer access token sang máy chủ `/api/v1`.
+5. **Nhận phản hồi thông tin tài khoản:** Máy chủ trả `200 OK` cùng JSON `MeResponse` chứa `verificationLevel`, `displayName` (nếu là tài khoản Google sẽ có tên gợi ý từ Google), `email`, `status` và `role`.
+6. **Chuyển `MeResponse` về trang bước 3:** `shared/api.ts` giải mã JSON và trả `MeResponse` lên `AccountSetupPage` để quyết định nhánh hiển thị.
+7. *(Nhánh `verificationLevel == NONE`)* Nếu tài khoản chưa xác minh email (`FR-M01-03.08`), `AccountSetupPage` lập tức chuyển hướng người dùng quay về `/register/verify` mà không cho thiết lập hồ sơ.
+8. *(Nhánh `verificationLevel == SETUP_COMPLETED`)* Nếu tài khoản đã hoàn tất bước 3 trước đó (ví dụ tải lại trang sau khi đã gửi thành công), `AccountSetupPage` chuyển hướng thẳng về trang chủ `/`.
+9. *(Nhánh `verificationLevel == EMAIL_VERIFIED`)* Đúng điều kiện bước 3; `AccountSetupPage` hiển thị biểu mẫu `SCR-M01-03`, giữ `gradeLevel = null` (`"Không chọn"`) và điền sẵn `displayName` nếu máy chủ trả về tên gợi ý từ Google (`FR-M01-04.02`).
+10. *(Tùy chọn ảnh đại diện)* Chủ tài khoản bấm `Chọn ảnh` trên `AvatarUpload` và chọn một tệp ảnh từ thiết bị cá nhân.
+11. *(Tùy chọn ảnh đại diện)* `AvatarUpload` gọi hàm dùng chung `checkUpload(file, ["image"])` của `shared/api.ts` để kiểm nhanh định dạng MIME và dung lượng trước khi giữ tệp.
+12. *(Nhánh ảnh sai định dạng hoặc vượt dung lượng)* Nếu tệp không thuộc JPEG/PNG/WebP (bao gồm ảnh GIF động) hoặc lớn hơn `5 MB`, `checkUpload` trả về mã lỗi `"FILE_TYPE_NOT_ALLOWED"` hoặc `"FILE_TOO_LARGE"`.
+13. *(Nhánh ảnh không hợp lệ)* `AvatarUpload` hiển thị thông báo lỗi ngay bên dưới khung ảnh đại diện và không gán tệp lỗi vào trạng thái biểu mẫu.
+14. *(Nhánh ảnh hợp lệ)* Với tệp JPEG/PNG/WebP `≤ 5 MB`, `checkUpload` trả `null` xác nhận tệp đạt điều kiện tải lên.
+15. *(Nhánh ảnh hợp lệ)* `AvatarUpload` gọi callback `onChange(file)` lên `AccountSetupPage` để lưu `avatarFile`, tạo URL xem trước dạng tròn (`URL.createObjectURL`) và hiển thị nút `Gỡ ảnh`.
+16. **Điền thông tin hồ sơ và gửi lệnh hoàn tất:** Chủ tài khoản nhập bắt buộc `username` (3–20 ký tự `[A-Za-z0-9_]`), `displayName` (1–50 ký tự hợp lệ theo `BR-M01-06`), nhập tùy chọn `bio` (≤ 155 ký tự đếm theo grapheme) và `gradeLevel`, rồi bấm nút **Hoàn tất**.
+17. **Kiểm tra nhanh và đóng gói `FormData`:** `AccountSetupPage` kiểm tra sơ bộ phía client (tránh gửi request trống/sai rõ ràng) rồi đóng gói `FormData` gồm phần JSON `data` (`username`, `displayName`, `bio`, `gradeLevel`) và phần tệp tùy chọn `avatar`.
+18. **Gọi hàm nghiệp vụ hoàn tất bước 3:** `AccountSetupPage` gọi `user/api.ts#completeSetup(input, avatarFile)` qua mutation `useCompleteSetupMutation` (đồng thời bật trạng thái `busy` chống bấm lặp).
+19. **Gửi `FormData` qua lớp HTTP dùng chung:** `user/api.ts` gọi `apiFetch("/me/setup", { method: "PUT", body: formData })` xuống `shared/api.ts`.
+20. **Phát request `multipart/form-data` lên máy chủ:** `shared/api.ts` gắn Bearer access token và gửi `PUT /api/v1/me/setup` sang máy chủ `/api/v1`.
+21. *(Tùy chọn `401 TOKEN_EXPIRED`)* Nếu access token vừa hết hạn 1 giờ ngay trước lúc bấm **Hoàn tất**, máy chủ trả `401` kèm `ProblemDetail { code: "TOKEN_EXPIRED" }`.
+22. *(Tùy chọn `401 TOKEN_EXPIRED`)* `shared/api.ts` tự động gọi `shared/auth.ts#refreshOnce()` (bọc trong khóa `navigator.locks("ishare-refresh")` để tránh nhiều tab xoay vòng trùng cookie) nhằm xin cặp token mới.
+23. *(Tùy chọn `401 TOKEN_EXPIRED`)* `shared/auth.ts` gửi `POST /api/v1/auth/refresh` kèm cookie HttpOnly `ISHARE_RT` lên máy chủ.
+24. *(Tùy chọn `401 TOKEN_EXPIRED`)* Máy chủ xác thực refresh token, xoay vòng phiên và trả `200 AuthResponse` cùng `Set-Cookie` mới về cho `shared/auth.ts`.
+25. *(Tùy chọn `401 TOKEN_EXPIRED`)* `shared/api.ts` tự động gửi lại đúng request `PUT /api/v1/me/setup` cùng `FormData` ban đầu với `accessToken` mới mà không làm mất dữ liệu người dùng đã nhập.
+26. *(Nhánh `200 OK`)* Máy chủ hoàn tất cập nhật `User` + tạo `Profile` và trả `200 SetupResponse` gồm `username` (giữ hoa/thường), `displayName` (đã trim), `avatarUrl` và `verificationLevel: "SETUP_COMPLETED"`.
+27. *(Nhánh `200 OK`)* `shared/api.ts` giải mã JSON và trả đối tượng `SetupResponse` về `AccountSetupPage`.
+28. *(Nhánh `200 OK`)* `AccountSetupPage` gọi `shared/auth.ts#updateSessionUser({ username, displayName, avatarUrl }, null)` để cập nhật hồ sơ trong phiên hiện hành và xóa cờ `nextStep`.
+29. *(Nhánh `200 OK`)* `AccountSetupPage` điều hướng người dùng sang trang chủ `/` (`SCR-M14-01`), chính thức kết thúc hành trình đăng ký.
+30. *(Nhánh `400 VALIDATION_FAILED`)* Nếu bất kỳ trường bắt buộc hoặc tùy chọn nào vi phạm quy tắc kiểm tra phía máy chủ, máy chủ trả `400 ProblemDetail` kèm danh sách `errors[]` theo từng tên trường.
+31. *(Nhánh `400 VALIDATION_FAILED`)* `shared/api.ts` chuyển phản hồi thành `ApiError` và ném về `AccountSetupPage` xử lý cục bộ (không đẩy sang `AppGate`).
+32. *(Nhánh `400 VALIDATION_FAILED`)* `AccountSetupPage` ánh xạ `errors[].field` sang `fieldErrors` để hiển thị lỗi cạnh đúng từng ô nhập trong khi giữ nguyên toàn bộ giá trị đã gõ (`UI-KIT` QF-08).
+33. *(Nhánh `409 USERNAME_TAKEN`)* Nếu `username` đã trùng không phân biệt hoa/thường với một tài khoản khác (kể cả tài khoản đã `DELETED`), máy chủ trả `409 ProblemDetail { code: "USERNAME_TAKEN" }`.
+34. *(Nhánh `409 USERNAME_TAKEN`)* `shared/api.ts` ném `ApiError(USERNAME_TAKEN)` lên `AccountSetupPage` xử lý tại chỗ.
+35. *(Nhánh `409 USERNAME_TAKEN`)* `AccountSetupPage` gán lỗi `"Username đã có người dùng"` ngay dưới ô `Username` và giữ nguyên các trường còn lại để người dùng chọn username khác.
+36. *(Nhánh `413 PAYLOAD_TOO_LARGE`)* Nếu tệp ảnh đại diện vượt giới hạn `5 MB` ở tầng máy chủ, máy chủ trả `413 ProblemDetail { code: "PAYLOAD_TOO_LARGE", maxBytes }`.
+37. *(Nhánh `413 PAYLOAD_TOO_LARGE`)* `shared/api.ts` ném `ApiError(PAYLOAD_TOO_LARGE)` về `AccountSetupPage`.
+38. *(Nhánh `413 PAYLOAD_TOO_LARGE`)* `AccountSetupPage` hiển thị lỗi `"Ảnh tối đa 5 MB"` ngay dưới thành phần `AvatarUpload` để người dùng chọn ảnh khác hoặc bấm `Gỡ ảnh`.
+39. *(Nhánh lỗi cổng toàn hệ thống `403`/`503`/`401`)* Nếu tài khoản chưa qua bước 2 (`ONBOARDING_REQUIRED`), hệ thống đang bật bảo trì (`MAINTENANCE`), hoặc phiên đã bị thu hồi (`UNAUTHENTICATED`), máy chủ trả `ProblemDetail` tương ứng.
+40. *(Nhánh lỗi cổng toàn hệ thống)* `shared/api.ts` phát sự kiện toàn cục `emitGlobal(ApiError)` sang `AppGate` để điều phối chuyển trạng thái cấp ứng dụng.
+41. *(Nhánh lỗi cổng toàn hệ thống)* `AppGate` chuyển người dùng sang `/register/verify` (nếu thiếu xác minh email), `MaintenancePage` (`SCR-SHARED-03`), hoặc `/login?next=/register/setup` (nếu hết phiên).
 
-<!-- sequence-steps:end -->
+<!-- sequence-steps:authored:end -->
 
 ---
 
@@ -608,39 +608,34 @@ sequenceDiagram
 
 [![Sơ đồ tuần tự Server dùng chung cho bước 3 Thiết lập tài khoản](diagrams/setup-server-sequence.svg)](diagrams/setup-server-sequence.svg)
 
-<!-- sequence-steps:start -->
+<!-- sequence-steps:authored:start -->
 
-**Các bước theo số trên sơ đồ**
+**Thuyết minh các bước theo số trên sơ đồ**
 
-1. `Client (AccountSetupPage)` → `RequestGateFilter` — `PUT /api/v1/me/setup (Bearer JWT, multipart data + avatar?)`
-2. `RequestGateFilter` → `AccountGateImpl` — `check(userId, sessionId, "/api/v1/me/setup")`
-3. `AccountGateImpl` → `RequestGateFilter` — `GateResult (MAINTENANCE / SESSION_REVOKED / BANNED)` · Nhánh `Bảo trì (non-ADMIN) / phiên thu hồi / BANNED`
-4. `RequestGateFilter` → `Client (AccountSetupPage)` — `503 MAINTENANCE / 401 UNAUTHENTICATED / 403 ACCOUNT_BANNED (no write)`
-5. `AccountGateImpl` → `RequestGateFilter` — `GateResult(ONBOARDING_REQUIRED hoặc ALLOW, currentRole)` · Nhánh `Cho phép đi vào endpoint allowlist`
-6. `RequestGateFilter` → `MeController` — `Chuyển request tới MeController.completeSetup(req, avatar)`
-7. `MeController` → `AccountServiceImpl` — `completeSetup(userId, SetupCommand, avatar)`
-8. `AccountServiceImpl` → `UserRepository` — `existsByUsernameLower(username.toLowerCase())`
-   - Ngữ cảnh: `Kiểm định danh ngoài giao dịch DB (username, displayName, bio grapheme, gradeLevel)`
-9. `UserRepository` → `AccountServiceImpl` — `boolean exists`
-10. `AccountServiceImpl` → `Client (AccountSetupPage)` — `400 VALIDATION_FAILED (errors[]) hoặc 409 USERNAME_TAKEN (no write)` · Nhánh `Cho phép đi vào endpoint allowlist` → `Dữ liệu sai định dạng hoặc username đã tồn tại`
-   - Ngữ cảnh: `Service ném BusinessException, ApiExceptionHandler ánh xạ RFC 9457`
-11. `AccountServiceImpl` → `CloudinaryFileStorage` — `store(avatar, UploadPolicy.AVATAR, "avatars")` · Nhánh `Cho phép đi vào endpoint allowlist` → `Dữ liệu hợp lệ` → `Có tệp avatar`
-12. `CloudinaryFileStorage` → `Client (AccountSetupPage)` — `400 VALIDATION_FAILED / 413 PAYLOAD_TOO_LARGE (no write)` · Nhánh `Cho phép đi vào endpoint allowlist` → `Dữ liệu hợp lệ` → `Có tệp avatar` → `Sai loại (kể cả GIF) hoặc > 5 MB`
-13. `CloudinaryFileStorage` → `AccountServiceImpl` — `StoredFile(url, publicId)` · Nhánh `Cho phép đi vào endpoint allowlist` → `Dữ liệu hợp lệ` → `Có tệp avatar` → `Upload thành công`
-14. `AccountServiceImpl` → `UserRepository` — `findById(userId)` · Nhánh `Cho phép đi vào endpoint allowlist` → `Dữ liệu hợp lệ`
-   - Ngữ cảnh: `Mở giao dịch DB qua TransactionTemplate`
-15. `UserRepository` → `AccountServiceImpl` — `Optional~User~ (managed entity, ORM hydration ngầm)`
-16. `AccountServiceImpl` → `CloudinaryFileStorage` — `delete(storedFile.publicId)` · Nhánh `Cho phép đi vào endpoint allowlist` → `Dữ liệu hợp lệ` → `status != ACTIVE hoặc verificationLevel == NONE` → `Đã upload avatar trước đó`
-17. `AccountServiceImpl` → `Client (AccountSetupPage)` — `403 ONBOARDING_REQUIRED (step="VERIFY_EMAIL") hoặc 403 FORBIDDEN (rollback)` · Nhánh `Cho phép đi vào endpoint allowlist` → `Dữ liệu hợp lệ` → `status != ACTIVE hoặc verificationLevel == NONE`
-18. `AccountServiceImpl` → `User` — `completeSetup(username, trimmedDisplayName)` · Nhánh `Cho phép đi vào endpoint allowlist` → `Dữ liệu hợp lệ` → `ACTIVE và EMAIL_VERIFIED`
-19. `AccountServiceImpl` → `ProfileRepository` — `save(Profile.create(user, avatarUrl, normalizedBio, gradeLevel))`
-   - Ngữ cảnh: `Đặt username (giữ hoa/thường), displayName, verificationLevel = SETUP_COMPLETED`
-20. `ProfileRepository` → `AccountServiceImpl` — `Profile đã lưu`
-21. `AccountServiceImpl` → `CloudinaryFileStorage` — `delete(storedFile.publicId)` · Nhánh `Cho phép đi vào endpoint allowlist` → `Dữ liệu hợp lệ` → `ACTIVE và EMAIL_VERIFIED` → `Vi phạm duy nhất lower(username) do đua tranh đồng thời` → `Đã upload avatar trước đó`
-   - Ngữ cảnh: `DataIntegrityViolationException -> rollback toàn bộ TX`
-22. `AccountServiceImpl` → `Client (AccountSetupPage)` — `409 USERNAME_TAKEN (ApiExceptionHandler)` · Nhánh `Cho phép đi vào endpoint allowlist` → `Dữ liệu hợp lệ` → `ACTIVE và EMAIL_VERIFIED` → `Vi phạm duy nhất lower(username) do đua tranh đồng thời`
-23. `AccountServiceImpl` → `AccountGateImpl` — `evict(userId)` · Nhánh `Cho phép đi vào endpoint allowlist` → `Dữ liệu hợp lệ` → `ACTIVE và EMAIL_VERIFIED` → `Commit giao dịch thành công (dirty-checking flush User + INSERT Profile)`
-24. `AccountServiceImpl` → `MeController` — `SetupResult`
-25. `MeController` → `Client (AccountSetupPage)` — `200 OK SetupResponse`
+1. **Tiếp nhận yêu cầu thiết lập bước 3:** `Client (AccountSetupPage)` gửi `PUT /api/v1/me/setup` kèm Bearer JWT và thân `multipart/form-data` (gồm JSON `data` và tệp `avatar` tùy chọn) vào bộ lọc bảo mật `RequestGateFilter`.
+2. **Kiểm tra phiên, bảo trì và trạng thái tài khoản tại cổng chặn:** `RequestGateFilter` gọi `AccountGateImpl.check(userId, sessionId, "/api/v1/me/setup")` để đối chiếu phiên `sid` trong `login_sessions`, vai trò DB hiện hành và công tắc `MAINTENANCE_MODE`.
+3. *(Nhánh bị chặn tại cổng)* `AccountGateImpl` phát hiện hệ thống đang bật bảo trì với tài khoản khác `ADMIN`, phiên đã thu hồi/hết hạn, hoặc tài khoản bị `BANNED`, nên trả `GateResult` chặn (`MAINTENANCE` / `SESSION_REVOKED` / `BANNED`).
+4. *(Nhánh bị chặn tại cổng)* `RequestGateFilter` dừng chuỗi lọc trước khi vào controller và ghi thẳng RFC 9457 `ProblemDetail` (`503 MAINTENANCE`, `401 UNAUTHENTICATED`, hoặc `403 ACCOUNT_BANNED`) về `Client` mà không ghi bất kỳ dữ liệu nào vào DB.
+5. *(Nhánh hợp lệ đi vào allowlist)* Vì `/api/v1/me/setup` thuộc danh sách cho phép của giai đoạn onboarding (`ARCH-001` §5.7.3), `AccountGateImpl` trả `GateResult(ONBOARDING_REQUIRED hoặc ALLOW, currentRole)` về cho `RequestGateFilter`.
+6. **Chuyển yêu cầu vào controller:** `RequestGateFilter` thay `authorities` bằng vai trò DB hiện hành rồi chuyển request tới `MeController.completeSetup(req, avatar)`.
+7. **Ủy thác tầng dịch vụ xử lý nghiệp vụ:** `MeController` trích `userId` từ `CurrentUser.require()`, ánh xạ request thành `SetupCommand` và gọi `AccountServiceImpl.completeSetup(userId, SetupCommand, avatar)`.
+8. **Kiểm tra định danh và trùng `username` ngoài giao dịch DB:** Trước khi mở transaction hay gọi Cloudinary, `AccountServiceImpl` kiểm tra toàn bộ quy tắc nhập liệu (`username` 3–20 ký tự `[A-Za-z0-9_]`, `displayName` trim 1–50 ký tự theo `BR-M01-06`, `bio` trim ≤ 155 grapheme, `gradeLevel`) rồi gọi `UserRepository.existsByUsernameLower(username.toLowerCase())` kiểm tra trùng không phân biệt hoa/thường (bao gồm cả tài khoản `DELETED`).
+9. **Nhận kết quả kiểm tra tồn tại `username`:** `UserRepository` trả về `boolean exists` cho `AccountServiceImpl`.
+10. *(Nhánh dữ liệu sai định dạng hoặc trùng `username`)* `AccountServiceImpl` ném `BusinessException(VALIDATION_FAILED)` (kèm danh sách `errors[]`) hoặc `BusinessException(USERNAME_TAKEN)`; ngoại lệ thoát khỏi controller và được `@RestControllerAdvice` (`ApiExceptionHandler`) ánh xạ thành `400 VALIDATION_FAILED` hoặc `409 USERNAME_TAKEN` về `Client` (no-write rejection).
+11. *(Nhánh hợp lệ — tùy chọn có tệp `avatar`)* Vẫn ở **ngoài giao dịch DB** để không giữ kết nối PostgreSQL trong lúc chờ mạng ngoài, `AccountServiceImpl` gọi `CloudinaryFileStorage.store(avatar, UploadPolicy.AVATAR, "avatars")` nhằm kiểm tra magic bytes, giới hạn 5 MB và tải ảnh gốc lên Cloudinary.
+12. *(Nhánh ảnh sai định dạng hoặc vượt 5 MB)* Nếu tệp là định dạng bị cấm (kể cả GIF động) hoặc vượt `5 MB`, ngoại lệ từ `CloudinaryFileStorage` được `ApiExceptionHandler` trả về `400 VALIDATION_FAILED` (`field: "avatar"`) hoặc `413 PAYLOAD_TOO_LARGE` mà chưa mở giao dịch DB.
+13. *(Nhánh tải ảnh thành công)* `CloudinaryFileStorage` trả về bản ghi `StoredFile(url, publicId)` chứa đường dẫn ảnh lưu trữ và mã `publicId` dùng để xóa bù nếu giao dịch DB sau đó thất bại.
+14. **Mở giao dịch DB và đọc thực thể `User`:** `AccountServiceImpl` mở một giao dịch PostgreSQL qua `TransactionTemplate` và gọi `UserRepository.findById(userId)` để lấy tài khoản hiện tại trong persistence context.
+15. **Nhận thực thể `User` được JPA quản lý:** `UserRepository` trả về `Optional<User>` đã được Hibernate ORM hydrate ngầm toàn bộ cột (`status`, `verificationLevel`, `username`, `displayName`, ...).
+16. *(Nhánh sai điều kiện trạng thái — tùy chọn dọn ảnh)* Nếu tài khoản không còn `ACTIVE` hoặc vẫn ở `verificationLevel == NONE` (chưa xác minh email) và trước đó đã tải ảnh lên Cloudinary, `AccountServiceImpl` gọi bù `CloudinaryFileStorage.delete(storedFile.publicId)` (best-effort) để tránh bỏ lại ảnh mồ côi.
+17. *(Nhánh sai điều kiện trạng thái)* Giao dịch rollback không ghi DB; ngoại lệ `BusinessException` thoát ra `ApiExceptionHandler` trả `403 ONBOARDING_REQUIRED (step="VERIFY_EMAIL")` hoặc `403 FORBIDDEN` về `Client`.
+18. *(Nhánh hợp lệ `ACTIVE` và `EMAIL_VERIFIED`)* `AccountServiceImpl` gọi hàm miền `User.completeSetup(username, trimmedDisplayName)` để chính thực thể `User` gán `username` (giữ nguyên chữ hoa/thường để hiển thị), `displayName` đã trim và nâng `verificationLevel = SETUP_COMPLETED`.
+19. **Tạo và lưu thực thể hồ sơ `Profile`:** Trong cùng giao dịch, `AccountServiceImpl` khởi tạo `Profile.create(user, avatarUrl, normalizedBio, gradeLevel)` và gọi `ProfileRepository.save(...)` để ghi bảng `profiles` (`user_id`, `avatar`, `bio`, `grade_level`).
+20. **Xác nhận lưu `Profile`:** `ProfileRepository` trả về thực thể `Profile` đã được persist trong cùng persistence context.
+21. *(Nhánh đua tranh vi phạm duy nhất `lower(username)` — tùy chọn dọn ảnh)* Nếu hai request đồng thời chọn cùng `username` khác hoa/thường gây `DataIntegrityViolationException` trên chỉ mục `uq_users_username_lower`, Spring rollback toàn bộ giao dịch (`users` giữ nguyên `EMAIL_VERIFIED`, hủy INSERT `profiles`); khối `catch` gọi `CloudinaryFileStorage.delete(storedFile.publicId)` để dọn ảnh đã tải lên ở bước 11.
+22. *(Nhánh đua tranh `lower(username)`)* `AccountServiceImpl` ném `BusinessException(USERNAME_TAKEN)` để `ApiExceptionHandler` trả `409 USERNAME_TAKEN` về `Client`.
+23. *(Nhánh commit giao dịch thành công)* Khi thoát `TransactionTemplate`, Hibernate dirty-checking tự động flush `UPDATE users` cùng `INSERT profiles` nguyên tử vào PostgreSQL; ngay sau commit, `AccountServiceImpl` gọi `AccountGateImpl.evict(userId)` để xóa cache cổng chặn (cập nhật ngay mức `SETUP_COMPLETED`).
+24. **Trả kết quả dịch vụ về controller:** `AccountServiceImpl` đóng gói `SetupResult` (tách rời JPA entity theo `open-in-view = false`) trả về `MeController`.
+25. **Phản hồi thành công về trình duyệt:** `MeController` ánh xạ `SetupResult` sang `SetupResponse` và trả `200 OK` về `Client (AccountSetupPage)` để cập nhật phiên và chuyển sang trang chủ `/`.
 
-<!-- sequence-steps:end -->
+<!-- sequence-steps:authored:end -->
