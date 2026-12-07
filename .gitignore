@@ -80,7 +80,7 @@ __pycache__/
 
 # Cache renderer use case (sinh lại được; không đưa JAR vào Git)
 .agents/.gpt/system_analysis/.work/
-.agents/.gpt/system_analysis
+.agents/.gpt/system_analysis/module-regrouping
 
 # Tệp tạm của tool các skill mô hình dữ liệu (sinh lại được)
 .agents/.claude/system_analysis/output/data-model/**/.work/
@@ -90,7 +90,6 @@ __pycache__/
 
 # Tệp tạm của tool các skill mô hình dữ liệu (sinh lại được)
 .agents/.claude/system_analysis/output/data-model/**/.work/
-.agents/.gpt/system_analysis
 # Ảnh chụp giao diện của bên khác dùng cho moodboard (chỉ tham chiếu nội bộ, không commit)
 .agents/.claude/design/output/moodboard/*.jpg
 .agents/.claude/design/output/moodboard/*.png
