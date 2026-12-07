@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="240" viewBox="0 0 800 240" role="img" aria-labelledby="title desc">
+<title id="title">Phân bổ điểm triển khai dự kiến</title><desc id="desc">Thành viên 1: 132 điểm, 51,6 phần trăm. Thành viên 2: 124 điểm, 48,4 phần trăm. Điểm tương đối, không phải ngày công.</desc>
+<rect width="800" height="240" fill="white"/>
+<g font-family="Arial, sans-serif" fill="#172033"><text x="24" y="35" font-size="21">Tải triển khai dự kiến — điểm tương đối</text>
+<text x="24" y="86" font-size="16">Thành viên 1</text><text x="24" y="150" font-size="16">Thành viên 2</text>
+<text x="24" y="214" font-size="14">Ước lượng lập kế hoạch; hiệu chỉnh bằng effort và phần việc còn lại thực tế.</text></g>
+<rect x="160" y="64" width="488.4" height="32" fill="#2563eb"/>
+<rect x="160" y="128" width="458.8" height="32" fill="#2563eb"/>
+<g font-family="Arial, sans-serif" fill="#172033" font-size="16"><text x="662" y="86">132 · 51,6%</text><text x="632" y="150">124 · 48,4%</text></g></svg>
