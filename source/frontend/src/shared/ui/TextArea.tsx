@@ -11,14 +11,15 @@ export interface TextAreaProps extends TextareaHTMLAttributes<HTMLTextAreaElemen
   optional?: boolean
   /** Giới hạn ký tự hiện trên bộ đếm (bio ≤155, banner ≤200). Không chặn gõ — vượt thì báo lỗi. */
   maxChars?: number
+  characterCount?: number
   ref?: Ref<HTMLTextAreaElement>
 }
 
 /** TextArea (UI-KIT 4.4): bộ đếm có `aria-live="polite"`. */
-export function TextArea({ label, hideLabel, hint, error, optional, maxChars, id: idProp, rows = 4, className, value, ...rest }: TextAreaProps) {
+export function TextArea({ label, hideLabel, hint, error, optional, maxChars, characterCount, id: idProp, rows = 4, className, value, ...rest }: TextAreaProps) {
   const autoId = useId()
   const id = idProp ?? autoId
-  const count = maxChars && typeof value === 'string' ? value.length : undefined
+  const count = maxChars && typeof value === 'string' ? characterCount ?? value.length : undefined
   return (
     <Field id={id} label={label} hideLabel={hideLabel} optional={optional} hint={hint} error={error} count={count} max={maxChars}>
       <textarea
