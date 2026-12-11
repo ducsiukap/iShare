@@ -162,4 +162,7 @@ public class GroupMember {
 		Long firstId = identifier.apply(first);
 		return firstId != null && firstId.equals(identifier.apply(second));
 	}
+ public void demoteOwnerToMember(){if(role!=GroupRole.OWNER)throw new IllegalStateException("Thành viên không phải chủ nhóm");role=GroupRole.MEMBER;modAppointedAt=null;}
+ public void promoteToOwner(){if(role==GroupRole.OWNER)throw new IllegalStateException("Đã là chủ nhóm");role=GroupRole.OWNER;modAppointedAt=null;}
+
 }

@@ -342,4 +342,6 @@ public class Group {
 		Long firstId = identifier.apply(first);
 		return firstId != null && firstId.equals(identifier.apply(second));
 	}
+ public void softDelete(){isDeleted=true;}
+
 }
