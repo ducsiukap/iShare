@@ -1,5 +1,14 @@
 import { apiFetch, apiUpload } from '@/shared/api'
-import type { CreateDraftRequest, PostDraftView, UpdatePostRequest, UploadView } from './types'
+import type {
+  CreateDraftRequest,
+  PostDetailView,
+  PostDraftView,
+  UpdatePostRequest,
+  UploadView,
+} from './types'
+
+export const getPostDetail = (postId: number, signal?: AbortSignal) =>
+  apiFetch<PostDetailView>(`/posts/${postId}`, { signal })
 
 export const uploadTempAttachment = (file: File, signal?: AbortSignal) =>
   apiUpload<UploadView>('/attachments/temp', file, ['image', 'document'], { signal })

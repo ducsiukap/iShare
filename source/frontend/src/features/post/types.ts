@@ -54,3 +54,78 @@ export interface PostDraftView {
   attachments: UploadView[]
   updatedAt: string
 }
+
+export interface AuthorView {
+  id: number | null
+  username: string | null
+  displayName: string
+  avatarUrl: string | null
+  anonymous: boolean
+}
+
+export interface AttachmentView {
+  id: number
+  kind: 'IMAGE' | 'DOCUMENT'
+  fileFormat: string
+  fileSize: number
+  fileUrl: string
+  fileName: string
+}
+
+export interface PollOptionView {
+  id: number
+  label: string
+}
+
+export interface PollResultView {
+  optionId: number
+  count: number
+  percentage: number
+}
+
+export interface PollView {
+  id: number
+  allowMultiple: boolean
+  showResultBeforeVote: boolean
+  expiresAt: string
+  closed: boolean
+  options: PollOptionView[]
+  ownOptionIds: number[]
+  canViewResults: boolean
+  results: PollResultView[] | null
+  totalSelections: number | null
+}
+
+export interface TopicRef {
+  id: number
+  name: string
+  slug: string
+}
+
+export interface TagRef {
+  id: number
+  name: string
+  slug: string
+}
+
+export interface PostDetailView {
+  id: number
+  title: string | null
+  content: string | null
+  gradeLevel: GradeLevel | null
+  isAnonymous: boolean
+  groupId: number | null
+  publishState: PublishState
+  modState: ModState
+  lockLevel: LockLevel
+  isAuthor: boolean
+  hasRevisions: boolean
+  author: AuthorView
+  attachments: AttachmentView[]
+  topics: TopicRef[]
+  tags: TagRef[]
+  poll: PollView | null
+  createdAt: string
+  updatedAt: string
+  publishedAt: string | null
+}

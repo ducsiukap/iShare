@@ -620,6 +620,11 @@
       "saveDraft": "Lưu nháp",
       "saveChanges": "Lưu thay đổi",
       "saveUnknown": "Chưa xác nhận được kết quả lưu bài viết"
+    },
+    "detail": {
+      "loading": "Đang tải bài viết...",
+      "untitled": "Bài viết chưa có tiêu đề",
+      "attachments": "Tệp đính kèm"
     }
   }
 }
