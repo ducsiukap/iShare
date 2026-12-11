@@ -160,6 +160,21 @@ public class Post {
 	@Column(name = "needs_embedding", nullable = false)
 	private boolean needsEmbedding;
 
+	@Column(name = "text_version", nullable = false)
+	private long textVersion = 1L;
+
+	@Column(name = "scan_version", nullable = false)
+	private long scanVersion = 1L;
+
+	@Column(name = "embedding_text_version", nullable = true)
+	private @Nullable Long embeddingTextVersion;
+
+	@Column(name = "group_review_version", nullable = false)
+	private long groupReviewVersion = 1L;
+
+	@Column(name = "group_hold_version", nullable = false)
+	private long groupHoldVersion = 1L;
+
 	@ManyToOne(fetch = FetchType.LAZY, optional = false)
 	@JoinColumn(name = "author_id", nullable = false)
 	private @Nullable User author;
@@ -895,5 +910,202 @@ public class Post {
 		if (first == null || second == null) return false;
 		Long firstId = identifier.apply(first);
 		return firstId != null && firstId.equals(identifier.apply(second));
+	}
+
+	/** Creates a draft without initializing inverse collections on hot parents. */
+	public static Post createDraft(
+		@Nullable String title,
+		@Nullable String content,
+		@Nullable GradeLevel gradeLevel,
+		boolean isAnonymous,
+		User author,
+		@Nullable Group group,
+		Instant now) {
+		Objects.requireNonNull(author, "Quan hệ author không được trống");
+		Objects.requireNonNull(now, "Trường now không được trống");
+		Post post = new Post();
+		post.title = title;
+		post.content = content;
+		post.gradeLevel = gradeLevel;
+		post.createdAt = now;
+		post.updatedAt = now;
+		post.publishState = PublishState.DRAFT;
+		post.modState = ModState.NORMAL;
+		post.lockLevel = LockLevel.NONE;
+		post.isAnonymous = isAnonymous;
+		post.author = author;
+		post.group = group;
+		post.textVersion = 1L;
+		post.scanVersion = 1L;
+		post.groupReviewVersion = 1L;
+		post.groupHoldVersion = 1L;
+		return post;
+	}
+
+	public void updateDraft(
+		@Nullable String title,
+		@Nullable String content,
+		@Nullable GradeLevel gradeLevel,
+		boolean isAnonymous,
+		Instant now) {
+		this.title = title;
+		this.content = content;
+		this.gradeLevel = gradeLevel;
+		this.isAnonymous = isAnonymous;
+		this.updatedAt = now;
+	}
+
+	public void applySubmittedEdit(
+		@Nullable String title,
+		@Nullable String content,
+		@Nullable GradeLevel gradeLevel,
+		boolean textChanged,
+		boolean scanInputChanged,
+		Instant now) {
+		this.title = title;
+		this.content = content;
+		this.gradeLevel = gradeLevel;
+		this.updatedAt = now;
+		if (textChanged) {
+			this.textVersion++;
+		}
+		if (scanInputChanged) {
+			this.scanVersion++;
+		}
+		if (this.publishState == PublishState.HIDDEN) {
+			this.isEditedWhileHidden = true;
+		}
+	}
+
+	public void bumpScanVersion() {
+		this.scanVersion++;
+	}
+
+	public void bumpGroupReviewVersion() {
+		this.groupReviewVersion++;
+	}
+
+	public void bumpGroupHoldVersion() {
+		this.groupHoldVersion++;
+	}
+
+	public void markPendingScan(Instant now) {
+		this.publishState = PublishState.PENDING;
+		this.isInReviewQueue = false;
+		this.isAwaitingGroupReview = false;
+		this.rejectionReason = null;
+		this.violationCategory = null;
+		this.rejectedAt = null;
+		this.updatedAt = now;
+	}
+
+	public void markAwaitingGroupReview(Instant now) {
+		this.publishState = PublishState.PENDING;
+		this.isInReviewQueue = false;
+		this.isAwaitingGroupReview = true;
+		this.groupReviewVersion++;
+		this.updatedAt = now;
+	}
+
+	public void markPublished(Instant now) {
+		this.publishState = PublishState.PUBLISHED;
+		if (this.publishedAt == null) {
+			this.publishedAt = now;
+		}
+		this.isInReviewQueue = false;
+		this.isAwaitingGroupReview = false;
+		this.rejectionReason = null;
+		this.violationCategory = null;
+		this.rejectedAt = null;
+		this.needsEmbedding = true;
+		this.updatedAt = now;
+	}
+
+	public void markSystemReviewQueue(Instant now) {
+		this.publishState = PublishState.PENDING;
+		this.isInReviewQueue = true;
+		this.isAwaitingGroupReview = false;
+		this.updatedAt = now;
+	}
+
+	public void markAiRejected(ViolationCategory category, String reason, Instant now) {
+		this.publishState = PublishState.REJECTED;
+		this.violationCategory = category;
+		this.rejectionReason = reason;
+		this.rejectedAt = now;
+		this.isInReviewQueue = false;
+		this.isAwaitingGroupReview = false;
+		this.updatedAt = now;
+	}
+
+	public void selfHide(Instant now) {
+		this.publishState = PublishState.HIDDEN;
+		this.updatedAt = now;
+	}
+
+	public void unhide(Instant now) {
+		this.publishState = PublishState.PUBLISHED;
+		this.updatedAt = now;
+	}
+
+	public void flagAfterRescan() {
+		this.modState = ModState.FLAGGED;
+		this.isInReviewQueue = true;
+	}
+
+	public void setLock(LockLevel level, @Nullable LockedBy by, Instant now) {
+		this.lockLevel = Objects.requireNonNull(level);
+		this.lockedBy = level == LockLevel.NONE ? null : by;
+		this.updatedAt = now;
+	}
+
+	public void softDelete(Instant now) {
+		if (this.publishState != PublishState.DELETED) {
+			this.publishStateBeforeDelete = this.publishState;
+			this.deletedAt = now;
+			this.publishState = PublishState.DELETED;
+		}
+		this.isInReviewQueue = false;
+		this.isAwaitingGroupReview = false;
+		this.groupHolder = null;
+		this.lastHolderActionAt = null;
+		this.updatedAt = now;
+	}
+
+	public void restoreBeforeDeadline(Instant now) {
+		PublishState target = this.publishStateBeforeDelete == PublishState.PENDING
+			? PublishState.DRAFT
+			: Objects.requireNonNullElse(this.publishStateBeforeDelete, PublishState.DRAFT);
+		this.publishState = target;
+		this.publishStateBeforeDelete = null;
+		this.deletedAt = null;
+		this.updatedAt = now;
+	}
+
+	public boolean markPermanent(Instant now) {
+		if (this.isPermanentlyDeleted) {
+			return false;
+		}
+		this.isPermanentlyDeleted = true;
+		this.updatedAt = now;
+		return true;
+	}
+
+	public void recordPointDeduction(int deducted) {
+		this.isPointsDeducted = true;
+		this.deductedPoints = deducted;
+	}
+
+	public void markEmbeddingNeeded() {
+		this.needsEmbedding = true;
+	}
+
+	public void applyEmbedding(long expectedTextVersion, float[] vector) {
+		if (this.textVersion != expectedTextVersion) {
+			throw new IllegalStateException("textVersion đã thay đổi");
+		}
+		this.embedding = vector;
+		this.embeddingTextVersion = expectedTextVersion;
+		this.needsEmbedding = false;
 	}
 }

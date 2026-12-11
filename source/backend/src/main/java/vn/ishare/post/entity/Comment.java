@@ -482,4 +482,47 @@ public class Comment {
 		Long firstId = identifier.apply(first);
 		return firstId != null && firstId.equals(identifier.apply(second));
 	}
+
+	/** Creates a comment without initializing inverse collections on hot Post/User parents. */
+	public static Comment create(
+		String content,
+		Post post,
+		User author,
+		@Nullable Comment parentComment,
+		@Nullable Comment repliedTo,
+		Instant now) {
+		Objects.requireNonNull(content, "Trường content không được trống");
+		Objects.requireNonNull(post, "Quan hệ post không được trống");
+		Objects.requireNonNull(author, "Quan hệ author không được trống");
+		Objects.requireNonNull(now, "Trường now không được trống");
+		Comment c = new Comment();
+		c.content = content;
+		c.publishedAt = now;
+		c.modState = CommentModState.NORMAL;
+		c.post = post;
+		c.author = author;
+		c.parentComment = parentComment;
+		c.repliedTo = repliedTo;
+		return c;
+	}
+
+	public void editContent(String content, Instant now) {
+		this.content = Objects.requireNonNull(content);
+		this.editedAt = now;
+	}
+
+	public void softDelete(Instant now) {
+		if (this.deletedAt == null) {
+			this.deletedAt = now;
+		}
+	}
+
+	public void applyScan(CommentModState targetState, Instant now) {
+		this.modState = Objects.requireNonNull(targetState);
+		this.scannedAt = now;
+	}
+
+	public void markPointsDeducted() {
+		this.isPointsDeducted = true;
+	}
 }

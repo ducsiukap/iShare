@@ -54,6 +54,12 @@ public class PostAttachment {
 	@Column(name = "file_name", nullable = false, columnDefinition = "text")
 	private String fileName;
 
+	@Column(name = "public_id", nullable = true, length = 255)
+	private @Nullable String publicId;
+
+	@Column(name = "resource_type", nullable = true, length = 40)
+	private @Nullable String resourceType;
+
 	@ManyToOne(fetch = FetchType.LAZY, optional = false)
 	@JoinColumn(name = "post_id", nullable = false)
 	private @Nullable Post post;
@@ -106,5 +112,32 @@ public class PostAttachment {
 		if (first == null || second == null) return false;
 		Long firstId = identifier.apply(first);
 		return firstId != null && firstId.equals(identifier.apply(second));
+	}
+
+	/** Creates an attachment with StoredFile identity without initializing post.attachments. */
+	public static PostAttachment of(
+		AttachmentKind kind,
+		FileFormat fileFormat,
+		int fileSize,
+		String fileUrl,
+		String fileName,
+		@Nullable String publicId,
+		@Nullable String resourceType,
+		Post post) {
+		Objects.requireNonNull(kind);
+		Objects.requireNonNull(fileFormat);
+		Objects.requireNonNull(fileUrl);
+		Objects.requireNonNull(fileName);
+		Objects.requireNonNull(post);
+		PostAttachment att = new PostAttachment();
+		att.kind = kind;
+		att.fileFormat = fileFormat;
+		att.fileSize = fileSize;
+		att.fileUrl = fileUrl;
+		att.fileName = fileName;
+		att.publicId = publicId;
+		att.resourceType = resourceType;
+		att.post = post;
+		return att;
 	}
 }

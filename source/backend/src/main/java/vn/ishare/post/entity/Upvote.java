@@ -136,4 +136,28 @@ public class Upvote {
 		Long firstId = identifier.apply(first);
 		return firstId != null && firstId.equals(identifier.apply(second));
 	}
+
+	/** Creates a post upvote without initializing inverse collections on User or Post. */
+	public static Upvote forPost(Instant upvotedAt, User upvoter, Post post) {
+		Objects.requireNonNull(upvotedAt);
+		Objects.requireNonNull(upvoter);
+		Objects.requireNonNull(post);
+		Upvote u = new Upvote();
+		u.upvotedAt = upvotedAt;
+		u.upvoter = upvoter;
+		u.post = post;
+		return u;
+	}
+
+	/** Creates a comment upvote without initializing inverse collections on User or Comment. */
+	public static Upvote forComment(Instant upvotedAt, User upvoter, Comment comment) {
+		Objects.requireNonNull(upvotedAt);
+		Objects.requireNonNull(upvoter);
+		Objects.requireNonNull(comment);
+		Upvote u = new Upvote();
+		u.upvotedAt = upvotedAt;
+		u.upvoter = upvoter;
+		u.comment = comment;
+		return u;
+	}
 }

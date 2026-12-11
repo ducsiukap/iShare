@@ -102,4 +102,14 @@ public class PollSelection {
 		Long firstId = identifier.apply(first);
 		return firstId != null && firstId.equals(identifier.apply(second));
 	}
+
+	/** Creates a selection without initializing inverse collections on PollOption or User. */
+	public static PollSelection of(PollOption option, User voter) {
+		Objects.requireNonNull(option, "Quan hệ pollOption không được trống");
+		Objects.requireNonNull(voter, "Quan hệ voter không được trống");
+		PollSelection s = new PollSelection();
+		s.pollOption = option;
+		s.voter = voter;
+		return s;
+	}
 }
