@@ -656,6 +656,11 @@
       "commentLocked": "Khóa bình luận",
       "fullyLocked": "Khóa toàn bộ",
       "error": "Không thể cập nhật trạng thái khóa"
+    },
+    "lifecycle": {
+      "delete": "Xóa bài viết",
+      "restore": "Khôi phục bài viết",
+      "error": "Không thể cập nhật trạng thái bài viết"
     }
   }
 }

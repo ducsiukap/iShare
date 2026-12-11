@@ -1,18 +1,20 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '@/shared/api'
 import { hasRole, useSession } from '@/shared/auth'
 import { authCoordinator } from '@/shared/authCoordinator'
 import { IconButton, InlineAlert, Menu, type MenuEntry } from '@/shared/ui'
-import { setPostLock } from '../api'
-import type { LockLevel, LockedBy, PostLockView } from '../types'
+import { restorePost, setPostLock, softDeletePost } from '../api'
+import type { LockLevel, LockedBy, PostLifecycleView, PostLockView, PublishState } from '../types'
 
 export interface PostActionsMenuProps {
   postId: number
   lockLevel: LockLevel
   lockedBy?: LockedBy | null
+  publishState?: PublishState
   isAuthor: boolean
   onLockChange?: (view: PostLockView) => void
+  onLifecycleChange?: (view: PostLifecycleView) => void
 }
 
 /** Menu thao tác bài viết theo quyền tác giả / điều hành viên (UI-KIT 4.8). */
@@ -20,63 +22,15 @@ export function PostActionsMenu({
   postId,
   lockLevel,
   lockedBy = null,
+  publishState = 'PUBLISHED',
   isAuthor,
   onLockChange,
+  onLifecycleChange,
 }: PostActionsMenuProps) {
   const { t } = useTranslation()
   const session = useSession()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const pending = useRef(false)
-  const active = useRef(true)
-  const latestPostId = useRef(postId)
-
-  useEffect(() => {
-    active.current = true
-    latestPostId.current = postId
-    return () => {
-      active.current = false
-    }
-  }, [postId])
-
-  const handleLockChange = useCallback(
-    async (nextLevel: LockLevel) => {
-      if (pending.current || busy || nextLevel === lockLevel) return
-      const targetPostId = postId
-      const epoch = session.epoch
-      const generation = authCoordinator.captureGeneration()
-
-      pending.current = true
-      setBusy(true)
-      setError(null)
-      try {
-        const view = await setPostLock(targetPostId, nextLevel)
-        if (
-          !active.current ||
-          latestPostId.current !== targetPostId ||
-          authCoordinator.getSession().epoch !== epoch ||
-          authCoordinator.captureGeneration() !== generation
-        ) {
-          return
-        }
-        onLockChange?.(view)
-      } catch (failure) {
-        if (
-          !active.current ||
-          latestPostId.current !== targetPostId ||
-          authCoordinator.getSession().epoch !== epoch ||
-          authCoordinator.captureGeneration() !== generation
-        ) {
-          return
-        }
-        setError(failure instanceof ApiError ? failure.message : t('post.lock.error'))
-      } finally {
-        pending.current = false
-        if (active.current) setBusy(false)
-      }
-    },
-    [busy, lockLevel, onLockChange, postId, session.epoch, t],
-  )
 
   if (session.status !== 'ready' || !session.user) {
     return null
@@ -85,14 +39,75 @@ export function PostActionsMenu({
   const isStaff = hasRole(session.user.role, 'MODERATOR')
   const canAuthorLock = isAuthor && !(lockedBy === 'MOD' && lockLevel !== 'NONE')
 
-  const allowedLevels: LockLevel[] = isStaff
-    ? ['NONE', 'COMMENT_LOCKED', 'FULLY_LOCKED']
-    : canAuthorLock
-      ? ['NONE', 'COMMENT_LOCKED']
-      : []
+  const allowedLevels: LockLevel[] =
+    publishState === 'DELETED'
+      ? []
+      : isStaff
+        ? ['NONE', 'COMMENT_LOCKED', 'FULLY_LOCKED']
+        : canAuthorLock
+          ? ['NONE', 'COMMENT_LOCKED']
+          : []
 
   if (allowedLevels.length === 0 && !isAuthor) {
     return null
+  }
+
+  async function handleLockChange(nextLevel: LockLevel) {
+    if (busy || nextLevel === lockLevel) return
+    const epoch = session.epoch
+    const generation = authCoordinator.captureGeneration()
+
+    setBusy(true)
+    setError(null)
+    try {
+      const view = await setPostLock(postId, nextLevel)
+      if (
+        authCoordinator.getSession().epoch !== epoch ||
+        authCoordinator.captureGeneration() !== generation
+      ) {
+        return
+      }
+      onLockChange?.(view)
+    } catch (failure) {
+      if (
+        authCoordinator.getSession().epoch !== epoch ||
+        authCoordinator.captureGeneration() !== generation
+      ) {
+        return
+      }
+      setError(failure instanceof ApiError ? failure.message : t('post.lock.error'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function handleLifecycle(action: () => Promise<PostLifecycleView>) {
+    if (busy) return
+    const epoch = session.epoch
+    const generation = authCoordinator.captureGeneration()
+
+    setBusy(true)
+    setError(null)
+    try {
+      const view = await action()
+      if (
+        authCoordinator.getSession().epoch !== epoch ||
+        authCoordinator.captureGeneration() !== generation
+      ) {
+        return
+      }
+      onLifecycleChange?.(view)
+    } catch (failure) {
+      if (
+        authCoordinator.getSession().epoch !== epoch ||
+        authCoordinator.captureGeneration() !== generation
+      ) {
+        return
+      }
+      setError(failure instanceof ApiError ? failure.message : t('post.lifecycle.error'))
+    } finally {
+      setBusy(false)
+    }
   }
 
   const labelFor = (level: LockLevel) => {
@@ -107,7 +122,7 @@ export function PostActionsMenu({
   }
 
   const items: MenuEntry[] = []
-  if (isAuthor && lockLevel !== 'FULLY_LOCKED') {
+  if (isAuthor && publishState !== 'DELETED' && lockLevel !== 'FULLY_LOCKED') {
     items.push({
       type: 'link',
       label: t('post.lock.editLink'),
@@ -124,6 +139,25 @@ export function PostActionsMenu({
       options: allowedLevels.map((lvl) => ({ value: lvl, label: labelFor(lvl) })),
       onValueChange: (val) => void handleLockChange(val as LockLevel),
     })
+  }
+  if (isAuthor) {
+    if (items.length > 0) items.push({ type: 'separator' })
+    if (publishState === 'DELETED') {
+      items.push({
+        type: 'item',
+        label: t('post.lifecycle.restore'),
+        icon: 'refresh',
+        onSelect: () => void handleLifecycle(() => restorePost(postId)),
+      })
+    } else {
+      items.push({
+        type: 'item',
+        label: t('post.lifecycle.delete'),
+        icon: 'delete',
+        danger: true,
+        onSelect: () => void handleLifecycle(() => softDeletePost(postId)),
+      })
+    }
   }
 
   return (

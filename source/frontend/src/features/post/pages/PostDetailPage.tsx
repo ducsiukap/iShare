@@ -120,9 +120,13 @@ function PostDetailContent({ postId, epoch }: { postId: number; epoch: string })
         <PostActionsMenu
           postId={post.id}
           lockLevel={post.lockLevel}
+          publishState={post.publishState}
           isAuthor={post.isAuthor}
           onLockChange={(view) =>
             setPost((prev) => (prev ? { ...prev, lockLevel: view.lockLevel } : prev))
+          }
+          onLifecycleChange={(view) =>
+            setPost((prev) => (prev ? { ...prev, publishState: view.publishState } : prev))
           }
         />
       </div>

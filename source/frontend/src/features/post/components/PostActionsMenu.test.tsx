@@ -6,6 +6,8 @@ import { PostActionsMenu } from './PostActionsMenu'
 
 const f = vi.hoisted(() => ({
   setPostLock: vi.fn(),
+  softDeletePost: vi.fn(),
+  restorePost: vi.fn(),
   generation: 1,
   session: {
     epoch: 'one',
@@ -17,6 +19,8 @@ const f = vi.hoisted(() => ({
 
 vi.mock('../api', () => ({
   setPostLock: f.setPostLock,
+  softDeletePost: f.softDeletePost,
+  restorePost: f.restorePost,
 }))
 
 vi.mock('@/shared/auth', () => ({
@@ -39,6 +43,8 @@ beforeEach(() => {
   f.session.epoch = 'one'
   f.session.user.role = 'USER'
   f.setPostLock.mockReset()
+  f.softDeletePost.mockReset()
+  f.restorePost.mockReset()
 })
 
 afterEach(() => {
@@ -107,4 +113,64 @@ it('shows FULLY_LOCKED for moderator and displays error on failure', async () =>
 
   expect(f.setPostLock).toHaveBeenCalledWith(12, 'FULLY_LOCKED')
   expect(await screen.findByText('Không đủ quyền')).toBeTruthy()
+})
+
+it('allows author to soft-delete and restore deleted post', async () => {
+  const onLifecycleChange = vi.fn()
+  f.softDeletePost.mockResolvedValue({
+    id: 12,
+    publishState: 'DELETED',
+    restoreEndsAt: '2026-12-19T00:00:00Z',
+    isPermanentlyDeleted: false,
+  })
+  f.restorePost.mockResolvedValue({
+    id: 12,
+    publishState: 'PUBLISHED',
+    restoreEndsAt: null,
+    isPermanentlyDeleted: false,
+  })
+
+  const { rerender } = render(
+    <MemoryRouter>
+      <PostActionsMenu
+        postId={12}
+        lockLevel="NONE"
+        publishState="PUBLISHED"
+        isAuthor
+        onLifecycleChange={onLifecycleChange}
+      />
+    </MemoryRouter>,
+  )
+
+  fireEvent.click(screen.getByRole('button', { name: 'Mở thao tác bài viết' }))
+  const delItem = await screen.findByText('Xóa bài viết')
+  await act(async () => {
+    fireEvent.click(delItem)
+  })
+  expect(f.softDeletePost).toHaveBeenCalledWith(12)
+  expect(onLifecycleChange).toHaveBeenCalledWith(
+    expect.objectContaining({ publishState: 'DELETED' }),
+  )
+
+  rerender(
+    <MemoryRouter>
+      <PostActionsMenu
+        postId={12}
+        lockLevel="NONE"
+        publishState="DELETED"
+        isAuthor
+        onLifecycleChange={onLifecycleChange}
+      />
+    </MemoryRouter>,
+  )
+
+  fireEvent.click(screen.getByRole('button', { name: 'Mở thao tác bài viết' }))
+  const restoreItem = await screen.findByText('Khôi phục bài viết')
+  await act(async () => {
+    fireEvent.click(restoreItem)
+  })
+  expect(f.restorePost).toHaveBeenCalledWith(12)
+  expect(onLifecycleChange).toHaveBeenCalledWith(
+    expect.objectContaining({ publishState: 'PUBLISHED' }),
+  )
 })

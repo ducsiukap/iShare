@@ -11,6 +11,13 @@ export interface PostLockView {
   allowedActions: LockLevel[]
 }
 
+export interface PostLifecycleView {
+  id: number
+  publishState: PublishState
+  restoreEndsAt: string | null
+  isPermanentlyDeleted: boolean
+}
+
 export interface UploadView {
   tempId: number
   kind: 'IMAGE' | 'DOCUMENT'

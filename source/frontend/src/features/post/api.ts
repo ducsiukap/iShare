@@ -5,6 +5,7 @@ import type {
   PollView,
   PostDetailView,
   PostDraftView,
+  PostLifecycleView,
   PostLockView,
   RevisionPage,
   UpdatePostRequest,
@@ -56,6 +57,18 @@ export const setPostLock = (postId: number, level: LockLevel) =>
   apiFetch<PostLockView>(`/posts/${postId}/lock`, {
     method: 'PUT',
     body: { level },
+    signal: AbortSignal.timeout(10_000),
+  })
+
+export const softDeletePost = (postId: number) =>
+  apiFetch<PostLifecycleView>(`/posts/${postId}`, {
+    method: 'DELETE',
+    signal: AbortSignal.timeout(10_000),
+  })
+
+export const restorePost = (postId: number) =>
+  apiFetch<PostLifecycleView>(`/posts/${postId}/restore`, {
+    method: 'POST',
     signal: AbortSignal.timeout(10_000),
   })
 
