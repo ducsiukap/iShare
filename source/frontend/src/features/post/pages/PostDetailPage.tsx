@@ -146,7 +146,16 @@ function PostDetailContent({ postId, epoch }: { postId: number; epoch: string })
           </SectionCard>
         ) : null}
 
-        {post.poll ? <PollPanel poll={post.poll} /> : null}
+        {post.poll ? (
+          <PollPanel
+            postId={post.id}
+            poll={post.poll}
+            locked={post.lockLevel === 'FULLY_LOCKED'}
+            onPollChange={(nextPoll) =>
+              setPost((prev) => (prev ? { ...prev, poll: nextPoll } : prev))
+            }
+          />
+        ) : null}
       </PostBody>
     </PageLayout>
   )

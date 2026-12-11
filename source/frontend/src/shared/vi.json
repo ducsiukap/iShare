@@ -634,6 +634,9 @@
       "emptyBody": "Bài viết này chưa có phiên bản chỉnh sửa nào.",
       "loadMore": "Xem thêm",
       "loadMoreError": "Không thể tải thêm lịch sử chỉnh sửa"
+    },
+    "poll": {
+      "voteError": "Không thể cập nhật bình chọn"
     }
   }
 }

@@ -1,6 +1,7 @@
 import { apiFetch, apiUpload } from '@/shared/api'
 import type {
   CreateDraftRequest,
+  PollView,
   PostDetailView,
   PostDraftView,
   RevisionPage,
@@ -20,6 +21,13 @@ export const getPostRevisions = (
   apiFetch<RevisionPage>(`/posts/${postId}/revisions`, {
     query: { cursor: cursor ?? undefined, limit },
     signal,
+  })
+
+export const votePoll = (postId: number, optionIds: number[]) =>
+  apiFetch<PollView>(`/posts/${postId}/poll/vote`, {
+    method: 'PUT',
+    body: { optionIds },
+    signal: AbortSignal.timeout(10_000),
   })
 
 export const uploadTempAttachment = (file: File, signal?: AbortSignal) =>
