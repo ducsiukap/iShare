@@ -19,12 +19,14 @@ import org.jspecify.annotations.Nullable;
 import vn.ishare.user.entity.User;
 
 /**
- * Relationship changes use the owning-side helpers; inverse collections are read-only views.
- * Helpers can initialize lazy associations and must run in the owning use case transaction.
+ * Relationship changes use the owning-side helpers; inverse collections are
+ * read-only views.
+ * Helpers can initialize lazy associations and must run in the owning use case
+ * transaction.
  * Database mapping and SQL behavior still require PostgreSQL acceptance.
  */
 @Entity
-@Table(name = "login_sessions")
+@Table(name = "login_sessions", indexes = @jakarta.persistence.Index(name = "ix_login_sessions_user", columnList = "user_id"))
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class LoginSession {
@@ -40,22 +42,31 @@ public class LoginSession {
 	@Column(name = "access_expires_at", nullable = false, columnDefinition = "timestamptz")
 	private Instant accessExpiresAt;
 
-	@Column(name = "refresh_token", nullable = false, columnDefinition = "text")
+	@Column(name = "refresh_token", nullable = false, unique = true, columnDefinition = "text")
 	private String refreshToken;
 
 	@Column(name = "refresh_expires_at", nullable = false, columnDefinition = "timestamptz")
 	private Instant refreshExpiresAt;
+
+	public void rotateRefresh(String hash, Instant accessEnd, Instant refreshEnd) {
+		if (hash == null || !hash.matches("[a-f0-9]{64}") || accessEnd == null || refreshEnd == null
+				|| !refreshEnd.isAfter(accessEnd))
+			throw new IllegalArgumentException("Invalid session rotation");
+		refreshToken = hash;
+		accessExpiresAt = accessEnd;
+		refreshExpiresAt = refreshEnd;
+	}
 
 	@ManyToOne(fetch = FetchType.LAZY, optional = false)
 	@JoinColumn(name = "user_id", nullable = false)
 	private @Nullable User user;
 
 	public LoginSession(
-		String device,
-		Instant accessExpiresAt,
-		String refreshToken,
-		Instant refreshExpiresAt,
-		User user) {
+			String device,
+			Instant accessExpiresAt,
+			String refreshToken,
+			Instant refreshExpiresAt,
+			User user) {
 		Objects.requireNonNull(device, "Trường device không được trống");
 		Objects.requireNonNull(accessExpiresAt, "Trường accessExpiresAt không được trống");
 		Objects.requireNonNull(refreshToken, "Trường refreshToken không được trống");
@@ -70,8 +81,10 @@ public class LoginSession {
 
 	private void validateUser(@Nullable User value) {
 		Objects.requireNonNull(value, "Quan hệ user không được trống");
-		if (value != null) value.getLoginSessions().size();
-		if (user != null) user.getLoginSessions().size();
+		if (value != null)
+			value.getLoginSessions().size();
+		if (user != null)
+			user.getLoginSessions().size();
 	}
 
 	public boolean referencesUser(@Nullable User value) {
@@ -81,19 +94,24 @@ public class LoginSession {
 	public void changeUser(@Nullable User value) {
 		validateUser(value);
 		if (sameRow(user, value, User::getId)) {
-			if (value != null) value.linkLoginSessions(this);
+			if (value != null)
+				value.linkLoginSessions(this);
 			return;
 		}
 		User previous = user;
 		user = value;
-		if (previous != null) previous.unlinkLoginSessions(this);
-		if (value != null) value.linkLoginSessions(this);
+		if (previous != null)
+			previous.unlinkLoginSessions(this);
+		if (value != null)
+			value.linkLoginSessions(this);
 	}
 
 	private static <T> boolean sameRow(@Nullable T first, @Nullable T second,
-		Function<T, @Nullable Long> identifier) {
-		if (first == second) return true;
-		if (first == null || second == null) return false;
+			Function<T, @Nullable Long> identifier) {
+		if (first == second)
+			return true;
+		if (first == null || second == null)
+			return false;
 		Long firstId = identifier.apply(first);
 		return firstId != null && firstId.equals(identifier.apply(second));
 	}

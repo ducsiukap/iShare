@@ -6,3 +6,6 @@ export interface BannerView {
   /** Văn bản thuần ≤200 ký tự. */
   content: string
 }
+
+/** Current-self ban only; submission remains the Administration appeal owner's responsibility. */
+export interface BanAccessView { banId: number; reason: string; kind: 'TEMPORARY' | 'PERMANENT'; startedAt: string; endsAt: string | null; appealDeadline: string; appealable: boolean; appealStatus: 'NONE' | 'PENDING' | 'REJECTED'; appealReason: string | null; serverNow: string }
