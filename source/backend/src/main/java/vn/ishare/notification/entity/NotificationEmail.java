@@ -107,4 +107,16 @@ public class NotificationEmail {
 		Long firstId = identifier.apply(first);
 		return firstId != null && firstId.equals(identifier.apply(second));
 	}
+ @Column(name="attempts_started",nullable=false,columnDefinition="integer default 0")
+ private int attemptsStarted;
+ @Column(name="last_attempt_at",columnDefinition="timestamptz")
+ private @Nullable Instant lastAttemptAt;
+ public int effectiveAttempts(){return Math.max(attemptsStarted,retryCount>0?retryCount+1:0);}
+ public boolean due(Instant now){return status==EmailStatus.PENDING && (lastAttemptAt==null || !now.isBefore(lastAttemptAt.plusSeconds(60)));}
+ public void startAttempt(Instant now){attemptsStarted=effectiveAttempts()+1;retryCount=Math.max(0,attemptsStarted-1);lastAttemptAt=now;}
+ public void finishAttempt(boolean sent,boolean permanent){status=sent?EmailStatus.SENT:(permanent || effectiveAttempts()>=4?EmailStatus.STOPPED:EmailStatus.PENDING);}
+
+ @Column(name="lifecycle_cycle",columnDefinition="timestamptz") private @Nullable Instant lifecycleCycle;
+ public void bindLifecycleCycle(Instant cycle){if(eventType!=EmailEventType.DELETION_WARNING)throw new IllegalStateException("Not a lifecycle email");lifecycleCycle=Objects.requireNonNull(cycle);}
+
 }
