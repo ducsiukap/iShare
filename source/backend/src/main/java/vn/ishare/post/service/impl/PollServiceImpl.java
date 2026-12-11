@@ -20,6 +20,7 @@ import vn.ishare.post.entity.PollOption;
 import vn.ishare.post.entity.Post;
 import vn.ishare.post.enums.LockLevel;
 import vn.ishare.post.enums.PublishState;
+import vn.ishare.post.mapper.PollViewMapper;
 import vn.ishare.post.repository.PollOptionRepository;
 import vn.ishare.post.repository.PollRepository;
 import vn.ishare.post.repository.PollSelectionRepository;

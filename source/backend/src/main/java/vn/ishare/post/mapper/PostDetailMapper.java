@@ -1,4 +1,4 @@
-package vn.ishare.post.service.impl;
+package vn.ishare.post.mapper;
 
 import java.util.List;
 import org.jspecify.annotations.Nullable;
