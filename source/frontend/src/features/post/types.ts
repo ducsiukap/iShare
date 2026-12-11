@@ -129,3 +129,16 @@ export interface PostDetailView {
   updatedAt: string
   publishedAt: string | null
 }
+
+export interface RevisionView {
+  id: number
+  title: string
+  content: string
+  editedAt: string
+  editor: AuthorView
+}
+
+export interface RevisionPage {
+  items: RevisionView[]
+  nextCursor: string | null
+}

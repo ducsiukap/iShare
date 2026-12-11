@@ -102,7 +102,7 @@ public class SecurityConfig {
 				.exceptionHandling(
 						errors -> errors.authenticationEntryPoint(entryPoint).accessDeniedHandler(denied))
 				.authorizeHttpRequests(requests -> requests
-						.requestMatchers(HttpMethod.GET, ApiPaths.V1 + "/config/public", ApiPaths.V1 + "/users/by-username/*", ApiPaths.V1 + "/posts/*").permitAll()
+						.requestMatchers(HttpMethod.GET, ApiPaths.V1 + "/config/public", ApiPaths.V1 + "/users/by-username/*", ApiPaths.V1 + "/posts/*", ApiPaths.V1 + "/posts/*/revisions").permitAll()
                         .requestMatchers(HttpMethod.GET,ApiPaths.V1+"/policy/current","/oauth2/authorization/google","/login/oauth2/code/google").permitAll()
                         .requestMatchers(HttpMethod.POST,ApiPaths.V1+"/auth/refresh",ApiPaths.V1+"/auth/login",ApiPaths.V1+"/auth/logout").permitAll()
                         .requestMatchers(HttpMethod.POST,ApiPaths.V1+"/auth/reactivate/request",ApiPaths.V1+"/auth/reactivate").permitAll()

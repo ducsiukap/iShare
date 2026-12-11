@@ -3,12 +3,24 @@ import type {
   CreateDraftRequest,
   PostDetailView,
   PostDraftView,
+  RevisionPage,
   UpdatePostRequest,
   UploadView,
 } from './types'
 
 export const getPostDetail = (postId: number, signal?: AbortSignal) =>
   apiFetch<PostDetailView>(`/posts/${postId}`, { signal })
+
+export const getPostRevisions = (
+  postId: number,
+  cursor?: string | null,
+  limit?: number,
+  signal?: AbortSignal,
+) =>
+  apiFetch<RevisionPage>(`/posts/${postId}/revisions`, {
+    query: { cursor: cursor ?? undefined, limit },
+    signal,
+  })
 
 export const uploadTempAttachment = (file: File, signal?: AbortSignal) =>
   apiUpload<UploadView>('/attachments/temp', file, ['image', 'document'], { signal })

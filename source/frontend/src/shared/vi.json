@@ -625,6 +625,15 @@
       "loading": "Đang tải bài viết...",
       "untitled": "Bài viết chưa có tiêu đề",
       "attachments": "Tệp đính kèm"
+    },
+    "history": {
+      "title": "Lịch sử chỉnh sửa",
+      "backToPost": "Quay lại bài viết",
+      "loading": "Đang tải lịch sử chỉnh sửa...",
+      "emptyTitle": "Chưa có lịch sử chỉnh sửa",
+      "emptyBody": "Bài viết này chưa có phiên bản chỉnh sửa nào.",
+      "loadMore": "Xem thêm",
+      "loadMoreError": "Không thể tải thêm lịch sử chỉnh sửa"
     }
   }
 }

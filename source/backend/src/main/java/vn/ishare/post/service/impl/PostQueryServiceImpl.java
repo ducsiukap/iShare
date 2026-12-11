@@ -3,9 +3,7 @@ package vn.ishare.post.service.impl;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,17 +28,9 @@ import vn.ishare.post.service.interfaces.PostQueryService;
 import vn.ishare.post.spi.GroupPostPolicy;
 import vn.ishare.post.spi.PostTaxonomyPort;
 import vn.ishare.post.spi.PostTaxonomyPort.TaxonomyView;
-import vn.ishare.user.dto.response.UserPresentation;
-import vn.ishare.user.dto.response.ViewerContext;
-import vn.ishare.user.entity.User;
-import vn.ishare.user.service.interfaces.UserPresentationService;
-import vn.ishare.user.service.interfaces.UserPresentationService.Surface;
-import vn.ishare.user.service.interfaces.ViewerAccessService;
 
 @Service
 public class PostQueryServiceImpl implements PostQueryService {
-
-	private static final String ANONYMOUS_LABEL = "Thành viên ẩn danh";
 
 	private final PostRepository postRepo;
 	private final PostAttachmentRepository attachmentRepo;
@@ -50,8 +40,7 @@ public class PostQueryServiceImpl implements PostQueryService {
 	private final PollSelectionRepository pollSelectionRepo;
 	private final GroupPostPolicy groupPolicy;
 	private final PostTaxonomyPort taxonomyPort;
-	private final ViewerAccessService viewerAccessService;
-	private final UserPresentationService userPresentationService;
+	private final PostAuthorPresenter authorPresenter;
 	private final PostReadPolicy readPolicy;
 	private final PollViewMapper pollViewMapper;
 	private final PostDetailMapper detailMapper;
@@ -66,8 +55,7 @@ public class PostQueryServiceImpl implements PostQueryService {
 		PollSelectionRepository pollSelectionRepo,
 		GroupPostPolicy groupPolicy,
 		PostTaxonomyPort taxonomyPort,
-		ViewerAccessService viewerAccessService,
-		UserPresentationService userPresentationService,
+		PostAuthorPresenter authorPresenter,
 		PostReadPolicy readPolicy,
 		PollViewMapper pollViewMapper,
 		PostDetailMapper detailMapper,
@@ -80,8 +68,7 @@ public class PostQueryServiceImpl implements PostQueryService {
 		this.pollSelectionRepo = pollSelectionRepo;
 		this.groupPolicy = groupPolicy;
 		this.taxonomyPort = taxonomyPort;
-		this.viewerAccessService = viewerAccessService;
-		this.userPresentationService = userPresentationService;
+		this.authorPresenter = authorPresenter;
 		this.readPolicy = readPolicy;
 		this.pollViewMapper = pollViewMapper;
 		this.detailMapper = detailMapper;
@@ -98,7 +85,7 @@ public class PostQueryServiceImpl implements PostQueryService {
 		TaxonomyView taxonomy = taxonomyPort.forPost(postId);
 		boolean hasRevisions = revisionRepo.existsByPostId(postId);
 		PollView pollView = loadPollView(postId, viewer);
-		AuthorView authorView = resolveAuthor(post, viewer, snapshot.canRevealAnonymous());
+		AuthorView authorView = authorPresenter.present(post, viewer, snapshot.canRevealAnonymous());
 
 		return detailMapper.map(
 			post,
@@ -145,27 +132,5 @@ public class PostQueryServiceImpl implements PostQueryService {
 			? pollSelectionRepo.countByOptionForPoll(pollId)
 			: List.of();
 		return pollViewMapper.map(poll, options, ownIds, counts, now);
-	}
-
-	private AuthorView resolveAuthor(Post post, @Nullable CurrentUser viewer, boolean canReveal) {
-		if (!canReveal || post.getAuthor() == null || post.getAuthor().getId() == null) {
-			return new AuthorView(null, null, ANONYMOUS_LABEL, null, post.isAnonymous());
-		}
-		User author = post.getAuthor();
-		long authorId = author.getId();
-		ViewerContext viewerContext = viewerAccessService.resolveViewer(Optional.ofNullable(viewer));
-		Map<Long, UserPresentation> presented = userPresentationService.present(
-			Set.of(authorId), viewerContext, Surface.POST);
-		UserPresentation presentation = presented.get(authorId);
-		String displayName = presentation != null
-			? presentation.displayName()
-			: (author.getDisplayName() != null ? author.getDisplayName() : ANONYMOUS_LABEL);
-		String avatarUrl = presentation != null ? presentation.avatarUrl() : null;
-		return new AuthorView(
-			authorId,
-			author.getUsername(),
-			displayName,
-			avatarUrl,
-			post.isAnonymous());
 	}
 }
