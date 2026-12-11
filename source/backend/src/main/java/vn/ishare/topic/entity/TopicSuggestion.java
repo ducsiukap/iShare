@@ -52,8 +52,8 @@ public class TopicSuggestion {
 	@Column(name = "created_at", nullable = false, columnDefinition = "timestamptz")
 	private Instant createdAt;
 
-	@ManyToOne(fetch = FetchType.LAZY, optional = false)
-	@JoinColumn(name = "post_id", nullable = false)
+	@ManyToOne(fetch = FetchType.LAZY, optional = true)
+	@JoinColumn(name = "post_id", nullable = true)
 	private @Nullable Post post;
 
 	@ManyToOne(fetch = FetchType.LAZY, optional = true)
@@ -78,12 +78,12 @@ public class TopicSuggestion {
 		validateAuthor(author);
 		this.status = status;
 		this.createdAt = createdAt;
+		Objects.requireNonNull(post, "Quan hệ post không được trống");
 		changePost(post);
 		changeAuthor(author);
 	}
 
 	private void validatePost(@Nullable Post value) {
-		Objects.requireNonNull(value, "Quan hệ post không được trống");
 		if (value != null) value.getTopicSuggestionsByPost().size();
 		if (post != null) post.getTopicSuggestionsByPost().size();
 	}
