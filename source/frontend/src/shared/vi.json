@@ -310,7 +310,13 @@
     "FILE_TYPE_NOT_ALLOWED": "Loại tệp này không được hỗ trợ.",
     "FILE_TOO_LARGE": "Tệp vượt quá dung lượng cho phép."
   },
-  "enums": {},
+  "enums": {
+    "GradeLevel": {
+      "GRADE_10": "Lớp 10",
+      "GRADE_11": "Lớp 11",
+      "GRADE_12": "Lớp 12"
+    }
+  },
   "screens": {
     "SCR-SHARED-01": "Khung ứng dụng (thanh trên cùng, điều hướng trái, menu tài khoản)",
     "SCR-SHARED-02": "Banner thông báo toàn trang",
@@ -398,6 +404,191 @@
     "placeholder": {
       "title": "{{screen}} — chưa làm",
       "text": "Đây là trang tạm của base. Màn hình thật được làm khi triển khai feature tương ứng."
+    }
+  },
+  "user": {
+    "policy": {
+      "loading": "Đang tải…",
+      "version": "Phiên bản",
+      "releasedAt": "Ngày có hiệu lực",
+      "back": "Quay lại",
+      "readNew": "Đọc phiên bản mới",
+      "accept": "Đồng ý và tiếp tục",
+      "deactivate": "Vô hiệu hóa tài khoản"
+    },
+    "onboarding": {
+      "email": "Email",
+      "password": "Mật khẩu",
+      "repeatPassword": "Nhập lại mật khẩu",
+      "policyAccepted": "Tôi đồng ý với Điều khoản và Chính sách quyền riêng tư. Nếu dưới 16 tuổi, tôi đã được cha mẹ hoặc người giám hộ đồng ý.",
+      "register": "Đăng ký",
+      "username": "Username",
+      "displayName": "Tên hiển thị",
+      "bio": "Giới thiệu",
+      "grade": "Lớp/Khối",
+      "noGrade": "Không chọn",
+      "complete": "Hoàn tất",
+      "verificationInfo": "Vui lòng kiểm tra email để xác minh tài khoản.",
+      "deliveryUnknown": "Chưa xác nhận được trạng thái gửi email.",
+      "linkExpired": "Liên kết xác minh đã hết hạn.",
+      "linkUsed": "Liên kết đã được sử dụng hoặc thay thế.",
+      "resend": "Gửi lại email",
+      "resendWait": "Gửi lại sau {{seconds}} giây",
+      "bioHint": "Để trống thì hồ sơ không hiện phần giới thiệu",
+      "emailTaken": "Email đã được sử dụng.",
+      "usernameTaken": "Tên người dùng đã được sử dụng.",
+      "registerTitle": "Tạo tài khoản iShare",
+      "registerSubtitle": "Nơi học sinh hỏi đáp và chia sẻ kiến thức.",
+      "createAccount": "Tạo tài khoản",
+      "or": "hoặc",
+      "hasAccount": "Đã có tài khoản?",
+      "noAccount": "Chưa có tài khoản?",
+      "passwordHint": "8–64 ký tự, dùng được khoảng trắng và chữ có dấu",
+      "stepsLabel": "Tiến trình đăng ký",
+      "stepAccount": "Tài khoản",
+      "stepVerify": "Xác minh email",
+      "stepProfile": "Hồ sơ"
+    },
+    "login": {
+      "title": "Đăng nhập",
+      "credentials": "Email hoặc mật khẩu chưa đúng",
+      "deactivated": "Tài khoản này đang bị vô hiệu hóa",
+      "googleOnly": "Tài khoản này đăng nhập qua Google, vui lòng dùng Google để đăng nhập",
+      "maintenance": "Hệ thống đang bảo trì. Quản trị viên vẫn có thể đăng nhập.",
+      "failed": "Không thể xác nhận kết quả đăng nhập. Vui lòng thử lại khi sẵn sàng.",
+      "forgot": "Quên mật khẩu?",
+      "reactivate": "Kích hoạt lại tài khoản"
+    },
+    "ban": {
+      "title": "Tài khoản bị khóa",
+      "failed": "Chưa thể xác nhận lệnh khóa hiện hành. Vui lòng kiểm tra lại.",
+      "code": "Mã lệnh khóa: {{id}}",
+      "permanent": "Khóa vĩnh viễn",
+      "temporary": "Khóa tạm thời",
+      "started": "Bắt đầu: {{date}}",
+      "ends": "Kết thúc: {{date}}",
+      "deadline": "Hạn khiếu nại: {{date}}",
+      "NONE": "Chưa gửi khiếu nại",
+      "PENDING": "Khiếu nại đang được xem xét",
+      "REJECTED": "Khiếu nại đã bị từ chối",
+      "appealPending": "Chức năng gửi khiếu nại hiện chưa khả dụng.",
+      "recheck": "Kiểm tra lại trạng thái",
+      "leave": "OK"
+    },
+    "logout": {
+      "confirmed": "Đã đăng xuất và kết thúc phiên trên máy chủ.",
+      "unconfirmed": "Đã thoát trên trình duyệt này. Chưa xác nhận kết thúc phiên trên máy chủ.",
+      "cleanupFailed": "Chưa xóa được toàn bộ dữ liệu đăng nhập hoặc lịch sử trên trình duyệt. Vui lòng thử lại.",
+      "retry": "Thử lại",
+      "dismiss": "Đóng"
+    },
+    "google": {
+      "signupTitle": "Tạo tài khoản bằng Google",
+      "policyUnavailable": "Không tải được Chính sách và Điều khoản. Vui lòng tải lại để tiếp tục đăng ký.",
+      "retryPolicy": "Tải lại chính sách",
+      "consent": "Tạo tài khoản",
+      "cancel": "Hủy",
+      "failed": "Không thể xác nhận kết quả xác thực Google. Vui lòng thử lại khi sẵn sàng.",
+      "expired": "Phiên xác thực đã hết hạn hoặc đã được dùng. Vui lòng bắt đầu lại với Google.",
+      "policyChanged": "Chính sách đã thay đổi. Vui lòng đọc và đồng ý phiên bản mới.",
+      "deactivated": "Tài khoản này đang bị vô hiệu hóa.",
+      "maintenance": "Hệ thống đang bảo trì. Quản trị viên vẫn có thể đăng nhập.",
+      "emailRequired": "Vui lòng đăng ký hoặc đăng nhập bằng email iShare để xác minh địa chỉ này.",
+      "timeout": "Chưa nhận được kết quả từ Google. Bạn có thể bắt đầu lại.",
+      "blocked": "Không mở được cửa sổ Google. Vui lòng cho phép cửa sổ bật lên và thử lại.",
+      "registerButton": "Đăng ký bằng Google",
+      "loginButton": "Đăng nhập bằng Google",
+      "readPolicy": "Đọc Điều khoản và Chính sách quyền riêng tư",
+      "signupDescription": "Bạn đồng ý để tạo tài khoản mới bằng Google, sau đó đặt username ở bước 3."
+    },
+    "password": {
+      "email": "Email",
+      "method": "Phương thức đăng nhập",
+      "both": "Email và Google",
+      "local": "Email và mật khẩu",
+      "google": "Google",
+      "old": "Mật khẩu hiện tại",
+      "new": "Mật khẩu mới",
+      "repeat": "Nhập lại mật khẩu mới",
+      "change": "Đổi mật khẩu",
+      "success": "Đổi mật khẩu thành công.",
+      "error": "Không thể đổi mật khẩu. Kiểm tra thông tin và thử lại.",
+      "unknown": "Chưa xác nhận được kết quả đổi mật khẩu. Hãy kiểm tra trước khi thực hiện lại.",
+      "loading": "Đang tải cài đặt…",
+      "loadError": "Không thể tải cài đặt tài khoản."
+    },
+    "reset": {
+      "send": "Gửi liên kết đặt lại mật khẩu",
+      "complete": "Đặt lại mật khẩu",
+      "CHECK_EMAIL": "Nếu tài khoản đủ điều kiện, liên kết đặt lại mật khẩu sẽ được gửi đến email của bạn.",
+      "USE_GOOGLE": "Tài khoản này đăng nhập qua Google. Vui lòng dùng Google để đăng nhập.",
+      "REACTIVATE": "Tài khoản đã tạm ngưng. Vui lòng kích hoạt lại tài khoản.",
+      "reactivate": "Kích hoạt lại tài khoản",
+      "newLink": "Yêu cầu liên kết mới",
+      "invalid": "Liên kết không hợp lệ, đã được sử dụng hoặc hết hạn. Hãy yêu cầu liên kết mới.",
+      "unknown": "Chưa xác nhận được kết quả đặt lại mật khẩu. Kiểm tra thông tin trước khi thực hiện lại.",
+      "committed": "Mật khẩu đã được đặt lại nhưng chưa lưu được phiên đăng nhập. Vui lòng đăng nhập lại.",
+      "requestUnknown": "Chưa xác nhận được yêu cầu gửi liên kết. Bạn có thể thực hiện lại bằng thao tác mới."
+    },
+    "reactivation": {
+      "code": "Mã kích hoạt",
+      "send": "Gửi mã kích hoạt",
+      "confirm": "Kích hoạt lại tài khoản",
+      "checkEmail": "Nếu tài khoản đủ điều kiện, mã kích hoạt lại sẽ được gửi đến email của bạn.",
+      "remaining": "Mã không đúng. Bạn còn {{count}} lần thử.",
+      "unknown": "Chưa xác nhận được kết quả. Kiểm tra thông tin trước khi thực hiện lại.",
+      "expired": "Mã hoặc thời hạn kích hoạt lại tài khoản đã hết hạn.",
+      "invalidated": "Mã đã mất hiệu lực. Vui lòng yêu cầu mã mới.",
+      "committed": "Tài khoản đã được kích hoạt lại nhưng chưa lưu được phiên. Vui lòng đăng nhập lại."
+    },
+    "profile": {
+      "notFound": "Người dùng không tồn tại.",
+      "loadError": "Không thể tải hồ sơ. Vui lòng thử lại sau.",
+      "loading": "Đang tải hồ sơ…",
+      "banned": "Tài khoản đã bị khóa",
+      "joined": "Tham gia ngày {{date}}",
+      "points": "{{count}} điểm đóng góp",
+      "followers": "{{count}} người theo dõi",
+      "following": "Đang theo dõi {{count}} người",
+      "edit": "Sửa hồ sơ",
+      "message": "Nhắn tin",
+      "tabs": "Nội dung hồ sơ",
+      "posts": "Bài viết",
+      "bookmark": "Đã lưu",
+      "deleted": "Đã xóa",
+      "actionUnavailable": "Thao tác này hiện chưa khả dụng.",
+      "contentUnavailable": "Nội dung tab hiện chưa khả dụng."
+    },
+    "edit": {
+      "load": "Không thể tải thông tin chỉnh sửa hồ sơ.",
+      "save": "Không thể lưu hồ sơ. Kiểm tra thông tin và thử lại.",
+      "unknown": "Chưa xác nhận được kết quả lưu. Hãy tải lại hồ sơ để kiểm tra trước khi thực hiện lại.",
+      "committed": "Hồ sơ đã lưu nhưng chưa cập nhật được phiên. Vui lòng tải lại trang.",
+      "avatarPending": "Chức năng đổi ảnh đại diện sẽ có ở bước tiếp theo.",
+      "bioLong": "Giới thiệu không được vượt quá 155 ký tự.",
+      "saveButton": "Lưu thay đổi",
+      "cancel": "Hủy"
+    },
+    "avatar": {
+      "invalid": "Vui lòng chọn ảnh JPEG, PNG hoặc WebP không quá 5 MB.",
+      "unknown": "Chưa xác nhận được kết quả đổi ảnh. Hãy tải lại hồ sơ để kiểm tra trước khi thử lại.",
+      "committed": "Ảnh đã được lưu. Vui lòng tải lại trang."
+    },
+    "deactivation": {
+      "done": "Tài khoản đã được vô hiệu hóa. Bạn có thể kích hoạt lại trước {{deadline}}.",
+      "unknown": "Chưa xác nhận được kết quả vô hiệu hóa. Hãy kiểm tra trạng thái tài khoản trước khi thực hiện lại.",
+      "cleanupFailed": "Tài khoản đã vô hiệu hóa nhưng chưa dọn xong dữ liệu phiên trên trình duyệt. Vui lòng đóng phiên này và kiểm tra lại."
+    },
+    "titles": {
+      "register": "Tạo tài khoản iShare",
+      "verify": "Kiểm tra email của bạn",
+      "setup": "Thiết lập hồ sơ",
+      "forgot": "Quên mật khẩu",
+      "reset": "Đặt mật khẩu mới",
+      "settings": "Cài đặt tài khoản",
+      "reactivate": "Kích hoạt lại tài khoản",
+      "policy": "Chính sách quyền riêng tư và Điều khoản sử dụng",
+      "policyUpdate": "iShare đã cập nhật chính sách"
     }
   }
 }

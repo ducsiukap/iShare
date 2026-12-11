@@ -1,5 +1,7 @@
 # iShare Backend
 
+> Current User readiness and integrated verification: [T20 handoff](../../.agents/.gpt/coding/output/plans/2026-12-07-user/T20-HANDOFF.md). Earlier task checkpoints below are historical; T13/T17 dependent reader integration and manual acceptance remain open.
+
 <!-- Language: English, following the repository documentation convention. -->
 
 > **Module entity checkpoint — step 5:** all 65 table mappings now include
@@ -150,12 +152,11 @@ the file cannot use its contents to locate itself. Tests use a fake fixture.
 RabbitMQ/outbox/consumer-retry keys were removed; other local values are preserved.
 Provision PostgreSQL and local SMTP separately. Google registration remains
 opt-in: set credentials, register the backend callback URI, then enable
-`APP_PROFILES_ACTIVE=local,google-oauth`. This is not yet the iShare login flow.
+`APP_PROFILES_ACTIVE=local,google-oauth`. T09 now implements the iShare code-flow popup; see the T09 notes below.
 
 FE `http://localhost:5173` calls BE `http://localhost:8080` directly.
 `app.cors.allowed-origins` is now enforced by Security. Backend
-OAuth popup/postMessage handling is not implemented. Servlet session cookie
-settings can support temporary OAuth correlation, not refresh-token cookies.
+OAuth popup/postMessage handling is implemented in T09. Per-attempt HttpOnly cookies provide temporary OAuth correlation only; API access/refresh remain the explicit stateless transport.
 
 Native YAML enables virtual threads, keeps Hibernate update/open-in-view=false,
 sets Hibernate JDBC time zone to UTC, and disables built-in ProblemDetail. The
@@ -281,7 +282,7 @@ not activate OAuth redirects.
 
 CORS allows only explicit configured HTTP(S) origins without paths or wildcards;
 the local default is `http://localhost:5173`. Methods are GET/HEAD/POST/PUT/PATCH/
-DELETE/OPTIONS; request headers are Authorization and Content-Type; Retry-After
+DELETE/OPTIONS; request headers are Authorization, Content-Type and X-OAuth-Proof; Retry-After
 is exposed. Cookie credentials are not enabled. Preflights are handled before
 authentication, and disallowed origins/headers receive a 403 JSON envelope.
 The custom CORS filter lives only inside the Security chain to avoid duplicate
@@ -1338,3 +1339,50 @@ FK rejection and rollback. Identifier mapping issued no SQL in the measured case
 This does not establish whole-application E2E, all fetch plans or load/concurrency
 acceptance. Earlier source-only notes above are historical; see the handoff for
 the current evidence.
+
+
+## Email onboarding (T06)
+
+Implemented endpoints: POST `/api/v1/auth/register` (201 RegistrationView), POST `/api/v1/auth/register/resend` (200 VerificationView, JWT/body-free), POST `/api/v1/auth/verify-email` (200 AuthView), GET `/api/v1/me` (SessionSnapshot), GET `/api/v1/me/verification` (restricted actor status), PUT `/api/v1/me/setup` (JSON text-only SessionSnapshot). Numeric envelopes and Cache-Control:no-store apply. Only the exact register/verify public POSTs ignore optional stale Bearer; resend/status/setup retain their operation-specific session gate.
+
+Registration issues a restricted NONE sid; successful proof verification always issues a new sid and advances NONE to EMAIL_VERIFIED without downgrading setup-complete users. Text setup preserves sessions. Email is stripped and Locale.ROOT-lowercased; passwords retain the T02 full-Unicode encoder policy. The SHA256 proof digest alone is persisted; latest user/purpose/sentAt/id, unused state and strict now<sentAt+1h are checked under User lock. Resend requires60 seconds. Link timestamps are canonicalized to PostgreSQL microsecond precision before both persistence and response mapping; expiry eligibility uses fresh Clock.
+
+Writes commit before the one SMTP attempt. Provider failure/unknown acknowledgement returns delivery UNCONFIRMED with the committed command/auth state; no automatic retry, rollback claim, NotificationEmail queue or external I/O under the write transaction. SENT means transport acknowledgement, not guaranteed inbox delivery. Configure app.frontend.base-url for the intended frontend; mail uses that origin's `/verify-email` fragment link. No real provider is used by local tests.
+
+**Before startup against existing data:** inventory email normalization using the same Java strip/Locale.ROOT policy, resolve duplicate/noncanonical emails and case-insensitive username collisions explicitly, and verify schema privileges/index plans. UserIdentityConstraints performs a scalar duplicate/noncanonical preflight, provisions owner-specific unique lower(email)/lower(username) indexes without Flyway, then verifies their actual valid/unique/nonpartial expression definitions. Wrong existing index names/definitions or unresolved data stop startup. It never silently renames, deletes or merges accounts. MagicLink gains digest uniqueness and a latest-proof lookup index. No actual application DB was migrated by this coding task.
+
+The SQL canonical-email preflight is a minimum check; it does not replace a Unicode-aware legacy inventory. No automatic legacy normalization or diagnostic dump of identities is provided. Production rollout must coordinate schema writes and readiness. Full profile editing/avatar work remains T14/T15; ProfileService is the shared owner to extend, not duplicate. Approved policy content G16 is still required.
+
+Detailed decisions, local ignored-test evidence and limitations are in [T06 handoff](../../.agents/.gpt/coding/output/plans/2026-12-07-user/T06-HANDOFF.md). Prior module/entity checkpoint text above is historical; it is not a claim that the later User runtime checks are unexecuted.
+
+### T07 email login
+
+`POST /api/v1/auth/login` returns a new-sid AuthView (200/no-store). Email uses T06 canonicalization; password is unchanged. Matching runs outside a write transaction, followed by locked credential/state recheck and the existing DB-backed access resolver. Wrong/unknown/deleted credentials return401, Google-only includes `authenticationMethod: GOOGLE`, verified deactivated credentials403 with `accountStatus: DEACTIVATED`, maintenance503 with `maintenance: true`. No failure issues a session. `GET /me` remains the T06 SessionSnapshot endpoint.
+
+Administration now owns the read-only `GET /me/ban` current-self projection, including reason, exact expiry/appeal deadline and pending/rejected state. No User repository reads Administration tables. Appeal submission/entry and ban-deadline synchronization by future Administration writers remain integration gates; no broad appeal API allowance. Confirmed remote logout remains T08. See the T07 handoff for test evidence and scope.
+
+### T08 current-device logout and streams
+
+`POST /api/v1/auth/logout`: exactly one valid Bearer with no body or JSON `{refreshToken}` with no Authorization. No selectors/cookies/implicit refresh. Current DB role controls maintenance; proof expiry/current hash is rechecked after User→Session locks. Delete only the proven sid. Valid unexpired JWT is idempotent for an absent row; absent/old refresh401. Success200/no-store/data:null follows commit; stream cleanup failure cannot pretend the DB rolled back.
+
+`GET /api/v1/stream` now binds authenticated APP access to userId+sid through Common's SessionStreamAccess SPI implemented by User. Admission, fan-out batch and worker dispatch revalidate current authority; closed queues cannot write new frames. Other devices survive self logout. Post-commit cleanup has a short bounded retry and `ishare.sse.session.cleanup.failures` metric. Core trusted user-only reservations remain internal and are never used by the authenticated endpoint. See T08-HANDOFF.md for races, tests and limits.
+
+### T09 Google OAuth and consented signup (current User behavior)
+
+This supersedes historical bootstrap-only OAuth/security limitations above. Google stays opt-in via `google-oauth` and the existing GOOGLE_CLIENT_ID/GOOGLE_CLIENT_SECRET/GOOGLE_REDIRECT_URI settings. Start GET `/oauth2/authorization/google` needs requestId+opener challenge; callback GET `/login/oauth2/code/google` validates one-time state, nonce, PKCE and the attempt's transient HttpOnly cookie. Nimbus verifies the Google RS256 ID token, issuer/audience/authorized party/expiry/nonce/email_verified. No provider credentials/token are accepted from frontend JSON.
+
+Only authoritative Gmail/Workspace email can create a new Google account or auto-link; already linked sub stays the stable login identity. Linking/state admission/new sid/GOOGLE_LINKED notice+email queue are one workflow transaction, with SSE only after commit. New identity returns a one-time5min handle; POST `/api/v1/auth/register/google` needs explicit policy consent/current version/device plus `X-OAuth-Proof`. API CORS still disables cookie credentials. Rollback releases the lease; committed/unknown outcome burns it. Nothing creates an account before signup consent.
+
+Google-linked notices/queue owners and workflow foundation are pulled forward; T10 must implement/verify queued-email delivery and extend these owners. T09 proves persistence, not SMTP or a live Google sandbox callback. Default dev redirect is `http://localhost:8080/login/oauth2/code/google`; register it exactly, match the public backend/Vite API origin, and preserve proof/cookie/CSP headers through any proxy. No private env/provider was used in automated tests. See T09-HANDOFF.md for evidence and manual gates.
+
+### T10 password change and security emails
+
+GET /api/v1/me/settings is an exact three-field projection. PUT /api/v1/me/password atomically changes the hash and creates required notice/email rows, preserving all existing sessions. The security email worker handles PASSWORD_CHANGED and GOOGLE_LINKED outside the change transaction. It persists attempts_started (integer NOT NULL DEFAULT 0) and last_attempt_at (nullable timestamptz); check Hibernate schema-update permissions before deployment. Initial send plus three retries, minimum 60 seconds between starts, batch limit50, single instance only. Crash/SMTP acknowledgement loss may produce bounded duplicates; a claimed attempt always consumes budget. The job is disabled under the test profile. See T10-HANDOFF.md for recovery and acceptance limits.
+
+## T20 integrated User acceptance (2026-12-11)
+
+See the linked handoff for commands, report counts, live adapter results and release limitations. Automated integration uses disposable pgvector PostgreSQL, test-owned data, explicit test configuration and disabled scheduled jobs. It does not load the application `.env`. Scheduled lifecycle/mail jobs are disabled under both `test` and `integration-test` profiles.
+
+Local database tests are opt-in via `ISHARE_RUN_LOCAL_DATABASE_TESTS=true`; the persistence suite creates a test-owned schema on the configured server and must not run against an unreviewed production target. Read-only live connectivity and narrowly scoped SMTP/Cloudinary tests are separately opt-in via `ISHARE_RUN_USER_LIVE_TESTS=true`, with `ISHARE_TEST_MAIL_TO` required for one test message. These live checks do not boot the application, migrate its database or enable lifecycle jobs. Provider success confirms only the measured adapter operation, not every UI journey or inbox delivery.
+
+The backend test source directories remain ignored by repository policy; preserve local tests/reports for reproduction. No automatic migration of populated TopicSuggestion constraints is performed: review `src/main/resources/db/maintenance/topic-suggestion-anonymization.sql` before rollout. Coverage percentage is not asserted without instrumentation.

@@ -4,7 +4,8 @@ import vi from './vi.json'
 
 /**
  * DEC-128: giao diện chỉ tiếng Việt ở MS1 nhưng mọi chữ đi qua khóa i18n (một locale `vi`).
- * Quy ước khóa (ARCH-001 §7.3): `common.*`, `errors.<MÃ_LỖI>` (theo `code` của problem+json, §6.5),
+ * Translation keys such as `errors.RATE_LIMITED` are local copy identifiers, not wire error codes.
+ * Quy ước khóa: `common.*`, `errors.*`,
  * `enums.<Kiểu>.<GIÁ_TRỊ>` (theo CD-SYS), `<feature>.*` cho chữ riêng của từng feature.
  */
 void i18n.use(initReactI18next).init({

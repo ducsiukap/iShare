@@ -4,11 +4,11 @@ import { describe, expect, it } from 'vitest'
 import type { ReactNode } from 'react'
 import { routes as administrationRoutes } from '@/features/administration/routes'
 import { routes as postRoutes } from '@/features/post/routes'
-import { ConversationItem } from './ConversationItem'
-import { LeaderboardRow } from './LeaderboardRow'
-import { MessageBubble } from './MessageBubble'
-import { NotificationItem } from './NotificationItem'
-import { TrendingRow } from './TrendingRow'
+import { ConversationItem } from '@/shared/ui/ConversationItem'
+import { LeaderboardRow } from '@/shared/ui/LeaderboardRow'
+import { MessageBubble } from '@/shared/ui/MessageBubble'
+import { NotificationItem } from '@/shared/ui/NotificationItem'
+import { TrendingRow } from '@/shared/ui/TrendingRow'
 
 function wrap(node: ReactNode) {
   return render(<MemoryRouter>{node}</MemoryRouter>)

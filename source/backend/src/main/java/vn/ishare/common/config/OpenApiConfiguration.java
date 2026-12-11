@@ -28,6 +28,24 @@ public class OpenApiConfiguration {
 		return new OpenAPI().openapi("3.0.3")
 			.info(new Info().title(properties.title()).version(properties.version())
 				.description(properties.description() + "\n\n" + CONTRACT.strip()))
-			.components(OpenApiResponseComponents.create());
+			.components(OpenApiResponseComponents.create().addSecuritySchemes("bearerAuth",
+                new io.swagger.v3.oas.models.security.SecurityScheme()
+                    .type(io.swagger.v3.oas.models.security.SecurityScheme.Type.HTTP)
+                    .scheme("bearer").bearerFormat("JWT")));
 	}
+
+    @Bean
+    org.springdoc.core.customizers.OperationCustomizer trustedActorDocumentation() {
+        return (operation, handler) -> {
+            if (java.util.Arrays.stream(handler.getMethodParameters()).anyMatch(parameter ->
+                    parameter.getParameterType() == vn.ishare.common.security.CurrentUser.class)) {
+                operation.addSecurityItem(new io.swagger.v3.oas.models.security.SecurityRequirement().addList("bearerAuth"));
+                operation.getResponses().addApiResponse("401", new io.swagger.v3.oas.models.responses.ApiResponse()
+                    .$ref("#/components/responses/UNAUTHENTICATED"));
+                operation.getResponses().addApiResponse("403", new io.swagger.v3.oas.models.responses.ApiResponse()
+                    .$ref(OpenApiResponseComponents.ACCESS_DENIED));
+            }
+            return operation;
+        };
+    }
 }
