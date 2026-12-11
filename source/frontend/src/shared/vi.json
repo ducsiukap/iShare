@@ -600,5 +600,26 @@
       "changePassword": "Đổi mật khẩu",
       "backLogin": "Về đăng nhập"
     }
+  },
+  "post": {
+    "editor": {
+      "newTitle": "Viết bài mới",
+      "editTitle": "Chỉnh sửa bài viết",
+      "contentSection": "Nội dung bài viết",
+      "contentLabel": "Nội dung bài viết",
+      "contentPlaceholder": "Viết nội dung bài viết...",
+      "titleLabel": "Tiêu đề",
+      "gradeLabel": "Khối lớp",
+      "noGrade": "Không chọn khối lớp",
+      "anonymousLabel": "Đăng ẩn danh",
+      "attachmentsSection": "Tệp đính kèm",
+      "attachmentsHint": "Hỗ trợ ảnh (JPEG, PNG, WebP tối đa 5 MB) và tài liệu (PDF, DOCX, XLSX, PPTX tối đa 10 MB)",
+      "removeAttachment": "Gỡ",
+      "uploadFailed": "Không thể tải tệp đính kèm lên",
+      "pollSection": "Bình chọn",
+      "saveDraft": "Lưu nháp",
+      "saveChanges": "Lưu thay đổi",
+      "saveUnknown": "Chưa xác nhận được kết quả lưu bài viết"
+    }
   }
 }
