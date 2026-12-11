@@ -117,4 +117,16 @@ public class CloudinaryFileStorage implements FileStorage {
 	private static BusinessException unavailable() {
 		return new BusinessException(CommonErrorCode.SERVICE_UNAVAILABLE);
 	}
+ @Override public String newImageKey(String folder){String path=folderPart(folder);return (rootFolder.isEmpty()?"":rootFolder+"/")+(path.isEmpty()?"":path+"/")+java.util.UUID.randomUUID();}
+ @Override public StoredFile storeImageAt(MultipartFile file,UploadPolicy policy,String publicId){
+  var active=requireClient();
+  if(publicId==null || !publicId.matches("[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*") || (!rootFolder.isEmpty() && !publicId.startsWith(rootFolder+"/"))) throw new BusinessException(CommonErrorCode.BAD_REQUEST);
+  validateSize(file.getSize(),policy);String type=declaredType(file.getContentType());if(!policy.contentTypes().contains(type)) throw new BusinessException(CommonErrorCode.UNSUPPORTED_MEDIA_TYPE);
+  try{
+   byte[] bytes=file.getBytes();validateSize(bytes.length,policy);
+   var result=metadata(active.uploader().upload(bytes,Map.of("public_id",publicId,"resource_type","image","overwrite",false,"unique_filename",false,"use_filename",false)),type,safeOriginalName(file.getOriginalFilename()));
+   if(!publicId.equals(result.publicId()) || !"image".equals(result.resourceType()) || result.bytes()!=bytes.length) throw unavailable();return result;
+  }catch(IOException error){throw unavailable();}catch(RuntimeException error){throw unavailable();}
+ }
+
 }

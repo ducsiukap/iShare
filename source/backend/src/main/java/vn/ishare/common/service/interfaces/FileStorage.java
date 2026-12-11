@@ -8,4 +8,7 @@ import vn.ishare.common.storage.UploadPolicy;
 public interface FileStorage {
 	StoredFile store(MultipartFile file, UploadPolicy policy, String folder);
 	void delete(StoredFile file);
+ default String newImageKey(String folder){throw new UnsupportedOperationException("Reserved image keys unavailable");}
+ default StoredFile storeImageAt(MultipartFile file,UploadPolicy policy,String publicId){throw new UnsupportedOperationException("Reserved image upload unavailable");}
+
 }

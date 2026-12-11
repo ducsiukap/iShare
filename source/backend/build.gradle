@@ -37,6 +37,7 @@ dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-validation'
 	implementation 'org.springframework.boot:spring-boot-starter-webmvc'
 	implementation 'org.hibernate.orm:hibernate-vector'
+	implementation 'com.twelvemonkeys.imageio:imageio-webp:3.15.0'
 	implementation "org.mapstruct:mapstruct:${mapstructVersion}"
 	implementation "com.cloudinary:cloudinary-http5:${cloudinaryVersion}"
 	implementation "com.openai:openai-java:${openaiVersion}"
