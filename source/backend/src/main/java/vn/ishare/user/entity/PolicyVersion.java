@@ -21,8 +21,10 @@ import org.jspecify.annotations.Nullable;
 import vn.ishare.user.entity.PolicyConsent;
 
 /**
- * Relationship changes use the owning-side helpers; inverse collections are read-only views.
- * Helpers can initialize lazy associations and must run in the owning use case transaction.
+ * Relationship changes use the owning-side helpers; inverse collections are
+ * read-only views.
+ * Helpers can initialize lazy associations and must run in the owning use case
+ * transaction.
  * Database mapping and SQL behavior still require PostgreSQL acceptance.
  */
 @Entity
@@ -50,9 +52,9 @@ public class PolicyVersion {
 	private List<PolicyConsent> policyConsentsByPolicyVersion = new ArrayList<>();
 
 	public PolicyVersion(
-		String version,
-		String content,
-		Instant releasedAt) {
+			String version,
+			String content,
+			Instant releasedAt) {
 		Objects.requireNonNull(version, "Trường version không được trống");
 		Objects.requireNonNull(content, "Trường content không được trống");
 		Objects.requireNonNull(releasedAt, "Trường releasedAt không được trống");
@@ -71,29 +73,38 @@ public class PolicyVersion {
 
 	public void removeFromPolicyConsentsByPolicyVersion(PolicyConsent value) {
 		Objects.requireNonNull(value);
-		if (value.referencesPolicyVersion(this)) value.changePolicyVersion(null);
+		if (value.referencesPolicyVersion(this))
+			value.changePolicyVersion(null);
 	}
 
-	/** Synchronizes the inverse side only; callers change the owning relationship. */
+	/**
+	 * Synchronizes the inverse side only; callers change the owning relationship.
+	 */
 	public void linkPolicyConsentsByPolicyVersion(PolicyConsent value) {
 		Objects.requireNonNull(value);
-		if (!value.referencesPolicyVersion(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (policyConsentsByPolicyVersion.stream().noneMatch(item -> sameRow(item, value, PolicyConsent::getId))) policyConsentsByPolicyVersion.add(value);
+		if (!value.referencesPolicyVersion(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (policyConsentsByPolicyVersion.stream().noneMatch(item -> sameRow(item, value, PolicyConsent::getId)))
+			policyConsentsByPolicyVersion.add(value);
 	}
 
 	/** Removes inverse entries only after their owner has moved or detached. */
 	public void unlinkPolicyConsentsByPolicyVersion(PolicyConsent value) {
 		Objects.requireNonNull(value);
-		if (value.referencesPolicyVersion(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (policyConsentsByPolicyVersion.stream().anyMatch(item -> sameRow(item, value, PolicyConsent::getId) && item.referencesPolicyVersion(this)))
+		if (value.referencesPolicyVersion(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (policyConsentsByPolicyVersion.stream()
+				.anyMatch(item -> sameRow(item, value, PolicyConsent::getId) && item.referencesPolicyVersion(this)))
 			throw new IllegalStateException("Đối tượng hiện tại vẫn đang giữ quan hệ");
 		policyConsentsByPolicyVersion.removeIf(item -> sameRow(item, value, PolicyConsent::getId));
 	}
 
 	private static <T> boolean sameRow(@Nullable T first, @Nullable T second,
-		Function<T, @Nullable Long> identifier) {
-		if (first == second) return true;
-		if (first == null || second == null) return false;
+			Function<T, @Nullable Long> identifier) {
+		if (first == second)
+			return true;
+		if (first == null || second == null)
+			return false;
 		Long firstId = identifier.apply(first);
 		return firstId != null && firstId.equals(identifier.apply(second));
 	}
