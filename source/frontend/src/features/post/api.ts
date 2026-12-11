@@ -30,6 +30,26 @@ export const votePoll = (postId: number, optionIds: number[]) =>
     signal: AbortSignal.timeout(10_000),
   })
 
+export const changePollDeadline = (postId: number, expiresAt: string) =>
+  apiFetch<PollView>(`/posts/${postId}/poll/deadline`, {
+    method: 'PATCH',
+    body: { expiresAt },
+    signal: AbortSignal.timeout(10_000),
+  })
+
+export const closePollNow = (postId: number) =>
+  apiFetch<PollView>(`/posts/${postId}/poll/close`, {
+    method: 'POST',
+    signal: AbortSignal.timeout(10_000),
+  })
+
+export const appendPollOption = (postId: number, label: string) =>
+  apiFetch<PollView>(`/posts/${postId}/poll/options`, {
+    method: 'POST',
+    body: { label },
+    signal: AbortSignal.timeout(10_000),
+  })
+
 export const uploadTempAttachment = (file: File, signal?: AbortSignal) =>
   apiUpload<UploadView>('/attachments/temp', file, ['image', 'document'], { signal })
 

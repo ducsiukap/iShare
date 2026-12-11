@@ -14,6 +14,7 @@ import {
   StatusLabel,
 } from '@/shared/ui'
 import { getPostDetail } from '../api'
+import { PollManagementPanel } from '../components/PollManagementPanel'
 import { PollPanel } from '../components/PollPanel'
 import { parseRichText } from '../richText'
 import type { GradeLevel, PostDetailView } from '../types'
@@ -147,14 +148,26 @@ function PostDetailContent({ postId, epoch }: { postId: number; epoch: string })
         ) : null}
 
         {post.poll ? (
-          <PollPanel
-            postId={post.id}
-            poll={post.poll}
-            locked={post.lockLevel === 'FULLY_LOCKED'}
-            onPollChange={(nextPoll) =>
-              setPost((prev) => (prev ? { ...prev, poll: nextPoll } : prev))
-            }
-          />
+          <>
+            <PollPanel
+              postId={post.id}
+              poll={post.poll}
+              locked={post.lockLevel === 'FULLY_LOCKED'}
+              onPollChange={(nextPoll) =>
+                setPost((prev) => (prev ? { ...prev, poll: nextPoll } : prev))
+              }
+            />
+            {post.isAuthor && !post.poll.closed ? (
+              <PollManagementPanel
+                postId={post.id}
+                poll={post.poll}
+                locked={post.lockLevel === 'FULLY_LOCKED'}
+                onPollChange={(nextPoll) =>
+                  setPost((prev) => (prev ? { ...prev, poll: nextPoll } : prev))
+                }
+              />
+            ) : null}
+          </>
         ) : null}
       </PostBody>
     </PageLayout>

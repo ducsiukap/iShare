@@ -34,6 +34,9 @@ public interface PollSelectionRepository extends JpaRepository<PollSelection, Lo
 		""")
 	int deleteOwnForPoll(@Param("pollId") long pollId, @Param("voterId") long voterId);
 
+	@Query("select distinct s.voter.id from PollSelection s where s.pollOption.poll.id = :pollId")
+	List<Long> findDistinctVoterIdsByPollId(@Param("pollId") long pollId);
+
 	interface OptionCount {
 		long getOptionId();
 		long getCount();

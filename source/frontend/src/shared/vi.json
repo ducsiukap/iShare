@@ -637,6 +637,15 @@
     },
     "poll": {
       "voteError": "Không thể cập nhật bình chọn"
+    },
+    "pollManage": {
+      "title": "Quản lý bình chọn",
+      "deadlineLabel": "Thời hạn bình chọn",
+      "saveDeadline": "Cập nhật hạn",
+      "closeNow": "Kết thúc ngay",
+      "newOptionLabel": "Thêm lựa chọn mới",
+      "addOption": "Thêm lựa chọn",
+      "error": "Không thể cập nhật bình chọn"
     }
   }
 }

@@ -36,4 +36,37 @@ public class NotificationServiceImpl implements NotificationService {
  }
  @Override public void pushOwnerTransferred(vn.ishare.notification.dto.OwnerTransferredNotice notice){sse.send(notice.recipientId(),new SseMessage<>("notification.created",null));}
 
+ @Override
+ @Transactional(propagation = Propagation.MANDATORY)
+ public java.util.List<vn.ishare.notification.dto.PollEndedNotice> pollEnded(
+   vn.ishare.post.entity.Post post,
+   java.util.List<vn.ishare.user.entity.User> recipients,
+   java.time.Instant occurredAt) {
+  if (recipients == null || recipients.isEmpty()) {
+   return java.util.List.of();
+  }
+  var seen = new java.util.LinkedHashSet<Long>();
+  var notices = new java.util.ArrayList<vn.ishare.notification.dto.PollEndedNotice>();
+  long postId = post.getId() != null ? post.getId() : 0L;
+  for (var recipient : recipients) {
+   if (recipient == null || recipient.getId() == null || !seen.add(recipient.getId())) {
+    continue;
+   }
+   var row = notifications.saveAndFlush(new Notification(
+    NotificationEventType.POLL_ENDED, false, occurredAt, occurredAt,
+    null, recipient, null, post, null, null, null, null, null, null, null, null, null));
+   notices.add(new vn.ishare.notification.dto.PollEndedNotice(recipient.getId(), row.getId(), postId));
+  }
+  return java.util.List.copyOf(notices);
+ }
+
+ @Override
+ public void pushPollEnded(java.util.List<vn.ishare.notification.dto.PollEndedNotice> notices) {
+  if (notices == null || notices.isEmpty()) {
+   return;
+  }
+  var ids = notices.stream().map(vn.ishare.notification.dto.PollEndedNotice::recipientId).toList();
+  sse.sendToAll(ids, new SseMessage<>("notification.created", null));
+ }
+
 }

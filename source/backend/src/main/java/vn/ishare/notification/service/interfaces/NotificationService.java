@@ -7,4 +7,7 @@ public interface NotificationService {GoogleLinkedNotice googleLinked(GoogleLink
  java.util.List<vn.ishare.notification.dto.OwnerTransferredNotice> ownerTransferred(vn.ishare.group.dto.internal.SuccessionPlan plan,java.time.Instant now);
  void pushOwnerTransferred(vn.ishare.notification.dto.OwnerTransferredNotice notice);
 
+ java.util.List<vn.ishare.notification.dto.PollEndedNotice> pollEnded(vn.ishare.post.entity.Post post, java.util.List<vn.ishare.user.entity.User> recipients, java.time.Instant occurredAt);
+ void pushPollEnded(java.util.List<vn.ishare.notification.dto.PollEndedNotice> notices);
+
 }
