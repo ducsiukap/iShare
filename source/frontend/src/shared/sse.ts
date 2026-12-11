@@ -1,5 +1,7 @@
 import { createContext, createElement, useContext, useEffect, useEffectEvent, useState, type ReactNode } from 'react'
 import { getToken, refreshOnce, useSession } from './auth'
+import { authCoordinator } from './authCoordinator'
+import { API_BASE } from './apiOrigin'
 
 /**
  * Luồng SSE `GET /api/v1/stream` (ARCH-001 §6.9): một luồng mỗi tab sau khi đăng nhập, đọc bằng `fetch` để gửi được
@@ -58,13 +60,16 @@ export function parseSseChunk(buffer: string, dispatch: (event: string, data: st
 
 const MAX_BACKOFF_MS = 30_000
 
-async function readStream(bus: SseBus, signal: AbortSignal, onOpen: () => void): Promise<'closed' | 'unauthorized'> {
-  const res = await fetch('/api/v1/stream', {
-    headers: { Accept: 'text/event-stream', Authorization: `Bearer ${getToken() ?? ''}` },
-    credentials: 'same-origin',
+export async function readAuthenticatedStream(dispatch: (event: string, data: unknown) => void, signal: AbortSignal, onOpen: () => void,
+  epoch: string, token: string): Promise<'closed' | 'unauthorized'> {
+  const res = await fetch(`${API_BASE}/stream`, {
+    headers: { Accept: 'text/event-stream', Authorization: `Bearer ${token}` },
+    credentials: 'omit',
+    redirect: 'error',
     cache: 'no-store',
     signal,
   })
+  if (signal.aborted || authCoordinator.getSession().epoch !== epoch) return 'closed'
   if (res.status === 401) return 'unauthorized'
   if (!res.ok || !res.body) throw new Error(`SSE ${res.status}`)
   onOpen()
@@ -72,7 +77,7 @@ async function readStream(bus: SseBus, signal: AbortSignal, onOpen: () => void):
   let buffer = ''
   for (;;) {
     const { value, done } = await reader.read()
-    if (done) return 'closed'
+    if (done || signal.aborted || authCoordinator.getSession().epoch !== epoch) return 'closed'
     buffer = parseSseChunk(buffer + value, (event, raw) => {
       let data: unknown = raw
       try {
@@ -80,7 +85,7 @@ async function readStream(bus: SseBus, signal: AbortSignal, onOpen: () => void):
       } catch {
         // dữ liệu không phải JSON: chuyển nguyên chuỗi
       }
-      bus.emit(event, data)
+      if (!signal.aborted && authCoordinator.getSession().epoch === epoch) dispatch(event, data)
     })
   }
 }
@@ -94,33 +99,41 @@ export interface SseProviderProps {
 /** Bọc app: mở luồng khi đã đăng nhập, đóng khi đăng xuất. */
 export function SseProvider({ onReconnect, children }: SseProviderProps) {
   const [bus] = useState(() => new SseBus())
-  const { status, user } = useSession()
+  const { status, epoch, access } = useSession()
+  const token = getToken()
   const reconnected = useEffectEvent(() => onReconnect?.())
 
   useEffect(() => {
-    if (status !== 'authenticated') return
+    if (status !== 'ready' || access?.destination !== 'APP' || !epoch || !token) return
     const controller = new AbortController()
+    const stop = authCoordinator.registerCleanup((oldEpoch) => { if (oldEpoch === epoch) controller.abort() })
     let attempt = 0
     let opened = false
     ;(async () => {
       while (!controller.signal.aborted) {
         try {
-          const result = await readStream(bus, controller.signal, () => {
+          const result = await readAuthenticatedStream((name, data) => bus.emit(name, data), controller.signal, () => {
             if (opened) reconnected()
             opened = true
             attempt = 0
-          })
+          }, epoch, token)
+          if (controller.signal.aborted || authCoordinator.getSession().epoch !== epoch) return
           if (result === 'unauthorized' && !(await refreshOnce())) return
         } catch {
           if (controller.signal.aborted) return
         }
         const delay = Math.min(MAX_BACKOFF_MS, 1000 * 2 ** attempt)
         attempt += 1
-        await new Promise((resolve) => setTimeout(resolve, delay))
+        await new Promise<void>((resolve) => {
+          if (controller.signal.aborted) return resolve()
+          const finished = () => { clearTimeout(timer); controller.signal.removeEventListener('abort', finished); resolve() }
+          const timer = setTimeout(finished, delay)
+          controller.signal.addEventListener('abort', finished, { once: true })
+        })
       }
     })()
-    return () => controller.abort()
-  }, [bus, status, user?.id])
+    return () => { stop(); controller.abort() }
+  }, [bus, status, epoch, token, access?.destination])
 
   return createElement(SseContext.Provider, { value: bus }, children)
 }

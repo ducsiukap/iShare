@@ -9,6 +9,7 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 public final class SseConnection {
 	private final UUID id;
 	private final long userId;
+	private final long sid;
 	private final Instant initializationDeadline;
 	private final ManagedSseEmitter emitter;
 	final SseConnectionRegistry registry;
@@ -19,10 +20,11 @@ public final class SseConnection {
 	boolean initializationStarted;
 	@Nullable Instant httpDeadline; // Guarded by the registry lock.
 
-	SseConnection(UUID id, long userId, Instant openedAt, Instant deadline, long timeout,
+	SseConnection(UUID id, long userId, long sid, Instant openedAt, Instant deadline, long timeout,
 		SseConnectionRegistry registry, SseDeliveryDispatcher dispatcher) {
 		this.id = id;
 		this.userId = userId;
+		this.sid = sid;
 		this.initializationDeadline = deadline;
 		this.registry = registry;
 		this.outgoing = new SseOutgoingQueue(openedAt);
@@ -32,6 +34,7 @@ public final class SseConnection {
 
 	public UUID id() { return id; }
 	public long userId() { return userId; }
+	public long sid() { return sid; }
 	public Instant initializationDeadline() { return initializationDeadline; }
 	public SseConnectionState state() { return state; }
 	public SseEmitter emitter() { return emitter; }

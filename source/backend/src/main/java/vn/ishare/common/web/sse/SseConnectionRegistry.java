@@ -28,6 +28,28 @@ public final class SseConnectionRegistry {
 	private volatile boolean accepting = true;
 	private final Map<UUID, SseConnection> connections = new HashMap<>();
 	private final Map<Long, Map<UUID, SseConnection>> byUser = new HashMap<>();
+    private final Map<vn.ishare.common.security.SessionStreamAccess.Key,Map<UUID,SseConnection>> bySession=new HashMap<>();
+    private vn.ishare.common.security.SessionStreamAccess sessionAccess=keys->java.util.Set.of();
+    public void configureSessionAccess(vn.ishare.common.security.SessionStreamAccess access){this.sessionAccess=Objects.requireNonNull(access);}
+    public boolean authorized(SseConnection connection){
+        if(connection.sid()==0)return true; // Trusted core-only reservations; no authenticated endpoint uses this path.
+        try{return sessionAccess.validSessions(java.util.Set.of(new vn.ishare.common.security.SessionStreamAccess.Key(connection.userId(),connection.sid()))).contains(new vn.ishare.common.security.SessionStreamAccess.Key(connection.userId(),connection.sid()));}
+        catch(RuntimeException unavailable){return false;}
+    }
+    public List<SseConnection> authorized(List<SseConnection> candidates){
+        var keys=candidates.stream().filter(c->c.sid()>0).map(c->new vn.ishare.common.security.SessionStreamAccess.Key(c.userId(),c.sid())).collect(java.util.stream.Collectors.toSet());
+        java.util.Set<vn.ishare.common.security.SessionStreamAccess.Key> valid;
+        try{valid=keys.isEmpty()?java.util.Set.of():sessionAccess.validSessions(keys);}catch(RuntimeException unavailable){valid=java.util.Set.of();}
+        var admitted=new ArrayList<SseConnection>();
+        for(var c:candidates){if(c.sid()==0||valid.contains(new vn.ishare.common.security.SessionStreamAccess.Key(c.userId(),c.sid())))admitted.add(c);else close(c);}
+        return admitted;
+    }
+    public void closeSession(long userId,long sid){
+        List<SseConnection> selected;lock.lock();
+        try{var current=bySession.get(new vn.ishare.common.security.SessionStreamAccess.Key(userId,sid));selected=current==null?List.of():List.copyOf(current.values());}
+        finally{lock.unlock();}
+        selected.forEach(this::close);
+    }
 
 	public SseConnectionRegistry(SseProperties properties, Clock clock, SseDeliveryDispatcher dispatcher,
 		SseMetrics metrics) {
@@ -37,7 +59,9 @@ public final class SseConnectionRegistry {
 		this.metrics = Objects.requireNonNull(metrics);
 	}
 
-	public SseConnection open(long userId) {
+	public SseConnection open(long userId) { return open(userId,0); }
+	public SseConnection open(long userId,long sid) {
+        if(sid<0)throw new IllegalArgumentException("Invalid session identity");
 		requireUserId(userId);
 		expireConnections();
 		lock.lock();
@@ -57,11 +81,12 @@ public final class SseConnectionRegistry {
 			UUID id;
 			do { id = UUID.randomUUID(); } while (connections.containsKey(id));
 			Instant now = clock.instant();
-			SseConnection connection = new SseConnection(id, userId, now,
+			SseConnection connection = new SseConnection(id, userId, sid, now,
 				now.plus(properties.initializationTimeout()),
 				properties.connectionTimeout().toMillis(), this, dispatcher);
 			connections.put(id, connection);
 			byUser.computeIfAbsent(userId, ignored -> new LinkedHashMap<>()).put(id, connection);
+            if(sid>0)bySession.computeIfAbsent(new vn.ishare.common.security.SessionStreamAccess.Key(userId,sid),ignored->new LinkedHashMap<>()).put(id,connection);
 			return connection;
 		} finally {
 			lock.unlock();
@@ -110,6 +135,7 @@ public final class SseConnectionRegistry {
 
 	/** Called only after MVC initialized its emitter handler; a late callback cannot reopen a connection. */
 	boolean activate(SseConnection connection) {
+        if(!authorized(connection)){close(connection);return false;}
 		boolean timedOut;
 		lock.lock();
 		try {
@@ -257,6 +283,7 @@ public final class SseConnectionRegistry {
 			Map<UUID, SseConnection> userConnections = byUser.get(connection.userId());
 			userConnections.remove(connection.id());
 			if (userConnections.isEmpty()) byUser.remove(connection.userId());
+            if(connection.sid()>0){var key=new vn.ishare.common.security.SessionStreamAccess.Key(connection.userId(),connection.sid());var scoped=bySession.get(key);if(scoped!=null){scoped.remove(connection.id());if(scoped.isEmpty())bySession.remove(key);}}
 			if (connections.isEmpty()) empty.signalAll();
 		} finally {
 			lock.unlock();
@@ -341,6 +368,7 @@ public final class SseConnectionRegistry {
 				dispatcher.forget(connection);
 			}
 			connections.clear();
+            bySession.clear();
 			byUser.clear();
 			empty.signalAll();
 			return detached;

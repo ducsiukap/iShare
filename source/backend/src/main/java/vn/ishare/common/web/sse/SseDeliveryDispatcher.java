@@ -58,6 +58,7 @@ public final class SseDeliveryDispatcher implements AutoCloseable {
 			if (work == null) return;
 			if (work.closing()) connection.registry.completeTransport(connection, work.error());
 			else if (work.frame() != null) {
+                if(!connection.registry.authorized(connection)){connection.registry.close(connection);return;}
 				if (work.frame().writeTo(connection.managedEmitter())) connection.outgoing.wrote(clock.instant());
 			}
 		} catch (IOException failure) {

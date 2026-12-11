@@ -30,13 +30,13 @@ public final class SseServiceImpl implements SseService {
 	@Override public void send(long userId, SseMessage<?> message) {
 		requireUserId(userId);
 		EncodedSseFrame frame = encoder.encode(message);
-		for (SseConnection connection : registry.connectionsFor(userId)) registry.offer(connection, frame);
+		for (SseConnection connection : registry.authorized(registry.connectionsFor(userId))) registry.offer(connection, frame);
 	}
 
 	@Override public void sendToAll(Iterable<Long> userIds, SseMessage<?> message) {
 		Objects.requireNonNull(userIds, "Danh sách người nhận SSE không được null");
 		registry.expireConnections();
-		List<SseConnection> candidates = registry.snapshot();
+		List<SseConnection> candidates = registry.authorized(registry.snapshot());
 		Set<Long> connectedUsers = new HashSet<>();
 		for (SseConnection connection : candidates) connectedUsers.add(connection.userId());
 		// Bound the deduplication set by registered users, not a potentially large offline recipient list.
@@ -55,7 +55,7 @@ public final class SseServiceImpl implements SseService {
 	@Override public void broadcast(SseMessage<?> message) {
 		EncodedSseFrame frame = encoder.encode(message);
 		registry.expireConnections();
-		for (SseConnection connection : registry.snapshot()) registry.offer(connection, frame);
+		for (SseConnection connection : registry.authorized(registry.snapshot())) registry.offer(connection, frame);
 	}
 
 	private static void requireUserId(long userId) {

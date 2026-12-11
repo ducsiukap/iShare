@@ -36,8 +36,8 @@ public class SseConfiguration {
 
 	@Bean
 	SseConnectionRegistry sseConnectionRegistry(SseProperties properties, Clock clock, SseDeliveryDispatcher dispatcher,
-		SseMetrics metrics) {
-		return new SseConnectionRegistry(properties, clock, dispatcher, metrics);
+		SseMetrics metrics,org.springframework.beans.factory.ObjectProvider<vn.ishare.common.security.SessionStreamAccess> access) {
+        var registry=new SseConnectionRegistry(properties,clock,dispatcher,metrics);registry.configureSessionAccess(access.getIfAvailable(()->keys->java.util.Set.of()));return registry;
 	}
 
 	@Bean

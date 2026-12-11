@@ -1,7 +1,8 @@
+import { logoutWithFeedback } from '@/features/user/logoutFeedback'
 import type { ButtonHTMLAttributes, Ref } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
-import { hasRole, logout, useSession } from '@/shared/auth'
+import { hasRole, useSession } from '@/shared/auth'
 import { useTheme } from '@/shared/theme'
 import { Avatar, Menu, type MenuEntry } from '@/shared/ui'
 
@@ -43,7 +44,9 @@ export function AccountMenu() {
       label: t('account.logout'),
       icon: 'logout',
       onSelect: () => {
-        void logout().then(() => navigate('/'))
+        void logoutWithFeedback().then((result) => {
+          if (result.local !== 'superseded') navigate('/', { replace: true })
+        })
       },
     },
   ]
