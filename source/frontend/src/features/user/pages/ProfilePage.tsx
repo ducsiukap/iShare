@@ -1,6 +1,48 @@
-import { PlaceholderPage } from '@/app/pages/PlaceholderPage'
+import { useEffect, useState } from 'react'
+import { useParams } from 'react-router'
+import { useTranslation } from 'react-i18next'
+import { Avatar, Badge, Button, InlineAlert, Link, Tabs } from '@/shared/ui'
+import { ApiError } from '@/shared/api'
+import { formatDate } from '@/shared/format'
+import { useSession } from '@/shared/auth'
+import { authCoordinator } from '@/shared/authCoordinator'
+import { getPublicProfile, type ProfileView } from '../api'
 
-/** SCR-M02-01 — /u/:username. Trang tạm của base: thay bằng màn hình thật khi làm feature `user`. */
 export default function ProfilePage() {
-  return <PlaceholderPage screen="SCR-M02-01" variant="two" />
+  const { username = '' } = useParams(), session = useSession()
+  return <ProfileHeader key={`${username}:${session.epoch ?? 'guest'}`} username={username} />
+}
+function ProfileHeader({ username }: { username: string }) {
+  const { t } = useTranslation()
+  const [view, setView] = useState<ProfileView | null>(null), [error, setError] = useState<number | null>(null), [tab, setTab] = useState('posts')
+  useEffect(() => {
+    const controller = new AbortController(), generation = authCoordinator.captureGeneration()
+    void getPublicProfile(username, controller.signal).then((result) => {
+      if (!controller.signal.aborted && generation === authCoordinator.captureGeneration()) setView(result)
+    }).catch((failure: unknown) => {
+      if (!controller.signal.aborted && generation === authCoordinator.captureGeneration()) setError(failure instanceof ApiError ? failure.status : 0)
+    })
+    return () => controller.abort()
+  }, [username])
+  if (error !== null) return <InlineAlert tone="danger" title={t(error === 404 ? 'user.profile.notFound' : 'user.profile.loadError')} />
+  if (!view) return <p role="status">{t('user.profile.loading')}</p>
+  const next = `/login?next=${encodeURIComponent(`/u/${view.username}`)}`
+  return <section className="is-col">
+    <div className="is-card is-col">
+      <Avatar name={view.displayName ?? view.username} src={view.avatarUrl} size="lg" />
+      <h1 className="is-h1">{view.displayName ?? view.username}</h1><p>@{view.username}</p>
+      {view.isBanned ? <InlineAlert tone="warning" title={t('user.profile.banned')} /> : null}
+      {view.bio ? <p>{view.bio}</p> : null}
+      {view.gradeLevel ? <p>{t(`enums.GradeLevel.${view.gradeLevel}`)}</p> : null}
+      <p>{t('user.profile.joined', { date: formatDate(view.joinedAt) })}</p>
+      <p>{t('user.profile.points', { count: view.points })}</p>
+      <div className="is-row">{view.badges.map((badge) => <Badge key={badge.id} name={badge.name} achievedAt={badge.earnedAt} />)}{view.weeklyTitle ? <Badge name={view.weeklyTitle.name} /> : null}</div>
+      <div className="is-row">
+        <span>{t('user.profile.followers', { count: view.followers })}</span><span>{t('user.profile.following', { count: view.following })}</span>
+      </div>
+      {view.isOwner ? <Link href="/profile/edit">{t('user.profile.edit')}</Link> : view.canMessage ? <Button disabled title={t('user.profile.actionUnavailable')}>{t('user.profile.message')}</Button> : <Link href={next}>{t('ui.header.login')}</Link>}
+    </div>
+    <Tabs label={t('user.profile.tabs')} value={tab} onChange={setTab} tabs={view.tabs.map((id) => ({ id, label: t(`user.profile.${id}`) }))} />
+    <InlineAlert tone="info" title={t('user.profile.contentUnavailable')} />
+  </section>
 }
