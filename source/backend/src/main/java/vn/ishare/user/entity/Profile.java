@@ -21,8 +21,10 @@ import vn.ishare.user.entity.User;
 import vn.ishare.user.enums.GradeLevel;
 
 /**
- * Relationship changes use the owning-side helpers; inverse collections are read-only views.
- * Helpers can initialize lazy associations and must run in the owning use case transaction.
+ * Relationship changes use the owning-side helpers; inverse collections are
+ * read-only views.
+ * Helpers can initialize lazy associations and must run in the owning use case
+ * transaction.
  * Database mapping and SQL behavior still require PostgreSQL acceptance.
  */
 @Entity
@@ -51,10 +53,10 @@ public class Profile {
 	private @Nullable User user;
 
 	public Profile(
-		@Nullable String avatar,
-		@Nullable String bio,
-		@Nullable GradeLevel gradeLevel,
-		User user) {
+			@Nullable String avatar,
+			@Nullable String bio,
+			@Nullable GradeLevel gradeLevel,
+			User user) {
 		validateUser(user);
 		this.avatar = avatar;
 		this.bio = bio;
@@ -62,11 +64,18 @@ public class Profile {
 		changeUser(user);
 	}
 
+	/** Text mutation does not accept or alter an avatar/storage identity. */
+	public void updateText(@Nullable String bio, @Nullable GradeLevel gradeLevel) {
+		this.bio = bio;
+		this.gradeLevel = gradeLevel;
+	}
+
 	private void validateUser(@Nullable User value) {
 		Objects.requireNonNull(value, "Quan hệ user không được trống");
 		if (value != null && value.getProfile() != null && !sameRow(value.getProfile(), this, Profile::getId))
-		throw new IllegalStateException("Quan hệ profile đã có đối tượng khác");
-		if (user != null) user.getProfile();
+			throw new IllegalStateException("Quan hệ profile đã có đối tượng khác");
+		if (user != null)
+			user.getProfile();
 	}
 
 	public boolean referencesUser(@Nullable User value) {
@@ -76,20 +85,29 @@ public class Profile {
 	public void changeUser(@Nullable User value) {
 		validateUser(value);
 		if (sameRow(user, value, User::getId)) {
-			if (value != null) value.linkProfile(this);
+			if (value != null)
+				value.linkProfile(this);
 			return;
 		}
 		User previous = user;
 		user = value;
-		if (previous != null) previous.unlinkProfile(this);
-		if (value != null) value.linkProfile(this);
+		if (previous != null)
+			previous.unlinkProfile(this);
+		if (value != null)
+			value.linkProfile(this);
 	}
 
 	private static <T> boolean sameRow(@Nullable T first, @Nullable T second,
-		Function<T, @Nullable Long> identifier) {
-		if (first == second) return true;
-		if (first == null || second == null) return false;
+			Function<T, @Nullable Long> identifier) {
+		if (first == second)
+			return true;
+		if (first == null || second == null)
+			return false;
 		Long firstId = identifier.apply(first);
 		return firstId != null && firstId.equals(identifier.apply(second));
 	}
+ @Column(name="avatar_asset_id") private @Nullable Long avatarAssetId;
+ @Column(name="legacy_avatar_url",columnDefinition="text") private @Nullable String legacyAvatarUrl;
+ public void replaceAvatar(String url,long assetId){if(avatarAssetId==null && avatar!=null && legacyAvatarUrl==null) legacyAvatarUrl=avatar;avatar=url;avatarAssetId=assetId;}
+
 }
