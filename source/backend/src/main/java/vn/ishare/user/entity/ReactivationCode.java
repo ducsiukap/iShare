@@ -24,7 +24,7 @@ import vn.ishare.user.entity.User;
  * Database mapping and SQL behavior still require PostgreSQL acceptance.
  */
 @Entity
-@Table(name = "reactivation_codes")
+@Table(name = "reactivation_codes", indexes = @jakarta.persistence.Index(name="ix_reactivation_code_latest", columnList="user_id,sent_at,id"))
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class ReactivationCode {
@@ -90,4 +90,6 @@ public class ReactivationCode {
 		Long firstId = identifier.apply(first);
 		return firstId != null && firstId.equals(identifier.apply(second));
 	}
+ public void recordFailure(){failedAttemptCount=Math.min(5,failedAttemptCount+1);}
+
 }
