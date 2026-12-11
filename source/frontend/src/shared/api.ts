@@ -1,152 +1,115 @@
-import { getToken, refreshOnce } from './auth'
+import { authCoordinator } from './authCoordinator'
+import { API_BASE } from './apiOrigin'
+export { API_BASE } from './apiOrigin'
 
-/**
- * Một cửa gọi backend (ARCH-001 §6, §7.3): tiền tố `/api/v1`, gắn `Authorization: Bearer`, đổi lỗi
- * `application/problem+json` (RFC 9457) thành `ApiError`. Gặp `TOKEN_EXPIRED` thì refresh một lần rồi gửi lại.
- * Mã lỗi toàn cục (§6.5) được báo cho `AppGate` qua `onGlobalError`.
- * Chỉ tệp này và các `features/<feature>/api.ts` được gọi API.
- */
-export const API_BASE = '/api/v1'
-
-export interface FieldError {
-  field: string
-  message: string
-}
-
+export interface FieldError { field: string; message: string }
+const object = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value)
 export class ApiError extends Error {
   readonly status: number
-  /** Khóa chính frontend dựa vào; chữ hiển thị lấy từ i18n `errors.<code>`. */
-  readonly code: string
-  readonly detail: string | null
+  readonly data: unknown
   readonly errors: FieldError[]
-  /** Thuộc tính thêm tùy mã: `retryAfterSeconds`, `maxBytes`, `step`, `allowedTypes`… */
-  readonly extra: Record<string, unknown>
-
-  constructor(status: number, code: string, detail: string | null, errors: FieldError[] = [], extra: Record<string, unknown> = {}) {
-    super(detail ?? code)
+  constructor(status: number, message: string, data: unknown) {
+    super(message)
     this.name = 'ApiError'
     this.status = status
-    this.code = code
-    this.detail = detail
-    this.errors = errors
-    this.extra = extra
+    this.data = data
+    this.errors = object(data) && Array.isArray(data.errors) ? data.errors.filter((v): v is FieldError =>
+      object(v) && typeof v.field === 'string' && typeof v.message === 'string') : []
   }
 }
-
-/** Mã do `AppGate` xử lý tập trung (ARCH-001 §6.5). */
-export const GLOBAL_ERROR_CODES = [
-  'UNAUTHENTICATED',
-  'ACCOUNT_BANNED',
-  'ONBOARDING_REQUIRED',
-  'POLICY_CONSENT_REQUIRED',
-  'FEATURE_DISABLED',
-  'MAINTENANCE',
-  'RATE_LIMITED',
-] as const
-export type GlobalErrorCode = (typeof GLOBAL_ERROR_CODES)[number]
-
-type GlobalErrorListener = (error: ApiError) => void
-const globalListeners = new Set<GlobalErrorListener>()
-
-/** Đăng ký nghe lỗi toàn cục; trả về hàm hủy. */
-export function onGlobalError(listener: GlobalErrorListener): () => void {
-  globalListeners.add(listener)
-  return () => globalListeners.delete(listener)
+export class TransportError extends Error {
+  readonly kind: string
+  constructor(kind: string) { super(kind); this.name = 'TransportError'; this.kind = kind }
 }
-
-function emitGlobal(error: ApiError) {
-  if ((GLOBAL_ERROR_CODES as readonly string[]).includes(error.code)) {
-    for (const listener of globalListeners) listener(error)
-  }
-}
-
+export const invalidEnvelope = () => new TransportError('INVALID_ENVELOPE')
 export type QueryValue = string | number | boolean | null | undefined
 export type Query = Record<string, QueryValue | QueryValue[]>
-
 export interface RequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   query?: Query
-  /** Đối tượng → JSON; `FormData` → multipart. */
   body?: unknown
   signal?: AbortSignal
+  auth?: 'session' | 'none'
+  refresh?: 'never'
 }
-
+export interface RawOptions extends RequestOptions { token?: string; expectedStatus?: number; oauthProof?: string }
+const globalListeners = new Set<(error: ApiError) => void>()
+export function onGlobalError(listener: (error: ApiError) => void) {
+  globalListeners.add(listener)
+  return () => { globalListeners.delete(listener) }
+}
+function emitGlobal(error: ApiError) {
+  if ([401, 403, 409, 429, 503].includes(error.status)) for (const fn of globalListeners) fn(error)
+}
 export function buildUrl(path: string, query?: Query): string {
+  // Reject authority/path escapes before attaching any proof.
+  if (!/^\/(?!\/)[^?#\\]*$/.test(path) || path.split('/').some((segment) => {
+    try { const v = decodeURIComponent(segment); return v === '.' || v === '..' || /[\\/]/.test(v) } catch { return true }
+  })) throw new TransportError('INVALID_API_PATH')
   const params = new URLSearchParams()
   for (const [key, value] of Object.entries(query ?? {})) {
-    const values = Array.isArray(value) ? value : [value]
-    for (const v of values) if (v !== undefined && v !== null && v !== '') params.append(key, String(v))
+    for (const v of Array.isArray(value) ? value : [value]) if (v !== undefined && v !== null && v !== '') params.append(key, String(v))
   }
-  const qs = params.toString()
-  return `${API_BASE}${path}${qs ? `?${qs}` : ''}`
+  return `${API_BASE}${path}${params.size ? `?${params}` : ''}`
 }
-
-async function toApiError(res: Response): Promise<ApiError> {
-  let data: Record<string, unknown> = {}
-  try {
-    data = (await res.json()) as Record<string, unknown>
-  } catch {
-    // Không phải JSON (proxy lỗi, máy chủ tắt…)
-  }
-  const { code, detail, errors, type: _t, title: _ti, status: _s, instance: _i, ...extra } = data
-  return new ApiError(
-    res.status,
-    typeof code === 'string' ? code : `HTTP_${res.status}`,
-    typeof detail === 'string' ? detail : null,
-    Array.isArray(errors) ? (errors as FieldError[]) : [],
-    extra,
-  )
-}
-
-async function send(path: string, options: RequestOptions): Promise<Response> {
+/** Low-level transport: no ambient auth, refresh, global navigation or mutation retries. */
+export async function rawRequest<T>(path: string, options: RawOptions = {}): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json' }
-  const token = getToken()
-  if (token) headers.Authorization = `Bearer ${token}`
+  if (options.token) headers.Authorization = `Bearer ${options.token}`
+  if (options.oauthProof) headers['X-OAuth-Proof'] = options.oauthProof
   let body: BodyInit | undefined
   if (options.body instanceof FormData) body = options.body
-  else if (options.body !== undefined) {
-    headers['Content-Type'] = 'application/json'
-    body = JSON.stringify(options.body)
+  else if (options.body !== undefined) { headers['Content-Type'] = 'application/json'; body = JSON.stringify(options.body) }
+  const url = buildUrl(path, options.query)
+  let response: Response
+  try {
+    response = await fetch(url, { method: options.method ?? 'GET', headers, body, signal: options.signal, credentials: 'omit', cache: 'no-store', redirect: 'error' })
+  } catch (cause) {
+    if (options.signal?.aborted || (cause instanceof DOMException && cause.name === 'AbortError')) throw cause
+    throw new TransportError('NETWORK_ERROR')
+  }
+  if (response.ok && options.expectedStatus !== undefined && response.status !== options.expectedStatus) throw invalidEnvelope()
+  if (response.status === 204 && response.ok) return undefined as T
+  let envelope: unknown
+  try { envelope = await response.json() } catch { throw invalidEnvelope() }
+  if (!object(envelope) || envelope.code !== response.status || typeof envelope.message !== 'string' || !Object.hasOwn(envelope, 'data')) throw invalidEnvelope()
+  if (!response.ok) throw new ApiError(response.status, envelope.message, envelope.data)
+  return envelope.data as T
+}
+/** Only explicit pre-controller 401 is eligible for one same-epoch authenticated retry. */
+export async function apiFetch<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  authCoordinator.receiveStorage()
+  const epoch = authCoordinator.getSession().epoch
+  const token = options.auth === 'none' ? null : authCoordinator.getToken()
+  const command = path === '/auth' || path.startsWith('/auth/')
+  const currentResult = (value: T) => {
+    authCoordinator.receiveStorage()
+    if (token && (authCoordinator.getSession().epoch !== epoch || authCoordinator.getSession().status !== 'ready')) throw new TransportError('SESSION_SUPERSEDED')
+    return value
   }
   try {
-    return await fetch(buildUrl(path, options.query), {
-      method: options.method ?? 'GET',
-      headers,
-      body,
-      signal: options.signal,
-      credentials: 'same-origin',
-    })
-  } catch (cause) {
-    if (cause instanceof DOMException && cause.name === 'AbortError') throw cause
-    throw new ApiError(0, 'NETWORK_ERROR', null)
-  }
-}
-
-/** Gọi API, trả về body JSON (hoặc `undefined` khi 204). Ném `ApiError` khi lỗi. */
-export async function apiFetch<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  let res = await send(path, options)
-  if (res.status === 401) {
-    const error = await toApiError(res)
-    if (error.code !== 'TOKEN_EXPIRED') {
+    try { return currentResult(await rawRequest<T>(path, { ...options, token: token ?? undefined })) }
+    catch (error) {
+      if (!(error instanceof ApiError) || error.status !== 401 || !token || !epoch || command || options.refresh === 'never') throw error
+      if (authCoordinator.getSession().epoch !== epoch) throw new TransportError('SESSION_SUPERSEDED')
+      // A late 401 may arrive after another request already refreshed this token.
+      const changed = authCoordinator.getToken() !== token && authCoordinator.getToken() !== null
+      if (!changed && !(await authCoordinator.refreshOnce())) {
+        if (authCoordinator.getSession().status === 'unavailable') throw new TransportError('AUTH_UNAVAILABLE')
+        throw error
+      }
+      if (options.signal?.aborted) throw options.signal.reason
+      if (authCoordinator.getSession().epoch !== epoch) throw new TransportError('SESSION_SUPERSEDED')
+      return currentResult(await rawRequest<T>(path, { ...options, token: authCoordinator.getToken() ?? undefined }))
+    }
+  } catch (error) {
+    // Failed commands and stale account responses must not redirect a newer login.
+    if (error instanceof ApiError && !command && options.auth !== 'none' && authCoordinator.getSession().epoch === epoch) {
+      if (error.status === 401 && epoch) await authCoordinator.clearIfEpoch(epoch)
       emitGlobal(error)
-      throw error
     }
-    const refreshed = await refreshOnce()
-    if (!refreshed) {
-      const unauthenticated = new ApiError(401, 'UNAUTHENTICATED', null)
-      emitGlobal(unauthenticated)
-      throw unauthenticated
-    }
-    res = await send(path, options)
-  }
-  if (!res.ok) {
-    const error = await toApiError(res)
-    emitGlobal(error)
     throw error
   }
-  if (res.status === 204) return undefined as T
-  const text = await res.text()
-  return (text ? JSON.parse(text) : undefined) as T
 }
 
 /** Loại tệp và dung lượng được phép (ARCH-001 §6.8). */
@@ -181,7 +144,7 @@ export async function apiUpload<T>(
   options: { method?: 'POST' | 'PUT'; field?: string; signal?: AbortSignal } = {},
 ): Promise<T> {
   const problem = checkUpload(file, kinds)
-  if (problem) throw new ApiError(400, problem, null)
+  if (problem) throw new TransportError(problem)
   const form = new FormData()
   form.append(options.field ?? 'file', file)
   return apiFetch<T>(path, { method: options.method ?? 'POST', body: form, signal: options.signal })

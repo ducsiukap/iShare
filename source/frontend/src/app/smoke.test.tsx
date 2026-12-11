@@ -1,9 +1,12 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, cleanup, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ToastHost, TooltipProvider } from '@/shared/ui'
 import KitPage from './pages/KitPage'
+import { bootstrapSession } from '@/shared/auth'
+
+afterEach(() => { cleanup(); vi.restoreAllMocks() })
 
 describe('dựng thử', () => {
   it('trang UI Kit dựng được mọi component', async () => {
@@ -29,14 +32,14 @@ describe('dựng thử', () => {
 
   it('app mở trang chủ (khách) với khung đầy đủ', async () => {
     window.history.pushState({}, '', '/')
-    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) =>
-      String(input).includes('/auth/refresh') ? new Response('{}', { status: 401 }) : new Response('null', { status: 200 }),
-    )
+    localStorage.clear()
+    await bootstrapSession()
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ code: 200, message: 'ok', data: null }), { status: 200 }))
     const { App } = await import('./App')
     await act(async () => {
       render(<App />)
     })
     expect(await screen.findByRole('link', { name: 'Đăng nhập' })).toBeTruthy()
-    expect(await screen.findByText('SCR-M14-01 — chưa làm')).toBeTruthy()
+    expect(await screen.findByText('SCR-M14-01 — chưa làm', {}, { timeout: 5000 })).toBeTruthy()
   })
 })

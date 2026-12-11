@@ -12,6 +12,7 @@ public enum CommonErrorCode implements ErrorCode {
 	NOT_FOUND(HttpStatus.NOT_FOUND, "Không tìm thấy tài nguyên"),
 	METHOD_NOT_ALLOWED(HttpStatus.METHOD_NOT_ALLOWED, "Phương thức HTTP không được hỗ trợ"),
 	CONFLICT(HttpStatus.CONFLICT, "Xung đột trạng thái dữ liệu"),
+    GONE(HttpStatus.GONE, "Tài nguyên đã hết hạn"),
 	PAYLOAD_TOO_LARGE(HttpStatus.valueOf(413), "Dữ liệu vượt dung lượng cho phép"),
 	UNSUPPORTED_MEDIA_TYPE(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Định dạng dữ liệu không được hỗ trợ"),
 	RATE_LIMITED(HttpStatus.TOO_MANY_REQUESTS, "Thao tác quá nhanh, vui lòng thử lại sau"),

@@ -8,7 +8,7 @@ import '@/shared/i18n'
 import { bootstrapSession } from '@/shared/auth'
 import { App } from '@/app/App'
 
-// Mở app: lấy lại phiên từ cookie refresh (nếu có) — không chặn lần vẽ đầu; guard chờ khi trạng thái còn "loading".
+// Read the persisted record and verify /me before rendering authenticated content.
 void bootstrapSession()
 
 createRoot(document.getElementById('root')!).render(

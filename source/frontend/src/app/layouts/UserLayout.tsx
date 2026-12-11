@@ -10,7 +10,7 @@ export function UserLayout() {
   const { status } = useSession()
   const navigate = useNavigate()
   const [params] = useSearchParams()
-  const guest = status !== 'authenticated'
+  const guest = status !== 'ready'
   return (
     <>
       <AppHeader

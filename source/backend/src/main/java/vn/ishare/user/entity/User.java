@@ -64,12 +64,14 @@ import vn.ishare.user.enums.UserRole;
 import vn.ishare.user.enums.VerificationLevel;
 
 /**
- * Relationship changes use the owning-side helpers; inverse collections are read-only views.
- * Helpers can initialize lazy associations and must run in the owning use case transaction.
+ * Relationship changes use the owning-side helpers; inverse collections are
+ * read-only views.
+ * Helpers can initialize lazy associations and must run in the owning use case
+ * transaction.
  * Database mapping and SQL behavior still require PostgreSQL acceptance.
  */
 @Entity
-@Table(name = "users")
+@Table(name = "users", indexes = @jakarta.persistence.Index(name="ix_users_lifecycle_candidates",columnList="status,deactivated_at,id"))
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class User {
@@ -308,18 +310,18 @@ public class User {
 	private List<ChatJoinRequest> chatJoinRequestsByRequester = new ArrayList<>();
 
 	public User(
-		@Nullable String email,
-		@Nullable String password,
-		@Nullable String username,
-		@Nullable String displayName,
-		UserRole role,
-		AccountStatus status,
-		VerificationLevel verificationLevel,
-		@Nullable String googleLink,
-		@Nullable Instant deactivatedAt,
-		Instant createdAt,
-		boolean isRoot,
-		int totalPoints) {
+			@Nullable String email,
+			@Nullable String password,
+			@Nullable String username,
+			@Nullable String displayName,
+			UserRole role,
+			AccountStatus status,
+			VerificationLevel verificationLevel,
+			@Nullable String googleLink,
+			@Nullable Instant deactivatedAt,
+			Instant createdAt,
+			boolean isRoot,
+			int totalPoints) {
 		Objects.requireNonNull(role, "Trường role không được trống");
 		Objects.requireNonNull(status, "Trường status không được trống");
 		Objects.requireNonNull(verificationLevel, "Trường verificationLevel không được trống");
@@ -338,6 +340,42 @@ public class User {
 		this.totalPoints = totalPoints;
 	}
 
+	/**
+	 * Monotonic transition; caller owns proof, account and transaction admission.
+	 */
+	/**
+	 * Trusted User-owner admission must run before linking; an existing subject is
+	 * immutable.
+	 */
+	public void linkGoogleSubject(String subject) {
+		Objects.requireNonNull(subject);
+		if (subject.isBlank() || subject.length() > 255)
+			throw new IllegalArgumentException("Google subject không hợp lệ");
+		if (googleLink != null && !googleLink.equals(subject))
+			throw new IllegalStateException("Google subject đã được liên kết");
+		googleLink = subject;
+		verifyEmail();
+	}
+
+	public void verifyEmail() {
+		if (verificationLevel == VerificationLevel.NONE)
+			verificationLevel = VerificationLevel.EMAIL_VERIFIED;
+	}
+
+	/**
+	 * Values are validated by the owner service before this atomic identity
+	 * transition.
+	 */
+	public void completeSetup(String username, String displayName) {
+		if (verificationLevel != VerificationLevel.EMAIL_VERIFIED)
+			throw new IllegalStateException("Tài khoản chưa ở bước thiết lập");
+		Objects.requireNonNull(username);
+		Objects.requireNonNull(displayName);
+		this.username = username;
+		this.displayName = displayName;
+		this.verificationLevel = VerificationLevel.SETUP_COMPLETED;
+	}
+
 	public List<MagicLink> getMagicLinks() {
 		return Collections.unmodifiableList(magicLinks);
 	}
@@ -348,20 +386,26 @@ public class User {
 
 	public void removeFromMagicLinks(MagicLink value) {
 		Objects.requireNonNull(value);
-		if (value.referencesUser(this)) value.changeUser(null);
+		if (value.referencesUser(this))
+			value.changeUser(null);
 	}
 
-	/** Synchronizes the inverse side only; callers change the owning relationship. */
+	/**
+	 * Synchronizes the inverse side only; callers change the owning relationship.
+	 */
 	public void linkMagicLinks(MagicLink value) {
 		Objects.requireNonNull(value);
-		if (!value.referencesUser(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (magicLinks.stream().noneMatch(item -> sameRow(item, value, MagicLink::getId))) magicLinks.add(value);
+		if (!value.referencesUser(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (magicLinks.stream().noneMatch(item -> sameRow(item, value, MagicLink::getId)))
+			magicLinks.add(value);
 	}
 
 	/** Removes inverse entries only after their owner has moved or detached. */
 	public void unlinkMagicLinks(MagicLink value) {
 		Objects.requireNonNull(value);
-		if (value.referencesUser(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (value.referencesUser(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
 		if (magicLinks.stream().anyMatch(item -> sameRow(item, value, MagicLink::getId) && item.referencesUser(this)))
 			throw new IllegalStateException("Đối tượng hiện tại vẫn đang giữ quan hệ");
 		magicLinks.removeIf(item -> sameRow(item, value, MagicLink::getId));
@@ -377,21 +421,28 @@ public class User {
 
 	public void removeFromReactivationCodes(ReactivationCode value) {
 		Objects.requireNonNull(value);
-		if (value.referencesUser(this)) value.changeUser(null);
+		if (value.referencesUser(this))
+			value.changeUser(null);
 	}
 
-	/** Synchronizes the inverse side only; callers change the owning relationship. */
+	/**
+	 * Synchronizes the inverse side only; callers change the owning relationship.
+	 */
 	public void linkReactivationCodes(ReactivationCode value) {
 		Objects.requireNonNull(value);
-		if (!value.referencesUser(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (reactivationCodes.stream().noneMatch(item -> sameRow(item, value, ReactivationCode::getId))) reactivationCodes.add(value);
+		if (!value.referencesUser(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (reactivationCodes.stream().noneMatch(item -> sameRow(item, value, ReactivationCode::getId)))
+			reactivationCodes.add(value);
 	}
 
 	/** Removes inverse entries only after their owner has moved or detached. */
 	public void unlinkReactivationCodes(ReactivationCode value) {
 		Objects.requireNonNull(value);
-		if (value.referencesUser(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (reactivationCodes.stream().anyMatch(item -> sameRow(item, value, ReactivationCode::getId) && item.referencesUser(this)))
+		if (value.referencesUser(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (reactivationCodes.stream()
+				.anyMatch(item -> sameRow(item, value, ReactivationCode::getId) && item.referencesUser(this)))
 			throw new IllegalStateException("Đối tượng hiện tại vẫn đang giữ quan hệ");
 		reactivationCodes.removeIf(item -> sameRow(item, value, ReactivationCode::getId));
 	}
@@ -400,27 +451,44 @@ public class User {
 		return Collections.unmodifiableList(loginSessions);
 	}
 
+	/**
+	 * Owner service calls only after deleting/flushing these session rows in the
+	 * same transaction.
+	 */
+	public void forgetDeletedLoginSessions(java.util.Collection<Long> deletedIds) {
+		if (!jakarta.persistence.Persistence.getPersistenceUtil().isLoaded(this, "loginSessions"))
+			return;
+		loginSessions.removeIf(row -> row.getId() != null && deletedIds.contains(row.getId()));
+	}
+
 	public void addToLoginSessions(LoginSession value) {
 		Objects.requireNonNull(value).changeUser(this);
 	}
 
 	public void removeFromLoginSessions(LoginSession value) {
 		Objects.requireNonNull(value);
-		if (value.referencesUser(this)) value.changeUser(null);
+		if (value.referencesUser(this))
+			value.changeUser(null);
 	}
 
-	/** Synchronizes the inverse side only; callers change the owning relationship. */
+	/**
+	 * Synchronizes the inverse side only; callers change the owning relationship.
+	 */
 	public void linkLoginSessions(LoginSession value) {
 		Objects.requireNonNull(value);
-		if (!value.referencesUser(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (loginSessions.stream().noneMatch(item -> sameRow(item, value, LoginSession::getId))) loginSessions.add(value);
+		if (!value.referencesUser(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (loginSessions.stream().noneMatch(item -> sameRow(item, value, LoginSession::getId)))
+			loginSessions.add(value);
 	}
 
 	/** Removes inverse entries only after their owner has moved or detached. */
 	public void unlinkLoginSessions(LoginSession value) {
 		Objects.requireNonNull(value);
-		if (value.referencesUser(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (loginSessions.stream().anyMatch(item -> sameRow(item, value, LoginSession::getId) && item.referencesUser(this)))
+		if (value.referencesUser(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (loginSessions.stream()
+				.anyMatch(item -> sameRow(item, value, LoginSession::getId) && item.referencesUser(this)))
 			throw new IllegalStateException("Đối tượng hiện tại vẫn đang giữ quan hệ");
 		loginSessions.removeIf(item -> sameRow(item, value, LoginSession::getId));
 	}
@@ -435,21 +503,28 @@ public class User {
 
 	public void removeFromPolicyConsents(PolicyConsent value) {
 		Objects.requireNonNull(value);
-		if (value.referencesUser(this)) value.changeUser(null);
+		if (value.referencesUser(this))
+			value.changeUser(null);
 	}
 
-	/** Synchronizes the inverse side only; callers change the owning relationship. */
+	/**
+	 * Synchronizes the inverse side only; callers change the owning relationship.
+	 */
 	public void linkPolicyConsents(PolicyConsent value) {
 		Objects.requireNonNull(value);
-		if (!value.referencesUser(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (policyConsents.stream().noneMatch(item -> sameRow(item, value, PolicyConsent::getId))) policyConsents.add(value);
+		if (!value.referencesUser(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (policyConsents.stream().noneMatch(item -> sameRow(item, value, PolicyConsent::getId)))
+			policyConsents.add(value);
 	}
 
 	/** Removes inverse entries only after their owner has moved or detached. */
 	public void unlinkPolicyConsents(PolicyConsent value) {
 		Objects.requireNonNull(value);
-		if (value.referencesUser(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (policyConsents.stream().anyMatch(item -> sameRow(item, value, PolicyConsent::getId) && item.referencesUser(this)))
+		if (value.referencesUser(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (policyConsents.stream()
+				.anyMatch(item -> sameRow(item, value, PolicyConsent::getId) && item.referencesUser(this)))
 			throw new IllegalStateException("Đối tượng hiện tại vẫn đang giữ quan hệ");
 		policyConsents.removeIf(item -> sameRow(item, value, PolicyConsent::getId));
 	}
@@ -464,21 +539,28 @@ public class User {
 
 	public void removeFromMentionsByMentionedUser(Mention value) {
 		Objects.requireNonNull(value);
-		if (value.referencesMentionedUser(this)) value.changeMentionedUser(null);
+		if (value.referencesMentionedUser(this))
+			value.changeMentionedUser(null);
 	}
 
-	/** Synchronizes the inverse side only; callers change the owning relationship. */
+	/**
+	 * Synchronizes the inverse side only; callers change the owning relationship.
+	 */
 	public void linkMentionsByMentionedUser(Mention value) {
 		Objects.requireNonNull(value);
-		if (!value.referencesMentionedUser(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (mentionsByMentionedUser.stream().noneMatch(item -> sameRow(item, value, Mention::getId))) mentionsByMentionedUser.add(value);
+		if (!value.referencesMentionedUser(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (mentionsByMentionedUser.stream().noneMatch(item -> sameRow(item, value, Mention::getId)))
+			mentionsByMentionedUser.add(value);
 	}
 
 	/** Removes inverse entries only after their owner has moved or detached. */
 	public void unlinkMentionsByMentionedUser(Mention value) {
 		Objects.requireNonNull(value);
-		if (value.referencesMentionedUser(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (mentionsByMentionedUser.stream().anyMatch(item -> sameRow(item, value, Mention::getId) && item.referencesMentionedUser(this)))
+		if (value.referencesMentionedUser(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (mentionsByMentionedUser.stream()
+				.anyMatch(item -> sameRow(item, value, Mention::getId) && item.referencesMentionedUser(this)))
 			throw new IllegalStateException("Đối tượng hiện tại vẫn đang giữ quan hệ");
 		mentionsByMentionedUser.removeIf(item -> sameRow(item, value, Mention::getId));
 	}
@@ -491,10 +573,13 @@ public class User {
 		}
 	}
 
-	/** Synchronizes the inverse side only; callers change the owning relationship. */
+	/**
+	 * Synchronizes the inverse side only; callers change the owning relationship.
+	 */
 	public void linkProfile(Profile value) {
 		Objects.requireNonNull(value);
-		if (!value.referencesUser(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (!value.referencesUser(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
 		if (profile != null && !sameRow(profile, value, Profile::getId))
 			throw new IllegalStateException("Quan hệ profile đã có đối tượng khác");
 		profile = value;
@@ -503,10 +588,12 @@ public class User {
 	/** Clears an inverse reference only after its owner has moved or detached. */
 	public void unlinkProfile(Profile value) {
 		Objects.requireNonNull(value);
-		if (value.referencesUser(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (value.referencesUser(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
 		if (profile != null && sameRow(profile, value, Profile::getId) && profile.referencesUser(this))
 			throw new IllegalStateException("Đối tượng hiện tại vẫn đang giữ quan hệ");
-		if (sameRow(profile, value, Profile::getId)) profile = null;
+		if (sameRow(profile, value, Profile::getId))
+			profile = null;
 	}
 
 	public List<Bookmark> getBookmarks() {
@@ -519,20 +606,26 @@ public class User {
 
 	public void removeFromBookmarks(Bookmark value) {
 		Objects.requireNonNull(value);
-		if (value.referencesUser(this)) value.changeUser(null);
+		if (value.referencesUser(this))
+			value.changeUser(null);
 	}
 
-	/** Synchronizes the inverse side only; callers change the owning relationship. */
+	/**
+	 * Synchronizes the inverse side only; callers change the owning relationship.
+	 */
 	public void linkBookmarks(Bookmark value) {
 		Objects.requireNonNull(value);
-		if (!value.referencesUser(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (bookmarks.stream().noneMatch(item -> sameRow(item, value, Bookmark::getId))) bookmarks.add(value);
+		if (!value.referencesUser(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (bookmarks.stream().noneMatch(item -> sameRow(item, value, Bookmark::getId)))
+			bookmarks.add(value);
 	}
 
 	/** Removes inverse entries only after their owner has moved or detached. */
 	public void unlinkBookmarks(Bookmark value) {
 		Objects.requireNonNull(value);
-		if (value.referencesUser(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (value.referencesUser(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
 		if (bookmarks.stream().anyMatch(item -> sameRow(item, value, Bookmark::getId) && item.referencesUser(this)))
 			throw new IllegalStateException("Đối tượng hiện tại vẫn đang giữ quan hệ");
 		bookmarks.removeIf(item -> sameRow(item, value, Bookmark::getId));
@@ -548,20 +641,26 @@ public class User {
 
 	public void removeFromPostsByAuthor(Post value) {
 		Objects.requireNonNull(value);
-		if (value.referencesAuthor(this)) value.changeAuthor(null);
+		if (value.referencesAuthor(this))
+			value.changeAuthor(null);
 	}
 
-	/** Synchronizes the inverse side only; callers change the owning relationship. */
+	/**
+	 * Synchronizes the inverse side only; callers change the owning relationship.
+	 */
 	public void linkPostsByAuthor(Post value) {
 		Objects.requireNonNull(value);
-		if (!value.referencesAuthor(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (postsByAuthor.stream().noneMatch(item -> sameRow(item, value, Post::getId))) postsByAuthor.add(value);
+		if (!value.referencesAuthor(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (postsByAuthor.stream().noneMatch(item -> sameRow(item, value, Post::getId)))
+			postsByAuthor.add(value);
 	}
 
 	/** Removes inverse entries only after their owner has moved or detached. */
 	public void unlinkPostsByAuthor(Post value) {
 		Objects.requireNonNull(value);
-		if (value.referencesAuthor(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (value.referencesAuthor(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
 		if (postsByAuthor.stream().anyMatch(item -> sameRow(item, value, Post::getId) && item.referencesAuthor(this)))
 			throw new IllegalStateException("Đối tượng hiện tại vẫn đang giữ quan hệ");
 		postsByAuthor.removeIf(item -> sameRow(item, value, Post::getId));
@@ -577,21 +676,28 @@ public class User {
 
 	public void removeFromPollSelectionsByVoter(PollSelection value) {
 		Objects.requireNonNull(value);
-		if (value.referencesVoter(this)) value.changeVoter(null);
+		if (value.referencesVoter(this))
+			value.changeVoter(null);
 	}
 
-	/** Synchronizes the inverse side only; callers change the owning relationship. */
+	/**
+	 * Synchronizes the inverse side only; callers change the owning relationship.
+	 */
 	public void linkPollSelectionsByVoter(PollSelection value) {
 		Objects.requireNonNull(value);
-		if (!value.referencesVoter(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (pollSelectionsByVoter.stream().noneMatch(item -> sameRow(item, value, PollSelection::getId))) pollSelectionsByVoter.add(value);
+		if (!value.referencesVoter(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (pollSelectionsByVoter.stream().noneMatch(item -> sameRow(item, value, PollSelection::getId)))
+			pollSelectionsByVoter.add(value);
 	}
 
 	/** Removes inverse entries only after their owner has moved or detached. */
 	public void unlinkPollSelectionsByVoter(PollSelection value) {
 		Objects.requireNonNull(value);
-		if (value.referencesVoter(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (pollSelectionsByVoter.stream().anyMatch(item -> sameRow(item, value, PollSelection::getId) && item.referencesVoter(this)))
+		if (value.referencesVoter(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (pollSelectionsByVoter.stream()
+				.anyMatch(item -> sameRow(item, value, PollSelection::getId) && item.referencesVoter(this)))
 			throw new IllegalStateException("Đối tượng hiện tại vẫn đang giữ quan hệ");
 		pollSelectionsByVoter.removeIf(item -> sameRow(item, value, PollSelection::getId));
 	}
@@ -606,21 +712,28 @@ public class User {
 
 	public void removeFromCommentsByAuthor(Comment value) {
 		Objects.requireNonNull(value);
-		if (value.referencesAuthor(this)) value.changeAuthor(null);
+		if (value.referencesAuthor(this))
+			value.changeAuthor(null);
 	}
 
-	/** Synchronizes the inverse side only; callers change the owning relationship. */
+	/**
+	 * Synchronizes the inverse side only; callers change the owning relationship.
+	 */
 	public void linkCommentsByAuthor(Comment value) {
 		Objects.requireNonNull(value);
-		if (!value.referencesAuthor(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (commentsByAuthor.stream().noneMatch(item -> sameRow(item, value, Comment::getId))) commentsByAuthor.add(value);
+		if (!value.referencesAuthor(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (commentsByAuthor.stream().noneMatch(item -> sameRow(item, value, Comment::getId)))
+			commentsByAuthor.add(value);
 	}
 
 	/** Removes inverse entries only after their owner has moved or detached. */
 	public void unlinkCommentsByAuthor(Comment value) {
 		Objects.requireNonNull(value);
-		if (value.referencesAuthor(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (commentsByAuthor.stream().anyMatch(item -> sameRow(item, value, Comment::getId) && item.referencesAuthor(this)))
+		if (value.referencesAuthor(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (commentsByAuthor.stream()
+				.anyMatch(item -> sameRow(item, value, Comment::getId) && item.referencesAuthor(this)))
 			throw new IllegalStateException("Đối tượng hiện tại vẫn đang giữ quan hệ");
 		commentsByAuthor.removeIf(item -> sameRow(item, value, Comment::getId));
 	}
@@ -635,21 +748,28 @@ public class User {
 
 	public void removeFromTopicSuggestionsByAuthor(TopicSuggestion value) {
 		Objects.requireNonNull(value);
-		if (value.referencesAuthor(this)) value.changeAuthor(null);
+		if (value.referencesAuthor(this))
+			value.changeAuthor(null);
 	}
 
-	/** Synchronizes the inverse side only; callers change the owning relationship. */
+	/**
+	 * Synchronizes the inverse side only; callers change the owning relationship.
+	 */
 	public void linkTopicSuggestionsByAuthor(TopicSuggestion value) {
 		Objects.requireNonNull(value);
-		if (!value.referencesAuthor(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (topicSuggestionsByAuthor.stream().noneMatch(item -> sameRow(item, value, TopicSuggestion::getId))) topicSuggestionsByAuthor.add(value);
+		if (!value.referencesAuthor(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (topicSuggestionsByAuthor.stream().noneMatch(item -> sameRow(item, value, TopicSuggestion::getId)))
+			topicSuggestionsByAuthor.add(value);
 	}
 
 	/** Removes inverse entries only after their owner has moved or detached. */
 	public void unlinkTopicSuggestionsByAuthor(TopicSuggestion value) {
 		Objects.requireNonNull(value);
-		if (value.referencesAuthor(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (topicSuggestionsByAuthor.stream().anyMatch(item -> sameRow(item, value, TopicSuggestion::getId) && item.referencesAuthor(this)))
+		if (value.referencesAuthor(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (topicSuggestionsByAuthor.stream()
+				.anyMatch(item -> sameRow(item, value, TopicSuggestion::getId) && item.referencesAuthor(this)))
 			throw new IllegalStateException("Đối tượng hiện tại vẫn đang giữ quan hệ");
 		topicSuggestionsByAuthor.removeIf(item -> sameRow(item, value, TopicSuggestion::getId));
 	}
@@ -664,21 +784,28 @@ public class User {
 
 	public void removeFromNotificationsByRecipient(Notification value) {
 		Objects.requireNonNull(value);
-		if (value.referencesRecipient(this)) value.changeRecipient(null);
+		if (value.referencesRecipient(this))
+			value.changeRecipient(null);
 	}
 
-	/** Synchronizes the inverse side only; callers change the owning relationship. */
+	/**
+	 * Synchronizes the inverse side only; callers change the owning relationship.
+	 */
 	public void linkNotificationsByRecipient(Notification value) {
 		Objects.requireNonNull(value);
-		if (!value.referencesRecipient(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (notificationsByRecipient.stream().noneMatch(item -> sameRow(item, value, Notification::getId))) notificationsByRecipient.add(value);
+		if (!value.referencesRecipient(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (notificationsByRecipient.stream().noneMatch(item -> sameRow(item, value, Notification::getId)))
+			notificationsByRecipient.add(value);
 	}
 
 	/** Removes inverse entries only after their owner has moved or detached. */
 	public void unlinkNotificationsByRecipient(Notification value) {
 		Objects.requireNonNull(value);
-		if (value.referencesRecipient(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (notificationsByRecipient.stream().anyMatch(item -> sameRow(item, value, Notification::getId) && item.referencesRecipient(this)))
+		if (value.referencesRecipient(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (notificationsByRecipient.stream()
+				.anyMatch(item -> sameRow(item, value, Notification::getId) && item.referencesRecipient(this)))
 			throw new IllegalStateException("Đối tượng hiện tại vẫn đang giữ quan hệ");
 		notificationsByRecipient.removeIf(item -> sameRow(item, value, Notification::getId));
 	}
@@ -693,21 +820,28 @@ public class User {
 
 	public void removeFromNotificationsByActor(Notification value) {
 		Objects.requireNonNull(value);
-		if (value.referencesActor(this)) value.changeActor(null);
+		if (value.referencesActor(this))
+			value.changeActor(null);
 	}
 
-	/** Synchronizes the inverse side only; callers change the owning relationship. */
+	/**
+	 * Synchronizes the inverse side only; callers change the owning relationship.
+	 */
 	public void linkNotificationsByActor(Notification value) {
 		Objects.requireNonNull(value);
-		if (!value.referencesActor(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (notificationsByActor.stream().noneMatch(item -> sameRow(item, value, Notification::getId))) notificationsByActor.add(value);
+		if (!value.referencesActor(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (notificationsByActor.stream().noneMatch(item -> sameRow(item, value, Notification::getId)))
+			notificationsByActor.add(value);
 	}
 
 	/** Removes inverse entries only after their owner has moved or detached. */
 	public void unlinkNotificationsByActor(Notification value) {
 		Objects.requireNonNull(value);
-		if (value.referencesActor(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (notificationsByActor.stream().anyMatch(item -> sameRow(item, value, Notification::getId) && item.referencesActor(this)))
+		if (value.referencesActor(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (notificationsByActor.stream()
+				.anyMatch(item -> sameRow(item, value, Notification::getId) && item.referencesActor(this)))
 			throw new IllegalStateException("Đối tượng hiện tại vẫn đang giữ quan hệ");
 		notificationsByActor.removeIf(item -> sameRow(item, value, Notification::getId));
 	}
@@ -722,21 +856,28 @@ public class User {
 
 	public void removeFromCountedUpvotersByUpvoter(CountedUpvoter value) {
 		Objects.requireNonNull(value);
-		if (value.referencesUpvoter(this)) value.changeUpvoter(null);
+		if (value.referencesUpvoter(this))
+			value.changeUpvoter(null);
 	}
 
-	/** Synchronizes the inverse side only; callers change the owning relationship. */
+	/**
+	 * Synchronizes the inverse side only; callers change the owning relationship.
+	 */
 	public void linkCountedUpvotersByUpvoter(CountedUpvoter value) {
 		Objects.requireNonNull(value);
-		if (!value.referencesUpvoter(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (countedUpvotersByUpvoter.stream().noneMatch(item -> sameRow(item, value, CountedUpvoter::getId))) countedUpvotersByUpvoter.add(value);
+		if (!value.referencesUpvoter(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (countedUpvotersByUpvoter.stream().noneMatch(item -> sameRow(item, value, CountedUpvoter::getId)))
+			countedUpvotersByUpvoter.add(value);
 	}
 
 	/** Removes inverse entries only after their owner has moved or detached. */
 	public void unlinkCountedUpvotersByUpvoter(CountedUpvoter value) {
 		Objects.requireNonNull(value);
-		if (value.referencesUpvoter(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (countedUpvotersByUpvoter.stream().anyMatch(item -> sameRow(item, value, CountedUpvoter::getId) && item.referencesUpvoter(this)))
+		if (value.referencesUpvoter(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (countedUpvotersByUpvoter.stream()
+				.anyMatch(item -> sameRow(item, value, CountedUpvoter::getId) && item.referencesUpvoter(this)))
 			throw new IllegalStateException("Đối tượng hiện tại vẫn đang giữ quan hệ");
 		countedUpvotersByUpvoter.removeIf(item -> sameRow(item, value, CountedUpvoter::getId));
 	}
@@ -751,21 +892,28 @@ public class User {
 
 	public void removeFromFollowsByFollower(Follow value) {
 		Objects.requireNonNull(value);
-		if (value.referencesFollower(this)) value.changeFollower(null);
+		if (value.referencesFollower(this))
+			value.changeFollower(null);
 	}
 
-	/** Synchronizes the inverse side only; callers change the owning relationship. */
+	/**
+	 * Synchronizes the inverse side only; callers change the owning relationship.
+	 */
 	public void linkFollowsByFollower(Follow value) {
 		Objects.requireNonNull(value);
-		if (!value.referencesFollower(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (followsByFollower.stream().noneMatch(item -> sameRow(item, value, Follow::getId))) followsByFollower.add(value);
+		if (!value.referencesFollower(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (followsByFollower.stream().noneMatch(item -> sameRow(item, value, Follow::getId)))
+			followsByFollower.add(value);
 	}
 
 	/** Removes inverse entries only after their owner has moved or detached. */
 	public void unlinkFollowsByFollower(Follow value) {
 		Objects.requireNonNull(value);
-		if (value.referencesFollower(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (followsByFollower.stream().anyMatch(item -> sameRow(item, value, Follow::getId) && item.referencesFollower(this)))
+		if (value.referencesFollower(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (followsByFollower.stream()
+				.anyMatch(item -> sameRow(item, value, Follow::getId) && item.referencesFollower(this)))
 			throw new IllegalStateException("Đối tượng hiện tại vẫn đang giữ quan hệ");
 		followsByFollower.removeIf(item -> sameRow(item, value, Follow::getId));
 	}
@@ -780,21 +928,28 @@ public class User {
 
 	public void removeFromFollowsByFollowedUser(Follow value) {
 		Objects.requireNonNull(value);
-		if (value.referencesFollowedUser(this)) value.changeFollowedUser(null);
+		if (value.referencesFollowedUser(this))
+			value.changeFollowedUser(null);
 	}
 
-	/** Synchronizes the inverse side only; callers change the owning relationship. */
+	/**
+	 * Synchronizes the inverse side only; callers change the owning relationship.
+	 */
 	public void linkFollowsByFollowedUser(Follow value) {
 		Objects.requireNonNull(value);
-		if (!value.referencesFollowedUser(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (followsByFollowedUser.stream().noneMatch(item -> sameRow(item, value, Follow::getId))) followsByFollowedUser.add(value);
+		if (!value.referencesFollowedUser(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (followsByFollowedUser.stream().noneMatch(item -> sameRow(item, value, Follow::getId)))
+			followsByFollowedUser.add(value);
 	}
 
 	/** Removes inverse entries only after their owner has moved or detached. */
 	public void unlinkFollowsByFollowedUser(Follow value) {
 		Objects.requireNonNull(value);
-		if (value.referencesFollowedUser(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (followsByFollowedUser.stream().anyMatch(item -> sameRow(item, value, Follow::getId) && item.referencesFollowedUser(this)))
+		if (value.referencesFollowedUser(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (followsByFollowedUser.stream()
+				.anyMatch(item -> sameRow(item, value, Follow::getId) && item.referencesFollowedUser(this)))
 			throw new IllegalStateException("Đối tượng hiện tại vẫn đang giữ quan hệ");
 		followsByFollowedUser.removeIf(item -> sameRow(item, value, Follow::getId));
 	}
@@ -809,21 +964,28 @@ public class User {
 
 	public void removeFromNotificationEmailsByRecipient(NotificationEmail value) {
 		Objects.requireNonNull(value);
-		if (value.referencesRecipient(this)) value.changeRecipient(null);
+		if (value.referencesRecipient(this))
+			value.changeRecipient(null);
 	}
 
-	/** Synchronizes the inverse side only; callers change the owning relationship. */
+	/**
+	 * Synchronizes the inverse side only; callers change the owning relationship.
+	 */
 	public void linkNotificationEmailsByRecipient(NotificationEmail value) {
 		Objects.requireNonNull(value);
-		if (!value.referencesRecipient(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (notificationEmailsByRecipient.stream().noneMatch(item -> sameRow(item, value, NotificationEmail::getId))) notificationEmailsByRecipient.add(value);
+		if (!value.referencesRecipient(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (notificationEmailsByRecipient.stream().noneMatch(item -> sameRow(item, value, NotificationEmail::getId)))
+			notificationEmailsByRecipient.add(value);
 	}
 
 	/** Removes inverse entries only after their owner has moved or detached. */
 	public void unlinkNotificationEmailsByRecipient(NotificationEmail value) {
 		Objects.requireNonNull(value);
-		if (value.referencesRecipient(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (notificationEmailsByRecipient.stream().anyMatch(item -> sameRow(item, value, NotificationEmail::getId) && item.referencesRecipient(this)))
+		if (value.referencesRecipient(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (notificationEmailsByRecipient.stream()
+				.anyMatch(item -> sameRow(item, value, NotificationEmail::getId) && item.referencesRecipient(this)))
 			throw new IllegalStateException("Đối tượng hiện tại vẫn đang giữ quan hệ");
 		notificationEmailsByRecipient.removeIf(item -> sameRow(item, value, NotificationEmail::getId));
 	}
@@ -836,10 +998,13 @@ public class User {
 		}
 	}
 
-	/** Synchronizes the inverse side only; callers change the owning relationship. */
+	/**
+	 * Synchronizes the inverse side only; callers change the owning relationship.
+	 */
 	public void linkNotificationSetting(NotificationSetting value) {
 		Objects.requireNonNull(value);
-		if (!value.referencesUser(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (!value.referencesUser(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
 		if (notificationSetting != null && !sameRow(notificationSetting, value, NotificationSetting::getId))
 			throw new IllegalStateException("Quan hệ notificationSetting đã có đối tượng khác");
 		notificationSetting = value;
@@ -848,10 +1013,13 @@ public class User {
 	/** Clears an inverse reference only after its owner has moved or detached. */
 	public void unlinkNotificationSetting(NotificationSetting value) {
 		Objects.requireNonNull(value);
-		if (value.referencesUser(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (notificationSetting != null && sameRow(notificationSetting, value, NotificationSetting::getId) && notificationSetting.referencesUser(this))
+		if (value.referencesUser(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (notificationSetting != null && sameRow(notificationSetting, value, NotificationSetting::getId)
+				&& notificationSetting.referencesUser(this))
 			throw new IllegalStateException("Đối tượng hiện tại vẫn đang giữ quan hệ");
-		if (sameRow(notificationSetting, value, NotificationSetting::getId)) notificationSetting = null;
+		if (sameRow(notificationSetting, value, NotificationSetting::getId))
+			notificationSetting = null;
 	}
 
 	public List<MutedPost> getMutedPosts() {
@@ -864,20 +1032,26 @@ public class User {
 
 	public void removeFromMutedPosts(MutedPost value) {
 		Objects.requireNonNull(value);
-		if (value.referencesUser(this)) value.changeUser(null);
+		if (value.referencesUser(this))
+			value.changeUser(null);
 	}
 
-	/** Synchronizes the inverse side only; callers change the owning relationship. */
+	/**
+	 * Synchronizes the inverse side only; callers change the owning relationship.
+	 */
 	public void linkMutedPosts(MutedPost value) {
 		Objects.requireNonNull(value);
-		if (!value.referencesUser(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (mutedPosts.stream().noneMatch(item -> sameRow(item, value, MutedPost::getId))) mutedPosts.add(value);
+		if (!value.referencesUser(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (mutedPosts.stream().noneMatch(item -> sameRow(item, value, MutedPost::getId)))
+			mutedPosts.add(value);
 	}
 
 	/** Removes inverse entries only after their owner has moved or detached. */
 	public void unlinkMutedPosts(MutedPost value) {
 		Objects.requireNonNull(value);
-		if (value.referencesUser(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (value.referencesUser(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
 		if (mutedPosts.stream().anyMatch(item -> sameRow(item, value, MutedPost::getId) && item.referencesUser(this)))
 			throw new IllegalStateException("Đối tượng hiện tại vẫn đang giữ quan hệ");
 		mutedPosts.removeIf(item -> sameRow(item, value, MutedPost::getId));
@@ -893,21 +1067,28 @@ public class User {
 
 	public void removeFromMutedConversations(MutedConversation value) {
 		Objects.requireNonNull(value);
-		if (value.referencesUser(this)) value.changeUser(null);
+		if (value.referencesUser(this))
+			value.changeUser(null);
 	}
 
-	/** Synchronizes the inverse side only; callers change the owning relationship. */
+	/**
+	 * Synchronizes the inverse side only; callers change the owning relationship.
+	 */
 	public void linkMutedConversations(MutedConversation value) {
 		Objects.requireNonNull(value);
-		if (!value.referencesUser(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (mutedConversations.stream().noneMatch(item -> sameRow(item, value, MutedConversation::getId))) mutedConversations.add(value);
+		if (!value.referencesUser(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (mutedConversations.stream().noneMatch(item -> sameRow(item, value, MutedConversation::getId)))
+			mutedConversations.add(value);
 	}
 
 	/** Removes inverse entries only after their owner has moved or detached. */
 	public void unlinkMutedConversations(MutedConversation value) {
 		Objects.requireNonNull(value);
-		if (value.referencesUser(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (mutedConversations.stream().anyMatch(item -> sameRow(item, value, MutedConversation::getId) && item.referencesUser(this)))
+		if (value.referencesUser(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (mutedConversations.stream()
+				.anyMatch(item -> sameRow(item, value, MutedConversation::getId) && item.referencesUser(this)))
 			throw new IllegalStateException("Đối tượng hiện tại vẫn đang giữ quan hệ");
 		mutedConversations.removeIf(item -> sameRow(item, value, MutedConversation::getId));
 	}
@@ -922,21 +1103,28 @@ public class User {
 
 	public void removeFromReportsByReporter(Report value) {
 		Objects.requireNonNull(value);
-		if (value.referencesReporter(this)) value.changeReporter(null);
+		if (value.referencesReporter(this))
+			value.changeReporter(null);
 	}
 
-	/** Synchronizes the inverse side only; callers change the owning relationship. */
+	/**
+	 * Synchronizes the inverse side only; callers change the owning relationship.
+	 */
 	public void linkReportsByReporter(Report value) {
 		Objects.requireNonNull(value);
-		if (!value.referencesReporter(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (reportsByReporter.stream().noneMatch(item -> sameRow(item, value, Report::getId))) reportsByReporter.add(value);
+		if (!value.referencesReporter(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (reportsByReporter.stream().noneMatch(item -> sameRow(item, value, Report::getId)))
+			reportsByReporter.add(value);
 	}
 
 	/** Removes inverse entries only after their owner has moved or detached. */
 	public void unlinkReportsByReporter(Report value) {
 		Objects.requireNonNull(value);
-		if (value.referencesReporter(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (reportsByReporter.stream().anyMatch(item -> sameRow(item, value, Report::getId) && item.referencesReporter(this)))
+		if (value.referencesReporter(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (reportsByReporter.stream()
+				.anyMatch(item -> sameRow(item, value, Report::getId) && item.referencesReporter(this)))
 			throw new IllegalStateException("Đối tượng hiện tại vẫn đang giữ quan hệ");
 		reportsByReporter.removeIf(item -> sameRow(item, value, Report::getId));
 	}
@@ -951,21 +1139,28 @@ public class User {
 
 	public void removeFromReportCasesByReportedUser(ReportCase value) {
 		Objects.requireNonNull(value);
-		if (value.referencesReportedUser(this)) value.changeReportedUser(null);
+		if (value.referencesReportedUser(this))
+			value.changeReportedUser(null);
 	}
 
-	/** Synchronizes the inverse side only; callers change the owning relationship. */
+	/**
+	 * Synchronizes the inverse side only; callers change the owning relationship.
+	 */
 	public void linkReportCasesByReportedUser(ReportCase value) {
 		Objects.requireNonNull(value);
-		if (!value.referencesReportedUser(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (reportCasesByReportedUser.stream().noneMatch(item -> sameRow(item, value, ReportCase::getId))) reportCasesByReportedUser.add(value);
+		if (!value.referencesReportedUser(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (reportCasesByReportedUser.stream().noneMatch(item -> sameRow(item, value, ReportCase::getId)))
+			reportCasesByReportedUser.add(value);
 	}
 
 	/** Removes inverse entries only after their owner has moved or detached. */
 	public void unlinkReportCasesByReportedUser(ReportCase value) {
 		Objects.requireNonNull(value);
-		if (value.referencesReportedUser(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (reportCasesByReportedUser.stream().anyMatch(item -> sameRow(item, value, ReportCase::getId) && item.referencesReportedUser(this)))
+		if (value.referencesReportedUser(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (reportCasesByReportedUser.stream()
+				.anyMatch(item -> sameRow(item, value, ReportCase::getId) && item.referencesReportedUser(this)))
 			throw new IllegalStateException("Đối tượng hiện tại vẫn đang giữ quan hệ");
 		reportCasesByReportedUser.removeIf(item -> sameRow(item, value, ReportCase::getId));
 	}
@@ -980,21 +1175,28 @@ public class User {
 
 	public void removeFromReportCasesByHolder(ReportCase value) {
 		Objects.requireNonNull(value);
-		if (value.referencesHolder(this)) value.changeHolder(null);
+		if (value.referencesHolder(this))
+			value.changeHolder(null);
 	}
 
-	/** Synchronizes the inverse side only; callers change the owning relationship. */
+	/**
+	 * Synchronizes the inverse side only; callers change the owning relationship.
+	 */
 	public void linkReportCasesByHolder(ReportCase value) {
 		Objects.requireNonNull(value);
-		if (!value.referencesHolder(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (reportCasesByHolder.stream().noneMatch(item -> sameRow(item, value, ReportCase::getId))) reportCasesByHolder.add(value);
+		if (!value.referencesHolder(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (reportCasesByHolder.stream().noneMatch(item -> sameRow(item, value, ReportCase::getId)))
+			reportCasesByHolder.add(value);
 	}
 
 	/** Removes inverse entries only after their owner has moved or detached. */
 	public void unlinkReportCasesByHolder(ReportCase value) {
 		Objects.requireNonNull(value);
-		if (value.referencesHolder(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (reportCasesByHolder.stream().anyMatch(item -> sameRow(item, value, ReportCase::getId) && item.referencesHolder(this)))
+		if (value.referencesHolder(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (reportCasesByHolder.stream()
+				.anyMatch(item -> sameRow(item, value, ReportCase::getId) && item.referencesHolder(this)))
 			throw new IllegalStateException("Đối tượng hiện tại vẫn đang giữ quan hệ");
 		reportCasesByHolder.removeIf(item -> sameRow(item, value, ReportCase::getId));
 	}
@@ -1009,21 +1211,28 @@ public class User {
 
 	public void removeFromReportCasesByConcludedBy(ReportCase value) {
 		Objects.requireNonNull(value);
-		if (value.referencesConcludedBy(this)) value.changeConcludedBy(null);
+		if (value.referencesConcludedBy(this))
+			value.changeConcludedBy(null);
 	}
 
-	/** Synchronizes the inverse side only; callers change the owning relationship. */
+	/**
+	 * Synchronizes the inverse side only; callers change the owning relationship.
+	 */
 	public void linkReportCasesByConcludedBy(ReportCase value) {
 		Objects.requireNonNull(value);
-		if (!value.referencesConcludedBy(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (reportCasesByConcludedBy.stream().noneMatch(item -> sameRow(item, value, ReportCase::getId))) reportCasesByConcludedBy.add(value);
+		if (!value.referencesConcludedBy(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (reportCasesByConcludedBy.stream().noneMatch(item -> sameRow(item, value, ReportCase::getId)))
+			reportCasesByConcludedBy.add(value);
 	}
 
 	/** Removes inverse entries only after their owner has moved or detached. */
 	public void unlinkReportCasesByConcludedBy(ReportCase value) {
 		Objects.requireNonNull(value);
-		if (value.referencesConcludedBy(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (reportCasesByConcludedBy.stream().anyMatch(item -> sameRow(item, value, ReportCase::getId) && item.referencesConcludedBy(this)))
+		if (value.referencesConcludedBy(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (reportCasesByConcludedBy.stream()
+				.anyMatch(item -> sameRow(item, value, ReportCase::getId) && item.referencesConcludedBy(this)))
 			throw new IllegalStateException("Đối tượng hiện tại vẫn đang giữ quan hệ");
 		reportCasesByConcludedBy.removeIf(item -> sameRow(item, value, ReportCase::getId));
 	}
@@ -1038,21 +1247,28 @@ public class User {
 
 	public void removeFromWarningsByWarnedUser(Warning value) {
 		Objects.requireNonNull(value);
-		if (value.referencesWarnedUser(this)) value.changeWarnedUser(null);
+		if (value.referencesWarnedUser(this))
+			value.changeWarnedUser(null);
 	}
 
-	/** Synchronizes the inverse side only; callers change the owning relationship. */
+	/**
+	 * Synchronizes the inverse side only; callers change the owning relationship.
+	 */
 	public void linkWarningsByWarnedUser(Warning value) {
 		Objects.requireNonNull(value);
-		if (!value.referencesWarnedUser(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (warningsByWarnedUser.stream().noneMatch(item -> sameRow(item, value, Warning::getId))) warningsByWarnedUser.add(value);
+		if (!value.referencesWarnedUser(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (warningsByWarnedUser.stream().noneMatch(item -> sameRow(item, value, Warning::getId)))
+			warningsByWarnedUser.add(value);
 	}
 
 	/** Removes inverse entries only after their owner has moved or detached. */
 	public void unlinkWarningsByWarnedUser(Warning value) {
 		Objects.requireNonNull(value);
-		if (value.referencesWarnedUser(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (warningsByWarnedUser.stream().anyMatch(item -> sameRow(item, value, Warning::getId) && item.referencesWarnedUser(this)))
+		if (value.referencesWarnedUser(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (warningsByWarnedUser.stream()
+				.anyMatch(item -> sameRow(item, value, Warning::getId) && item.referencesWarnedUser(this)))
 			throw new IllegalStateException("Đối tượng hiện tại vẫn đang giữ quan hệ");
 		warningsByWarnedUser.removeIf(item -> sameRow(item, value, Warning::getId));
 	}
@@ -1067,21 +1283,28 @@ public class User {
 
 	public void removeFromWarningsByIssuedBy(Warning value) {
 		Objects.requireNonNull(value);
-		if (value.referencesIssuedBy(this)) value.changeIssuedBy(null);
+		if (value.referencesIssuedBy(this))
+			value.changeIssuedBy(null);
 	}
 
-	/** Synchronizes the inverse side only; callers change the owning relationship. */
+	/**
+	 * Synchronizes the inverse side only; callers change the owning relationship.
+	 */
 	public void linkWarningsByIssuedBy(Warning value) {
 		Objects.requireNonNull(value);
-		if (!value.referencesIssuedBy(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (warningsByIssuedBy.stream().noneMatch(item -> sameRow(item, value, Warning::getId))) warningsByIssuedBy.add(value);
+		if (!value.referencesIssuedBy(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (warningsByIssuedBy.stream().noneMatch(item -> sameRow(item, value, Warning::getId)))
+			warningsByIssuedBy.add(value);
 	}
 
 	/** Removes inverse entries only after their owner has moved or detached. */
 	public void unlinkWarningsByIssuedBy(Warning value) {
 		Objects.requireNonNull(value);
-		if (value.referencesIssuedBy(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (warningsByIssuedBy.stream().anyMatch(item -> sameRow(item, value, Warning::getId) && item.referencesIssuedBy(this)))
+		if (value.referencesIssuedBy(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (warningsByIssuedBy.stream()
+				.anyMatch(item -> sameRow(item, value, Warning::getId) && item.referencesIssuedBy(this)))
 			throw new IllegalStateException("Đối tượng hiện tại vẫn đang giữ quan hệ");
 		warningsByIssuedBy.removeIf(item -> sameRow(item, value, Warning::getId));
 	}
@@ -1094,10 +1317,13 @@ public class User {
 		}
 	}
 
-	/** Synchronizes the inverse side only; callers change the owning relationship. */
+	/**
+	 * Synchronizes the inverse side only; callers change the owning relationship.
+	 */
 	public void linkUserWarningStatusByUser(UserWarningStatus value) {
 		Objects.requireNonNull(value);
-		if (!value.referencesUser(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (!value.referencesUser(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
 		if (userWarningStatusByUser != null && !sameRow(userWarningStatusByUser, value, UserWarningStatus::getId))
 			throw new IllegalStateException("Quan hệ userWarningStatusByUser đã có đối tượng khác");
 		userWarningStatusByUser = value;
@@ -1106,10 +1332,13 @@ public class User {
 	/** Clears an inverse reference only after its owner has moved or detached. */
 	public void unlinkUserWarningStatusByUser(UserWarningStatus value) {
 		Objects.requireNonNull(value);
-		if (value.referencesUser(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (userWarningStatusByUser != null && sameRow(userWarningStatusByUser, value, UserWarningStatus::getId) && userWarningStatusByUser.referencesUser(this))
+		if (value.referencesUser(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (userWarningStatusByUser != null && sameRow(userWarningStatusByUser, value, UserWarningStatus::getId)
+				&& userWarningStatusByUser.referencesUser(this))
 			throw new IllegalStateException("Đối tượng hiện tại vẫn đang giữ quan hệ");
-		if (sameRow(userWarningStatusByUser, value, UserWarningStatus::getId)) userWarningStatusByUser = null;
+		if (sameRow(userWarningStatusByUser, value, UserWarningStatus::getId))
+			userWarningStatusByUser = null;
 	}
 
 	public List<Ban> getBansByBannedUser() {
@@ -1122,21 +1351,28 @@ public class User {
 
 	public void removeFromBansByBannedUser(Ban value) {
 		Objects.requireNonNull(value);
-		if (value.referencesBannedUser(this)) value.changeBannedUser(null);
+		if (value.referencesBannedUser(this))
+			value.changeBannedUser(null);
 	}
 
-	/** Synchronizes the inverse side only; callers change the owning relationship. */
+	/**
+	 * Synchronizes the inverse side only; callers change the owning relationship.
+	 */
 	public void linkBansByBannedUser(Ban value) {
 		Objects.requireNonNull(value);
-		if (!value.referencesBannedUser(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (bansByBannedUser.stream().noneMatch(item -> sameRow(item, value, Ban::getId))) bansByBannedUser.add(value);
+		if (!value.referencesBannedUser(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (bansByBannedUser.stream().noneMatch(item -> sameRow(item, value, Ban::getId)))
+			bansByBannedUser.add(value);
 	}
 
 	/** Removes inverse entries only after their owner has moved or detached. */
 	public void unlinkBansByBannedUser(Ban value) {
 		Objects.requireNonNull(value);
-		if (value.referencesBannedUser(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (bansByBannedUser.stream().anyMatch(item -> sameRow(item, value, Ban::getId) && item.referencesBannedUser(this)))
+		if (value.referencesBannedUser(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (bansByBannedUser.stream()
+				.anyMatch(item -> sameRow(item, value, Ban::getId) && item.referencesBannedUser(this)))
 			throw new IllegalStateException("Đối tượng hiện tại vẫn đang giữ quan hệ");
 		bansByBannedUser.removeIf(item -> sameRow(item, value, Ban::getId));
 	}
@@ -1151,21 +1387,28 @@ public class User {
 
 	public void removeFromBansByBannedBy(Ban value) {
 		Objects.requireNonNull(value);
-		if (value.referencesBannedBy(this)) value.changeBannedBy(null);
+		if (value.referencesBannedBy(this))
+			value.changeBannedBy(null);
 	}
 
-	/** Synchronizes the inverse side only; callers change the owning relationship. */
+	/**
+	 * Synchronizes the inverse side only; callers change the owning relationship.
+	 */
 	public void linkBansByBannedBy(Ban value) {
 		Objects.requireNonNull(value);
-		if (!value.referencesBannedBy(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (bansByBannedBy.stream().noneMatch(item -> sameRow(item, value, Ban::getId))) bansByBannedBy.add(value);
+		if (!value.referencesBannedBy(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (bansByBannedBy.stream().noneMatch(item -> sameRow(item, value, Ban::getId)))
+			bansByBannedBy.add(value);
 	}
 
 	/** Removes inverse entries only after their owner has moved or detached. */
 	public void unlinkBansByBannedBy(Ban value) {
 		Objects.requireNonNull(value);
-		if (value.referencesBannedBy(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (bansByBannedBy.stream().anyMatch(item -> sameRow(item, value, Ban::getId) && item.referencesBannedBy(this)))
+		if (value.referencesBannedBy(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (bansByBannedBy.stream()
+				.anyMatch(item -> sameRow(item, value, Ban::getId) && item.referencesBannedBy(this)))
 			throw new IllegalStateException("Đối tượng hiện tại vẫn đang giữ quan hệ");
 		bansByBannedBy.removeIf(item -> sameRow(item, value, Ban::getId));
 	}
@@ -1180,21 +1423,28 @@ public class User {
 
 	public void removeFromAppealsByAppellant(Appeal value) {
 		Objects.requireNonNull(value);
-		if (value.referencesAppellant(this)) value.changeAppellant(null);
+		if (value.referencesAppellant(this))
+			value.changeAppellant(null);
 	}
 
-	/** Synchronizes the inverse side only; callers change the owning relationship. */
+	/**
+	 * Synchronizes the inverse side only; callers change the owning relationship.
+	 */
 	public void linkAppealsByAppellant(Appeal value) {
 		Objects.requireNonNull(value);
-		if (!value.referencesAppellant(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (appealsByAppellant.stream().noneMatch(item -> sameRow(item, value, Appeal::getId))) appealsByAppellant.add(value);
+		if (!value.referencesAppellant(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (appealsByAppellant.stream().noneMatch(item -> sameRow(item, value, Appeal::getId)))
+			appealsByAppellant.add(value);
 	}
 
 	/** Removes inverse entries only after their owner has moved or detached. */
 	public void unlinkAppealsByAppellant(Appeal value) {
 		Objects.requireNonNull(value);
-		if (value.referencesAppellant(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (appealsByAppellant.stream().anyMatch(item -> sameRow(item, value, Appeal::getId) && item.referencesAppellant(this)))
+		if (value.referencesAppellant(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (appealsByAppellant.stream()
+				.anyMatch(item -> sameRow(item, value, Appeal::getId) && item.referencesAppellant(this)))
 			throw new IllegalStateException("Đối tượng hiện tại vẫn đang giữ quan hệ");
 		appealsByAppellant.removeIf(item -> sameRow(item, value, Appeal::getId));
 	}
@@ -1209,21 +1459,28 @@ public class User {
 
 	public void removeFromAppealsByHolder(Appeal value) {
 		Objects.requireNonNull(value);
-		if (value.referencesHolder(this)) value.changeHolder(null);
+		if (value.referencesHolder(this))
+			value.changeHolder(null);
 	}
 
-	/** Synchronizes the inverse side only; callers change the owning relationship. */
+	/**
+	 * Synchronizes the inverse side only; callers change the owning relationship.
+	 */
 	public void linkAppealsByHolder(Appeal value) {
 		Objects.requireNonNull(value);
-		if (!value.referencesHolder(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (appealsByHolder.stream().noneMatch(item -> sameRow(item, value, Appeal::getId))) appealsByHolder.add(value);
+		if (!value.referencesHolder(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (appealsByHolder.stream().noneMatch(item -> sameRow(item, value, Appeal::getId)))
+			appealsByHolder.add(value);
 	}
 
 	/** Removes inverse entries only after their owner has moved or detached. */
 	public void unlinkAppealsByHolder(Appeal value) {
 		Objects.requireNonNull(value);
-		if (value.referencesHolder(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (appealsByHolder.stream().anyMatch(item -> sameRow(item, value, Appeal::getId) && item.referencesHolder(this)))
+		if (value.referencesHolder(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (appealsByHolder.stream()
+				.anyMatch(item -> sameRow(item, value, Appeal::getId) && item.referencesHolder(this)))
 			throw new IllegalStateException("Đối tượng hiện tại vẫn đang giữ quan hệ");
 		appealsByHolder.removeIf(item -> sameRow(item, value, Appeal::getId));
 	}
@@ -1238,21 +1495,28 @@ public class User {
 
 	public void removeFromAppealsByConcludedBy(Appeal value) {
 		Objects.requireNonNull(value);
-		if (value.referencesConcludedBy(this)) value.changeConcludedBy(null);
+		if (value.referencesConcludedBy(this))
+			value.changeConcludedBy(null);
 	}
 
-	/** Synchronizes the inverse side only; callers change the owning relationship. */
+	/**
+	 * Synchronizes the inverse side only; callers change the owning relationship.
+	 */
 	public void linkAppealsByConcludedBy(Appeal value) {
 		Objects.requireNonNull(value);
-		if (!value.referencesConcludedBy(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (appealsByConcludedBy.stream().noneMatch(item -> sameRow(item, value, Appeal::getId))) appealsByConcludedBy.add(value);
+		if (!value.referencesConcludedBy(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (appealsByConcludedBy.stream().noneMatch(item -> sameRow(item, value, Appeal::getId)))
+			appealsByConcludedBy.add(value);
 	}
 
 	/** Removes inverse entries only after their owner has moved or detached. */
 	public void unlinkAppealsByConcludedBy(Appeal value) {
 		Objects.requireNonNull(value);
-		if (value.referencesConcludedBy(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (appealsByConcludedBy.stream().anyMatch(item -> sameRow(item, value, Appeal::getId) && item.referencesConcludedBy(this)))
+		if (value.referencesConcludedBy(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (appealsByConcludedBy.stream()
+				.anyMatch(item -> sameRow(item, value, Appeal::getId) && item.referencesConcludedBy(this)))
 			throw new IllegalStateException("Đối tượng hiện tại vẫn đang giữ quan hệ");
 		appealsByConcludedBy.removeIf(item -> sameRow(item, value, Appeal::getId));
 	}
@@ -1267,21 +1531,28 @@ public class User {
 
 	public void removeFromProposalsBySender(Proposal value) {
 		Objects.requireNonNull(value);
-		if (value.referencesSender(this)) value.changeSender(null);
+		if (value.referencesSender(this))
+			value.changeSender(null);
 	}
 
-	/** Synchronizes the inverse side only; callers change the owning relationship. */
+	/**
+	 * Synchronizes the inverse side only; callers change the owning relationship.
+	 */
 	public void linkProposalsBySender(Proposal value) {
 		Objects.requireNonNull(value);
-		if (!value.referencesSender(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (proposalsBySender.stream().noneMatch(item -> sameRow(item, value, Proposal::getId))) proposalsBySender.add(value);
+		if (!value.referencesSender(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (proposalsBySender.stream().noneMatch(item -> sameRow(item, value, Proposal::getId)))
+			proposalsBySender.add(value);
 	}
 
 	/** Removes inverse entries only after their owner has moved or detached. */
 	public void unlinkProposalsBySender(Proposal value) {
 		Objects.requireNonNull(value);
-		if (value.referencesSender(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (proposalsBySender.stream().anyMatch(item -> sameRow(item, value, Proposal::getId) && item.referencesSender(this)))
+		if (value.referencesSender(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (proposalsBySender.stream()
+				.anyMatch(item -> sameRow(item, value, Proposal::getId) && item.referencesSender(this)))
 			throw new IllegalStateException("Đối tượng hiện tại vẫn đang giữ quan hệ");
 		proposalsBySender.removeIf(item -> sameRow(item, value, Proposal::getId));
 	}
@@ -1296,21 +1567,28 @@ public class User {
 
 	public void removeFromProposalsByNominee(Proposal value) {
 		Objects.requireNonNull(value);
-		if (value.referencesNominee(this)) value.changeNominee(null);
+		if (value.referencesNominee(this))
+			value.changeNominee(null);
 	}
 
-	/** Synchronizes the inverse side only; callers change the owning relationship. */
+	/**
+	 * Synchronizes the inverse side only; callers change the owning relationship.
+	 */
 	public void linkProposalsByNominee(Proposal value) {
 		Objects.requireNonNull(value);
-		if (!value.referencesNominee(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (proposalsByNominee.stream().noneMatch(item -> sameRow(item, value, Proposal::getId))) proposalsByNominee.add(value);
+		if (!value.referencesNominee(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (proposalsByNominee.stream().noneMatch(item -> sameRow(item, value, Proposal::getId)))
+			proposalsByNominee.add(value);
 	}
 
 	/** Removes inverse entries only after their owner has moved or detached. */
 	public void unlinkProposalsByNominee(Proposal value) {
 		Objects.requireNonNull(value);
-		if (value.referencesNominee(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (proposalsByNominee.stream().anyMatch(item -> sameRow(item, value, Proposal::getId) && item.referencesNominee(this)))
+		if (value.referencesNominee(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (proposalsByNominee.stream()
+				.anyMatch(item -> sameRow(item, value, Proposal::getId) && item.referencesNominee(this)))
 			throw new IllegalStateException("Đối tượng hiện tại vẫn đang giữ quan hệ");
 		proposalsByNominee.removeIf(item -> sameRow(item, value, Proposal::getId));
 	}
@@ -1325,21 +1603,28 @@ public class User {
 
 	public void removeFromBannerDismissalsByUser(BannerDismissal value) {
 		Objects.requireNonNull(value);
-		if (value.referencesUser(this)) value.changeUser(null);
+		if (value.referencesUser(this))
+			value.changeUser(null);
 	}
 
-	/** Synchronizes the inverse side only; callers change the owning relationship. */
+	/**
+	 * Synchronizes the inverse side only; callers change the owning relationship.
+	 */
 	public void linkBannerDismissalsByUser(BannerDismissal value) {
 		Objects.requireNonNull(value);
-		if (!value.referencesUser(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (bannerDismissalsByUser.stream().noneMatch(item -> sameRow(item, value, BannerDismissal::getId))) bannerDismissalsByUser.add(value);
+		if (!value.referencesUser(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (bannerDismissalsByUser.stream().noneMatch(item -> sameRow(item, value, BannerDismissal::getId)))
+			bannerDismissalsByUser.add(value);
 	}
 
 	/** Removes inverse entries only after their owner has moved or detached. */
 	public void unlinkBannerDismissalsByUser(BannerDismissal value) {
 		Objects.requireNonNull(value);
-		if (value.referencesUser(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (bannerDismissalsByUser.stream().anyMatch(item -> sameRow(item, value, BannerDismissal::getId) && item.referencesUser(this)))
+		if (value.referencesUser(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (bannerDismissalsByUser.stream()
+				.anyMatch(item -> sameRow(item, value, BannerDismissal::getId) && item.referencesUser(this)))
 			throw new IllegalStateException("Đối tượng hiện tại vẫn đang giữ quan hệ");
 		bannerDismissalsByUser.removeIf(item -> sameRow(item, value, BannerDismissal::getId));
 	}
@@ -1354,21 +1639,28 @@ public class User {
 
 	public void removeFromGroupsByCreator(Group value) {
 		Objects.requireNonNull(value);
-		if (value.referencesCreator(this)) value.changeCreator(null);
+		if (value.referencesCreator(this))
+			value.changeCreator(null);
 	}
 
-	/** Synchronizes the inverse side only; callers change the owning relationship. */
+	/**
+	 * Synchronizes the inverse side only; callers change the owning relationship.
+	 */
 	public void linkGroupsByCreator(Group value) {
 		Objects.requireNonNull(value);
-		if (!value.referencesCreator(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (groupsByCreator.stream().noneMatch(item -> sameRow(item, value, Group::getId))) groupsByCreator.add(value);
+		if (!value.referencesCreator(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (groupsByCreator.stream().noneMatch(item -> sameRow(item, value, Group::getId)))
+			groupsByCreator.add(value);
 	}
 
 	/** Removes inverse entries only after their owner has moved or detached. */
 	public void unlinkGroupsByCreator(Group value) {
 		Objects.requireNonNull(value);
-		if (value.referencesCreator(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (groupsByCreator.stream().anyMatch(item -> sameRow(item, value, Group::getId) && item.referencesCreator(this)))
+		if (value.referencesCreator(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (groupsByCreator.stream()
+				.anyMatch(item -> sameRow(item, value, Group::getId) && item.referencesCreator(this)))
 			throw new IllegalStateException("Đối tượng hiện tại vẫn đang giữ quan hệ");
 		groupsByCreator.removeIf(item -> sameRow(item, value, Group::getId));
 	}
@@ -1383,21 +1675,28 @@ public class User {
 
 	public void removeFromGroupMembersByUser(GroupMember value) {
 		Objects.requireNonNull(value);
-		if (value.referencesUser(this)) value.changeUser(null);
+		if (value.referencesUser(this))
+			value.changeUser(null);
 	}
 
-	/** Synchronizes the inverse side only; callers change the owning relationship. */
+	/**
+	 * Synchronizes the inverse side only; callers change the owning relationship.
+	 */
 	public void linkGroupMembersByUser(GroupMember value) {
 		Objects.requireNonNull(value);
-		if (!value.referencesUser(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (groupMembersByUser.stream().noneMatch(item -> sameRow(item, value, GroupMember::getId))) groupMembersByUser.add(value);
+		if (!value.referencesUser(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (groupMembersByUser.stream().noneMatch(item -> sameRow(item, value, GroupMember::getId)))
+			groupMembersByUser.add(value);
 	}
 
 	/** Removes inverse entries only after their owner has moved or detached. */
 	public void unlinkGroupMembersByUser(GroupMember value) {
 		Objects.requireNonNull(value);
-		if (value.referencesUser(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (groupMembersByUser.stream().anyMatch(item -> sameRow(item, value, GroupMember::getId) && item.referencesUser(this)))
+		if (value.referencesUser(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (groupMembersByUser.stream()
+				.anyMatch(item -> sameRow(item, value, GroupMember::getId) && item.referencesUser(this)))
 			throw new IllegalStateException("Đối tượng hiện tại vẫn đang giữ quan hệ");
 		groupMembersByUser.removeIf(item -> sameRow(item, value, GroupMember::getId));
 	}
@@ -1412,21 +1711,28 @@ public class User {
 
 	public void removeFromGroupJoinBlocksByBlockedUser(GroupJoinBlock value) {
 		Objects.requireNonNull(value);
-		if (value.referencesBlockedUser(this)) value.changeBlockedUser(null);
+		if (value.referencesBlockedUser(this))
+			value.changeBlockedUser(null);
 	}
 
-	/** Synchronizes the inverse side only; callers change the owning relationship. */
+	/**
+	 * Synchronizes the inverse side only; callers change the owning relationship.
+	 */
 	public void linkGroupJoinBlocksByBlockedUser(GroupJoinBlock value) {
 		Objects.requireNonNull(value);
-		if (!value.referencesBlockedUser(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (groupJoinBlocksByBlockedUser.stream().noneMatch(item -> sameRow(item, value, GroupJoinBlock::getId))) groupJoinBlocksByBlockedUser.add(value);
+		if (!value.referencesBlockedUser(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (groupJoinBlocksByBlockedUser.stream().noneMatch(item -> sameRow(item, value, GroupJoinBlock::getId)))
+			groupJoinBlocksByBlockedUser.add(value);
 	}
 
 	/** Removes inverse entries only after their owner has moved or detached. */
 	public void unlinkGroupJoinBlocksByBlockedUser(GroupJoinBlock value) {
 		Objects.requireNonNull(value);
-		if (value.referencesBlockedUser(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (groupJoinBlocksByBlockedUser.stream().anyMatch(item -> sameRow(item, value, GroupJoinBlock::getId) && item.referencesBlockedUser(this)))
+		if (value.referencesBlockedUser(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (groupJoinBlocksByBlockedUser.stream()
+				.anyMatch(item -> sameRow(item, value, GroupJoinBlock::getId) && item.referencesBlockedUser(this)))
 			throw new IllegalStateException("Đối tượng hiện tại vẫn đang giữ quan hệ");
 		groupJoinBlocksByBlockedUser.removeIf(item -> sameRow(item, value, GroupJoinBlock::getId));
 	}
@@ -1441,21 +1747,28 @@ public class User {
 
 	public void removeFromGroupJoinRequestsByRequester(GroupJoinRequest value) {
 		Objects.requireNonNull(value);
-		if (value.referencesRequester(this)) value.changeRequester(null);
+		if (value.referencesRequester(this))
+			value.changeRequester(null);
 	}
 
-	/** Synchronizes the inverse side only; callers change the owning relationship. */
+	/**
+	 * Synchronizes the inverse side only; callers change the owning relationship.
+	 */
 	public void linkGroupJoinRequestsByRequester(GroupJoinRequest value) {
 		Objects.requireNonNull(value);
-		if (!value.referencesRequester(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (groupJoinRequestsByRequester.stream().noneMatch(item -> sameRow(item, value, GroupJoinRequest::getId))) groupJoinRequestsByRequester.add(value);
+		if (!value.referencesRequester(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (groupJoinRequestsByRequester.stream().noneMatch(item -> sameRow(item, value, GroupJoinRequest::getId)))
+			groupJoinRequestsByRequester.add(value);
 	}
 
 	/** Removes inverse entries only after their owner has moved or detached. */
 	public void unlinkGroupJoinRequestsByRequester(GroupJoinRequest value) {
 		Objects.requireNonNull(value);
-		if (value.referencesRequester(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (groupJoinRequestsByRequester.stream().anyMatch(item -> sameRow(item, value, GroupJoinRequest::getId) && item.referencesRequester(this)))
+		if (value.referencesRequester(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (groupJoinRequestsByRequester.stream()
+				.anyMatch(item -> sameRow(item, value, GroupJoinRequest::getId) && item.referencesRequester(this)))
 			throw new IllegalStateException("Đối tượng hiện tại vẫn đang giữ quan hệ");
 		groupJoinRequestsByRequester.removeIf(item -> sameRow(item, value, GroupJoinRequest::getId));
 	}
@@ -1470,21 +1783,28 @@ public class User {
 
 	public void removeFromUpvotesByUpvoter(Upvote value) {
 		Objects.requireNonNull(value);
-		if (value.referencesUpvoter(this)) value.changeUpvoter(null);
+		if (value.referencesUpvoter(this))
+			value.changeUpvoter(null);
 	}
 
-	/** Synchronizes the inverse side only; callers change the owning relationship. */
+	/**
+	 * Synchronizes the inverse side only; callers change the owning relationship.
+	 */
 	public void linkUpvotesByUpvoter(Upvote value) {
 		Objects.requireNonNull(value);
-		if (!value.referencesUpvoter(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (upvotesByUpvoter.stream().noneMatch(item -> sameRow(item, value, Upvote::getId))) upvotesByUpvoter.add(value);
+		if (!value.referencesUpvoter(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (upvotesByUpvoter.stream().noneMatch(item -> sameRow(item, value, Upvote::getId)))
+			upvotesByUpvoter.add(value);
 	}
 
 	/** Removes inverse entries only after their owner has moved or detached. */
 	public void unlinkUpvotesByUpvoter(Upvote value) {
 		Objects.requireNonNull(value);
-		if (value.referencesUpvoter(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (upvotesByUpvoter.stream().anyMatch(item -> sameRow(item, value, Upvote::getId) && item.referencesUpvoter(this)))
+		if (value.referencesUpvoter(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (upvotesByUpvoter.stream()
+				.anyMatch(item -> sameRow(item, value, Upvote::getId) && item.referencesUpvoter(this)))
 			throw new IllegalStateException("Đối tượng hiện tại vẫn đang giữ quan hệ");
 		upvotesByUpvoter.removeIf(item -> sameRow(item, value, Upvote::getId));
 	}
@@ -1499,21 +1819,28 @@ public class User {
 
 	public void removeFromEarnedBadges(EarnedBadge value) {
 		Objects.requireNonNull(value);
-		if (value.referencesUser(this)) value.changeUser(null);
+		if (value.referencesUser(this))
+			value.changeUser(null);
 	}
 
-	/** Synchronizes the inverse side only; callers change the owning relationship. */
+	/**
+	 * Synchronizes the inverse side only; callers change the owning relationship.
+	 */
 	public void linkEarnedBadges(EarnedBadge value) {
 		Objects.requireNonNull(value);
-		if (!value.referencesUser(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (earnedBadges.stream().noneMatch(item -> sameRow(item, value, EarnedBadge::getId))) earnedBadges.add(value);
+		if (!value.referencesUser(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (earnedBadges.stream().noneMatch(item -> sameRow(item, value, EarnedBadge::getId)))
+			earnedBadges.add(value);
 	}
 
 	/** Removes inverse entries only after their owner has moved or detached. */
 	public void unlinkEarnedBadges(EarnedBadge value) {
 		Objects.requireNonNull(value);
-		if (value.referencesUser(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (earnedBadges.stream().anyMatch(item -> sameRow(item, value, EarnedBadge::getId) && item.referencesUser(this)))
+		if (value.referencesUser(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (earnedBadges.stream()
+				.anyMatch(item -> sameRow(item, value, EarnedBadge::getId) && item.referencesUser(this)))
 			throw new IllegalStateException("Đối tượng hiện tại vẫn đang giữ quan hệ");
 		earnedBadges.removeIf(item -> sameRow(item, value, EarnedBadge::getId));
 	}
@@ -1528,21 +1855,28 @@ public class User {
 
 	public void removeFromEarnedTitlesByUser(EarnedTitle value) {
 		Objects.requireNonNull(value);
-		if (value.referencesUser(this)) value.changeUser(null);
+		if (value.referencesUser(this))
+			value.changeUser(null);
 	}
 
-	/** Synchronizes the inverse side only; callers change the owning relationship. */
+	/**
+	 * Synchronizes the inverse side only; callers change the owning relationship.
+	 */
 	public void linkEarnedTitlesByUser(EarnedTitle value) {
 		Objects.requireNonNull(value);
-		if (!value.referencesUser(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (earnedTitlesByUser.stream().noneMatch(item -> sameRow(item, value, EarnedTitle::getId))) earnedTitlesByUser.add(value);
+		if (!value.referencesUser(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (earnedTitlesByUser.stream().noneMatch(item -> sameRow(item, value, EarnedTitle::getId)))
+			earnedTitlesByUser.add(value);
 	}
 
 	/** Removes inverse entries only after their owner has moved or detached. */
 	public void unlinkEarnedTitlesByUser(EarnedTitle value) {
 		Objects.requireNonNull(value);
-		if (value.referencesUser(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (earnedTitlesByUser.stream().anyMatch(item -> sameRow(item, value, EarnedTitle::getId) && item.referencesUser(this)))
+		if (value.referencesUser(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (earnedTitlesByUser.stream()
+				.anyMatch(item -> sameRow(item, value, EarnedTitle::getId) && item.referencesUser(this)))
 			throw new IllegalStateException("Đối tượng hiện tại vẫn đang giữ quan hệ");
 		earnedTitlesByUser.removeIf(item -> sameRow(item, value, EarnedTitle::getId));
 	}
@@ -1557,21 +1891,28 @@ public class User {
 
 	public void removeFromLeaderboardEntriesByUser(LeaderboardEntry value) {
 		Objects.requireNonNull(value);
-		if (value.referencesUser(this)) value.changeUser(null);
+		if (value.referencesUser(this))
+			value.changeUser(null);
 	}
 
-	/** Synchronizes the inverse side only; callers change the owning relationship. */
+	/**
+	 * Synchronizes the inverse side only; callers change the owning relationship.
+	 */
 	public void linkLeaderboardEntriesByUser(LeaderboardEntry value) {
 		Objects.requireNonNull(value);
-		if (!value.referencesUser(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (leaderboardEntriesByUser.stream().noneMatch(item -> sameRow(item, value, LeaderboardEntry::getId))) leaderboardEntriesByUser.add(value);
+		if (!value.referencesUser(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (leaderboardEntriesByUser.stream().noneMatch(item -> sameRow(item, value, LeaderboardEntry::getId)))
+			leaderboardEntriesByUser.add(value);
 	}
 
 	/** Removes inverse entries only after their owner has moved or detached. */
 	public void unlinkLeaderboardEntriesByUser(LeaderboardEntry value) {
 		Objects.requireNonNull(value);
-		if (value.referencesUser(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (leaderboardEntriesByUser.stream().anyMatch(item -> sameRow(item, value, LeaderboardEntry::getId) && item.referencesUser(this)))
+		if (value.referencesUser(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (leaderboardEntriesByUser.stream()
+				.anyMatch(item -> sameRow(item, value, LeaderboardEntry::getId) && item.referencesUser(this)))
 			throw new IllegalStateException("Đối tượng hiện tại vẫn đang giữ quan hệ");
 		leaderboardEntriesByUser.removeIf(item -> sameRow(item, value, LeaderboardEntry::getId));
 	}
@@ -1586,21 +1927,28 @@ public class User {
 
 	public void removeFromConversationMembersByUser(ConversationMember value) {
 		Objects.requireNonNull(value);
-		if (value.referencesUser(this)) value.changeUser(null);
+		if (value.referencesUser(this))
+			value.changeUser(null);
 	}
 
-	/** Synchronizes the inverse side only; callers change the owning relationship. */
+	/**
+	 * Synchronizes the inverse side only; callers change the owning relationship.
+	 */
 	public void linkConversationMembersByUser(ConversationMember value) {
 		Objects.requireNonNull(value);
-		if (!value.referencesUser(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (conversationMembersByUser.stream().noneMatch(item -> sameRow(item, value, ConversationMember::getId))) conversationMembersByUser.add(value);
+		if (!value.referencesUser(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (conversationMembersByUser.stream().noneMatch(item -> sameRow(item, value, ConversationMember::getId)))
+			conversationMembersByUser.add(value);
 	}
 
 	/** Removes inverse entries only after their owner has moved or detached. */
 	public void unlinkConversationMembersByUser(ConversationMember value) {
 		Objects.requireNonNull(value);
-		if (value.referencesUser(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (conversationMembersByUser.stream().anyMatch(item -> sameRow(item, value, ConversationMember::getId) && item.referencesUser(this)))
+		if (value.referencesUser(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (conversationMembersByUser.stream()
+				.anyMatch(item -> sameRow(item, value, ConversationMember::getId) && item.referencesUser(this)))
 			throw new IllegalStateException("Đối tượng hiện tại vẫn đang giữ quan hệ");
 		conversationMembersByUser.removeIf(item -> sameRow(item, value, ConversationMember::getId));
 	}
@@ -1615,21 +1963,28 @@ public class User {
 
 	public void removeFromMessagesBySender(Message value) {
 		Objects.requireNonNull(value);
-		if (value.referencesSender(this)) value.changeSender(null);
+		if (value.referencesSender(this))
+			value.changeSender(null);
 	}
 
-	/** Synchronizes the inverse side only; callers change the owning relationship. */
+	/**
+	 * Synchronizes the inverse side only; callers change the owning relationship.
+	 */
 	public void linkMessagesBySender(Message value) {
 		Objects.requireNonNull(value);
-		if (!value.referencesSender(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (messagesBySender.stream().noneMatch(item -> sameRow(item, value, Message::getId))) messagesBySender.add(value);
+		if (!value.referencesSender(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (messagesBySender.stream().noneMatch(item -> sameRow(item, value, Message::getId)))
+			messagesBySender.add(value);
 	}
 
 	/** Removes inverse entries only after their owner has moved or detached. */
 	public void unlinkMessagesBySender(Message value) {
 		Objects.requireNonNull(value);
-		if (value.referencesSender(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (messagesBySender.stream().anyMatch(item -> sameRow(item, value, Message::getId) && item.referencesSender(this)))
+		if (value.referencesSender(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (messagesBySender.stream()
+				.anyMatch(item -> sameRow(item, value, Message::getId) && item.referencesSender(this)))
 			throw new IllegalStateException("Đối tượng hiện tại vẫn đang giữ quan hệ");
 		messagesBySender.removeIf(item -> sameRow(item, value, Message::getId));
 	}
@@ -1644,21 +1999,29 @@ public class User {
 
 	public void removeFromChatMemberProposalsByProposedUser(ChatMemberProposal value) {
 		Objects.requireNonNull(value);
-		if (value.referencesProposedUser(this)) value.changeProposedUser(null);
+		if (value.referencesProposedUser(this))
+			value.changeProposedUser(null);
 	}
 
-	/** Synchronizes the inverse side only; callers change the owning relationship. */
+	/**
+	 * Synchronizes the inverse side only; callers change the owning relationship.
+	 */
 	public void linkChatMemberProposalsByProposedUser(ChatMemberProposal value) {
 		Objects.requireNonNull(value);
-		if (!value.referencesProposedUser(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (chatMemberProposalsByProposedUser.stream().noneMatch(item -> sameRow(item, value, ChatMemberProposal::getId))) chatMemberProposalsByProposedUser.add(value);
+		if (!value.referencesProposedUser(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (chatMemberProposalsByProposedUser.stream()
+				.noneMatch(item -> sameRow(item, value, ChatMemberProposal::getId)))
+			chatMemberProposalsByProposedUser.add(value);
 	}
 
 	/** Removes inverse entries only after their owner has moved or detached. */
 	public void unlinkChatMemberProposalsByProposedUser(ChatMemberProposal value) {
 		Objects.requireNonNull(value);
-		if (value.referencesProposedUser(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (chatMemberProposalsByProposedUser.stream().anyMatch(item -> sameRow(item, value, ChatMemberProposal::getId) && item.referencesProposedUser(this)))
+		if (value.referencesProposedUser(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (chatMemberProposalsByProposedUser.stream().anyMatch(
+				item -> sameRow(item, value, ChatMemberProposal::getId) && item.referencesProposedUser(this)))
 			throw new IllegalStateException("Đối tượng hiện tại vẫn đang giữ quan hệ");
 		chatMemberProposalsByProposedUser.removeIf(item -> sameRow(item, value, ChatMemberProposal::getId));
 	}
@@ -1673,21 +2036,28 @@ public class User {
 
 	public void removeFromChatMemberProposalsByProposer(ChatMemberProposal value) {
 		Objects.requireNonNull(value);
-		if (value.referencesProposer(this)) value.changeProposer(null);
+		if (value.referencesProposer(this))
+			value.changeProposer(null);
 	}
 
-	/** Synchronizes the inverse side only; callers change the owning relationship. */
+	/**
+	 * Synchronizes the inverse side only; callers change the owning relationship.
+	 */
 	public void linkChatMemberProposalsByProposer(ChatMemberProposal value) {
 		Objects.requireNonNull(value);
-		if (!value.referencesProposer(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (chatMemberProposalsByProposer.stream().noneMatch(item -> sameRow(item, value, ChatMemberProposal::getId))) chatMemberProposalsByProposer.add(value);
+		if (!value.referencesProposer(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (chatMemberProposalsByProposer.stream().noneMatch(item -> sameRow(item, value, ChatMemberProposal::getId)))
+			chatMemberProposalsByProposer.add(value);
 	}
 
 	/** Removes inverse entries only after their owner has moved or detached. */
 	public void unlinkChatMemberProposalsByProposer(ChatMemberProposal value) {
 		Objects.requireNonNull(value);
-		if (value.referencesProposer(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (chatMemberProposalsByProposer.stream().anyMatch(item -> sameRow(item, value, ChatMemberProposal::getId) && item.referencesProposer(this)))
+		if (value.referencesProposer(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (chatMemberProposalsByProposer.stream()
+				.anyMatch(item -> sameRow(item, value, ChatMemberProposal::getId) && item.referencesProposer(this)))
 			throw new IllegalStateException("Đối tượng hiện tại vẫn đang giữ quan hệ");
 		chatMemberProposalsByProposer.removeIf(item -> sameRow(item, value, ChatMemberProposal::getId));
 	}
@@ -1702,30 +2072,67 @@ public class User {
 
 	public void removeFromChatJoinRequestsByRequester(ChatJoinRequest value) {
 		Objects.requireNonNull(value);
-		if (value.referencesRequester(this)) value.changeRequester(null);
+		if (value.referencesRequester(this))
+			value.changeRequester(null);
 	}
 
-	/** Synchronizes the inverse side only; callers change the owning relationship. */
+	/**
+	 * Synchronizes the inverse side only; callers change the owning relationship.
+	 */
 	public void linkChatJoinRequestsByRequester(ChatJoinRequest value) {
 		Objects.requireNonNull(value);
-		if (!value.referencesRequester(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (chatJoinRequestsByRequester.stream().noneMatch(item -> sameRow(item, value, ChatJoinRequest::getId))) chatJoinRequestsByRequester.add(value);
+		if (!value.referencesRequester(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (chatJoinRequestsByRequester.stream().noneMatch(item -> sameRow(item, value, ChatJoinRequest::getId)))
+			chatJoinRequestsByRequester.add(value);
 	}
 
 	/** Removes inverse entries only after their owner has moved or detached. */
 	public void unlinkChatJoinRequestsByRequester(ChatJoinRequest value) {
 		Objects.requireNonNull(value);
-		if (value.referencesRequester(this)) throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
-		if (chatJoinRequestsByRequester.stream().anyMatch(item -> sameRow(item, value, ChatJoinRequest::getId) && item.referencesRequester(this)))
+		if (value.referencesRequester(this))
+			throw new IllegalStateException("Phải cập nhật phía sở hữu trước");
+		if (chatJoinRequestsByRequester.stream()
+				.anyMatch(item -> sameRow(item, value, ChatJoinRequest::getId) && item.referencesRequester(this)))
 			throw new IllegalStateException("Đối tượng hiện tại vẫn đang giữ quan hệ");
 		chatJoinRequestsByRequester.removeIf(item -> sameRow(item, value, ChatJoinRequest::getId));
 	}
 
 	private static <T> boolean sameRow(@Nullable T first, @Nullable T second,
-		Function<T, @Nullable Long> identifier) {
-		if (first == second) return true;
-		if (first == null || second == null) return false;
+			Function<T, @Nullable Long> identifier) {
+		if (first == second)
+			return true;
+		if (first == null || second == null)
+			return false;
 		Long firstId = identifier.apply(first);
 		return firstId != null && firstId.equals(identifier.apply(second));
 	}
+ public void replacePasswordHash(String encoded) {
+  if(password==null) throw new IllegalStateException("Tài khoản chưa có mật khẩu");
+  password=java.util.Objects.requireNonNull(encoded);
+ }
+
+ public void reactivate(){
+  if(status!=AccountStatus.DEACTIVATED || deactivatedAt==null) throw new IllegalStateException("Tài khoản không thể kích hoạt lại");
+  status=AccountStatus.ACTIVE;deactivatedAt=null;deletionWarningQueuedFor=null;
+ }
+ public void forgetDeletedReactivationCodes(java.util.Collection<Long> ids){
+  if(jakarta.persistence.Persistence.getPersistenceUtil().isLoaded(this,"reactivationCodes")) reactivationCodes.removeIf(row->ids.contains(row.getId()));
+ }
+
+ public void renameProfile(String username,String displayName){this.username=java.util.Objects.requireNonNull(username);this.displayName=java.util.Objects.requireNonNull(displayName);}
+
+ public void deactivate(java.time.Instant now){if(status!=AccountStatus.ACTIVE && status!=AccountStatus.BANNED)throw new IllegalStateException("Tài khoản không thể vô hiệu hóa");status=AccountStatus.DEACTIVATED;deactivatedAt=java.util.Objects.requireNonNull(now);deletionWarningQueuedFor=null;}
+
+ @Column(name="deletion_warning_queued_for",columnDefinition="timestamptz") private @Nullable Instant deletionWarningQueuedFor;
+ public void markDeletionWarningQueuedFor(java.time.Instant cycle){if(status!=AccountStatus.DEACTIVATED || !java.util.Objects.equals(deactivatedAt,cycle))throw new IllegalStateException("Chu kỳ vô hiệu hóa đã thay đổi");deletionWarningQueuedFor=cycle;}
+
+ public void erasePersonalData(){
+  if(status!=AccountStatus.DEACTIVATED)throw new IllegalStateException("Tài khoản không đủ điều kiện xóa");
+  email=null;password=null;googleLink=null;displayName=null;profile=null;deletionWarningQueuedFor=null;status=AccountStatus.DELETED;
+  if(jakarta.persistence.Persistence.getPersistenceUtil().isLoaded(this,"magicLinks"))magicLinks.clear();
+  if(jakarta.persistence.Persistence.getPersistenceUtil().isLoaded(this,"reactivationCodes"))reactivationCodes.clear();
+  if(jakarta.persistence.Persistence.getPersistenceUtil().isLoaded(this,"policyConsents"))policyConsents.clear();
+ }
+
 }

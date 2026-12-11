@@ -8,7 +8,6 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.server.ServerHttpResponse;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
@@ -23,10 +22,14 @@ import vn.ishare.common.security.JsonAccessDeniedHandler;
 import vn.ishare.common.security.JsonAuthenticationEntryPoint;
 import vn.ishare.common.exception.CommonErrorCode;
 import vn.ishare.common.config.properties.CorsProperties;
+import vn.ishare.common.security.AccountGate;
+import vn.ishare.common.security.RequestGateFilter;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
+import org.springframework.security.oauth2.server.resource.web.DefaultBearerTokenResolver;
 
 /**
- * Bootstrap boundary only: no JWT decoder, login mechanism or account/session
- * bypass.
+ * Stateless Bearer API with DB-backed authority. OAuth navigation is added separately by T09.
  */
 @Configuration(proxyBeanMethods = false)
 public class SecurityConfig {
@@ -52,7 +55,7 @@ public class SecurityConfig {
 		CorsConfiguration configuration = new CorsConfiguration();
 		configuration.setAllowedOrigins(origins);
 		configuration.setAllowedMethods(List.of("GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-		configuration.setAllowedHeaders(List.of("Authorization", "Content-Type"));
+		configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-OAuth-Proof"));
 		configuration.setExposedHeaders(List.of("Retry-After"));
 		configuration.setAllowCredentials(false);
 		UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
@@ -62,7 +65,8 @@ public class SecurityConfig {
 
 	@Bean
 	SecurityFilterChain apiSecurity(HttpSecurity http, CorsConfigurationSource corsConfigurationSource,
-			ApiResponseWriter writer, JsonAuthenticationEntryPoint entryPoint, JsonAccessDeniedHandler denied)
+			ApiResponseWriter writer, JsonAuthenticationEntryPoint entryPoint, JsonAccessDeniedHandler denied,
+            JwtDecoder decoder, AccountGate gate)
 			throws Exception {
 		// Keep this filter inside Security only, avoiding duplicate servlet filter
 		// registration.
@@ -73,6 +77,7 @@ public class SecurityConfig {
 				writer.write(response, CommonErrorCode.ACCESS_DENIED, null);
 			}
 		});
+        var bearer=new DefaultBearerTokenResolver();
 		return http
 				.cors(AbstractHttpConfigurer::disable)
 				.addFilterBefore(corsFilter, CorsFilter.class)
@@ -81,12 +86,28 @@ public class SecurityConfig {
 				.logout(AbstractHttpConfigurer::disable)
 				.requestCache(AbstractHttpConfigurer::disable)
 				.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-				// CsrfConfigurer reuses the accessDeniedHandler from exceptionHandling below.
-				.csrf(Customizer.withDefaults())
+                // API accepts no ambient auth cookies. Non-API paths retain CSRF protection.
+				.csrf(csrf -> csrf.ignoringRequestMatchers(ApiPaths.V1+"/**"))
+                .oauth2ResourceServer(oauth -> oauth.jwt(jwt -> jwt.decoder(decoder))
+                    .authenticationEntryPoint(entryPoint).accessDeniedHandler(denied)
+                    .bearerTokenResolver(request -> {
+                        String path=request.getRequestURI().substring(request.getContextPath().length());
+                        if (request.getMethod().equals("POST") && (path.equals(ApiPaths.V1+"/auth/refresh")
+                                    || path.equals(ApiPaths.V1+"/auth/register/google") || path.equals(ApiPaths.V1+"/auth/logout") || path.equals(ApiPaths.V1+"/auth/login") || path.equals(ApiPaths.V1+"/auth/register") || path.equals(ApiPaths.V1+"/auth/verify-email") || path.equals(ApiPaths.V1+"/auth/password/forgot") || path.equals(ApiPaths.V1+"/auth/password/reset") || path.equals(ApiPaths.V1+"/auth/reactivate/request") || path.equals(ApiPaths.V1+"/auth/reactivate"))
+                                || request.getMethod().equals("GET") && (path.equals(ApiPaths.V1+"/config/public")
+                                    || path.equals(ApiPaths.V1+"/policy/current") || path.equals("/oauth2/authorization/google") || path.equals("/login/oauth2/code/google"))) return null;
+                        return bearer.resolve(request);
+                    }))
+                .addFilterAfter(new RequestGateFilter(gate,writer),BearerTokenAuthenticationFilter.class)
 				.exceptionHandling(
 						errors -> errors.authenticationEntryPoint(entryPoint).accessDeniedHandler(denied))
 				.authorizeHttpRequests(requests -> requests
-						.requestMatchers(HttpMethod.GET, ApiPaths.V1 + "/config/public").permitAll()
+						.requestMatchers(HttpMethod.GET, ApiPaths.V1 + "/config/public",ApiPaths.V1+"/users/by-username/*").permitAll()
+                        .requestMatchers(HttpMethod.GET,ApiPaths.V1+"/policy/current","/oauth2/authorization/google","/login/oauth2/code/google").permitAll()
+                        .requestMatchers(HttpMethod.POST,ApiPaths.V1+"/auth/refresh",ApiPaths.V1+"/auth/login",ApiPaths.V1+"/auth/logout").permitAll()
+                        .requestMatchers(HttpMethod.POST,ApiPaths.V1+"/auth/reactivate/request",ApiPaths.V1+"/auth/reactivate").permitAll()
+                        .requestMatchers(HttpMethod.POST,ApiPaths.V1+"/auth/password/forgot",ApiPaths.V1+"/auth/password/reset").permitAll()
+                        .requestMatchers(HttpMethod.POST,ApiPaths.V1+"/auth/register",ApiPaths.V1+"/auth/verify-email",ApiPaths.V1+"/auth/register/google").permitAll()
 						.requestMatchers(ApiPaths.ADMIN + "/**").hasRole("ADMIN")
 						.requestMatchers(ApiPaths.MOD + "/**").hasAnyRole("MODERATOR", "ADMIN")
 						.anyRequest().authenticated())

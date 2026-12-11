@@ -116,7 +116,8 @@ app:
   security:
     jwt:
       issuer: ${JWT_ISSUER:iShare}
-      # Base64-encoded random key material; no signing/decoder bean exists yet.
+      audience: ${JWT_AUDIENCE:ishare-api}
+      # Base64-encoded key material, at least 32 random bytes.
       secret: ${JWT_SECRET:}
       access-token-ttl: 1h
       refresh-token-ttl: 30d
