@@ -16,6 +16,7 @@ import {
 import { getPostDetail } from '../api'
 import { PollManagementPanel } from '../components/PollManagementPanel'
 import { PollPanel } from '../components/PollPanel'
+import { PostActionsMenu } from '../components/PostActionsMenu'
 import { parseRichText } from '../richText'
 import type { GradeLevel, PostDetailView } from '../types'
 
@@ -115,6 +116,16 @@ function PostDetailContent({ postId, epoch }: { postId: number; epoch: string })
 
   return (
     <PageLayout variant="three">
+      <div className="is-row">
+        <PostActionsMenu
+          postId={post.id}
+          lockLevel={post.lockLevel}
+          isAuthor={post.isAuthor}
+          onLockChange={(view) =>
+            setPost((prev) => (prev ? { ...prev, lockLevel: view.lockLevel } : prev))
+          }
+        />
+      </div>
       <PostBody
         title={post.title ?? t('post.detail.untitled')}
         author={authorProp}

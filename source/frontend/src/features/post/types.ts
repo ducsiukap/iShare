@@ -2,6 +2,14 @@ export type GradeLevel = 'GRADE_10' | 'GRADE_11' | 'GRADE_12'
 export type PublishState = 'DRAFT' | 'PENDING' | 'PUBLISHED' | 'REJECTED' | 'HIDDEN' | 'DELETED'
 export type ModState = 'NORMAL' | 'FLAGGED' | 'REMOVED'
 export type LockLevel = 'NONE' | 'COMMENT_LOCKED' | 'FULLY_LOCKED'
+export type LockedBy = 'AUTHOR' | 'MOD'
+
+export interface PostLockView {
+  id: number
+  lockLevel: LockLevel
+  lockedBy: LockedBy | null
+  allowedActions: LockLevel[]
+}
 
 export interface UploadView {
   tempId: number

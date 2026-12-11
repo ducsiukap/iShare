@@ -1,9 +1,11 @@
 import { apiFetch, apiUpload } from '@/shared/api'
 import type {
   CreateDraftRequest,
+  LockLevel,
   PollView,
   PostDetailView,
   PostDraftView,
+  PostLockView,
   RevisionPage,
   UpdatePostRequest,
   UploadView,
@@ -47,6 +49,13 @@ export const appendPollOption = (postId: number, label: string) =>
   apiFetch<PollView>(`/posts/${postId}/poll/options`, {
     method: 'POST',
     body: { label },
+    signal: AbortSignal.timeout(10_000),
+  })
+
+export const setPostLock = (postId: number, level: LockLevel) =>
+  apiFetch<PostLockView>(`/posts/${postId}/lock`, {
+    method: 'PUT',
+    body: { level },
     signal: AbortSignal.timeout(10_000),
   })
 

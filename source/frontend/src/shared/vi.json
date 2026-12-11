@@ -646,6 +646,16 @@
       "newOptionLabel": "Thêm lựa chọn mới",
       "addOption": "Thêm lựa chọn",
       "error": "Không thể cập nhật bình chọn"
+    },
+    "lock": {
+      "menuLabel": "Thao tác bài viết",
+      "triggerLabel": "Mở thao tác bài viết",
+      "editLink": "Chỉnh sửa bài viết",
+      "levelLabel": "Trạng thái khóa",
+      "none": "Không khóa",
+      "commentLocked": "Khóa bình luận",
+      "fullyLocked": "Khóa toàn bộ",
+      "error": "Không thể cập nhật trạng thái khóa"
     }
   }
 }

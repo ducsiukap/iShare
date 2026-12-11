@@ -19,7 +19,7 @@ vi.mock('../api', () => ({
   getPostDetail: f.getDetail,
 }))
 
-vi.mock('@/shared/auth', () => ({ useSession: () => f.session }))
+vi.mock('@/shared/auth', () => ({ useSession: () => f.session, hasRole: () => false }))
 vi.mock('@/shared/authCoordinator', () => ({
   authCoordinator: {
     getSession: () => f.session,
