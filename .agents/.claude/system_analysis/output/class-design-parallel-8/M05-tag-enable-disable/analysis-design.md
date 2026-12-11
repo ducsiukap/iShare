@@ -15,6 +15,8 @@
 
 Tài liệu liên quan: [đặc tả triển khai](detail.md) · [báo cáo](report.md). Mọi đầu ra là bản nháp vì SC đang soạn và ARCH chờ duyệt.
 
+> **Tên lớp và hàm thống nhất với báo cáo đồ án** (`SAD_TagManagement_*`, `SDD_TagManagement_*`) và output Gemini `class-design/M05-tag-enable-disable`: `ModTagsPage`, `TagStateDialog`, `TopicApi`, `ModTagItem`, `TagView`, `TopicWorkflowController`, `TopicWorkflowService`, `TagService.listForMod` / `findPostIdsByTagIds` / `disable` / `enable`, `PostTagRepository.findTagPostPairsByTagIdIn`, `PostQueryService.findNonDraftPostIds`, `Tag.changeStatus`.
+
 ## 1. Kết quả phân tích
 
 ### 1.1 Thứ tự màn hình và lớp biên logic
@@ -22,8 +24,8 @@ Tài liệu liên quan: [đặc tả triển khai](detail.md) · [báo cáo](rep
 | Bước SC | Màn hình hoặc hộp thoại | Lớp biên logic | Ghi chú |
 |---|---|---|---|
 | Trước M1 (tiền điều kiện: Mod có phiên) | Trang Quản lý Tag `/mod/tags` | `TagManagementScreen` | Danh sách Tag có tìm kiếm |
-| SC-M05-007 M1, E2.1, E6.1 | Hộp thoại "Vô hiệu hóa Tag" | `TagStatusDialog` | Nhập lý do không bắt buộc, xác nhận |
-| SC-M05-008 M1, E3.1, E7.1 | Hộp thoại "Kích hoạt lại Tag" | `TagStatusDialog` (dùng lại) | Cùng cấu trúc, đổi tiêu đề và nút. Bàn giao UI chỉ có artboard cho vô hiệu hóa; dùng lại cho kích hoạt lại là **đề xuất thiết kế** |
+| SC-M05-007 M1, E2.1, E6.1 | Hộp thoại "Vô hiệu hóa Tag" | `TagStateDialog` | Nhập lý do không bắt buộc, xác nhận |
+| SC-M05-008 M1, E3.1, E7.1 | Hộp thoại "Kích hoạt lại Tag" | `TagStateDialog` (dùng lại) | Cùng cấu trúc, đổi tiêu đề và nút. Bàn giao UI chỉ có artboard cho vô hiệu hóa; dùng lại cho kích hoạt lại là **đề xuất thiết kế** |
 | M2, E1.1, E2.2, E3.2, E6.2, E7.2 | Trở lại `TagManagementScreen` | `TagManagementScreen` | Dòng Tag đổi trạng thái và nút |
 | SC-M05-007 E3–E5, SC-M05-008 E4–E6 | Không vào được trang, hoặc lệnh bị từ chối | Trang lỗi chung | Guest bị đưa tới đăng nhập; User hoặc vai trò cũ nhận trang không có quyền |
 
@@ -35,21 +37,22 @@ Tài liệu liên quan: [đặc tả triển khai](detail.md) · [báo cáo](rep
 | FR-M05-09.01, 10.01 | TagManagementScreen | bảng: tên `#name`, Số bài, Trạng thái | `out` | Kết quả A01 + A02 |
 | FR-M05-09.06, BR-M05-25 | TagManagementScreen | câu "Tên Tag không sửa được; chỉ vô hiệu hóa hoặc kích hoạt lại." | `out` | Tĩnh; không có thao tác sửa, gộp, xóa |
 | BR-M05-26; DD-UI-48 | TagManagementScreen | chú thích dưới bảng | `out` | Tĩnh |
-| SC-M05-007 M1 / SC-M05-008 M1 | TagManagementScreen | nút "Vô hiệu hóa" hoặc "Kích hoạt lại" trên dòng | `sub` | Mở TagStatusDialog với Tag và chiều thao tác |
+| SC-M05-007 M1 / SC-M05-008 M1 | TagManagementScreen | nút "Vô hiệu hóa" hoặc "Kích hoạt lại" trên dòng | `sub` | Mở TagStateDialog với Tag và chiều thao tác |
 | Tìm không khớp | TagManagementScreen | thông báo `Không có Tag nào khớp “#q”` | `out` | Khi A01 trả rỗng |
-| M1 | TagStatusDialog | tên Tag, số bài, câu hệ quả | `out` | Từ dòng đã chọn |
-| M1, E2.1, E3.1; FR-M05-09.07, 10.06 | TagStatusDialog | ô "Lý do" | `in` | Không bắt buộc; ghi vào nhật ký |
-| M1→M2 | TagStatusDialog | nút "Vô hiệu hóa" / "Kích hoạt lại" | `sub` | Gọi A03 hoặc A04 |
-| — | TagStatusDialog | nút "Hủy" | `sub` | Đóng, không gửi |
-| Lỗi tải hoặc mạng | TagStatusDialog | khối "Chưa vô hiệu hóa được Tag" | `out` | Khi A03/A04 thất bại không do quyền |
+| M1 | TagStateDialog | tên Tag, số bài, câu hệ quả | `out` | Từ dòng đã chọn |
+| M1, E2.1, E3.1; FR-M05-09.07, 10.06 | TagStateDialog | ô "Lý do" | `in` | Không bắt buộc; ghi vào nhật ký |
+| M1→M2 | TagStateDialog | nút "Vô hiệu hóa" / "Kích hoạt lại" | `sub` | Gọi A03 hoặc A04 |
+| — | TagStateDialog | nút "Hủy" | `sub` | Đóng, không gửi |
+| Lỗi tải hoặc mạng | TagStateDialog | khối "Chưa vô hiệu hóa được Tag" | `out` | Khi A03/A04 thất bại không do quyền |
 
 ### 1.3 Thao tác suy ra và chủ sở hữu
 
 | Mã và tên | Kích hoạt | Đầu vào | Kết quả | Chủ sở hữu logic |
 |---|---|---|---|---|
 | A01 `listTagsForModeration` | Mở trang, đổi chuỗi tìm hoặc trang | chuỗi tìm, số trang | Trang Tag (cả hai trạng thái) | Tag (trả về Tag) |
-| A02 `countLinkedPosts` | Cùng A01, sau lệnh | danh sách id Tag | Số bài đang liên kết mỗi Tag | PostTag (bảng liên kết bao phủ đầu vào) |
-| A03 `disableTag` | Xác nhận vô hiệu hóa | người làm, vai trò, id Tag, lý do | Tag DISABLED hoặc giữ nguyên nếu đã DISABLED | Use case `ManageTagStatus` điều phối; bất biến chuyển trạng thái ở Tag |
+| A02 `findPostIdsByTagIds` | Cùng A01 | danh sách id Tag | Tập id bài liên kết mỗi Tag | PostTag (bảng liên kết bao phủ đầu vào) |
+| A08 `findNonDraftPostIds` | Sau A02 | tập id bài | Các id bài không phải bản nháp (DD-UI-48) | Post (trạng thái đăng thuộc bài) |
+| A03 `disableTag` | Xác nhận vô hiệu hóa | người làm (kèm vai trò), id Tag, lý do | Tag DISABLED hoặc giữ nguyên nếu đã DISABLED | Use case `ManageTagStatus` điều phối; bất biến chuyển trạng thái ở Tag |
 | A04 `enableTag` | Xác nhận kích hoạt lại | như A03 | Tag ACTIVE hoặc giữ nguyên | Như A03 |
 | A05 `recordModerationLog` | Trong A03/A04 khi trạng thái đổi | người làm, loại, Tag, lý do | Một dòng nhật ký kiểm duyệt | ModerationLog |
 | A06 `recordAdminLog` | Trong A03/A04 khi người làm là Admin | như A05 | Một dòng nhật ký Admin | AdminLog |
@@ -65,7 +68,7 @@ classDiagram
         +tagRows
         +openStatusDialog(tag, action)
     }
-    class TagStatusDialog {
+    class TagStateDialog {
         <<boundary>>
         +reason
         +confirm()
@@ -81,12 +84,16 @@ classDiagram
         <<entity>>
         +name
         +status
-        +disable()
-        +enable()
+        +changeStatus(target)
     }
     class PostTag {
         <<entity>>
-        +countLinkedPosts(tagIds)
+        +findPostIdsByTagIds(tagIds)
+    }
+    class Post {
+        <<entity>>
+        +publishState
+        +findNonDraftPostIds(postIds)
     }
     class ModerationLog {
         <<entity>>
@@ -98,11 +105,12 @@ classDiagram
         +actionType
         +reason
     }
-    TagManagementScreen --> TagStatusDialog : mở
+    TagManagementScreen --> TagStateDialog : mở
     TagManagementScreen --> ManageTagStatus : A01
-    TagStatusDialog --> ManageTagStatus : A03, A04
+    TagStateDialog --> ManageTagStatus : A03, A04
     ManageTagStatus --> Tag : đọc, đổi trạng thái
     ManageTagStatus --> PostTag : A02
+    ManageTagStatus --> Post : A08
     ManageTagStatus --> ModerationLog : A05
     ManageTagStatus --> AdminLog : A06
     Tag "1" -- "0..*" PostTag
@@ -143,26 +151,27 @@ classDiagram
 
 | Lớp biên → trang/thành phần | Thành phần hiển thị, kiểu | Ràng buộc dữ liệu và điều kiện | Sự kiện, callback, đích |
 |---|---|---|---|
-| TagManagementScreen → `ModTagsPage` (`features/topic/pages/ModTagsPage.tsx`) | `SearchField` `value: string`, placeholder "Tìm Tag" | `query` | `onSubmit(q)` → đặt `?q=`, `page=0` |
-| | `DataTable<ModTagRow>` `columns`, `rows`, `footer`, `emptyState`, `loading` | `data.items`; `loading = isPending` | — |
-| | `StatusLabel` `tone: 'success' \| 'neutral'` | `row.status` ACTIVE → success "Hoạt động"; DISABLED → neutral "Vô hiệu hóa" | — |
-| | `Button` `variant='secondary'`, nhãn theo `row.status` | luôn hiện trên dòng | `onClick` → `setPendingAction({tag: row, action})` |
+| TagManagementScreen → `ModTagsPage` (`features/topic/pages/ModTagsPage.tsx`) | `SearchField` `value: string`, placeholder "Tìm Tag" | `query` | `onChange(value)` → `handleSearchChange(value)`: debounce 300 ms, đặt `?q=`, `page = 0` |
+| | `DataTable<ModTagItem>` `columns`, `rows`, `footer`, `emptyState`, `loading` | `rows = tags`; `loading = isPending` | — |
+| | `StatusLabel` `tone: 'success' \| 'neutral'` | `tag.status` ACTIVE → success "Hoạt động"; DISABLED → neutral "Vô hiệu hóa" | — |
+| | `Button` `variant='secondary'`, nhãn theo `tag.status` | luôn hiện trên dòng | `onClick` → `handleOpenDialog(tag, action)` |
 | | `Pagination` `page`, `totalPages` | `totalPages > 1` | `onChange(p)` → `?page=` |
-| | `EmptyState` `title`, `description` | `items.length === 0` | — |
-| TagStatusDialog → `TagStatusDialog` (`features/topic/components/TagStatusDialog.tsx`) | `Dialog` `open`, `title`, `onClose`, `footer` | `open = pendingAction !== null`; tiêu đề theo `action` | `onClose` → `onCancel()` |
+| | `EmptyState` `title`, `description` | `tags.length === 0` | — |
+| TagStateDialog → `TagStateDialog` (`features/topic/components/TagStateDialog.tsx`) | `Dialog` `open`, `title`, `onClose`, `footer` | `open = dialogTarget !== null`; tiêu đề theo `action` | `onClose` → `handleCancel()` |
 | | Đoạn mô tả: `#{tag.name} ({tag.postCount} bài)` + câu hệ quả | props `tag`, `action` | — |
 | | `TextArea` `label="Lý do"`, `optional`, `hint` | `reason` | `onChange` → `setReason` |
 | | `InlineAlert` `tone='danger'` | `error != null` và không phải lỗi quyền | — |
-| | `Button` "Hủy", `Button` chính `aria-busy` | `busy = mutation.isPending` | chính → `onConfirm(reason)`; Hủy → `onCancel()` |
+| | `Button` "Hủy", `Button` chính `aria-busy` | `pending` | chính → `handleSubmit()` → `onConfirm(tag.id, action, reason)`; Hủy → `handleCancel()` |
 
 | Chủ sở hữu | Thuộc tính ẩn, kiểu | Khởi tạo và nguồn | Cập nhật | Tiêu thụ |
 |---|---|---|---|---|
-| ModTagsPage | `query: string` | `?q=` hoặc `''` | `onSubmit` của SearchField | `useModTags({query, page})` |
-| ModTagsPage | `page: number` | `?page=` hoặc `0` | Pagination; về 0 khi đổi `query` | `useModTags` |
-| ModTagsPage | `pendingAction: { tag: ModTagRow; action: 'disable' \| 'enable' } \| null` | `null` | nút dòng; `null` khi thành công hoặc Hủy | props của TagStatusDialog |
-| ModTagsPage | `statusMutation: UseMutationResult<ModTagRow, ApiError, TagStatusVariables>` | `useTagStatusMutation()` | — | `busy`, `error` của dialog |
-| TagStatusDialog | `reason: string` | `''` mỗi lần mở | `onChange` | `{reason: reason.trim() \|\| null}` |
-| `features/topic/api.ts` | query key `["topic","modTags",{query,page}]` | — | `setQueryData` dòng vừa đổi; `invalidateQueries(["topic"])` | DataTable, danh sách Tag công khai |
+| ModTagsPage | `query: string` | `?q=` hoặc `''` | `handleSearchChange` | `TopicApi.getModTags(query, page, size)` |
+| ModTagsPage | `tags: ModTagItem[]` | kết quả `getModTags` | refetch; `onSuccess` thay `status` một dòng | `DataTable.rows` |
+| ModTagsPage | `page: number`, `size: number` | `?page=` hoặc `0`; `20` | Pagination; `page` về 0 khi đổi `query` | `getModTags` |
+| ModTagsPage | `dialogTarget: { tag: ModTagItem; action: 'disable' \| 'enable' } \| null` | `null` | `handleOpenDialog`; `null` khi thành công hoặc Hủy | props của TagStateDialog |
+| ModTagsPage | `pending: boolean` | `false` | `true` khi `handleConfirmStateChange` gửi lệnh; `false` khi xong | `TagStateDialog.pending` |
+| TagStateDialog | `reason: string` | `''` mỗi lần mở | `onChange` | `onConfirm(tag.id, action, reason)`; `TopicApi` gửi `{reason: reason.trim() \|\| null}` |
+| `features/topic/api.ts` (`TopicApi`) | query key `["topic","mod-tags",{query,page,size}]` | — | `setQueryData` thay `status` dòng vừa đổi, giữ `postCount`; `invalidateQueries(["topic"])` | DataTable, danh sách Tag công khai |
 
 ### 2.3 Lớp server, phương thức và truy cập dữ liệu
 
@@ -170,38 +179,39 @@ classDiagram
 |---|---|---|
 | `common.controller` | `SecurityConfig`, `RequestGateFilter` | `/mod/**` cần MODERATOR theo **vai trò hiện tại từ DB** (A07) |
 | `common.service` | `AccountGate` (cài ở `user.service.impl.AccountGateImpl`) | Phiên còn hiệu lực, trạng thái, vai trò hiện tại |
-| `topic.controller` | `ModTagController`, `TagStatusRequest`, `ModTagResponse` | HTTP `/api/v1/mod/tags` |
-| `topic.service.interfaces` / `impl` | `TagService` / `TagServiceImpl` | Liệt kê, đổi trạng thái, ghi nhật ký trong một giao dịch |
-| `topic.service` | `TagNames` | Chuẩn hóa chuỗi tìm (bỏ "#", chữ thường) |
-| `topic.repository` | `TagRepository`, `PostTagRepository` | Truy vấn Tag có khóa; đếm bài liên kết |
+| `workflow.controller` | `TopicWorkflowController`, `ModTagItemResponse` | `GET /api/v1/mod/tags`: danh sách cần dữ liệu của `topic` và `post` |
+| `workflow.service.interfaces` / `impl` | `TopicWorkflowService` / `TopicWorkflowServiceImpl`, `ModTagItemView` | Ghép trang Tag với số bài ngoài bản nháp |
+| `topic.controller` | `ModTagController`, `TagStatusRequest`, `TagResponse` | `POST /api/v1/mod/tags/{tagId}/disable\|enable` |
+| `topic.service.interfaces` / `impl` | `TagService` / `TagServiceImpl`, `TagView` | Liệt kê Tag, trả cặp Tag–bài, đổi trạng thái và ghi nhật ký trong một giao dịch |
+| `topic.repository` | `TagRepository`, `PostTagRepository` | Truy vấn Tag có khóa; đọc cặp Tag–bài **chỉ trên bảng `post_tags`** |
 | `topic.entity` | `Tag`, `TagStatus`, `PostTag` | Bất biến chuyển trạng thái |
-| `topic` (gốc) | `TagView` | Record kết quả trả cho controller |
+| `post.service.interfaces` | `PostQueryService` | `findNonDraftPostIds`: lọc bản nháp trên bảng `posts` của chính `post` |
 | `common.service.interfaces` / `impl` | `AuditService` / `AuditServiceImpl`, `ModerationEntry`, `AdminEntry` | Ghi `moderation_logs`, `admin_logs` cùng giao dịch |
 | `common.repository`, `common.entity` | `ModerationLogRepository`, `AdminLogRepository`, `ModerationLog`, `AdminLog` | Lưu nhật ký |
-| `post.entity` (chỉ đọc, X1) | `Post`, `PublishState` | Lọc bản nháp khi đếm bài |
 
 | Thao tác | Lớp khai báo và phương thức | Đầu vào có kiểu | Trả về | Mục đích, lỗi, ghi |
 |---|---|---|---|---|
-| A01 + A02 | `TagService.listForModeration` | `String query` (null được), `int page`, `int size` | `PageResponse<TagView>` | Đọc. Không ghi |
-| A01 | `TagRepository.searchForModeration` | `String normalizedQuery`, `Pageable` | `Page<Tag>` | JPQL `where (:q is null or t.name like concat('%', :q, '%')) order by t.name` |
-| A02 | `PostTagRepository.countLinkedPosts` | `Collection<Long> tagIds` | `List<TagPostCount>` (projection `tagId`, `count`) | JPQL join `Post` với `publishState <> DRAFT`, `group by` |
-| A03 | `TagService.disable` | `long actorId`, `UserRole actorRole`, `long tagId`, `String reason` | `TagView` | 404 `NOT_FOUND` khi không có Tag. Ghi `tags.status`, log |
+| A01 + A02 + A08 | `TopicWorkflowController.listTags` → `TopicWorkflowService.listModTags` | `String query` (null được), `int page`, `int size` → `Pageable` | `PageResponse<ModTagItemResponse>` / `Page<ModTagItemView>` | Đọc. `400 VALIDATION_FAILED` khi `page < 0` hoặc `size` ngoài 1..100 |
+| A01 | `TagService.listForMod` → `TagRepository.searchForMod` | `String query`, `Pageable` | `Page<TagView>` / `Page<Tag>` | `@Transactional(readOnly = true)`; JPQL `where (:q is null or t.name like concat('%', :q, '%')) order by t.name` |
+| A02 | `TagService.findPostIdsByTagIds` → `PostTagRepository.findTagPostPairsByTagIdIn` | `Collection<Long> tagIds` | `Map<Long, Set<Long>>` / `List<TagPostPair>` | JPQL chỉ trên `PostTag` |
+| A08 | `PostQueryService.findNonDraftPostIds` | `Collection<Long> postIds` | `Set<Long>` | `publish_state <> DRAFT`; phương thức mới (AC-M05-05) |
+| A03 | `TagService.disable` | `CurrentUser actor`, `long tagId`, `String reason` | `TagView` | 404 `NOT_FOUND` khi không có Tag. Ghi `tags.status`, log |
 | A04 | `TagService.enable` | như A03 | `TagView` | như A03 |
-| A03/A04 | `TagRepository.findByIdForUpdate` | `long id` | `Optional<Tag>` | `@Lock(PESSIMISTIC_WRITE)` — `SELECT … FOR UPDATE` |
-| A03/A04 | `Tag.disable()` / `Tag.enable()` | — | `boolean changed` | Chỉ đổi khi trạng thái khác đích |
+| A03/A04 | `TagRepository.findByIdForUpdate` | `Long tagId` | `Optional<Tag>` | `@Lock(PESSIMISTIC_WRITE)` — `SELECT … FOR UPDATE` |
+| A03/A04 | `Tag.changeStatus` | `TagStatus target` | `boolean changed` | Chỉ đổi khi trạng thái khác đích |
 | A05 | `AuditService.moderation` | `ModerationEntry` | `void` | Insert `moderation_logs` |
-| A05 + A06 | `AuditService.both` | `ModerationEntry`, `AdminEntry` | `void` | Insert cả hai bảng khi người làm là ADMIN |
+| A05 + A06 | `AuditService.both` | `ModerationEntry`, `AdminEntry` | `void` | Insert cả hai bảng khi `actor.isAdmin()` |
 | A07 | `AccountGate.check` | `userId`, `sessionId`, `path` | `GateResult` | 401 `UNAUTHENTICATED` khi phiên hết hiệu lực; 403 `FORBIDDEN` khi vai trò hiện tại không đủ |
 
-Không cần `workflow`: lệnh chỉ ghi `topic` và `common` (gọi xuống), không có hiệu ứng sau commit. Chữ ký có `actorRole` là **đề xuất**, tinh chỉnh từ `disable(actorId, tagId, reason)` của ARCH §5.10 để service biết khi nào ghi cả nhật ký Admin mà không đọc lại vai trò (vai trò đã lấy từ cổng chặn).
+Danh sách đi qua `workflow` vì cần cả `topic` (Tag, cặp Tag–bài) và `post` (trạng thái bài); theo ARCH §5.2, `topic` không gọi ngược `post` và repository chỉ truy vấn bảng của module mình. Hai lệnh đổi trạng thái không cần `workflow`: chỉ ghi `topic` và `common` (gọi xuống), không có hiệu ứng sau commit. Chữ ký nhận `CurrentUser actor` là **đề xuất**, tinh chỉnh từ `disable(actorId, tagId, reason)` của ARCH §5.10 để service biết khi nào ghi cả nhật ký Admin mà không đọc lại vai trò.
 
 ### 2.4 Entity và sơ đồ lớp
 
 | Entity | Trường và phương thức dùng | Nguồn DB/CD |
 |---|---|---|
-| `Tag` | `id: Long`, `name: String` (không có setter, FR-M05-09.06), `status: TagStatus`, `createdAt: Instant`; `disable(): boolean`, `enable(): boolean`, `isActive(): boolean` | DB-M05 `tags` |
+| `Tag` | `id: Long`, `name: String` (không có setter, FR-M05-09.06), `status: TagStatus`, `createdAt: Instant`; `changeStatus(target: TagStatus): boolean`, `isActive(): boolean` | DB-M05 `tags` |
 | `TagStatus` | `ACTIVE`, `DISABLED` | DB-M05 |
-| `PostTag` | `id`, `tag: Tag` (`@ManyToOne`), `postId: Long` | DB-M05 `post_tags` |
+| `PostTag` | `id`, `tag: Tag` (`@ManyToOne`), `post: Post` (`@ManyToOne`, association xuyên module chỉ để map FK — ARCH §5.4) | DB-M05 `post_tags` |
 | `ModerationLog` | `actionType = DISABLE_TAG \| ENABLE_TAG`, `reason: String` (null được — **phụ thuộc D1**), `tagId`, `actorId`, `isByAi = false`, `createdAt` | DB-M08 `moderation_logs` |
 | `AdminLog` | `actionType = DISABLE_TAG \| ENABLE_TAG`, `reason`, `actorId`, `tagId` (**phụ thuộc D2**), `isBySystem = false`, `createdAt` | DB-M10 `admin_logs` |
 

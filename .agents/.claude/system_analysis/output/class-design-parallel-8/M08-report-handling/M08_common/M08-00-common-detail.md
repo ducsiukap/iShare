@@ -59,7 +59,7 @@ M08-report-handling/
 | QueueView.inTargetType / inSubPage | in/sub | ModReportsPage giữ filter và page. Đổi bộ lọc đưa page về đầu. | onFilterChange/onPageChange → getReportCases → PageResponse. |
 | QueueView.outSubCaseList | out/sub | DataTable nhận CaseRow[] từ response. Dấu giữ dùng heldByOther, dấu yêu cầu ban dùng banRequested. | openCase(row.id) điều hướng. |
 | CaseView.outReports | out/sub | CaseReportsTable nhận reports[].evidences[]; click ảnh gán selectedEvidence, đóng xem lớn đặt về null. | openEvidence(evidence), không ghi BE. |
-| CaseView.subClaim / outHold | sub/out | CaseActionPanel lấy holder và expiresAt từ CaseView. Page giữ trạng thái loading và lỗi của lệnh. | claim() → refreshCase(). Nếu đang giữ bởi người khác chỉ hiển thị người giữ. |
+| CaseView.subClaim / outHold | sub/out | CaseActionPanel lấy holder và expiresAt từ CaseView. Page giữ trạng thái loading và lỗi của lệnh. | handleClaim() → refreshCase(). Nếu đang giữ bởi người khác chỉ hiển thị người giữ. |
 | DecisionDialog.inChoice / inSubject / inReason | in | CaseDecisionDialog nhận mode, choices, subjects từ page, tạo DecisionDraft khi mở, hủy thì reset. | onConfirm(draft) → submitDecision. Reason thiếu hiển thị lỗi tại ô. |
 | CaseView.subConclude / outResult | sub/out | Khi có quyền giữ mới bật nút; vụ đã kết luận lấy conclusion, reason, concludedBy, concludedAt từ CaseView. | concludeCase(caseId, conclusion, reason) → cập nhật hàng chờ và hồ sơ. |
 
@@ -93,7 +93,7 @@ Dùng Gradle, Spring Boot 4.2.0 và package `vn.ishare` theo ARCH v0.5. Giữ b�
 | cùng package | `CaseResolutionService` / `CaseResolutionServiceImpl` | Khóa vụ, kiểm quyền giữ, áp biện pháp qua module sở hữu, đánh dấu yêu cầu ban, kết luận. `@Transactional` (tham gia giao dịch của workflow). |
 | `vn.ishare.administration.service.interfaces.sanction` / `.impl.sanction` | `SanctionService` / `SanctionServiceImpl` | Cảnh cáo, ban theo luật mức và leo thang. |
 | `vn.ishare.administration.service.report` | `ReportTargetResolver` *(đề xuất)*, `CaseAccessPolicy` *(đề xuất)*, `FalseReportMetric` | Xác định người bị báo cáo theo loại đích; luật thấy/nhận (UC-006); chỉ số tập trung. |
-| `vn.ishare.administration.service.sanction` | `SanctionPolicy` | `levelFor(int)`, `probationFor(WarningLevel)`, `nextBanTerm(int)` (ARCH §5.15.2). |
+| `vn.ishare.administration.service.sanction` | `SanctionPolicy` | Hằng số viết cứng (DEC-090): `HEAVY_THRESHOLD = 5`, thử thách 7/10/15 ngày, ban 30/90 ngày. `levelFor(int)`, `probationFor(WarningLevel)`, `nextBanTerm(int)` (ARCH §5.15.2); `decay(int count, Instant probationEndsAt, Instant now)` và `isAtCeiling(int count)` (đề xuất, DEC-187, DEC-188). |
 | `vn.ishare.administration.repository.report`, `.sanction` | `ReportCaseRepository`, `ReportRepository`, `WarningRepository`, `BanRepository` | Interface Spring Data JPA, không có lớp impl. |
 | `vn.ishare.administration.entity.report`, `.sanction` | `ReportCase`, `Report`, `ReportEvidence`, `Warning`, `Ban` | Entity JPA theo DB-M08. FK xuyên module là `Long`. |
 | `vn.ishare.common` | `CurrentUser`, `BusinessException`, `PageResponse`, `ClaimRules`, `AuditService`, `ModerationEntry`, `AdminEntry` | Nền dùng chung (ARCH §5.7). |
@@ -123,13 +123,14 @@ Hàng chờ dùng phân trang số trang vì đây là bảng quản trị dùng
 
 | DTO | Trường |
 |---|---|
-| `CaseRow` | `id, targetType, targetLabel, priority, reportCount, openedAt, banRequested, heldByOther, holdState (NONE, ME, OTHER), holderName?` |
+| `CaseRow` | `id, targetType, targetLabel, priority, reportCount, openedAt, banRequested, hasMeasures, heldByOther, holdState (NONE, ME, OTHER), holderName?` (`hasMeasures = true` khi vụ đã có ít nhất một biện pháp: cảnh cáo, ban, ẩn nội dung, ẩn hoặc khóa nhóm; chốt 2026-12-11) |
 | `CaseView` | `id, targetType, status, priority, openedAt, banRequested, hold {holderId?, holderName?, heldByMe, expiresAt?}, target: CaseTargetView, subject: SubjectView, reports: ReportView[], history: ResolvedCaseRow[], allowedActions: AllowedActions, conclusion?` |
 | `CaseTargetView` | Hợp nhất theo `kind`: `POST {postId, title, body, modState, publishState, isAnonymous, authorId, archived}`; `COMMENT {commentId, postId, content, modState, pendingReview, scanScore?}`; `USER {userId, username, displayName, status, role}`; `GROUP {groupId, name, privacy, modState, ownerId}` |
 | `SubjectView` | `userId, username, displayName, role, warningLevel, warningCount, probationEndsAt?, hasActiveBan` |
 | `ReportView` | `id, reporter {userId, displayName}?` (rỗng với mục AI), `isAiCreated, reason, description?, evidenceUrls[], scanScore?, concentrationIndex: number \| null, reportedAt` |
 | `ResolvedCaseRow` | `caseId, conclusion, conclusionReason, concludedAt, concludedByName` |
-| `AllowedActions` | `canClaim, canHideContent, canReviewFlag, warnSubjects: {userId, displayName, role: SUBJECT \| REPORTER}[], canBan, groupActions: (HIDE \| LOCK)[], canConclude` |
+| `CaseActionRow` | `action (HIDE_CONTENT, KEEP_CONTENT, WARN, BAN, HIDE_GROUP, LOCK_GROUP, BAN_REQUEST_MARKED), actorId, actorName, actorRole, targetUserId?, targetUserName?, reason?, createdAt` (chốt 2026-12-11) |
+| `AllowedActions` | `canClaim, canHideContent, canReviewFlag, warnSubjects: {userId, displayName, role: SUBJECT \| REPORTER}[], canBan, groupActions: (HIDE \| LOCK)[], canConclude, canConcludeActionTaken` (`false` khi vụ có yêu cầu ban mà chưa ban; chốt 2026-12-11) |
 | `ClaimResult` | `caseId, holderId, expiresAt` |
 | `MeasureResult` | `caseId, measure (HIDE_CONTENT, KEEP_CONTENT, CONFIRM_VIOLATION, HIDE_GROUP, LOCK_GROUP), targetState, banRequestMarked, expiresAt` |
 | `WarningResult` | `warningId, userId, level, warningCount, probationEndsAt, expiresAt` |
@@ -141,7 +142,7 @@ Ví dụ lỗi đã commit một phần trạng thái (SC-008 E10, SC-004 E23):
 ```json
 {
   "type": "about:blank",
-  "title": "Người vi phạm đang ở mức HEAVY",
+  "title": "Người vi phạm đang ở mức HEAVY, cần ban",
   "status": 409,
   "code": "BAN_REQUIRED",
   "instance": "/api/v1/mod/reports/81/warnings",
@@ -161,8 +162,9 @@ Ví dụ lỗi đã commit một phần trạng thái (SC-008 E10, SC-004 E23):
 | `CONFLICT` | 409 | FR-06.05 | Không |
 | `CONFLICT` | 409 | FR-07.07 | Không |
 | `FORBIDDEN` | 403 | Đích là Admin; Mod chế tài Mod; tự chế tài (FR-10.08/09, FR-14.09/10) | Không |
-| `BAN_REQUIRED` | 409 | Đích đang HEAVY (FR-10.10). Khi đích là người bị báo cáo, `isBanRequest` và mốc giữ **đã commit** (FR-14.11). Khi đích là người báo cáo thì không ghi. | Có hoặc không, theo đích |
+| `BAN_REQUIRED` | 409 | Đích đang ở mức HEAVY, tức từ 5 cảnh cáo (FR-10.10, BR-36). Khi đích là người bị báo cáo, `isBanRequest` và mốc giữ **đã commit** (FR-14.11). Khi đích là người báo cáo thì không ghi. | Có hoặc không, theo đích |
 | `CONFLICT` | 409 | FR-14.13, BR-52 | Không |
+| `BAN_REQUEST_PENDING` | 409 | Kết luận **Có xử lý** khi vụ có yêu cầu ban (`isBanRequest = true`) mà vụ chưa có ban và người bị báo cáo không có ban Đang hiệu lực (chốt 2026-12-11). Kết luận **Bác bỏ** vẫn được. Client giữ hộp thoại và gợi ý Ban trước. | Không |
 | `CONFLICT` | 409 | FR-18.09 | Không |
 | `CONFLICT` | 409 | Khóa lại nhóm đang khóa (lựa chọn triển khai) | Không |
 | `VALIDATION_FAILED` | 400 | Thiếu lý do hoặc giá trị lựa chọn (FR-05.09) | Không |
@@ -222,6 +224,7 @@ Ví dụ lỗi đã commit một phần trạng thái (SC-008 E10, SC-004 E23):
 | 1 `ModReportController.queue` | `queue(actor, new QueueFilter(targetType), page, size)` | Kiểm `size ≤ 50` | — |
 | 2 `ReportQueueServiceImpl.queue` (`@Transactional(readOnly = true)`) | `reportCaseRepository.findOpenQueueRows(filter.targetType())` | `status = OPEN` | `List<CaseQueueRow>` |
 | 3 | `reportTargetResolver.resolveAll(rows)` | Đọc người bị báo cáo theo lô | `Map<caseId, ReportSubject>` |
+| 3b | `measuredCaseIds = warningRepository.findCaseIdsHavingWarning(caseIds) ∪ banRepository.findCaseIdsHavingBan(caseIds) ∪ auditService.findCaseIdsHavingContentOrGroupMeasure(caseIds)` | Đọc theo lô: cảnh cáo và ban thuộc `administration`; ẩn nội dung, ẩn hoặc khóa nhóm lấy từ nhật ký vụ qua `AuditService` (không truy vấn bảng của module khác). Gán `hasMeasures` cho từng dòng. Không đổi thứ tự hàng chờ (BR-06, BR-07). (Chốt 2026-12-11.) | `Set<Long>` |
 | 4 | Lọc `caseAccessPolicy.canSee(actor, subject)`; tính `priority = maxWeight + 2 × reportCount` (BR-06); sắp `priority` giảm, `openedAt` tăng (BR-07); `holdState` theo `ClaimRules.isExpired(lastHolderActionAt, now)` | Vụ quá 30 phút được hiện là chưa ai giữ (AUT-001) | `PageResponse<CaseRow>` → `200` |
 
 Phương án đọc: tải theo lô các projection OPEN, kiểm quyền trên chủ đối tượng, rồi mới tính total và phân trang. Repository chỉ đọc. Việc thay đổi bản ghi thuộc service của module sở hữu (§5.6).
@@ -236,6 +239,7 @@ Phương án đọc: tải theo lô các projection OPEN, kiểm quyền trên c
 | 4 | Dựng `CaseTargetView` qua dịch vụ sở hữu đích (xem detail biến thể), gồm bản lưu của nội dung đã xóa hoặc tự ẩn trong ngữ cảnh vụ (BR-15) | Bài ẩn danh hoặc tác giả DEACTIVATED hiện danh tính thật (FR-04.06) | — |
 | 5 | `userQueryService.findSummaries(reporterIds)`; với mỗi reporter người dùng `falseReportMetric.concentration(reporterId, k.targetType, k.targetId(), now)` | Mẫu số 0 → `null` (GAP-SC-M08-001); mục AI hiện “Hệ thống (AI)” (FR-04.09) | `List<ReportView>` |
 | 6 | `reportCaseRepository.findResolvedByTarget(k.targetType, k.targetId())`; `userQueryService.getRestriction(s.subjectUserId)` | Lịch sử (FR-04.03), mức cảnh cáo (FR-04.05) | — |
+| 6b | `auditService.findByCase(caseId)`; `userQueryService.findSummaries(actorIds ∪ targetUserIds)` | Nhật ký các thao tác đã làm trong **chính vụ này** (ẩn, xét, cảnh cáo, ban, ẩn/khóa nhóm, đánh dấu yêu cầu ban) kèm **tên người làm**, người bị tác động, lý do, thời điểm; sắp theo thời gian. Mọi Mod/Admin xem được vụ đều thấy, để người nhận vụ sau biết việc đã làm. Ngoại lệ của BR-M08-41, FR-M08-17.04 (chốt 2026-12-11, AC-M08-ACTIONLOG). | `List<CaseActionRow>` |
 | 7 | Nếu `k.isHeldBy(actor.id, now)` thì `k.touch(now)` | `lastHolderActionAt = now` (FR-03.08). Người khác xem không đổi mốc. | Flush khi commit |
 | 8 | Tính `AllowedActions` theo loại đích, trạng thái giữ và trạng thái đích | — | `CaseView` → `200` |
 
@@ -268,9 +272,9 @@ Trong giao dịch, `CaseResolutionServiceImpl` gọi `reportCaseRepository.findB
 | 2 `ModerationWorkflowServiceImpl.warn` | `transactionTemplate.execute(...)` | Mở giao dịch | — |
 | 3 `CaseResolutionServiceImpl.warnInCase` | S4; `s = reportTargetResolver.resolve(k)`; `reporterIds = reportRepository.findUserReporterIds(caseId)` | `userId ∉ {s.subjectUserId} ∪ reporterIds` → `CONFLICT`. Nội dung liên quan: bài hoặc bình luận khi `userId = s.subjectUserId` và đích là nội dung, còn lại rỗng. | — |
 | 4 `SanctionServiceImpl.warn` | `userQueryService.findSummary(userId)` | Admin, tự cảnh cáo, hoặc Mod cảnh cáo Mod → `FORBIDDEN` | — |
-| 5 | `accountService.getWarningStatusForUpdate(userId)` *(đề xuất)* | `count ≥ 5` (HEAVY) → trả `WarnOutcome.heavy()`, không ghi | — |
-| 6 | `levelAfter = sanctionPolicy.levelFor(count + 1)`; `probationEndsAt = now + probationFor(levelAfter)`; `Warning.issuedByStaff(actor.id, userId, reason, k, kind, contentId, levelAfter, target.role, now)`; `warningRepository.save(w)` | `status = ACTIVE`, `isIssuedByAi = false` | Insert `warnings` |
-| 7 | `accountService.applyWarningStatus(userId, count + 1, probationEndsAt)` | Đặt lại thử thách cả khi mức không đổi (BR-29) | Update `user_warning_statuses` |
+| 5 | `view = accountService.getWarningStatusForUpdate(userId)` *(đề xuất)*; `snap = sanctionPolicy.decay(view.count, view.probationEndsAt, now)` | Áp các lần giảm bậc đã đến hạn trước khi tính (BR-30, DEC-188), vì `SanctionExpiryJob` có thể chưa chạy: HEAVY → MEDIUM 4 lần → LIGHT 2 lần → 0, mỗi bậc bắt đầu thử thách mới lúc giảm. `sanctionPolicy.isAtCeiling(snap.count)` (`snap.count ≥ 5`, tức đang HEAVY — FR-10.10, BR-36, SC-004 E23; chốt 2026-12-11) → trả `WarnOutcome.heavy()`, không ghi. Vì chặn từ 5 lần nên số lần thực tế tối đa là 5. | — |
+| 6 | `levelAfter = sanctionPolicy.levelFor(snap.count + 1)`; `probationEndsAt = now + probationFor(levelAfter)`; `Warning.issuedByStaff(actor.id, userId, reason, k, kind, contentId, levelAfter, target.role, now)`; `warningRepository.save(w)` | `status = ACTIVE`, `isIssuedByAi = false` | Insert `warnings` |
+| 7 | `accountService.applyWarningStatus(userId, snap.count + 1, probationEndsAt)` | Đặt lại thử thách cả khi mức không đổi (BR-29) | Update `user_warning_statuses` |
 | 8 | `auditService.moderation(entry)` hoặc `both(entry, adminEntry)` khi actor là Admin | `WARN`, actor, `targetUser`, case, lý do | Insert `moderation_logs` |
 | 9 `CaseResolutionServiceImpl` | Nhánh HEAVY: nếu `userId = s.subjectUserId` thì `k.markBanRequest()`, `k.touch(now)` → `escalatedToBanRequest`; nếu là người báo cáo → `rejectedHeavyReporter` không ghi. Nhánh thường: `k.touch(now)` → `issued` | FR-14.11 chỉ đánh dấu vụ của nội dung vi phạm | — |
 | 10 `ModerationWorkflowServiceImpl` | `issued`: `notificationService.notify(userId, WARNING_ISSUED, NotificationRefs.warning(warningId))` (app, có đường khiếu nại, FR-10.03) | — | Commit |
@@ -287,8 +291,8 @@ Trong giao dịch, `CaseResolutionServiceImpl` gọi `reportCaseRepository.findB
 | 5 | `previous = banRepository.countByBannedUserIdAndStatusIn(userId, [ACTIVE, EXPIRED, LIFTED])`; `ESCALATING` → `sanctionPolicy.nextBanTerm(previous)` (0 → 30 ngày, 1 → 90 ngày, ≥ 2 → vĩnh viễn); `PERMANENT` → vĩnh viễn (BR-34, BR-35) | Không tính `OVERTURNED` | — |
 | 6 | `Ban.issue(kind, durationDays, reason, k, userId, actor.id, target.role, now)`; `banRepository.save(b)` | `status = ACTIVE` | Insert `bans` |
 | 7 | `accountService.changeStatus(userId, BANNED, reason, ban.endsAt())` | M01 thu hồi mọi phiên (ARCH §5.8) | Update `users` |
-| 8 | Nếu vai trò là MODERATOR: `accountService.changeRole(userId, USER)` | FR-14.05 | Update `users` |
-| 9 | `auditService.moderation` hoặc `both` | `BAN` | Insert `moderation_logs` |
+| 8 | Nếu vai trò là MODERATOR: `accountService.changeRole(userId, USER)`; `auditService.admin(AdminEntry REVOKE_MOD_ON_BAN)` | FR-14.05, DEC-189; chỉ Admin ban được Mod nên luôn có nhật ký Admin (ARCH §5.15.2) | Update `users`, insert `admin_logs` |
+| 9 | `auditService.moderation` hoặc `both` | `BAN` | Insert `moderation_logs` (và `admin_logs` khi actor là Admin) |
 | 10 `CaseResolutionServiceImpl` | `k.touch(now)` | — | `BanOutcome` |
 | 11 `ModerationWorkflowServiceImpl` | `notificationService.notify(userId, BANNED, NotificationRefs.ban(banId))`; `emailQueueService.enqueue(userId, BANNED, appealLink)`; `ownerSuccessionService.handleOwnerUnavailable(userId)` | App và email có đường khiếu nại (FR-14.04). Nếu người bị ban là Owner nhóm nào, M11 chuyển Owner (ARCH §8.6). | Commit → `201 BanResult` |
 | 12 Sau commit | M01 đẩy SSE `session.revoked`, M07 đẩy SSE thông báo; `EmailQueueJob` gửi email | Best effort | — |
@@ -302,10 +306,11 @@ Một chỉ mục duy nhất một phần trên `bans(banned_user_id) where stat
 | 1 `ModerationWorkflowController.conclude` | `@Valid ConcludeRequest(conclusion, reason)` | `reason` trống → `400 VALIDATION_FAILED`, vụ vẫn Mở (E4) | — |
 | 2 `ModerationWorkflowServiceImpl.conclude` | `transactionTemplate.execute(...)` | — | — |
 | 3 `CaseResolutionServiceImpl.conclude` | S4; `s = resolve(k)`; `reporterIds = reportRepository.findUserReporterIds(caseId)` | Nếu Owner đổi, xem GAP-SC-M08-006. Chưa có hợp đồng xác định người nhận trong nhánh này. | — |
+| 3b | `bans = banRepository.findByReportCaseId(caseId)`; `hasActiveBan = banRepository.existsByBannedUserIdAndStatus(s.subjectUserId, ACTIVE)` | Nếu `conclusion = ACTION_TAKEN` và `k.isBanRequest` và `bans` rỗng và `!hasActiveBan` → `BusinessException(BAN_REQUEST_PENDING)`, rollback, vụ vẫn Mở. Đã có ban Đang hiệu lực từ vụ khác thì cho qua, vì không ban chồng được (BR-52). `DISMISSED` luôn được (chốt 2026-12-11). | — |
 | 4 | `summary = MeasureSummary.of(warningRepository.findByReportCaseId(caseId), banRepository.findByReportCaseId(caseId), auditService.findByCase(caseId), s.subjectUserId)` | Chỉ tính cảnh cáo, ban của người bị báo cáo; `appealable` khi có cảnh cáo, ban hoặc bài bị ẩn (FR-05.11) | — |
 | 5 | `k.resolve(actor.id, conclusion, reason, now)` | `status = RESOLVED`, `conclusion`, `conclusionReason`, `concludedById`, `concludedAt = now`; xóa `holderId`, `lastHolderActionAt`. Báo cáo đọc kết luận qua vụ (FR-05.02, DB-M08 §5.1). | Update `report_cases` |
 | 6 | `auditService.moderation` hoặc `both` | `CONCLUDE_CASE`, case, lý do | Insert `moderation_logs` |
-| 7 `ModerationWorkflowServiceImpl` | Với mỗi `reporterId`: `notificationService.notify(reporterId, REPORT_RESULT, NotificationRefs.reportResult(caseId, conclusion))` | Kết quả chung, không mức xử lý (BR-12). Mục AI không có người nhận. | Insert `notifications` |
+| 7 `ModerationWorkflowServiceImpl` | Không gửi gì cho người báo cáo | Người báo cáo chỉ nhận lời cảm ơn ngay khi gửi báo cáo thành công, không nhận kết quả xử lý vì kết quả có thể đổi (khiếu nại lật biện pháp). Thay FR-M08-05.04, BR-M08-12 (chốt 2026-12-11). | — |
 | 8 | `ACTION_TAKEN` và có `s.subjectUserId`: `notify(subjectUserId, REPORT_RESULT_SUBJECT, NotificationRefs.caseOutcome(caseId, reason, summary))` | Lý do kết luận, mức xử lý, đường khiếu nại khi `appealable`; không danh tính, lý do, mô tả, ảnh của người báo cáo (BR-13, BR-14). `DISMISSED`: không gửi (FR-05.10). | Insert `notifications` |
 | 9 | Commit | Mọi ghi bắt buộc cùng giao dịch, lỗi thì rollback toàn lệnh | `200 ConclusionResult` |
 
@@ -331,6 +336,8 @@ GAP-SC-M08-005 (đã xác nhận): kết luận Bác bỏ sau khi đã áp biệ
 | Giả định A2 | Người báo cáo ác ý chỉ bị cảnh cáo trong vụ, không bị ban qua vụ | FR-10.04 chỉ nêu cảnh cáo | S5, S6 |
 | Giả định A3 | Cảnh cáo người báo cáo đang HEAVY bị từ chối mà không đánh dấu yêu cầu ban | FR-14.11 chỉ đánh dấu vụ của nội dung vi phạm | S5 |
 | Giả định A4 | “Giữ bài Bị gắn cờ” và “bình luận không vi phạm” không ghi nhật ký | BR-39 không liệt kê | Biến thể bài, bình luận |
+| Giả định A6 | Giảm bậc khi hết thử thách: `SanctionExpiryJob.expireProbations()` (ARCH §5.15.2) ghi định kỳ; lúc đọc (`UserQueryService.getRestriction`) và lúc ra cảnh cáo (`SanctionPolicy.decay`) vẫn tính lại theo mốc thời gian nên không phụ thuộc độ trễ job. ARCH ghi chu kỳ job lệch nhau ("mỗi phút" ở §5.15.2, "1 giờ" ở bảng job) | DEC-188, BR-30 | S2, S5 |
+| Quyết định 2026-12-11 (thông báo) | (1) Người báo cáo chỉ nhận lời cảm ơn khi gửi báo cáo, không nhận kết quả xử lý. (2) Ẩn bài (kể cả xét bài Bị gắn cờ là vi phạm) báo tác giả ngay `POST_HIDDEN` kèm lý do và đường khiếu nại, để hạn khiếu nại 30 ngày (BR-M09-04) không trôi khi vụ chưa kết luận. Cảnh cáo, ban vẫn báo ngay như cũ | Thay FR-M08-05.04, BR-M08-12; bổ sung BR-M08-13 | S5–S7, biến thể bài |
 | Giả định A5 | Khi người giữ xác định nội dung vi phạm (ẩn nội dung, hoặc xét với `violating = true`) mà tác giả đang HEAVY, vụ được đánh dấu yêu cầu ban trong cùng giao dịch và lệnh vẫn thành công (`banRequestMarked = true`) | FR-14.11, BR-36, SC-006 E5.4 nêu cho nội dung trung bình; áp cùng cách cho ẩn trực tiếp | Biến thể bài, bình luận |
 
 ## Sơ đồ phân tích dùng chung
@@ -371,15 +378,15 @@ classDiagram
     }
     class HandleReportCase {
         <<control>>
-        listCases()
-        viewCase()
-        claimCase()
-        hideContent()
-        reviewFlaggedContent()
-        warnPerson()
-        banPerson()
-        moderateGroup()
-        concludeCase()
+        listCases(filter: QueueFilter, page: int)
+        viewCase(caseId: long)
+        claimCase(caseId: long)
+        hideContent(caseId: long, reason: String)
+        reviewFlaggedContent(caseId: long, violating: boolean, reason: String)
+        warnPerson(caseId: long, userId: long, reason: String)
+        banPerson(caseId: long, kind: BanKind, reason: String)
+        moderateGroup(caseId: long, action: GroupAction, reason: String)
+        concludeCase(caseId: long, conclusion: ReportConclusion, reason: String)
     }
     class ReportCase {
         targetType
@@ -477,13 +484,14 @@ classDiagram
         -DataTable~CaseRow~ outSubCaseTable
         -StatusLabel outHoldState
         -StatusLabel outBanRequest
+        -StatusLabel outAwaitingConclusion
         -Pagination inSubPagination
         -QueueFilter filter
         -number page
         -PageResponse~CaseRow~? queueData
-        +onFilterChange(filter) void
-        +onPageChange(page) void
-        +openCase(caseId) void
+        +onFilterChange(filter: QueueFilter) void
+        +onPageChange(page: number) void
+        +openCase(caseId: number) void
     }
     class ModReportCasePage {
         <<page>>
@@ -495,9 +503,9 @@ classDiagram
         -DialogMode? dialogMode
         -ApiError? actionError
         -boolean submitting
-        +claim() void
-        +openDialog(mode) void
-        +submitDecision(draft) void
+        +handleClaim() void
+        +openDialog(mode: DialogMode) void
+        +submitDecision(draft: DecisionDraft) void
     }
     class CaseTargetPreview {
         <<component>>
@@ -511,9 +519,14 @@ classDiagram
         <<component>>
         -DataTable~ReportView~ outReports
         -ReportEvidence? selectedEvidence
-        +openEvidence(evidence) void
+        +openEvidence(evidence: ReportEvidence) void
         +closeEvidence() void
         -ReportView[] reports
+    }
+    class CaseActionLog {
+        <<component>>
+        -DataTable~CaseActionRow~ outActions
+        -CaseActionRow[] actions
     }
     class CaseHistoryTable {
         <<component>>
@@ -533,7 +546,7 @@ classDiagram
         -boolean heldByMe
         -boolean disabled
         +onClaim() void
-        +onOpen(mode) void
+        +onOpen(mode: DialogMode) void
     }
     class CaseDecisionDialog {
         <<component>>
@@ -547,7 +560,7 @@ classDiagram
         -SubjectOption[] subjects
         -DecisionDraft draft
         -FieldError[] errors
-        +onConfirm(draft) void
+        +onConfirm(draft: DecisionDraft) void
         +onCancel() void
     }
     class DecisionDraft {
@@ -558,24 +571,28 @@ classDiagram
     }
     class AdministrationApi {
         <<module>>
-        +getReportCases(filter, page) PageResponse~CaseRow~
-        +getReportCase(id) CaseView
-        +claimCase(id) ClaimResult
-        +hideCaseContent(id, reason) MeasureResult
-        +reviewCaseFlag(id, violating, reason) MeasureResult
-        +warnInCase(id, userId, reason) WarningResult
-        +banInCase(id, kind, reason) BanResult
-        +moderateCaseGroup(id, action, reason) MeasureResult
-        +concludeCase(id, conclusion, reason) ConclusionResult
+        -http: SharedApi
+        +getReportCases(filter: QueueFilter, page: number) PageResponse~CaseRow~
+        +getReportCase(caseId: number) CaseView
+        +claimCase(caseId: number) ClaimResult
+        +hideCaseContent(caseId: number, reason: string) MeasureResult
+        +reviewCaseFlag(caseId: number, violating: boolean, reason: string) MeasureResult
+        +warnInCase(caseId: number, userId: number, reason: string) WarningResult
+        +banInCase(caseId: number, kind: BanCommandKind, reason: string) BanResult
+        +moderateCaseGroup(caseId: number, action: GroupAction, reason: string) MeasureResult
+        +concludeCase(caseId: number, conclusion: ReportConclusion, reason: string) ConclusionResult
     }
     class SharedApi {
         <<module>>
-        +apiFetch(path, options) T
+        +API_BASE: string
+        -authStore: AuthStore
+        +apiFetch(path: string, options?: RequestOptions) T
     }
     ModReportsPage ..> ModReportCasePage : navigatesToCase
     ModReportCasePage *-- CaseTargetPreview
     ModReportCasePage *-- CaseReportsTable
     ModReportCasePage *-- CaseHistoryTable
+    ModReportCasePage *-- CaseActionLog
     ModReportCasePage *-- CaseActionPanel
     ModReportCasePage *-- CaseDecisionDialog
     CaseDecisionDialog *-- DecisionDraft
@@ -816,6 +833,7 @@ sequenceDiagram
     A->>B: Nhấn Kết luận
     B->>P: onOpen(CONCLUDE)
     P->>D: Mở hộp thoại kết luận
+    Note over D: Có xử lý bị tắt khi allowedActions.canConcludeActionTaken = false
     A->>D: Chọn Có xử lý hoặc Bác bỏ, nhập lý do
     D->>P: onConfirm(draft)
     P->>F: concludeCase(caseId, choice, reason)
@@ -837,6 +855,12 @@ sequenceDiagram
         H-->>F: ApiError
         F-->>P: ApiError
         Note over P: Tải lại vụ, hiện nút Nhận xử lý
+    else 409 BAN_REQUEST_PENDING
+        S-->>H: ApiError
+        H-->>F: ApiError
+        F-->>P: ApiError
+        P-->>D: setError(error)
+        Note over D: Giữ hộp thoại và lý do, gợi ý Ban trước hoặc chọn Bác bỏ
     else 409 CASE_ALREADY_CONCLUDED
         S-->>H: ApiError
         H-->>F: ApiError
@@ -855,6 +879,7 @@ sequenceDiagram
 2. `CaseActionPanel` → `ModReportCasePage` — `onOpen(CONCLUDE)`
 3. `ModReportCasePage` → `CaseDecisionDialog` — `Mở hộp thoại kết luận`
 4. `Mod/Admin` → `CaseDecisionDialog` — `Chọn Có xử lý hoặc Bác bỏ, nhập lý do`
+   - Ngữ cảnh: `Có xử lý bị tắt khi allowedActions.canConcludeActionTaken = false`
 5. `CaseDecisionDialog` → `ModReportCasePage` — `onConfirm(draft)`
 6. `ModReportCasePage` → `AdministrationApi` — `concludeCase(caseId, choice, reason)`
 7. `AdministrationApi` → `SharedApi` — `apiFetch(path, POST, body)`
@@ -872,9 +897,14 @@ sequenceDiagram
 17. `SharedApi` → `AdministrationApi` — `ApiError`
 18. `AdministrationApi` → `ModReportCasePage` — `ApiError`
    - Ngữ cảnh: `Tải lại vụ, hiện nút Nhận xử lý`
-19. `Server` → `SharedApi` — `ApiError` · Nhánh `409 CASE_ALREADY_CONCLUDED`
+19. `Server` → `SharedApi` — `ApiError` · Nhánh `409 BAN_REQUEST_PENDING`
 20. `SharedApi` → `AdministrationApi` — `ApiError`
 21. `AdministrationApi` → `ModReportCasePage` — `ApiError`
+22. `ModReportCasePage` → `CaseDecisionDialog` — `setError(error)`
+   - Ngữ cảnh: `Giữ hộp thoại và lý do, gợi ý Ban trước hoặc chọn Bác bỏ`
+23. `Server` → `SharedApi` — `ApiError` · Nhánh `409 CASE_ALREADY_CONCLUDED`
+24. `SharedApi` → `AdministrationApi` — `ApiError`
+25. `AdministrationApi` → `ModReportCasePage` — `ApiError`
    - Ngữ cảnh: `Tải lại vụ ở chế độ chỉ xem`
 
 <!-- sequence-steps:end -->
@@ -892,6 +922,7 @@ sequenceDiagram
     participant T as ReportTargetResolver
     participant RR as ReportRepository
     participant U as UserQueryService
+    participant AU as AuditService
     participant K as ReportCase
     Note over C: GET /mod/reports
     C->>Q: queue(actor, filter, page, size)
@@ -915,6 +946,8 @@ sequenceDiagram
         Q->>U: findSummaries(reporterIds)
         Q->>RR: countDismissedByReporterAndTarget, countResolvedByReporter
         Q->>CR: findResolvedByTarget(k.targetType, k.targetId())
+        Q->>AU: findByCase(caseId)
+        AU-->>Q: List~ModerationEntry~ (thao tác đã làm trong vụ)
         Q->>U: getRestriction(s.subjectUserId)
         opt k.isHeldBy(actor.id, now)
             Q->>K: touch(now)
@@ -950,10 +983,12 @@ sequenceDiagram
 13. `ReportQueueServiceImpl` → `UserQueryService` — `findSummaries(reporterIds)` · Nhánh `Được thấy`
 14. `ReportQueueServiceImpl` → `ReportRepository` — `countDismissedByReporterAndTarget, countResolvedByReporter`
 15. `ReportQueueServiceImpl` → `ReportCaseRepository` — `findResolvedByTarget(k.targetType, k.targetId())`
-16. `ReportQueueServiceImpl` → `UserQueryService` — `getRestriction(s.subjectUserId)`
-17. `ReportQueueServiceImpl` → `ReportCase` — `touch(now)` · Nhánh `Được thấy` → `k.isHeldBy(actor.id, now)`
+16. `ReportQueueServiceImpl` → `AuditService` — `findByCase(caseId)`
+17. `AuditService` → `ReportQueueServiceImpl` — `List~ModerationEntry~ (thao tác đã làm trong vụ)`
+18. `ReportQueueServiceImpl` → `UserQueryService` — `getRestriction(s.subjectUserId)`
+19. `ReportQueueServiceImpl` → `ReportCase` — `touch(now)` · Nhánh `Được thấy` → `k.isHeldBy(actor.id, now)`
    - Ngữ cảnh: `Flush khi commit giao dịch getCase`
-18. `ReportQueueServiceImpl` → `ModReportController` — `CaseView` · Nhánh `Được thấy`
+20. `ReportQueueServiceImpl` → `ModReportController` — `CaseView` · Nhánh `Được thấy`
    - Ngữ cảnh: `200`
 
 <!-- sequence-steps:end -->
@@ -1036,6 +1071,7 @@ sequenceDiagram
     participant T as ReportTargetResolver
     participant RR as ReportRepository
     participant S as SanctionServiceImpl
+    participant P as SanctionPolicy
     participant U as UserQueryService
     participant AC as AccountService
     participant WE as Warning
@@ -1067,7 +1103,10 @@ sequenceDiagram
         else Được phép
             S->>AC: getWarningStatusForUpdate(userId)
             AC-->>S: WarningStatusView(count, probationEndsAt)
-            alt count lớn hơn hoặc bằng 5 (HEAVY)
+            S->>P: decay(count, probationEndsAt, now)
+            P-->>S: snap(count, level, probationEndsAt)
+            S->>P: isAtCeiling(snap.count)
+            alt Đang HEAVY (từ 5 cảnh cáo)
                 S-->>R: WarnOutcome.heavy()
                 opt userId = s.subjectUserId
                     R->>K: markBanRequest()
@@ -1077,13 +1116,15 @@ sequenceDiagram
                 Note over W: Commit
                 W-->>C: BusinessException BAN_REQUIRED sau commit
                 Note over C: 409, banRequestMarked theo nhánh
-            else Chưa HEAVY
+            else Chưa HEAVY (dưới 5 cảnh cáo)
+                S->>P: levelFor(snap.count + 1)
+                S->>P: probationFor(levelAfter)
                 S->>WE: issuedByStaff(actor.id, userId, reason, k, kind, contentId, levelAfter, target.role, now)
                 WE-->>S: Warning warning
                 S->>WR: save(warning)
-                S->>AC: applyWarningStatus(userId, count + 1, probationEndsAt)
+                S->>AC: applyWarningStatus(userId, snap.count + 1, probationEndsAt)
                 S->>AU: moderation(WARN entry) hoặc both khi actor là Admin
-                S-->>R: WarnOutcome.issued(warningId, levelAfter, count + 1, probationEndsAt)
+                S-->>R: WarnOutcome.issued(warningId, levelAfter, snap.count + 1, probationEndsAt)
                 R->>K: touch(now)
                 R-->>W: issued
                 W->>N: notify(userId, WARNING_ISSUED, NotificationRefs.warning(warningId))
@@ -1122,23 +1163,28 @@ sequenceDiagram
    - Ngữ cảnh: `403`
 16. `SanctionServiceImpl` → `AccountService` — `getWarningStatusForUpdate(userId)` · Nhánh `Hợp lệ` → `Được phép`
 17. `AccountService` → `SanctionServiceImpl` — `WarningStatusView(count, probationEndsAt)`
-18. `SanctionServiceImpl` → `CaseResolutionServiceImpl` — `WarnOutcome.heavy()` · Nhánh `Hợp lệ` → `Được phép` → `count lớn hơn hoặc bằng 5 (HEAVY)`
-19. `CaseResolutionServiceImpl` → `ReportCase` — `markBanRequest()` · Nhánh `Hợp lệ` → `Được phép` → `count lớn hơn hoặc bằng 5 (HEAVY)` → `userId = s.subjectUserId`
-20. `CaseResolutionServiceImpl` → `ReportCase` — `touch(now)`
-21. `CaseResolutionServiceImpl` → `ModerationWorkflowServiceImpl` — `escalatedToBanRequest hoặc rejectedHeavyReporter` · Nhánh `Hợp lệ` → `Được phép` → `count lớn hơn hoặc bằng 5 (HEAVY)`
-22. `ModerationWorkflowServiceImpl` → `ModerationWorkflowController` — `BusinessException BAN_REQUIRED sau commit`
+18. `SanctionServiceImpl` → `SanctionPolicy` — `decay(count, probationEndsAt, now)`
+19. `SanctionPolicy` → `SanctionServiceImpl` — `snap(count, level, probationEndsAt)`
+20. `SanctionServiceImpl` → `SanctionPolicy` — `isAtCeiling(snap.count)`
+21. `SanctionServiceImpl` → `CaseResolutionServiceImpl` — `WarnOutcome.heavy()` · Nhánh `Hợp lệ` → `Được phép` → `Đang HEAVY (từ 5 cảnh cáo)`
+22. `CaseResolutionServiceImpl` → `ReportCase` — `markBanRequest()` · Nhánh `Hợp lệ` → `Được phép` → `Đang HEAVY (từ 5 cảnh cáo)` → `userId = s.subjectUserId`
+23. `CaseResolutionServiceImpl` → `ReportCase` — `touch(now)`
+24. `CaseResolutionServiceImpl` → `ModerationWorkflowServiceImpl` — `escalatedToBanRequest hoặc rejectedHeavyReporter` · Nhánh `Hợp lệ` → `Được phép` → `Đang HEAVY (từ 5 cảnh cáo)`
+25. `ModerationWorkflowServiceImpl` → `ModerationWorkflowController` — `BusinessException BAN_REQUIRED sau commit`
    - Ngữ cảnh: `Commit`
    - Ngữ cảnh: `409, banRequestMarked theo nhánh`
-23. `SanctionServiceImpl` → `Warning` — `issuedByStaff(actor.id, userId, reason, k, kind, contentId, levelAfter, target.role, now)` · Nhánh `Hợp lệ` → `Được phép` → `Chưa HEAVY`
-24. `Warning` → `SanctionServiceImpl` — `Warning warning`
-25. `SanctionServiceImpl` → `WarningRepository` — `save(warning)`
-26. `SanctionServiceImpl` → `AccountService` — `applyWarningStatus(userId, count + 1, probationEndsAt)`
-27. `SanctionServiceImpl` → `AuditService` — `moderation(WARN entry) hoặc both khi actor là Admin`
-28. `SanctionServiceImpl` → `CaseResolutionServiceImpl` — `WarnOutcome.issued(warningId, levelAfter, count + 1, probationEndsAt)`
-29. `CaseResolutionServiceImpl` → `ReportCase` — `touch(now)`
-30. `CaseResolutionServiceImpl` → `ModerationWorkflowServiceImpl` — `issued`
-31. `ModerationWorkflowServiceImpl` → `NotificationService` — `notify(userId, WARNING_ISSUED, NotificationRefs.warning(warningId))`
-32. `ModerationWorkflowServiceImpl` → `ModerationWorkflowController` — `WarningResult`
+26. `SanctionServiceImpl` → `SanctionPolicy` — `levelFor(snap.count + 1)` · Nhánh `Hợp lệ` → `Được phép` → `Chưa HEAVY (dưới 5 cảnh cáo)`
+27. `SanctionServiceImpl` → `SanctionPolicy` — `probationFor(levelAfter)`
+28. `SanctionServiceImpl` → `Warning` — `issuedByStaff(actor.id, userId, reason, k, kind, contentId, levelAfter, target.role, now)`
+29. `Warning` → `SanctionServiceImpl` — `Warning warning`
+30. `SanctionServiceImpl` → `WarningRepository` — `save(warning)`
+31. `SanctionServiceImpl` → `AccountService` — `applyWarningStatus(userId, snap.count + 1, probationEndsAt)`
+32. `SanctionServiceImpl` → `AuditService` — `moderation(WARN entry) hoặc both khi actor là Admin`
+33. `SanctionServiceImpl` → `CaseResolutionServiceImpl` — `WarnOutcome.issued(warningId, levelAfter, snap.count + 1, probationEndsAt)`
+34. `CaseResolutionServiceImpl` → `ReportCase` — `touch(now)`
+35. `CaseResolutionServiceImpl` → `ModerationWorkflowServiceImpl` — `issued`
+36. `ModerationWorkflowServiceImpl` → `NotificationService` — `notify(userId, WARNING_ISSUED, NotificationRefs.warning(warningId))`
+37. `ModerationWorkflowServiceImpl` → `ModerationWorkflowController` — `WarningResult`
    - Ngữ cảnh: `Commit, sau commit M07 đẩy SSE`
    - Ngữ cảnh: `201`
 
@@ -1156,6 +1202,7 @@ sequenceDiagram
     participant K as ReportCase
     participant T as ReportTargetResolver
     participant S as SanctionServiceImpl
+    participant P as SanctionPolicy
     participant U as UserQueryService
     participant BE as Ban
     participant BR as BanRepository
@@ -1188,13 +1235,18 @@ sequenceDiagram
         Note over C: 409
     else Được ban
         S->>BR: countByBannedUserIdAndStatusIn(userId, ACTIVE, EXPIRED, LIFTED)
-        Note over S: ESCALATING dùng nextBanTerm(previous), PERMANENT bỏ leo thang
+        opt kind = ESCALATING
+            S->>P: nextBanTerm(previous)
+            P-->>S: BanTerm (30 ngày, 90 ngày hoặc vĩnh viễn)
+        end
+        Note over S: PERMANENT bỏ leo thang (BR-35)
         S->>BE: issue(kind, durationDays, reason, k, userId, actor.id, target.role, now)
         BE-->>S: Ban ban
         S->>BR: save(ban)
         S->>AC: changeStatus(userId, BANNED, reason, ban.endsAt())
         opt Người bị ban là MODERATOR
             S->>AC: changeRole(userId, USER)
+            S->>AU: admin(REVOKE_MOD_ON_BAN entry)
         end
         S->>AU: moderation(BAN entry) hoặc both
         S-->>R: BanOutcome
@@ -1236,20 +1288,23 @@ sequenceDiagram
 16. `ModerationWorkflowServiceImpl` → `ModerationWorkflowController` — `lỗi`
    - Ngữ cảnh: `409`
 17. `SanctionServiceImpl` → `BanRepository` — `countByBannedUserIdAndStatusIn(userId, ACTIVE, EXPIRED, LIFTED)` · Nhánh `Được ban`
-18. `SanctionServiceImpl` → `Ban` — `issue(kind, durationDays, reason, k, userId, actor.id, target.role, now)`
-   - Ngữ cảnh: `ESCALATING dùng nextBanTerm(previous), PERMANENT bỏ leo thang`
-19. `Ban` → `SanctionServiceImpl` — `Ban ban`
-20. `SanctionServiceImpl` → `BanRepository` — `save(ban)`
-21. `SanctionServiceImpl` → `AccountService` — `changeStatus(userId, BANNED, reason, ban.endsAt())`
-22. `SanctionServiceImpl` → `AccountService` — `changeRole(userId, USER)` · Nhánh `Được ban` → `Người bị ban là MODERATOR`
-23. `SanctionServiceImpl` → `AuditService` — `moderation(BAN entry) hoặc both` · Nhánh `Được ban`
-24. `SanctionServiceImpl` → `CaseResolutionServiceImpl` — `BanOutcome`
-25. `CaseResolutionServiceImpl` → `ReportCase` — `touch(now)`
-26. `CaseResolutionServiceImpl` → `ModerationWorkflowServiceImpl` — `BanOutcome`
-27. `ModerationWorkflowServiceImpl` → `NotificationService` — `notify(userId, BANNED, NotificationRefs.ban(banId))`
-28. `ModerationWorkflowServiceImpl` → `EmailQueueService` — `enqueue(userId, BANNED, appealLink)`
-29. `ModerationWorkflowServiceImpl` → `OwnerSuccessionService` — `handleOwnerUnavailable(userId)`
-30. `ModerationWorkflowServiceImpl` → `ModerationWorkflowController` — `BanResult`
+18. `SanctionServiceImpl` → `SanctionPolicy` — `nextBanTerm(previous)` · Nhánh `Được ban` → `kind = ESCALATING`
+19. `SanctionPolicy` → `SanctionServiceImpl` — `BanTerm (30 ngày, 90 ngày hoặc vĩnh viễn)`
+20. `SanctionServiceImpl` → `Ban` — `issue(kind, durationDays, reason, k, userId, actor.id, target.role, now)` · Nhánh `Được ban`
+   - Ngữ cảnh: `PERMANENT bỏ leo thang (BR-35)`
+21. `Ban` → `SanctionServiceImpl` — `Ban ban`
+22. `SanctionServiceImpl` → `BanRepository` — `save(ban)`
+23. `SanctionServiceImpl` → `AccountService` — `changeStatus(userId, BANNED, reason, ban.endsAt())`
+24. `SanctionServiceImpl` → `AccountService` — `changeRole(userId, USER)` · Nhánh `Được ban` → `Người bị ban là MODERATOR`
+25. `SanctionServiceImpl` → `AuditService` — `admin(REVOKE_MOD_ON_BAN entry)`
+26. `SanctionServiceImpl` → `AuditService` — `moderation(BAN entry) hoặc both` · Nhánh `Được ban`
+27. `SanctionServiceImpl` → `CaseResolutionServiceImpl` — `BanOutcome`
+28. `CaseResolutionServiceImpl` → `ReportCase` — `touch(now)`
+29. `CaseResolutionServiceImpl` → `ModerationWorkflowServiceImpl` — `BanOutcome`
+30. `ModerationWorkflowServiceImpl` → `NotificationService` — `notify(userId, BANNED, NotificationRefs.ban(banId))`
+31. `ModerationWorkflowServiceImpl` → `EmailQueueService` — `enqueue(userId, BANNED, appealLink)`
+32. `ModerationWorkflowServiceImpl` → `OwnerSuccessionService` — `handleOwnerUnavailable(userId)`
+33. `ModerationWorkflowServiceImpl` → `ModerationWorkflowController` — `BanResult`
    - Ngữ cảnh: `Commit, sau commit SSE session.revoked và thông báo`
    - Ngữ cảnh: `201`
 
@@ -1291,20 +1346,24 @@ sequenceDiagram
             R->>RR: findUserReporterIds(caseId)
             R->>WR: findByReportCaseId(caseId)
             R->>BR: findByReportCaseId(caseId)
-            R->>AU: findByCase(caseId)
-            Note over R: MeasureSummary của người bị báo cáo, appealable
-            R->>K: resolve(actor.id, conclusion, reason, now)
-            R->>AU: moderation(CONCLUDE_CASE entry) hoặc both
-            R-->>W: ConclusionOutcome
-            loop Mỗi reporterId là người dùng
-                W->>N: notify(reporterId, REPORT_RESULT, reportResult(caseId, conclusion))
+            R->>BR: existsByBannedUserIdAndStatus(subjectUserId, ACTIVE)
+            alt ACTION_TAKEN, vụ có yêu cầu ban, chưa có ban
+                R-->>W: BAN_REQUEST_PENDING, rollback
+                W-->>C: lỗi
+                Note over C: 409, vụ vẫn Mở
+            else Được kết luận
+                R->>AU: findByCase(caseId)
+                Note over R: MeasureSummary của người bị báo cáo, appealable
+                R->>K: resolve(actor.id, conclusion, reason, now)
+                R->>AU: moderation(CONCLUDE_CASE entry) hoặc both
+                R-->>W: ConclusionOutcome
+                opt ACTION_TAKEN và có subjectUserId
+                    W->>N: notify(subjectUserId, REPORT_RESULT_SUBJECT, caseOutcome(caseId, reason, summary))
+                end
+                Note over W: Commit, sau commit M07 đẩy SSE
+                W-->>C: ConclusionResult
+                Note over C: 200
             end
-            opt ACTION_TAKEN và có subjectUserId
-                W->>N: notify(subjectUserId, REPORT_RESULT_SUBJECT, caseOutcome(caseId, reason, summary))
-            end
-            Note over W: Commit, sau commit M07 đẩy SSE
-            W-->>C: ConclusionResult
-            Note over C: 200
         end
     end
 ```
@@ -1330,14 +1389,17 @@ sequenceDiagram
 10. `CaseResolutionServiceImpl` → `ReportRepository` — `findUserReporterIds(caseId)`
 11. `CaseResolutionServiceImpl` → `WarningRepository` — `findByReportCaseId(caseId)`
 12. `CaseResolutionServiceImpl` → `BanRepository` — `findByReportCaseId(caseId)`
-13. `CaseResolutionServiceImpl` → `AuditService` — `findByCase(caseId)`
-14. `CaseResolutionServiceImpl` → `ReportCase` — `resolve(actor.id, conclusion, reason, now)`
+13. `CaseResolutionServiceImpl` → `BanRepository` — `existsByBannedUserIdAndStatus(subjectUserId, ACTIVE)`
+14. `CaseResolutionServiceImpl` → `ModerationWorkflowServiceImpl` — `BAN_REQUEST_PENDING, rollback` · Nhánh `Hợp lệ` → `Đang giữ` → `ACTION_TAKEN, vụ có yêu cầu ban, chưa có ban`
+15. `ModerationWorkflowServiceImpl` → `ModerationWorkflowController` — `lỗi`
+   - Ngữ cảnh: `409, vụ vẫn Mở`
+16. `CaseResolutionServiceImpl` → `AuditService` — `findByCase(caseId)` · Nhánh `Hợp lệ` → `Đang giữ` → `Được kết luận`
+17. `CaseResolutionServiceImpl` → `ReportCase` — `resolve(actor.id, conclusion, reason, now)`
    - Ngữ cảnh: `MeasureSummary của người bị báo cáo, appealable`
-15. `CaseResolutionServiceImpl` → `AuditService` — `moderation(CONCLUDE_CASE entry) hoặc both`
-16. `CaseResolutionServiceImpl` → `ModerationWorkflowServiceImpl` — `ConclusionOutcome`
-17. `ModerationWorkflowServiceImpl` → `NotificationService` — `notify(reporterId, REPORT_RESULT, reportResult(caseId, conclusion))` · Nhánh `Hợp lệ` → `Đang giữ` → `Mỗi reporterId là người dùng`
-18. `ModerationWorkflowServiceImpl` → `NotificationService` — `notify(subjectUserId, REPORT_RESULT_SUBJECT, caseOutcome(caseId, reason, summary))` · Nhánh `Hợp lệ` → `Đang giữ` → `ACTION_TAKEN và có subjectUserId`
-19. `ModerationWorkflowServiceImpl` → `ModerationWorkflowController` — `ConclusionResult` · Nhánh `Hợp lệ` → `Đang giữ`
+18. `CaseResolutionServiceImpl` → `AuditService` — `moderation(CONCLUDE_CASE entry) hoặc both`
+19. `CaseResolutionServiceImpl` → `ModerationWorkflowServiceImpl` — `ConclusionOutcome`
+20. `ModerationWorkflowServiceImpl` → `NotificationService` — `notify(subjectUserId, REPORT_RESULT_SUBJECT, caseOutcome(caseId, reason, summary))` · Nhánh `Hợp lệ` → `Đang giữ` → `Được kết luận` → `ACTION_TAKEN và có subjectUserId`
+21. `ModerationWorkflowServiceImpl` → `ModerationWorkflowController` — `ConclusionResult` · Nhánh `Hợp lệ` → `Đang giữ` → `Được kết luận`
    - Ngữ cảnh: `Commit, sau commit M07 đẩy SSE`
    - Ngữ cảnh: `200`
 
@@ -1347,7 +1409,9 @@ sequenceDiagram
 
 | SC và sự kiện | Input | HTTP và code | Lưu trữ, hiệu ứng, UI |
 |---|---|---|---|
+| Chốt 2026-12-11 | Mai ẩn P81 và cảnh cáo Bình trong K81 rồi bỏ đi; vụ tự nhả; Hoa nhận vụ | `200` | `CaseView.actionLog` có 2 dòng: `HIDE_CONTENT` và `WARN`, người làm Mai, lý do, thời điểm; Hoa thấy đủ trước khi quyết |
 | SC-002 M1–M2 | K81 (16, 08:00), K82 (16, 08:05, Mod khác giữ), K83 (9, yêu cầu ban) | `200` | Thứ tự K81, K82, K83; K82 nhãn đang giữ; K83 nhãn yêu cầu ban. Không ghi. |
+| Chốt 2026-12-11 | K84 đã ban, người giữ bỏ đi, vụ tự nhả sau 30 phút | `200` | K84 vẫn ở vị trí theo điểm ưu tiên, `holdState = NONE`, `hasMeasures = true`, nhãn **Đã áp biện pháp, chờ kết luận**; Mod khác nhận và kết luận Có xử lý được ngay |
 | SC-002 E4, SC-004 E17 | Vụ về bài của chính Mai | `GET` hàng chờ không có vụ; `GET /{id}` `404 NOT_FOUND` | Không ghi. UI SCR-SHARED-04 (not-found). |
 | SC-002 E5, SC-004 E18 | Mod mở vụ về bài của Mod Hoa | `404 NOT_FOUND` | Admin An thấy vụ (SC-004 E32). |
 | SC-002 M4 | Lan 6 bị bác về P81 / 10 đã xử lý | `200` | `concentrationIndex = 0.6`; vụ kết luận đúng `now − 90 × 24 giờ` không tính |
@@ -1367,10 +1431,13 @@ sequenceDiagram
 | SC-010 E4, E5 | Mod ban Mod; ban Admin | `403` | Không ghi |
 | SC-010 E7, SC-004 E25 | B80 đang ACTIVE | `409 CONFLICT` | Không ghi |
 | SC-010 E16 | Admin ban Mod Hoa | `201` | Hoa BANNED, `role = USER` |
-| SC-005 M2, SC-004 M6 | Bác bỏ, “Không đủ căn cứ vi phạm”, chưa có biện pháp | `200` | `status = RESOLVED`, `conclusion = DISMISSED`, người và thời điểm; log `CONCLUDE_CASE`; Lan, Chi nhận `REPORT_RESULT`; Bình và mục AI không nhận |
+| SC-005 M2, SC-004 M6 | Bác bỏ, “Không đủ căn cứ vi phạm”, chưa có biện pháp | `200` | `status = RESOLVED`, `conclusion = DISMISSED`, người và thời điểm; log `CONCLUDE_CASE`; Lan, Chi không nhận thông báo (chỉ nhận lời cảm ơn lúc gửi báo cáo); Bình không nhận |
+| Chốt 2026-12-11 | Vụ có yêu cầu ban, chưa ban; kết luận Có xử lý | `409 BAN_REQUEST_PENDING` | Vụ Mở, không ghi; hộp thoại giữ lý do và gợi ý Ban |
+| Chốt 2026-12-11 | Vụ có yêu cầu ban, chưa ban; kết luận Bác bỏ | `200` | `RESOLVED`, `DISMISSED`; người bị báo cáo không nhận thông báo |
+| Chốt 2026-12-11 | Vụ có yêu cầu ban, đã ban trong vụ (hoặc đã có ban Đang hiệu lực từ vụ khác); kết luận Có xử lý | `200` | `RESOLVED`, `ACTION_TAKEN`; thông báo có đường khiếu nại |
 | SC-005 E1, SC-004 E4, E26 | Lý do trống | `400 VALIDATION_FAILED` | Vụ Mở, biện pháp cũ giữ nguyên |
 | SC-005 E2, SC-004 E5 | Kết luận lần hai | `409 CASE_ALREADY_CONCLUDED` | Không phát lại thông báo |
-| SC-004 E15 | Có xử lý sau biện pháp | `200` | Người báo cáo nhận kết quả chung; người bị báo cáo nhận `REPORT_RESULT_SUBJECT` có lý do, mức xử lý, đường khiếu nại khi `appealable` |
+| SC-004 E15 | Có xử lý sau biện pháp | `200` | Người báo cáo không nhận thông báo; người bị báo cáo nhận `REPORT_RESULT_SUBJECT` có lý do, mức xử lý, đường khiếu nại khi `appealable` |
 | GAP-SC-M08-005 | Bác bỏ sau khi đã cảnh cáo Bình | `200` | Không rollback cảnh cáo; Bình không nhận kết quả vụ; reporter nhận “không phát hiện vi phạm” |
 | SC-004 E30, E31 | User thường; Guest | `403`; `401 UNAUTHENTICATED` | Không trả dữ liệu |
 | Kiểm triển khai (ARCH §5.5) | Hai Mod nhận cùng lúc | Một `200`, một `409 CASE_HELD_BY_OTHER` | Khóa hàng vụ tuần tự hóa |
