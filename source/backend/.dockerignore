@@ -1,0 +1,8 @@
+**/.env
+**/.env.*
+.gradle
+build
+src/test
+src/integrationTest
+*.log
+.git
