@@ -1,10 +1,15 @@
 package vn.ishare.workflow.service.impl;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vn.ishare.ai.dto.AiLogEnvelope;
+import vn.ishare.ai.dto.AiSubject;
+import vn.ishare.ai.enums.AiCallType;
+import vn.ishare.ai.service.interfaces.AiDecisionLogService;
 import vn.ishare.post.entity.EmbeddingTask;
 import vn.ishare.post.entity.EmbeddingTask.TaskStatus;
 import vn.ishare.post.entity.Post;
@@ -21,14 +26,17 @@ public class EmbeddingApplyTx {
 
 	private final PostRepository postRepo;
 	private final EmbeddingTaskRepository taskRepo;
+	private final AiDecisionLogService aiDecisionLogService;
 	private final Clock clock;
 
 	public EmbeddingApplyTx(
 		PostRepository postRepo,
 		EmbeddingTaskRepository taskRepo,
+		AiDecisionLogService aiDecisionLogService,
 		Clock clock) {
 		this.postRepo = postRepo;
 		this.taskRepo = taskRepo;
+		this.aiDecisionLogService = aiDecisionLogService;
 		this.clock = clock;
 	}
 
@@ -55,6 +63,10 @@ public class EmbeddingApplyTx {
 		postRepo.save(post);
 		task.complete("OK");
 		taskRepo.save(task);
+		aiDecisionLogService.record(
+			new AiLogEnvelope(cycleCallId(task), AiCallType.POST_EMBEDDING, true, null, clock.instant(), null),
+			AiSubject.forPost(task.getPostId())
+		);
 	}
 
 	@Transactional
@@ -65,14 +77,26 @@ public class EmbeddingApplyTx {
 		}
 		Instant now = clock.instant();
 		if (task.getStatus() == TaskStatus.INITIAL) {
+			boolean terminalInitialFailure = task.getAttemptCount() + 1 >= MAX_INITIAL_ATTEMPTS;
+			UUID logCallId = cycleCallId(task);
 			task.recordInitialFailure(
 				now.plusSeconds(INITIAL_RETRY_DELAY_SECONDS),
 				MAX_INITIAL_ATTEMPTS,
 				reason,
 				UUID.randomUUID());
+			if (terminalInitialFailure) {
+				aiDecisionLogService.record(
+					new AiLogEnvelope(logCallId, AiCallType.POST_EMBEDDING, false, reason, now, null),
+					AiSubject.forPost(task.getPostId())
+				);
+			}
 		} else {
 			task.recordBackfillFailure(now.plusSeconds(BACKFILL_RETRY_DELAY_SECONDS), reason);
 		}
 		taskRepo.save(task);
+	}
+
+	private static UUID cycleCallId(EmbeddingTask task) {
+		return UUID.nameUUIDFromBytes(("embed:" + task.getId() + ":" + task.getCycleId()).getBytes(StandardCharsets.UTF_8));
 	}
 }

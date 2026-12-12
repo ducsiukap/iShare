@@ -55,18 +55,18 @@ public class ContentRescanJob {
 			boolean aiOn = switches.isOn(ConfigSwitchName.AI_ENABLED)
 				&& switches.isOn(ConfigSwitchName.AI_MODERATION);
 			if (!aiOn) {
-				applyTx.applyResult(claimed.taskId(), new ModerationResult(true, 0.0, null, null));
+				applyTx.applyResult(claimed.taskId(), new ModerationResult(true, 0.0, null, null), false);
 				continue;
 			}
 
 			Post snapshot = postRepo.findById(claimed.postId()).orElse(null);
 			if (snapshot == null) {
-				applyTx.applyResult(claimed.taskId(), new ModerationResult(true, 0.0, null, null));
+				applyTx.applyResult(claimed.taskId(), new ModerationResult(true, 0.0, null, null), false);
 				continue;
 			}
 			String plain = PostContentTextExtractor.extractPlainText(snapshot.getContent());
 			ModerationResult result = callWithTimeout(snapshot.getTitle(), plain, claimed.postId());
-			applyTx.applyResult(claimed.taskId(), result);
+			applyTx.applyResult(claimed.taskId(), result, true);
 		}
 	}
 
