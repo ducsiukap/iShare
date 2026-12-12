@@ -1,16 +1,20 @@
 package vn.ishare.workflow.service.impl;
 
 import java.time.Clock;
-import java.time.Instant;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.TimeUnit;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
-import vn.ishare.ai.entity.PostSummary;
-import vn.ishare.ai.repository.PostSummaryRepository;
+import vn.ishare.ai.dto.CallContext;
+import vn.ishare.ai.dto.LogicalOutcome;
+import vn.ishare.ai.dto.SummaryCacheView;
+import vn.ishare.ai.dto.SummaryComputation;
+import vn.ishare.ai.dto.SummarySnapshot;
+import vn.ishare.ai.enums.LogicalStatus;
+import vn.ishare.ai.enums.ProviderOperation;
+import vn.ishare.ai.service.interfaces.SummaryService;
 import vn.ishare.common.enums.ConfigSwitchName;
 import vn.ishare.common.exception.BusinessException;
 import vn.ishare.common.exception.CommonErrorCode;
@@ -20,7 +24,6 @@ import vn.ishare.post.entity.Post;
 import vn.ishare.post.exception.PostErrorCode;
 import vn.ishare.post.service.interfaces.PostQueryService;
 import vn.ishare.post.service.interfaces.PostQueryService.PostReadSnapshot;
-import vn.ishare.post.spi.PostAiPort;
 import vn.ishare.post.text.PostContentTextExtractor;
 import vn.ishare.workflow.dto.response.SummaryView;
 import vn.ishare.workflow.service.interfaces.PostSummaryWorkflow;
@@ -29,12 +32,9 @@ import vn.ishare.workflow.service.interfaces.PostSummaryWorkflow;
 public class PostSummaryWorkflowImpl implements PostSummaryWorkflow {
 
 	private static final int MIN_WORDS = 300;
-	private static final long PROVIDER_TIMEOUT_SECONDS = 10L;
-	private static final long RETRY_DELAY_MS = 2_000L;
 
 	private final PostQueryService postQueryService;
-	private final PostSummaryRepository summaryRepo;
-	private final PostAiPort aiPort;
+	private final SummaryService summaryService;
 	private final FeatureSwitchService switches;
 	private final SummaryApplyTx applyTx;
 	private final Clock clock;
@@ -42,14 +42,12 @@ public class PostSummaryWorkflowImpl implements PostSummaryWorkflow {
 
 	public PostSummaryWorkflowImpl(
 		PostQueryService postQueryService,
-		PostSummaryRepository summaryRepo,
-		PostAiPort aiPort,
+		SummaryService summaryService,
 		FeatureSwitchService switches,
 		SummaryApplyTx applyTx,
 		Clock clock) {
 		this.postQueryService = postQueryService;
-		this.summaryRepo = summaryRepo;
-		this.aiPort = aiPort;
+		this.summaryService = summaryService;
 		this.switches = switches;
 		this.applyTx = applyTx;
 		this.clock = clock;
@@ -71,9 +69,17 @@ public class PostSummaryWorkflowImpl implements PostSummaryWorkflow {
 		}
 
 		long textVersion = post.getTextVersion();
-		Optional<SummaryView> cached = findValidCached(postId, textVersion, clock.instant());
+		Optional<SummaryCacheView> cached = summaryService.lookup(postId, textVersion, clock.instant());
 		if (cached.isPresent()) {
-			return cached.get();
+			SummaryCacheView hit = cached.get();
+			return new SummaryView(
+				hit.postId(),
+				hit.summary(),
+				hit.createdAt(),
+				hit.expiresAt(),
+				hit.textVersion(),
+				SummaryApplyTx.DISCLAIMER
+			);
 		}
 
 		String title = post.getTitle();
@@ -95,57 +101,16 @@ public class PostSummaryWorkflowImpl implements PostSummaryWorkflow {
 		}
 	}
 
-	private Optional<SummaryView> findValidCached(long postId, long textVersion, Instant now) {
-		Optional<PostSummary> maybe = summaryRepo.findByPostId(postId);
-		if (maybe.isEmpty()) {
-			return Optional.empty();
-		}
-		PostSummary cached = maybe.get();
-		Long cachedVersion = cached.getSourceTextVersion();
-		if (cachedVersion == null || cachedVersion != textVersion) {
-			return Optional.empty();
-		}
-		Instant expiresAt = cached.getCreatedAt().plus(SummaryApplyTx.CACHE_TTL);
-		if (!now.isBefore(expiresAt)) {
-			return Optional.empty();
-		}
-		return Optional.of(new SummaryView(
-			postId,
-			cached.getContent(),
-			cached.getCreatedAt(),
-			expiresAt,
-			textVersion,
-			SummaryApplyTx.DISCLAIMER
-		));
-	}
-
 	private SummaryView computeAndApply(long postId, long textVersion, @Nullable String title, String plainBody) {
-		String summaryText = callProviderWithRetry(title, plainBody);
-		return applyTx.apply(postId, textVersion, summaryText);
-	}
-
-	private String callProviderWithRetry(@Nullable String title, String plainBody) {
-		for (int attempt = 0; attempt < 2; attempt++) {
-			try {
-				String result = CompletableFuture.supplyAsync(() -> aiPort.summarize(title, plainBody))
-					.orTimeout(PROVIDER_TIMEOUT_SECONDS, TimeUnit.SECONDS)
-					.join();
-				if (result != null && !result.isBlank()) {
-					return result.strip();
-				}
-			} catch (RuntimeException ignored) {
-				// Retry once after backoff
-			}
-			if (attempt == 0) {
-				try {
-					Thread.sleep(RETRY_DELAY_MS);
-				} catch (InterruptedException ie) {
-					Thread.currentThread().interrupt();
-					break;
-				}
-			}
+		SummarySnapshot summarySnapshot = new SummarySnapshot(postId, textVersion, title, plainBody);
+		LogicalOutcome<SummaryComputation> outcome = summaryService.generate(
+			summarySnapshot,
+			CallContext.inline(ProviderOperation.SUMMARY, textVersion)
+		);
+		if (outcome.status() != LogicalStatus.SUCCESS || outcome.value() == null) {
+			throw new BusinessException(CommonErrorCode.SERVICE_UNAVAILABLE, "Hệ thống đang bận, vui lòng thử lại sau");
 		}
-		throw new BusinessException(CommonErrorCode.SERVICE_UNAVAILABLE, "Hệ thống đang bận, vui lòng thử lại sau");
+		return applyTx.apply(postId, outcome.value());
 	}
 
 	private record SummaryKey(long postId, long textVersion) {}
