@@ -13,6 +13,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.Objects;
+import java.util.UUID;
 import java.util.function.Function;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -38,6 +39,9 @@ public class AiDecisionLog {
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	@Column(name = "id", nullable = false)
 	private @Nullable Long id;
+
+	@Column(name = "logical_call_id", nullable = true)
+	private @Nullable UUID logicalCallId;
 
 	@Enumerated(EnumType.STRING)
 	@Column(name = "call_type", nullable = false, length = 30)
@@ -83,6 +87,37 @@ public class AiDecisionLog {
 		this.scoreBand = scoreBand;
 		changePost(post);
 		changeComment(comment);
+	}
+
+	/**
+	 * Safe factory for AI decision logging: attaches FK references without hydrating
+	 * inverse collections on hot Post/Comment parents.
+	 */
+	public static AiDecisionLog create(
+		UUID logicalCallId,
+		AiCallType callType,
+		boolean isSuccess,
+		@Nullable String rawOutput,
+		Instant createdAt,
+		@Nullable ScoreBand scoreBand,
+		@Nullable Post postRef,
+		@Nullable Comment commentRef) {
+		Objects.requireNonNull(logicalCallId, "Trường logicalCallId không được trống");
+		Objects.requireNonNull(callType, "Trường callType không được trống");
+		Objects.requireNonNull(createdAt, "Trường createdAt không được trống");
+		if ((postRef == null) == (commentRef == null)) {
+			throw new IllegalArgumentException("AiDecisionLog requires exactly one of post or comment");
+		}
+		AiDecisionLog log = new AiDecisionLog();
+		log.logicalCallId = logicalCallId;
+		log.callType = callType;
+		log.isSuccess = isSuccess;
+		log.rawOutput = rawOutput;
+		log.createdAt = createdAt;
+		log.scoreBand = scoreBand;
+		log.post = postRef;
+		log.comment = commentRef;
+		return log;
 	}
 
 	private void validatePost(@Nullable Post value) {
