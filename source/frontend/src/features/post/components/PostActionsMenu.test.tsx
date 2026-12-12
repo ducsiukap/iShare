@@ -8,6 +8,7 @@ const f = vi.hoisted(() => ({
   setPostLock: vi.fn(),
   softDeletePost: vi.fn(),
   restorePost: vi.fn(),
+  setPostSelfVisibility: vi.fn(),
   generation: 1,
   session: {
     epoch: 'one',
@@ -21,6 +22,7 @@ vi.mock('../api', () => ({
   setPostLock: f.setPostLock,
   softDeletePost: f.softDeletePost,
   restorePost: f.restorePost,
+  setPostSelfVisibility: f.setPostSelfVisibility,
 }))
 
 vi.mock('@/shared/auth', () => ({
@@ -45,6 +47,7 @@ beforeEach(() => {
   f.setPostLock.mockReset()
   f.softDeletePost.mockReset()
   f.restorePost.mockReset()
+  f.setPostSelfVisibility.mockReset()
 })
 
 afterEach(() => {
@@ -172,5 +175,66 @@ it('allows author to soft-delete and restore deleted post', async () => {
   expect(f.restorePost).toHaveBeenCalledWith(12)
   expect(onLifecycleChange).toHaveBeenCalledWith(
     expect.objectContaining({ publishState: 'PUBLISHED' }),
+  )
+})
+
+it('allows author to self-hide and unhide published post', async () => {
+  const onVisibilityChange = vi.fn()
+  f.setPostSelfVisibility
+    .mockResolvedValueOnce({
+      id: 12,
+      publishState: 'HIDDEN',
+      isEditedWhileHidden: false,
+      rescanEnqueued: false,
+    })
+    .mockResolvedValueOnce({
+      id: 12,
+      publishState: 'PUBLISHED',
+      isEditedWhileHidden: false,
+      rescanEnqueued: true,
+    })
+
+  const { rerender } = render(
+    <MemoryRouter>
+      <PostActionsMenu
+        postId={12}
+        lockLevel="NONE"
+        publishState="PUBLISHED"
+        isAuthor
+        onVisibilityChange={onVisibilityChange}
+      />
+    </MemoryRouter>,
+  )
+
+  fireEvent.click(screen.getByRole('button', { name: 'Mở thao tác bài viết' }))
+  const hideItem = await screen.findByText('Ẩn bài viết')
+  await act(async () => {
+    fireEvent.click(hideItem)
+  })
+  expect(f.setPostSelfVisibility).toHaveBeenCalledWith(12, true)
+  expect(onVisibilityChange).toHaveBeenCalledWith(
+    expect.objectContaining({ publishState: 'HIDDEN' }),
+  )
+
+  rerender(
+    <MemoryRouter>
+      <PostActionsMenu
+        postId={12}
+        lockLevel="NONE"
+        publishState="HIDDEN"
+        isAuthor
+        onVisibilityChange={onVisibilityChange}
+      />
+    </MemoryRouter>,
+  )
+
+  fireEvent.click(screen.getByRole('button', { name: 'Mở thao tác bài viết' }))
+  const unhideItem = await screen.findByText('Hiện lại bài viết')
+  await act(async () => {
+    fireEvent.click(unhideItem)
+  })
+  expect(f.setPostSelfVisibility).toHaveBeenCalledWith(12, false)
+  expect(onVisibilityChange).toHaveBeenCalledWith(
+    expect.objectContaining({ publishState: 'PUBLISHED', rescanEnqueued: true }),
   )
 })

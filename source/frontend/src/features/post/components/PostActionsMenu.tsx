@@ -4,17 +4,27 @@ import { ApiError } from '@/shared/api'
 import { hasRole, useSession } from '@/shared/auth'
 import { authCoordinator } from '@/shared/authCoordinator'
 import { IconButton, InlineAlert, Menu, type MenuEntry } from '@/shared/ui'
-import { restorePost, setPostLock, softDeletePost } from '../api'
-import type { LockLevel, LockedBy, PostLifecycleView, PostLockView, PublishState } from '../types'
+import { restorePost, setPostLock, setPostSelfVisibility, softDeletePost } from '../api'
+import type {
+  LockLevel,
+  LockedBy,
+  ModState,
+  PostLifecycleView,
+  PostLockView,
+  PostVisibilityView,
+  PublishState,
+} from '../types'
 
 export interface PostActionsMenuProps {
   postId: number
   lockLevel: LockLevel
   lockedBy?: LockedBy | null
   publishState?: PublishState
+  modState?: ModState
   isAuthor: boolean
   onLockChange?: (view: PostLockView) => void
   onLifecycleChange?: (view: PostLifecycleView) => void
+  onVisibilityChange?: (view: PostVisibilityView) => void
 }
 
 /** Menu thao tác bài viết theo quyền tác giả / điều hành viên (UI-KIT 4.8). */
@@ -23,9 +33,11 @@ export function PostActionsMenu({
   lockLevel,
   lockedBy = null,
   publishState = 'PUBLISHED',
+  modState = 'NORMAL',
   isAuthor,
   onLockChange,
   onLifecycleChange,
+  onVisibilityChange,
 }: PostActionsMenuProps) {
   const { t } = useTranslation()
   const session = useSession()
@@ -141,6 +153,43 @@ export function PostActionsMenu({
     })
   }
   if (isAuthor) {
+    if (publishState === 'PUBLISHED' || publishState === 'HIDDEN') {
+      if (items.length > 0) items.push({ type: 'separator' })
+      const isHidden = publishState === 'HIDDEN'
+      items.push({
+        type: 'item',
+        label: isHidden ? t('post.visibility.unhide') : t('post.visibility.hide'),
+        icon: isHidden ? 'visibility' : 'visibility_off',
+        disabled: isHidden && modState === 'HIDDEN',
+        onSelect: () => {
+          if (busy || !session.epoch) return
+          const epoch = session.epoch
+          const generation = authCoordinator.captureGeneration()
+          setBusy(true)
+          setError(null)
+          void setPostSelfVisibility(postId, !isHidden)
+            .then((view) => {
+              if (
+                authCoordinator.getSession().epoch !== epoch ||
+                authCoordinator.captureGeneration() !== generation
+              ) {
+                return
+              }
+              onVisibilityChange?.(view)
+            })
+            .catch((failure: unknown) => {
+              if (
+                authCoordinator.getSession().epoch !== epoch ||
+                authCoordinator.captureGeneration() !== generation
+              ) {
+                return
+              }
+              setError(failure instanceof ApiError ? failure.message : t('post.visibility.error'))
+            })
+            .finally(() => setBusy(false))
+        },
+      })
+    }
     if (items.length > 0) items.push({ type: 'separator' })
     if (publishState === 'DELETED') {
       items.push({

@@ -11,6 +11,7 @@ import type {
   PostDraftView,
   PostLifecycleView,
   PostLockView,
+  PostVisibilityView,
   RevisionPage,
   SubmitPostView,
   UpdatePostRequest,
@@ -148,5 +149,12 @@ export const getMentionSuggestions = (
 export const submitPost = (postId: number) =>
   apiFetch<SubmitPostView>(`/posts/${postId}/submit`, {
     method: 'POST',
+    signal: AbortSignal.timeout(10_000),
+  })
+
+export const setPostSelfVisibility = (postId: number, hidden: boolean) =>
+  apiFetch<PostVisibilityView>(`/posts/${postId}/self-visibility`, {
+    method: 'PUT',
+    body: { hidden },
     signal: AbortSignal.timeout(10_000),
   })

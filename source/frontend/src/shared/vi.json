@@ -674,6 +674,12 @@
       "restore": "Khôi phục bài viết",
       "error": "Không thể cập nhật trạng thái bài viết"
     },
+    "visibility": {
+      "hide": "Ẩn bài viết",
+      "unhide": "Hiện lại bài viết",
+      "hiddenBanner": "Bài viết đang ở trạng thái ẩn. Chỉ mình bạn xem được cho đến khi bạn bật hiển thị lại.",
+      "error": "Không thể cập nhật trạng thái hiển thị bài viết"
+    },
     "comments": {
       "title": "Bình luận",
       "sortLabel": "Sắp xếp bình luận",

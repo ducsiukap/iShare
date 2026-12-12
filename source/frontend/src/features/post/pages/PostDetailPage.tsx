@@ -12,6 +12,7 @@ import {
   DescriptionList,
   ErrorState,
   Icon,
+  InlineAlert,
   PostBody,
   SectionCard,
   StatusLabel,
@@ -160,6 +161,7 @@ function PostDetailContent({ postId, epoch }: { postId: number; epoch: string })
           postId={post.id}
           lockLevel={post.lockLevel}
           publishState={post.publishState}
+          modState={post.modState}
           isAuthor={post.isAuthor}
           onLockChange={(view) =>
             setPost((prev) => (prev ? { ...prev, lockLevel: view.lockLevel } : prev))
@@ -167,8 +169,14 @@ function PostDetailContent({ postId, epoch }: { postId: number; epoch: string })
           onLifecycleChange={(view) =>
             setPost((prev) => (prev ? { ...prev, publishState: view.publishState } : prev))
           }
+          onVisibilityChange={(view) =>
+            setPost((prev) => (prev ? { ...prev, publishState: view.publishState } : prev))
+          }
         />
       </div>
+      {post.publishState === 'HIDDEN' ? (
+        <InlineAlert tone="info" title={t('post.visibility.hiddenBanner')} />
+      ) : null}
       <div id="noi-dung-bai">
         <PostBody
           title={post.title ?? t('post.detail.untitled')}

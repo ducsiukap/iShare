@@ -65,4 +65,30 @@ public class PostRescanTask {
 		this.nextAttemptAt = now;
 		this.createdAt = now;
 	}
+
+	public void claim(String claimToken, Instant leaseUntil) {
+		this.status = TaskStatus.CLAIMED;
+		this.attemptCount++;
+		this.claimToken = claimToken;
+		this.leaseUntil = leaseUntil;
+	}
+
+	public void complete() {
+		this.status = TaskStatus.COMPLETED;
+		this.claimToken = null;
+		this.leaseUntil = null;
+	}
+
+	public void scheduleRetry(Instant nextAttemptAt) {
+		this.status = TaskStatus.PENDING;
+		this.claimToken = null;
+		this.leaseUntil = null;
+		this.nextAttemptAt = nextAttemptAt;
+	}
+
+	public void markFailed() {
+		this.status = TaskStatus.FAILED;
+		this.claimToken = null;
+		this.leaseUntil = null;
+	}
 }

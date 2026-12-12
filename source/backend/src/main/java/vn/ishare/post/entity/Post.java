@@ -1045,6 +1045,7 @@ public class Post {
 
 	public void unhide(Instant now) {
 		this.publishState = PublishState.PUBLISHED;
+		this.isEditedWhileHidden = false;
 		this.updatedAt = now;
 	}
 
