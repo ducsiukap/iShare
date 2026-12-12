@@ -22,13 +22,17 @@ import vn.ishare.ai.dto.ImageInput;
 import vn.ishare.ai.dto.LogicalOutcome;
 import vn.ishare.ai.dto.ModerationResult;
 import vn.ishare.ai.dto.ScanInput;
+import vn.ishare.ai.dto.TopicSuggestionPayload;
+import vn.ishare.ai.dto.TopicSuggestionResult;
 import vn.ishare.ai.enums.AiCallType;
 import vn.ishare.ai.enums.EmbeddingOutcome;
 import vn.ishare.ai.enums.LogicalStatus;
 import vn.ishare.ai.enums.ProviderOperation;
 import vn.ishare.ai.enums.ScanOutcome;
+import vn.ishare.ai.enums.SuggestionOutcome;
 import vn.ishare.ai.mapper.EmbeddingMapper;
 import vn.ishare.ai.mapper.ModerationResultMapper;
+import vn.ishare.ai.mapper.TopicResponseMapper;
 import vn.ishare.ai.service.interfaces.AiCallExecutor;
 import vn.ishare.ai.service.interfaces.AiDecisionLogService;
 import vn.ishare.ai.service.interfaces.AiService;
@@ -41,6 +45,7 @@ public class AiServiceImpl implements AiService {
 	private final AiCallExecutor callExecutor;
 	private final ModerationResultMapper moderationMapper;
 	private final EmbeddingMapper embeddingMapper;
+	private final TopicResponseMapper topicMapper;
 	private final AiDecisionLogService decisionLogService;
 	private final FeatureSwitchService featureSwitches;
 	private final Clock clock;
@@ -52,10 +57,17 @@ public class AiServiceImpl implements AiService {
 		FeatureSwitchService featureSwitches,
 		Clock clock
 	) {
-		this(callExecutor, moderationMapper, new EmbeddingMapper(), decisionLogService, featureSwitches, clock);
+		this(
+			callExecutor,
+			moderationMapper,
+			new EmbeddingMapper(),
+			new TopicResponseMapper(),
+			decisionLogService,
+			featureSwitches,
+			clock
+		);
 	}
 
-	@Autowired
 	public AiServiceImpl(
 		AiCallExecutor callExecutor,
 		ModerationResultMapper moderationMapper,
@@ -64,9 +76,31 @@ public class AiServiceImpl implements AiService {
 		FeatureSwitchService featureSwitches,
 		Clock clock
 	) {
+		this(
+			callExecutor,
+			moderationMapper,
+			embeddingMapper,
+			new TopicResponseMapper(),
+			decisionLogService,
+			featureSwitches,
+			clock
+		);
+	}
+
+	@Autowired
+	public AiServiceImpl(
+		AiCallExecutor callExecutor,
+		ModerationResultMapper moderationMapper,
+		EmbeddingMapper embeddingMapper,
+		TopicResponseMapper topicMapper,
+		AiDecisionLogService decisionLogService,
+		FeatureSwitchService featureSwitches,
+		Clock clock
+	) {
 		this.callExecutor = Objects.requireNonNull(callExecutor, "callExecutor must not be null");
 		this.moderationMapper = Objects.requireNonNull(moderationMapper, "moderationMapper must not be null");
 		this.embeddingMapper = Objects.requireNonNull(embeddingMapper, "embeddingMapper must not be null");
+		this.topicMapper = Objects.requireNonNull(topicMapper, "topicMapper must not be null");
 		this.decisionLogService = Objects.requireNonNull(decisionLogService, "decisionLogService must not be null");
 		this.featureSwitches = Objects.requireNonNull(featureSwitches, "featureSwitches must not be null");
 		this.clock = Objects.requireNonNull(clock, "clock must not be null");
@@ -182,6 +216,47 @@ public class AiServiceImpl implements AiService {
 	}
 
 	@Override
+	public TopicSuggestionResult suggestTopics(
+		@Nullable String title,
+		String plainBody,
+		List<String> catalogNames,
+		@Nullable AiSubject subject,
+		CallContext context
+	) {
+		Objects.requireNonNull(plainBody, "plainBody must not be null");
+		Objects.requireNonNull(catalogNames, "catalogNames must not be null");
+		Objects.requireNonNull(context, "context must not be null");
+
+		LogicalOutcome<String> outcome = callExecutor.execute(
+			ProviderOperation.TOPIC_SUGGESTION,
+			new TopicSuggestionPayload(title, plainBody, catalogNames),
+			context
+		);
+		if (outcome.status() == LogicalStatus.AI_OFF && outcome.attemptsUsed() == 0) {
+			return TopicSuggestionResult.aiOff(context.logicalCallId());
+		}
+
+		TopicSuggestionResult result = toTopicSuggestionResult(
+			outcome.status(),
+			outcome.value(),
+			outcome.raw(),
+			context.logicalCallId()
+		);
+		if (subject != null) {
+			AiLogEnvelope envelope = new AiLogEnvelope(
+				result.callId(),
+				AiCallType.TOPIC_SUGGESTION,
+				result.status() == SuggestionOutcome.SUCCESS,
+				result.rawOutput(),
+				clock.instant(),
+				null
+			);
+			decisionLogService.record(envelope, subject);
+		}
+		return result;
+	}
+
+	@Override
 	public boolean isAvailable(ConfigSwitchName feature) {
 		Objects.requireNonNull(feature, "feature must not be null");
 		if (feature == ConfigSwitchName.AI_ENABLED) {
@@ -218,6 +293,32 @@ public class AiServiceImpl implements AiService {
 			return moderationMapper.classify(scores, raw, callId);
 		} catch (IllegalArgumentException ex) {
 			return ModerationResult.invalidOutput(raw, callId);
+		}
+	}
+
+	private TopicSuggestionResult toTopicSuggestionResult(
+		LogicalStatus status,
+		@Nullable String value,
+		@Nullable String raw,
+		UUID callId
+	) {
+		return switch (status) {
+			case AI_OFF -> TopicSuggestionResult.aiOff(callId);
+			case FAILED -> TopicSuggestionResult.failed(raw, callId);
+			case INVALID_OUTPUT -> TopicSuggestionResult.invalidOutput(raw, callId);
+			case SUCCESS -> parseTopicNames(value, raw, callId);
+		};
+	}
+
+	private TopicSuggestionResult parseTopicNames(@Nullable String value, @Nullable String raw, UUID callId) {
+		if (value == null) {
+			return TopicSuggestionResult.invalidOutput(raw, callId);
+		}
+		try {
+			List<String> names = topicMapper.parseNames(value);
+			return TopicSuggestionResult.success(names, raw, callId);
+		} catch (IllegalArgumentException ex) {
+			return TopicSuggestionResult.invalidOutput(raw, callId);
 		}
 	}
 
