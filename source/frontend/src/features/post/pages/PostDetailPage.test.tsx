@@ -8,6 +8,7 @@ const f = vi.hoisted(() => ({
   getDetail: vi.fn(),
   getComments: vi.fn(),
   setPostUpvote: vi.fn(),
+  requestPostSummary: vi.fn(),
   generation: 1,
   session: {
     epoch: 'one',
@@ -20,6 +21,7 @@ const f = vi.hoisted(() => ({
 vi.mock('../api', () => ({
   getPostDetail: f.getDetail,
   setPostUpvote: f.setPostUpvote,
+  requestPostSummary: f.requestPostSummary,
   getComments: f.getComments,
   createComment: vi.fn(),
   editComment: vi.fn(),
@@ -47,6 +49,8 @@ const BASE_POST = {
   lockLevel: 'NONE',
   isAuthor: false,
   hasRevisions: true,
+  wordCount: 350,
+  textVersion: 1,
   author: {
     id: 5,
     username: 'teacher',
@@ -178,4 +182,25 @@ it('toggles post upvote via ActionBar', async () => {
   })
   expect(f.setPostUpvote).toHaveBeenCalledWith(12, false)
   expect(screen.getByRole('button', { name: /Upvote.*5/ })).toBeTruthy()
+})
+
+it('opens AI summary drawer when Tóm tắt is clicked', async () => {
+  f.requestPostSummary.mockResolvedValue({
+    postId: 12,
+    summary: 'Tóm tắt nhanh bài viết Toán 10.',
+    createdAt: '2026-12-12T04:00:00Z',
+    expiresAt: '2026-12-13T04:00:00Z',
+    textVersion: 1,
+    disclaimer: 'Tóm tắt chưa bao gồm nội dung tệp đính kèm',
+  })
+
+  renderDetail('/p/12')
+  expect(await screen.findByRole('heading', { name: 'Bài viết Toán 10' })).toBeTruthy()
+
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Tóm tắt' }))
+  })
+
+  expect(await screen.findByText('Tóm tắt nhanh bài viết Toán 10.')).toBeTruthy()
+  expect(screen.getByText('Tóm tắt chưa bao gồm nội dung tệp đính kèm')).toBeTruthy()
 })

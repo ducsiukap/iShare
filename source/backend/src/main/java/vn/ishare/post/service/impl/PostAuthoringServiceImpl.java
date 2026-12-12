@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.ishare.post.service.interfaces.MentionService;
 import vn.ishare.post.service.interfaces.MentionService.ContentTarget;
+import vn.ishare.ai.repository.PostSummaryRepository;
 import vn.ishare.common.exception.BusinessException;
 import vn.ishare.common.exception.CommonErrorCode;
 import vn.ishare.common.security.CurrentUser;
@@ -59,10 +60,16 @@ public class PostAuthoringServiceImpl implements PostAuthoringService {
 	private final EntityManager em;
 	private final Clock clock;
 	private @Nullable MentionService mentionService;
+	private @Nullable PostSummaryRepository summaryRepo;
 
 	@Autowired(required = false)
 	public void setMentionService(@Nullable MentionService mentionService) {
 		this.mentionService = mentionService;
+	}
+
+	@Autowired(required = false)
+	public void setSummaryRepository(@Nullable PostSummaryRepository summaryRepo) {
+		this.summaryRepo = summaryRepo;
 	}
 
 	public PostAuthoringServiceImpl(
@@ -209,6 +216,9 @@ public class PostAuthoringServiceImpl implements PostAuthoringService {
 				textChanged,
 				scanInputChanged,
 				now);
+			if (textChanged && post.getId() != null && summaryRepo != null) {
+				summaryRepo.deleteByPostId(post.getId());
+			}
 		}
 
 		Post saved = postRepo.saveAndFlush(post);

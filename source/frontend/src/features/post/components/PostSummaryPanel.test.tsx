@@ -1,0 +1,133 @@
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { ApiError } from '@/shared/api'
+import { PostSummaryPanel } from './PostSummaryPanel'
+
+const f = vi.hoisted(() => ({
+  requestPostSummary: vi.fn(),
+  generation: 1,
+  session: {
+    epoch: 'one',
+    status: 'ready',
+    user: { id: 10, username: 'member', displayName: 'Member' },
+    access: { destination: 'APP' },
+  } as {
+    epoch: string
+    status: string
+    user: { id: number; username: string; displayName: string } | null
+    access: { destination: string }
+  },
+}))
+
+vi.mock('../api', () => ({
+  requestPostSummary: f.requestPostSummary,
+}))
+
+vi.mock('@/shared/auth', () => ({ useSession: () => f.session }))
+vi.mock('@/shared/authCoordinator', () => ({
+  authCoordinator: {
+    getSession: () => f.session,
+    captureGeneration: () => f.generation,
+  },
+}))
+
+beforeEach(() => {
+  f.generation = 1
+  f.session = {
+    epoch: 'one',
+    status: 'ready',
+    user: { id: 10, username: 'member', displayName: 'Member' },
+    access: { destination: 'APP' },
+  }
+  f.requestPostSummary.mockReset()
+})
+
+afterEach(() => {
+  cleanup()
+})
+
+it('renders summary and disclaimer when drawer opens for authenticated user', async () => {
+  f.requestPostSummary.mockResolvedValue({
+    postId: 12,
+    summary: 'Bài viết trình bày phương pháp giải phương trình bậc hai.',
+    createdAt: '2026-12-12T04:00:00Z',
+    expiresAt: '2026-12-13T04:00:00Z',
+    textVersion: 1,
+    disclaimer: 'Tóm tắt chưa bao gồm nội dung tệp đính kèm',
+  })
+
+  render(
+    <MemoryRouter>
+      <PostSummaryPanel open postId={12} textVersion={1} onClose={() => {}} />
+    </MemoryRouter>,
+  )
+
+  expect(await screen.findByText('Bài viết trình bày phương pháp giải phương trình bậc hai.')).toBeTruthy()
+  expect(screen.getByText('Tóm tắt chưa bao gồm nội dung tệp đính kèm')).toBeTruthy()
+  expect(f.requestPostSummary).toHaveBeenCalledWith(12, expect.any(AbortSignal))
+})
+
+it('shows login prompt for guest without calling summary API', () => {
+  f.session = {
+    epoch: 'guest',
+    status: 'ready',
+    user: null,
+    access: { destination: 'APP' },
+  }
+
+  render(
+    <MemoryRouter>
+      <PostSummaryPanel open postId={12} textVersion={1} onClose={() => {}} />
+    </MemoryRouter>,
+  )
+
+  expect(screen.getByText('Đăng nhập để xem tóm tắt bài viết bằng AI.')).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Đăng nhập' })).toBeTruthy()
+  expect(f.requestPostSummary).not.toHaveBeenCalled()
+})
+
+it('shows error alert with retry and clears stale summary when textVersion changes', async () => {
+  f.requestPostSummary
+    .mockRejectedValueOnce(new ApiError(503, 'Hệ thống đang bận, vui lòng thử lại sau', null))
+    .mockResolvedValueOnce({
+      postId: 12,
+      summary: 'Tóm tắt mới sau khi thử lại.',
+      createdAt: '2026-12-12T04:01:00Z',
+      expiresAt: '2026-12-13T04:01:00Z',
+      textVersion: 1,
+      disclaimer: 'Tóm tắt chưa bao gồm nội dung tệp đính kèm',
+    })
+
+  const { rerender } = render(
+    <MemoryRouter>
+      <PostSummaryPanel open postId={12} textVersion={1} onClose={() => {}} />
+    </MemoryRouter>,
+  )
+
+  expect(await screen.findByText('Hệ thống đang bận, vui lòng thử lại sau')).toBeTruthy()
+
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }))
+  })
+
+  expect(await screen.findByText('Tóm tắt mới sau khi thử lại.')).toBeTruthy()
+
+  // Changing textVersion clears previous summary and fetches fresh one
+  f.requestPostSummary.mockResolvedValueOnce({
+    postId: 12,
+    summary: 'Tóm tắt cho phiên bản chữ mới.',
+    createdAt: '2026-12-12T04:02:00Z',
+    expiresAt: '2026-12-13T04:02:00Z',
+    textVersion: 2,
+    disclaimer: 'Tóm tắt chưa bao gồm nội dung tệp đính kèm',
+  })
+
+  rerender(
+    <MemoryRouter>
+      <PostSummaryPanel open postId={12} textVersion={2} onClose={() => {}} />
+    </MemoryRouter>,
+  )
+
+  expect(await screen.findByText('Tóm tắt cho phiên bản chữ mới.')).toBeTruthy()
+})

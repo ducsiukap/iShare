@@ -21,6 +21,8 @@ public record PostDetailView(
 	LockLevel lockLevel,
 	boolean isAuthor,
 	boolean hasRevisions,
+	int wordCount,
+	long textVersion,
 	long upvotes,
 	boolean upvoted,
 	long commentCount,

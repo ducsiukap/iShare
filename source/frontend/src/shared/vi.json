@@ -705,6 +705,15 @@
     },
     "upvote": {
       "error": "Không thể cập nhật upvote"
+    },
+    "summary": {
+      "title": "Tóm tắt bài viết",
+      "loading": "Đang tạo tóm tắt bằng AI…",
+      "guestPrompt": "Đăng nhập để xem tóm tắt bài viết bằng AI.",
+      "login": "Đăng nhập",
+      "retry": "Thử lại",
+      "error": "Hệ thống đang bận, vui lòng thử lại sau.",
+      "generatedAt": "Tạo lúc {{time}}"
     }
   }
 }

@@ -10,6 +10,7 @@ import vn.ishare.post.dto.response.PostDetailView;
 import vn.ishare.post.entity.Post;
 import vn.ishare.post.entity.PostAttachment;
 import vn.ishare.post.spi.PostTaxonomyPort.TaxonomyView;
+import vn.ishare.post.text.PostContentTextExtractor;
 
 @Component
 public class PostDetailMapper {
@@ -59,6 +60,8 @@ public class PostDetailMapper {
 			post.getLockLevel(),
 			isAuthor,
 			hasRevisions,
+			PostContentTextExtractor.countWords(post.getTitle(), post.getContent()),
+			post.getTextVersion(),
 			upvotes,
 			upvoted,
 			commentCount,

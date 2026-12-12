@@ -24,6 +24,7 @@ import { CommentSection } from '../components/CommentSection'
 import { PollManagementPanel } from '../components/PollManagementPanel'
 import { PollPanel } from '../components/PollPanel'
 import { PostActionsMenu } from '../components/PostActionsMenu'
+import { PostSummaryPanel } from '../components/PostSummaryPanel'
 import { parseRichText } from '../richText'
 import type { GradeLevel, PostDetailView } from '../types'
 
@@ -63,6 +64,7 @@ function PostDetailContent({ postId, epoch }: { postId: number; epoch: string })
   const [errorKind, setErrorKind] = useState<'not-found' | 'error' | null>(null)
   const [upvoteBusy, setUpvoteBusy] = useState(false)
   const [upvoteError, setUpvoteError] = useState<string | null>(null)
+  const [summaryOpen, setSummaryOpen] = useState(false)
 
   async function handlePostUpvote() {
     if (!authCoordinator.getSession().epoch) {
@@ -304,12 +306,20 @@ function PostDetailContent({ postId, epoch }: { postId: number; epoch: string })
               comments={post.commentCount}
               commentsHref="#binh-luan"
               commentsLocked={post.lockLevel !== 'NONE'}
+              canSummarize={post.wordCount >= 300}
+              onSummarize={() => setSummaryOpen(true)}
               saved={false}
               onUpvote={() => void handlePostUpvote()}
               onSave={() => {}}
               onReport={() => {}}
             />
           </div>
+          <PostSummaryPanel
+            open={summaryOpen}
+            postId={post.id}
+            textVersion={post.textVersion}
+            onClose={() => setSummaryOpen(false)}
+          />
         </PostBody>
       </div>
       <div id="binh-luan">

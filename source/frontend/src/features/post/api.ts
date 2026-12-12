@@ -14,6 +14,7 @@ import type {
   PostVisibilityView,
   RevisionPage,
   SubmitPostView,
+  SummaryView,
   UpdatePostRequest,
   UploadView,
   UpvoteView,
@@ -173,3 +174,11 @@ export const setCommentUpvote = (commentId: number, active: boolean) =>
     body: { active },
     signal: AbortSignal.timeout(10_000),
   })
+
+export const requestPostSummary = (postId: number, signal?: AbortSignal) => {
+  const timeoutSignal = AbortSignal.timeout(26_000)
+  return apiFetch<SummaryView>(`/posts/${postId}/summary`, {
+    method: 'POST',
+    signal: signal ? AbortSignal.any([signal, timeoutSignal]) : timeoutSignal,
+  })
+}

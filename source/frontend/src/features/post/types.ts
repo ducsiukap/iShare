@@ -135,6 +135,8 @@ export interface PostDetailView {
   lockLevel: LockLevel
   isAuthor: boolean
   hasRevisions: boolean
+  wordCount: number
+  textVersion: number
   upvotes: number
   upvoted: boolean
   commentCount: number
@@ -216,4 +218,13 @@ export interface UpvoteView {
   active: boolean
   count: number
   effectiveAt: string
+}
+
+export interface SummaryView {
+  postId: number
+  summary: string
+  createdAt: string
+  expiresAt: string
+  textVersion: number
+  disclaimer: string
 }
