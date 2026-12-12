@@ -22,10 +22,10 @@ public final class AiProviderResolver {
 
 		boolean isGemini = detected == AiProviderType.GEMINI;
 		String baseUrl = choose(props.baseUrl(), isGemini ? GEMINI_BASE_URL : OPENAI_BASE_URL);
-		String moderationModel = choose(props.moderationModel(), isGemini ? "gemini-2.5-flash" : "omni-moderation-latest");
+		String moderationModel = choose(props.moderationModel(), isGemini ? "gemini-3.5-flash-lite" : "omni-moderation-latest");
 		String embeddingModel = choose(props.embeddingModel(), isGemini ? "gemini-embedding-001" : "text-embedding-3-small");
-		String topicModel = choose(props.topicModel(), isGemini ? "gemini-2.5-flash" : "gpt-4o-mini");
-		String summaryModel = choose(props.summaryModel(), isGemini ? "gemini-2.5-flash" : "gpt-4o-mini");
+		String topicModel = choose(props.topicModel(), isGemini ? "gemini-3.5-flash-lite" : "gpt-4o-mini");
+		String summaryModel = choose(props.summaryModel(), isGemini ? "gemini-3.5-flash-lite" : "gpt-4o-mini");
 		ModerationMode moderationMode = resolveModerationMode(props.moderationMode(), detected);
 
 		return new ResolvedAiProviderConfig(

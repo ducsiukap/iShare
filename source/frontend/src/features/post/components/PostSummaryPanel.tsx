@@ -16,6 +16,14 @@ export interface PostSummaryPanelProps {
   onClose: () => void
 }
 
+interface SummaryErrorState {
+  key: string
+  message: string
+  hint?: string
+  allowRetry: boolean
+  requireLogin?: boolean
+}
+
 export function PostSummaryPanel({ open, postId, textVersion, onClose }: PostSummaryPanelProps) {
   const { t } = useTranslation()
   const navigate = useNavigate()
@@ -24,15 +32,17 @@ export function PostSummaryPanel({ open, postId, textVersion, onClose }: PostSum
   const isAuthenticated = Boolean(session.user)
 
   const [summary, setSummary] = useState<SummaryView | null>(null)
-  const [errorState, setErrorState] = useState<{ key: string; message: string } | null>(null)
+  const [errorState, setErrorState] = useState<SummaryErrorState | null>(null)
   const [settledKey, setSettledKey] = useState<string | null>(null)
   const [retryCount, setRetryCount] = useState(0)
 
   const requestKey = `${epoch}:${postId}:${textVersion}:${retryCount}`
   const activeSummary =
     summary && summary.postId === postId && summary.textVersion === textVersion ? summary : null
-  const activeError = errorState && errorState.key === requestKey ? errorState.message : null
-  const pending = open && isAuthenticated && !activeSummary && !activeError && settledKey !== requestKey
+  const activeError = errorState && errorState.key === requestKey ? errorState : null
+  const showLoginPrompt = !isAuthenticated || Boolean(activeError?.requireLogin)
+  const pending =
+    open && isAuthenticated && !activeSummary && !activeError && settledKey !== requestKey
 
   useEffect(() => {
     if (!open || !isAuthenticated || activeSummary) {
@@ -62,9 +72,52 @@ export function PostSummaryPanel({ open, postId, textVersion, onClose }: PostSum
         ) {
           return
         }
+        if (failure instanceof ApiError) {
+          if (failure.status === 401) {
+            setSummary(null)
+            setErrorState({
+              key: requestKey,
+              message: t('post.summary.guestPrompt'),
+              allowRetry: false,
+              requireLogin: true,
+            })
+            setSettledKey(requestKey)
+            return
+          }
+          if (failure.status === 403 || failure.status === 404) {
+            setSummary(null)
+            setErrorState({
+              key: requestKey,
+              message: failure.message || t('post.summary.accessDenied'),
+              allowRetry: false,
+            })
+            setSettledKey(requestKey)
+            return
+          }
+          if (failure.status === 409) {
+            setSummary(null)
+            setErrorState({
+              key: requestKey,
+              message: failure.message || t('post.summary.staleContent'),
+              allowRetry: true,
+            })
+            setSettledKey(requestKey)
+            return
+          }
+          setErrorState({
+            key: requestKey,
+            message: failure.message,
+            hint: t('post.summary.errorHint'),
+            allowRetry: true,
+          })
+          setSettledKey(requestKey)
+          return
+        }
         setErrorState({
           key: requestKey,
-          message: failure instanceof ApiError ? failure.message : t('post.summary.error'),
+          message: t('post.summary.error'),
+          hint: t('post.summary.errorHint'),
+          allowRetry: true,
         })
         setSettledKey(requestKey)
       })
@@ -77,29 +130,40 @@ export function PostSummaryPanel({ open, postId, textVersion, onClose }: PostSum
   return (
     <Drawer open={open} onClose={onClose} title={t('post.summary.title')}>
       <div className="is-col app-gap-4">
-        {!isAuthenticated ? (
+        {showLoginPrompt ? (
           <div className="is-col app-gap-3">
             <p className="app-m-0 is-muted">{t('post.summary.guestPrompt')}</p>
-            <div>
-              <Button variant="primary" onClick={() => void navigate('/login')}>
+            <div className="is-row app-gap-2">
+              <Button variant="primary" size="sm" onClick={() => void navigate('/login')}>
                 {t('post.summary.login')}
+              </Button>
+              <Button variant="ghost" size="sm" onClick={() => void navigate('/register')}>
+                {t('post.summary.register')}
               </Button>
             </div>
           </div>
         ) : pending ? (
-          <p role="status" className="app-m-0 is-muted">
-            {t('post.summary.loading')}
-          </p>
+          <div role="status" aria-busy="true" className="is-col app-gap-2">
+            <span className="is-sr">{t('post.summary.loading')}</span>
+            <span className="is-skel is-skel--line" aria-hidden="true" />
+            <span className="is-skel is-skel--line" aria-hidden="true" />
+            <span className="is-skel is-skel--line" aria-hidden="true" />
+            <p className="app-m-0 is-tiny is-muted">{t('post.summary.loadingHint')}</p>
+          </div>
         ) : activeError ? (
           <InlineAlert
             tone="danger"
-            title={activeError}
+            title={activeError.message}
             actions={
-              <Button size="sm" onClick={() => setRetryCount((n) => n + 1)}>
-                {t('post.summary.retry')}
-              </Button>
+              activeError.allowRetry ? (
+                <Button size="sm" onClick={() => setRetryCount((n) => n + 1)}>
+                  {t('post.summary.retry')}
+                </Button>
+              ) : undefined
             }
-          />
+          >
+            {activeError.hint}
+          </InlineAlert>
         ) : activeSummary ? (
           <div className="is-col app-gap-3">
             <p className="app-m-0">{activeSummary.summary}</p>

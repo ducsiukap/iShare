@@ -709,10 +709,15 @@
     "summary": {
       "title": "Tóm tắt bài viết",
       "loading": "Đang tạo tóm tắt bằng AI…",
+      "loadingHint": "Đang tạo tóm tắt, có thể mất tới 25 giây.",
       "guestPrompt": "Đăng nhập để xem tóm tắt bài viết bằng AI.",
       "login": "Đăng nhập",
+      "register": "Đăng ký",
       "retry": "Thử lại",
       "error": "Hệ thống đang bận, vui lòng thử lại sau.",
+      "errorHint": "Chưa tạo được tóm tắt. Bạn vẫn đọc được toàn bộ bài viết.",
+      "accessDenied": "Bạn không còn quyền xem tóm tắt của bài viết này.",
+      "staleContent": "Nội dung bài viết vừa được cập nhật. Vui lòng thử lại để xem tóm tắt mới.",
       "generatedAt": "Tạo lúc {{time}}"
     },
     "review": {

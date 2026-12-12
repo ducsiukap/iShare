@@ -27,6 +27,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import vn.ishare.ai.config.ResolvedAiProviderConfig;
@@ -45,6 +47,8 @@ import vn.ishare.ai.enums.ProviderOperation;
  */
 @Component
 public class OpenAiClientImpl implements OpenAiClient {
+
+	private static final Logger log = LoggerFactory.getLogger(OpenAiClientImpl.class);
 
 	private static final String MODERATION_JSON_SYSTEM_PROMPT = """
 		You are a strict content moderation classifier.
@@ -106,8 +110,11 @@ public class OpenAiClientImpl implements OpenAiClient {
 			throw ex;
 		} catch (RuntimeException ex) {
 			if (isTimeoutCause(ex)) {
+				log.warn("AI provider request timed out: operation={}, provider={}", operation, config.providerType());
 				throw ProviderException.timeout("AI provider request timed out");
 			}
+			log.warn("AI provider request failed: operation={}, provider={}, type={}, detail={}",
+				operation, config.providerType(), ex.getClass().getSimpleName(), ex.getMessage());
 			throw ProviderException.providerError("PROVIDER_ERROR", "AI provider request failed");
 		}
 	}
