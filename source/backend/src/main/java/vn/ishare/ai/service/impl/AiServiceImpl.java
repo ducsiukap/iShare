@@ -7,6 +7,7 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import vn.ishare.ai.dto.AiDecisionView;
 import vn.ishare.ai.dto.AiLogEnvelope;
@@ -14,16 +15,19 @@ import vn.ishare.ai.dto.AiSubject;
 import vn.ishare.ai.dto.AttemptContext;
 import vn.ishare.ai.dto.AttemptOutcome;
 import vn.ishare.ai.dto.CallContext;
+import vn.ishare.ai.dto.EmbeddingPayload;
+import vn.ishare.ai.dto.EmbeddingResult;
 import vn.ishare.ai.dto.FourScores;
 import vn.ishare.ai.dto.ImageInput;
 import vn.ishare.ai.dto.LogicalOutcome;
 import vn.ishare.ai.dto.ModerationResult;
 import vn.ishare.ai.dto.ScanInput;
 import vn.ishare.ai.enums.AiCallType;
-import vn.ishare.ai.enums.AttemptStatus;
+import vn.ishare.ai.enums.EmbeddingOutcome;
 import vn.ishare.ai.enums.LogicalStatus;
 import vn.ishare.ai.enums.ProviderOperation;
 import vn.ishare.ai.enums.ScanOutcome;
+import vn.ishare.ai.mapper.EmbeddingMapper;
 import vn.ishare.ai.mapper.ModerationResultMapper;
 import vn.ishare.ai.service.interfaces.AiCallExecutor;
 import vn.ishare.ai.service.interfaces.AiDecisionLogService;
@@ -36,6 +40,7 @@ public class AiServiceImpl implements AiService {
 
 	private final AiCallExecutor callExecutor;
 	private final ModerationResultMapper moderationMapper;
+	private final EmbeddingMapper embeddingMapper;
 	private final AiDecisionLogService decisionLogService;
 	private final FeatureSwitchService featureSwitches;
 	private final Clock clock;
@@ -47,8 +52,21 @@ public class AiServiceImpl implements AiService {
 		FeatureSwitchService featureSwitches,
 		Clock clock
 	) {
+		this(callExecutor, moderationMapper, new EmbeddingMapper(), decisionLogService, featureSwitches, clock);
+	}
+
+	@Autowired
+	public AiServiceImpl(
+		AiCallExecutor callExecutor,
+		ModerationResultMapper moderationMapper,
+		EmbeddingMapper embeddingMapper,
+		AiDecisionLogService decisionLogService,
+		FeatureSwitchService featureSwitches,
+		Clock clock
+	) {
 		this.callExecutor = Objects.requireNonNull(callExecutor, "callExecutor must not be null");
 		this.moderationMapper = Objects.requireNonNull(moderationMapper, "moderationMapper must not be null");
+		this.embeddingMapper = Objects.requireNonNull(embeddingMapper, "embeddingMapper must not be null");
 		this.decisionLogService = Objects.requireNonNull(decisionLogService, "decisionLogService must not be null");
 		this.featureSwitches = Objects.requireNonNull(featureSwitches, "featureSwitches must not be null");
 		this.clock = Objects.requireNonNull(clock, "clock must not be null");
@@ -92,6 +110,78 @@ public class AiServiceImpl implements AiService {
 	}
 
 	@Override
+	public EmbeddingResult embed(@Nullable String title, String plainBody, AiSubject subject, CallContext context) {
+		Objects.requireNonNull(plainBody, "plainBody must not be null");
+		Objects.requireNonNull(subject, "subject must not be null");
+		Objects.requireNonNull(context, "context must not be null");
+
+		LogicalOutcome<String> outcome = callExecutor.execute(
+			ProviderOperation.POST_EMBEDDING,
+			new EmbeddingPayload(title, plainBody),
+			context
+		);
+		if (outcome.status() == LogicalStatus.AI_OFF && outcome.attemptsUsed() == 0) {
+			return EmbeddingResult.aiOff(context.logicalCallId());
+		}
+
+		EmbeddingResult result = toEmbeddingResult(
+			outcome.status(),
+			outcome.value(),
+			outcome.raw(),
+			context.logicalCallId()
+		);
+		AiLogEnvelope envelope = new AiLogEnvelope(
+			result.callId(),
+			AiCallType.POST_EMBEDDING,
+			result.status() == EmbeddingOutcome.SUCCESS,
+			result.raw(),
+			clock.instant(),
+			null
+		);
+		decisionLogService.record(envelope, subject);
+		return result;
+	}
+
+	@Override
+	public EmbeddingResult embedAttempt(@Nullable String title, String plainBody, AttemptContext context) {
+		Objects.requireNonNull(plainBody, "plainBody must not be null");
+		Objects.requireNonNull(context, "context must not be null");
+
+		AttemptOutcome<String> outcome = callExecutor.attempt(
+			ProviderOperation.POST_EMBEDDING,
+			new EmbeddingPayload(title, plainBody),
+			context
+		);
+		return switch (outcome.status()) {
+			case AI_OFF -> EmbeddingResult.aiOff(context.logicalCallId());
+			case PROVIDER_ERROR, TIMEOUT -> EmbeddingResult.failed(outcome.raw(), context.logicalCallId());
+			case INVALID_OUTPUT -> EmbeddingResult.invalidOutput(outcome.raw(), context.logicalCallId());
+			case SUCCESS -> parseAndValidateEmbedding(outcome.value(), outcome.raw(), context.logicalCallId());
+		};
+	}
+
+	@Override
+	public EmbeddingResult embedQuery(String normalizedQuery, CallContext context) {
+		Objects.requireNonNull(normalizedQuery, "normalizedQuery must not be null");
+		if (normalizedQuery.isBlank()) {
+			throw new IllegalArgumentException("normalizedQuery must not be blank");
+		}
+		Objects.requireNonNull(context, "context must not be null");
+
+		LogicalOutcome<String> outcome = callExecutor.execute(
+			ProviderOperation.QUERY_EMBEDDING,
+			normalizedQuery,
+			context
+		);
+		return toEmbeddingResult(
+			outcome.status(),
+			outcome.value(),
+			outcome.raw(),
+			context.logicalCallId()
+		);
+	}
+
+	@Override
 	public boolean isAvailable(ConfigSwitchName feature) {
 		Objects.requireNonNull(feature, "feature must not be null");
 		if (feature == ConfigSwitchName.AI_ENABLED) {
@@ -128,6 +218,32 @@ public class AiServiceImpl implements AiService {
 			return moderationMapper.classify(scores, raw, callId);
 		} catch (IllegalArgumentException ex) {
 			return ModerationResult.invalidOutput(raw, callId);
+		}
+	}
+
+	private EmbeddingResult toEmbeddingResult(
+		LogicalStatus status,
+		@Nullable String value,
+		@Nullable String raw,
+		UUID callId
+	) {
+		return switch (status) {
+			case AI_OFF -> EmbeddingResult.aiOff(callId);
+			case FAILED -> EmbeddingResult.failed(raw, callId);
+			case INVALID_OUTPUT -> EmbeddingResult.invalidOutput(raw, callId);
+			case SUCCESS -> parseAndValidateEmbedding(value, raw, callId);
+		};
+	}
+
+	private EmbeddingResult parseAndValidateEmbedding(@Nullable String value, @Nullable String raw, UUID callId) {
+		if (value == null) {
+			return EmbeddingResult.invalidOutput(raw, callId);
+		}
+		try {
+			float[] vector = embeddingMapper.parse(value);
+			return EmbeddingResult.success(vector, raw, callId);
+		} catch (IllegalArgumentException ex) {
+			return EmbeddingResult.invalidOutput(raw, callId);
 		}
 	}
 
