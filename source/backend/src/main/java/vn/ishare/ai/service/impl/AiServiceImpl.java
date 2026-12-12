@@ -1,0 +1,156 @@
+package vn.ishare.ai.service.impl;
+
+import java.net.URI;
+import java.time.Clock;
+import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
+import java.util.UUID;
+import org.jspecify.annotations.Nullable;
+import org.springframework.stereotype.Service;
+import vn.ishare.ai.dto.AiDecisionView;
+import vn.ishare.ai.dto.AiLogEnvelope;
+import vn.ishare.ai.dto.AiSubject;
+import vn.ishare.ai.dto.AttemptContext;
+import vn.ishare.ai.dto.AttemptOutcome;
+import vn.ishare.ai.dto.CallContext;
+import vn.ishare.ai.dto.FourScores;
+import vn.ishare.ai.dto.ImageInput;
+import vn.ishare.ai.dto.LogicalOutcome;
+import vn.ishare.ai.dto.ModerationResult;
+import vn.ishare.ai.dto.ScanInput;
+import vn.ishare.ai.enums.AiCallType;
+import vn.ishare.ai.enums.AttemptStatus;
+import vn.ishare.ai.enums.LogicalStatus;
+import vn.ishare.ai.enums.ProviderOperation;
+import vn.ishare.ai.enums.ScanOutcome;
+import vn.ishare.ai.mapper.ModerationResultMapper;
+import vn.ishare.ai.service.interfaces.AiCallExecutor;
+import vn.ishare.ai.service.interfaces.AiDecisionLogService;
+import vn.ishare.ai.service.interfaces.AiService;
+import vn.ishare.common.enums.ConfigSwitchName;
+import vn.ishare.common.service.interfaces.FeatureSwitchService;
+
+@Service
+public class AiServiceImpl implements AiService {
+
+	private final AiCallExecutor callExecutor;
+	private final ModerationResultMapper moderationMapper;
+	private final AiDecisionLogService decisionLogService;
+	private final FeatureSwitchService featureSwitches;
+	private final Clock clock;
+
+	public AiServiceImpl(
+		AiCallExecutor callExecutor,
+		ModerationResultMapper moderationMapper,
+		AiDecisionLogService decisionLogService,
+		FeatureSwitchService featureSwitches,
+		Clock clock
+	) {
+		this.callExecutor = Objects.requireNonNull(callExecutor, "callExecutor must not be null");
+		this.moderationMapper = Objects.requireNonNull(moderationMapper, "moderationMapper must not be null");
+		this.decisionLogService = Objects.requireNonNull(decisionLogService, "decisionLogService must not be null");
+		this.featureSwitches = Objects.requireNonNull(featureSwitches, "featureSwitches must not be null");
+		this.clock = Objects.requireNonNull(clock, "clock must not be null");
+	}
+
+	@Override
+	public ModerationResult scan(ScanInput input, AiSubject subject, CallContext context) {
+		Objects.requireNonNull(input, "input must not be null");
+		Objects.requireNonNull(subject, "subject must not be null");
+		Objects.requireNonNull(context, "context must not be null");
+		validateImageAllowlist(input.images());
+
+		LogicalOutcome<String> outcome = callExecutor.execute(ProviderOperation.MODERATION, input, context);
+		if (outcome.status() == LogicalStatus.AI_OFF && outcome.attemptsUsed() == 0) {
+			return ModerationResult.aiOff(context.logicalCallId());
+		}
+
+		ModerationResult result = toModerationResult(
+			outcome.status(),
+			outcome.value(),
+			outcome.raw(),
+			context.logicalCallId()
+		);
+		recordModerationOutcome(result, subject);
+		return result;
+	}
+
+	@Override
+	public ModerationResult scanAttempt(ScanInput input, AttemptContext context) {
+		Objects.requireNonNull(input, "input must not be null");
+		Objects.requireNonNull(context, "context must not be null");
+		validateImageAllowlist(input.images());
+
+		AttemptOutcome<String> outcome = callExecutor.attempt(ProviderOperation.MODERATION, input, context);
+		return switch (outcome.status()) {
+			case AI_OFF -> ModerationResult.aiOff(context.logicalCallId());
+			case PROVIDER_ERROR, TIMEOUT -> ModerationResult.failed(outcome.raw(), context.logicalCallId());
+			case INVALID_OUTPUT -> ModerationResult.invalidOutput(outcome.raw(), context.logicalCallId());
+			case SUCCESS -> parseAndClassify(outcome.value(), outcome.raw(), context.logicalCallId());
+		};
+	}
+
+	@Override
+	public boolean isAvailable(ConfigSwitchName feature) {
+		Objects.requireNonNull(feature, "feature must not be null");
+		if (feature == ConfigSwitchName.AI_ENABLED) {
+			return featureSwitches.isOn(ConfigSwitchName.AI_ENABLED);
+		}
+		return featureSwitches.isAiOn(feature);
+	}
+
+	@Override
+	public List<AiDecisionView> decisionsFor(AiSubject subject) {
+		return decisionLogService.decisionsFor(subject);
+	}
+
+	private ModerationResult toModerationResult(
+		LogicalStatus status,
+		@Nullable String value,
+		@Nullable String raw,
+		UUID callId
+	) {
+		return switch (status) {
+			case AI_OFF -> ModerationResult.aiOff(callId);
+			case FAILED -> ModerationResult.failed(raw, callId);
+			case INVALID_OUTPUT -> ModerationResult.invalidOutput(raw, callId);
+			case SUCCESS -> parseAndClassify(value, raw, callId);
+		};
+	}
+
+	private ModerationResult parseAndClassify(@Nullable String value, @Nullable String raw, UUID callId) {
+		if (value == null) {
+			return ModerationResult.invalidOutput(raw, callId);
+		}
+		try {
+			FourScores scores = moderationMapper.parse(value);
+			return moderationMapper.classify(scores, raw, callId);
+		} catch (IllegalArgumentException ex) {
+			return ModerationResult.invalidOutput(raw, callId);
+		}
+	}
+
+	private void recordModerationOutcome(ModerationResult result, AiSubject subject) {
+		boolean success = result.status() == ScanOutcome.SCORED;
+		AiLogEnvelope envelope = new AiLogEnvelope(
+			result.callId(),
+			AiCallType.MODERATION_SCAN,
+			success,
+			result.raw(),
+			clock.instant(),
+			success ? result.band() : null
+		);
+		decisionLogService.record(envelope, subject);
+	}
+
+	private static void validateImageAllowlist(List<ImageInput> images) {
+		for (ImageInput img : images) {
+			URI uri = URI.create(img.url().trim());
+			String scheme = uri.getScheme();
+			if (scheme == null || !"https".equals(scheme.toLowerCase(Locale.ROOT)) || uri.getHost() == null) {
+				throw new IllegalArgumentException("Moderation image URL must be a valid HTTPS URL");
+			}
+		}
+	}
+}
