@@ -29,3 +29,9 @@ it('does not substitute empty counts for errors or display late responses after 
   expect(await screen.findByText('Người dùng không tồn tại.')).toBeTruthy()
   await act(async () => { resolve(base) }); expect(screen.queryByText('Public bio')).toBeNull(); expect(screen.queryByText('0 người theo dõi')).toBeNull()
 })
+
+it('places the profile in the user navigation shell with a horizontal identity card',async()=>{
+ render(page());await screen.findByRole('heading',{name:'Member'})
+ expect(document.querySelector('.is-layout--two')).toBeTruthy()
+ expect(document.querySelector('.user-profile-header > .user-profile-content')).toBeTruthy()
+})

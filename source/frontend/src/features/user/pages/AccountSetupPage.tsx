@@ -1,3 +1,4 @@
+import '../user.css'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
@@ -41,17 +42,17 @@ function AccountSetupForm() {
       setError(true)
     } finally { pending.current = false; if (active.current) setBusy(false) }
   }
-  return <form className="is-card is-col app-center-card" onSubmit={(event) => void submit(event)}>
+  return <form className="is-card is-col user-auth-card" onSubmit={(event) => void submit(event)}>
     <StepIndicator steps={[t('user.onboarding.stepAccount'), t('user.onboarding.stepVerify'), t('user.onboarding.stepProfile')]} current={2} label={t('user.onboarding.stepsLabel')} />
-    <h1 className="is-h1">{t('user.titles.setup')}</h1>
+    <div className="user-heading"><h1 className="is-h1">{t('user.titles.setup')}</h1></div>
     <AvatarEditor name={displayName || username} src={session.user?.avatarUrl} onBusy={setAvatarBusy} />
     {error ? <InlineAlert tone="danger" title={t('ui.error.error.title')} /> : null}
     <TextField label={t('user.onboarding.username')} autoComplete="username" value={username} required error={fields.username} onChange={(event) => setUsername(event.target.value)} />
     <TextField label={t('user.onboarding.displayName')} autoComplete="nickname" value={displayName} required error={fields.displayName} onChange={(event) => setDisplayName(event.target.value)} />
-    <TextArea label={t('user.onboarding.bio')} value={bio} optional hint={t('user.onboarding.bioHint')} error={fields.bio} onChange={(event) => setBio(event.target.value)} />
+    <TextArea label={t('user.onboarding.bio')} value={bio} optional maxChars={155} hint={t('user.onboarding.bioHint')} error={fields.bio} onChange={(event) => setBio(event.target.value)} />
     <Select label={t('user.onboarding.grade')} value={grade} optional error={fields.gradeLevel} onChange={(event) => setGrade(event.target.value)} options={[
       { value: '', label: t('user.onboarding.noGrade') }, ...(['GRADE_10', 'GRADE_11', 'GRADE_12'] as const).map((value) => ({ value, label: t(`enums.GradeLevel.${value}`) })),
     ]} />
-    <Button type="submit" variant="primary" busy={busy} disabled={avatarBusy}>{t('user.onboarding.complete')}</Button>
+    <Button fullWidth type="submit" variant="primary" busy={busy} disabled={avatarBusy}>{t('user.onboarding.complete')}</Button>
   </form>
 }

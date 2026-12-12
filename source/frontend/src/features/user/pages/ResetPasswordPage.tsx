@@ -1,3 +1,4 @@
+import '../user.css'
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
@@ -46,14 +47,14 @@ function ResetForm({ search, hash }: { search: string; hash: string }) {
       } else setError('unknown')
     } finally { pending.current = false; if (active.current) setBusy(false) }
   }
-  return <form className="is-card is-col app-center-card" onSubmit={(event) => void submit(event)}>
-    <h1 className="is-h1">{t('user.titles.reset')}</h1>
+  return <form className="is-card is-col user-auth-card" onSubmit={(event) => void submit(event)}>
+    <div className="user-heading"><h1 className="is-h1">{t('user.titles.reset')}</h1></div>
     {error ? <InlineAlert tone="danger" title={t(`user.reset.${error}`)} /> : null}
     {token ? <>
       <TextField label={t('user.password.new')} type="password" autoComplete="new-password" required value={newPassword} error={fields.newPassword} onChange={(event) => setNew(event.target.value)} />
       <TextField label={t('user.password.repeat')} type="password" autoComplete="new-password" required value={repeatPassword} error={fields.repeatPassword} onChange={(event) => setRepeat(event.target.value)} />
-      <Button type="submit" busy={busy}>{t('user.reset.complete')}</Button>
+      <Button fullWidth type="submit" busy={busy}>{t('user.reset.complete')}</Button>
     </> : <Link href="/forgot-password">{t('user.reset.newLink')}</Link>}
-    <Link href="/login">{t('ui.header.login')}</Link>
+    <Link className="user-auth-back" href="/login">{t('ui.header.login')}</Link>
   </form>
 }

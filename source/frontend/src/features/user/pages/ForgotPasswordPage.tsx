@@ -1,3 +1,4 @@
+import '../user.css'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button, InlineAlert, Link, TextField } from '@/shared/ui'
@@ -16,13 +17,13 @@ export default function ForgotPasswordPage() {
     catch (failure) { if (active.current) { setError(true); if (failure instanceof ApiError) setFieldError(failure.errors.find((item) => item.field === 'email')?.message) } }
     finally { pending.current = false; if (active.current) setBusy(false) }
   }
-  return <form className="is-card is-col app-center-card" onSubmit={(event) => void submit(event)}>
-    <h1 className="is-h1">{t('user.titles.forgot')}</h1>
+  return <form className="is-card is-col user-auth-card" onSubmit={(event) => void submit(event)}>
+    <div className="user-heading"><h1 className="is-h1">{t('user.titles.forgot')}</h1><p className="is-muted">{t('user.layout.forgotIntro')}</p></div>
     {error ? <InlineAlert tone="danger" title={t('user.reset.requestUnknown')} /> : null}
     {view ? <InlineAlert tone="info" title={t(`user.reset.${view.next}`)} /> : null}
     <TextField label={t('user.password.email')} type="email" autoComplete="email" required value={email} error={fieldError} onChange={(event) => { setEmail(event.target.value); setView(null) }} />
-    <Button type="submit" busy={busy}>{t('user.reset.send')}</Button>
+    <Button fullWidth type="submit" busy={busy}>{t('user.reset.send')}</Button>
     {view?.next === 'REACTIVATE' ? <Link href="/reactivate">{t('user.reset.reactivate')}</Link> : null}
-    <Link href="/login">{t('ui.header.login')}</Link>
+    <Link className="user-auth-back" href="/login">{t('ui.header.login')}</Link>
   </form>
 }

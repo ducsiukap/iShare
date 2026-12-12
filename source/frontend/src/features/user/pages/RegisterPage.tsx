@@ -1,3 +1,5 @@
+import { AuthDivider } from '../components/AuthDivider'
+import '../user.css'
 import { GoogleAuthControl } from '../components/GoogleAuthControl'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -66,12 +68,12 @@ export default function RegisterPage() {
       setError(true)
     } finally { pending.current = false; if (mounted.current) setBusy(false) }
   }
-  return <form className="is-card is-col app-center-card" onSubmit={(event) => void submit(event)}>
+  return <form className="is-card is-col user-auth-card" onSubmit={(event) => void submit(event)}>
     <StepIndicator steps={[t('user.onboarding.stepAccount'), t('user.onboarding.stepVerify'), t('user.onboarding.stepProfile')]} current={0} label={t('user.onboarding.stepsLabel')} />
-    <h1 className="is-h1">{t('user.titles.register')}</h1>
-    <p>{t('user.onboarding.registerSubtitle')}</p>
+    <div className="user-heading"><h1 className="is-h1">{t('user.titles.register')}</h1>
+    <p className="is-muted">{t('user.onboarding.registerSubtitle')}</p></div>
     <GoogleAuthControl label={t('user.google.registerButton')} disabled={busy} onBusyChange={setGoogleBusy} />
-    <p>{t('user.onboarding.or')}</p>
+    <AuthDivider />
     {error ? <InlineAlert tone="danger" title={t('ui.error.error.title')} /> : null}
     <TextField label={t('user.onboarding.email')} type="email" autoComplete="email" required value={draft.email} error={fields.email} onChange={(event) => setDraft({ ...draft, email: event.target.value })} />
     <TextField label={t('user.onboarding.password')} type="password" autoComplete="new-password" hint={t('user.onboarding.passwordHint')} required value={draft.password} error={fields.password} onChange={(event) => setDraft({ ...draft, password: event.target.value })} />
@@ -79,7 +81,7 @@ export default function RegisterPage() {
     <Checkbox label={t('user.onboarding.policyAccepted')} checked={accepted} disabled={!policy || busy} onChange={(event) => {
       setAccepted(event.target.checked); setDraft({ ...draft, acceptedPolicyId: event.target.checked ? policy?.id ?? null : null })
     }} />
-    <Button type="submit" variant="primary" busy={busy} disabled={!policy || !accepted || googleBusy}>{t('user.onboarding.createAccount')}</Button>
-    <p>{t('user.onboarding.hasAccount')} <Link href="/login">{t('ui.header.login')}</Link></p>
+    <Button fullWidth type="submit" variant="primary" busy={busy} disabled={!policy || !accepted || googleBusy}>{t('user.onboarding.createAccount')}</Button>
+    <p className="is-small user-auth-footer">{t('user.onboarding.hasAccount')} <Link className="user-auth-back" href="/login">{t('ui.header.login')}</Link></p>
   </form>
 }

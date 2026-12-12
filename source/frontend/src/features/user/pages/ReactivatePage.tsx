@@ -1,3 +1,4 @@
+import '../user.css'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
@@ -56,15 +57,15 @@ export default function ReactivatePage() {
       } else setError('unknown')
     } finally { pending.current = false; if (active.current) setBusy(false) }
   }
-  return <form className="is-card is-col app-center-card" onSubmit={(event) => { event.preventDefault(); void (phase === 'request' ? request() : confirm()) }}>
-    <h1 className="is-h1">{t('user.titles.reactivate')}</h1>
+  return <form className="is-card is-col user-auth-card" onSubmit={(event) => { event.preventDefault(); void (phase === 'request' ? request() : confirm()) }}>
+    <div className="user-heading"><h1 className="is-h1">{t('user.titles.reactivate')}</h1><p className="is-muted">{t('user.layout.reactivateIntro')}</p></div>
     {error ? <InlineAlert tone="danger" title={t(`user.reactivation.${error}`)} /> : null}
     {remaining !== null ? <InlineAlert tone="warning" title={t('user.reactivation.remaining', { count: remaining })} /> : null}
     {phase === 'verify' ? <p>{t('user.reactivation.checkEmail')}</p> : null}
     <TextField label={t('user.password.email')} type="email" autoComplete="email" required readOnly={phase === 'verify'} value={email} error={fields.email} onChange={(event) => setEmail(event.target.value)} />
     {phase === 'verify' ? <TextField label={t('user.reactivation.code')} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required value={code} error={fields.code} onChange={(event) => setCode(event.target.value)} /> : null}
-    <Button type="submit" busy={busy} disabled={error === 'committed' || remaining === 0}>{t(phase === 'request' ? 'user.reactivation.send' : 'user.reactivation.confirm')}</Button>
+    <Button fullWidth type="submit" busy={busy} disabled={error === 'committed' || remaining === 0}>{t(phase === 'request' ? 'user.reactivation.send' : 'user.reactivation.confirm')}</Button>
     {phase === 'verify' ? <Button type="button" disabled={busy || seconds > 0 || error === 'committed'} onClick={() => void request()}>{seconds > 0 ? t('user.onboarding.resendWait', { seconds }) : t('user.onboarding.resend')}</Button> : null}
-    <Link href="/login">{t('ui.header.login')}</Link>
+    <Link className="user-auth-back" href="/login">{t('ui.header.login')}</Link>
   </form>
 }

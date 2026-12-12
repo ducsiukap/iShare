@@ -52,7 +52,7 @@ body,
 .is-mi[aria-checked="true"] { color: var(--primary); }
 .app-toasts {
   position: fixed;
-  left: var(--space-6);
+  right: var(--space-6);
   bottom: var(--space-6);
   z-index: 60;
   display: flex;

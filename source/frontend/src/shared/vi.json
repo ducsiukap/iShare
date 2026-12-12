@@ -589,6 +589,16 @@
       "reactivate": "Kích hoạt lại tài khoản",
       "policy": "Chính sách quyền riêng tư và Điều khoản sử dụng",
       "policyUpdate": "iShare đã cập nhật chính sách"
+    },
+    "layout": {
+      "forgotIntro": "Nhập email của tài khoản, chúng tôi gửi liên kết đặt lại mật khẩu (hạn 15 phút).",
+      "reactivateIntro": "Tài khoản đã vô hiệu hóa kích hoạt lại được trong 14 ngày.",
+      "changeNotice": "Các thiết bị khác vẫn giữ đăng nhập; bạn nhận thông báo và email khi mật khẩu đổi.",
+      "deactivateIntro": "Mọi phiên đăng nhập kết thúc. Trong 14 ngày bạn kích hoạt lại được bằng mã gửi qua email; quá 14 ngày, tài khoản bị xóa và không khôi phục được.",
+      "policyIntro": "Bạn cần đồng ý với phiên bản mới của Chính sách quyền riêng tư và Điều khoản sử dụng để dùng tiếp iShare.",
+      "settingsLogin": "Đăng nhập",
+      "changePassword": "Đổi mật khẩu",
+      "backLogin": "Về đăng nhập"
     }
   }
 }
