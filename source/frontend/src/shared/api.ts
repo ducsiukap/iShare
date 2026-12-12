@@ -31,6 +31,8 @@ export interface RequestOptions {
   signal?: AbortSignal
   auth?: 'session' | 'none'
   refresh?: 'never'
+  /** Màn hình tự hiện lỗi này: trả true để app-wide handler (toast chung) bỏ qua. Xử lý 401 và phiên không đổi. */
+  handles?: (error: ApiError) => boolean
 }
 export interface RawOptions extends RequestOptions { token?: string; expectedStatus?: number; oauthProof?: string }
 const globalListeners = new Set<(error: ApiError) => void>()
@@ -106,7 +108,7 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
     // Failed commands and stale account responses must not redirect a newer login.
     if (error instanceof ApiError && !command && options.auth !== 'none' && authCoordinator.getSession().epoch === epoch) {
       if (error.status === 401 && epoch) await authCoordinator.clearIfEpoch(epoch)
-      emitGlobal(error)
+      if (!options.handles?.(error)) emitGlobal(error)
     }
     throw error
   }

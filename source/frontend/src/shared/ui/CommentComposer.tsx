@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import type { JSONContent } from '@tiptap/core'
 import type { MentionOptions } from '@tiptap/extension-mention'
 import { useTranslation } from 'react-i18next'
@@ -109,16 +109,28 @@ export function CommentComposer({
 }
 
 export interface ChatComposerProps {
-  onSend: (text: string) => void
+  /**
+   * Trả Promise để giữ chữ đã nhập tới khi gửi xong: thành công thì xóa ô, bị từ chối (lỗi, quá nhanh, mất mạng) thì
+   * giữ nguyên để gửi lại (QF-08). Không trả Promise thì xóa ô ngay.
+   */
+  onSend: (text: string) => void | Promise<unknown>
   disabled?: boolean
   /** Thay ô nhập bằng dòng giải thích (bị chặn, đã rời nhóm…). */
   blockedReason?: string | null
+  /** Lỗi dưới ô (tin trống, quá 1.000 từ, gửi quá nhanh): ô mang `aria-invalid`. */
+  error?: string | null
+  /** Bộ đếm cạnh lỗi, ví dụ "1.024/1.000 từ". */
+  counter?: string | null
+  /** Báo chữ đang nhập để trang kiểm độ dài và xóa lỗi cũ. */
+  onChange?: (text: string) => void
 }
 
 /** Ô soạn tin nhắn chat: 1 dòng giãn tới 5 dòng; Enter gửi, Shift+Enter xuống dòng (UI-KIT CommentComposer `chat`). */
-export function ChatComposer({ onSend, disabled = false, blockedReason }: ChatComposerProps) {
+export function ChatComposer({ onSend, disabled = false, blockedReason, error, counter, onChange }: ChatComposerProps) {
   const { t } = useTranslation()
+  const errorId = useId()
   const [text, setText] = useState('')
+  const [sending, setSending] = useState(false)
   if (blockedReason) {
     return (
       <p className="is-small is-muted app-blocked">
@@ -127,32 +139,64 @@ export function ChatComposer({ onSend, disabled = false, blockedReason }: ChatCo
       </p>
     )
   }
-  function send() {
-    const value = text.trim()
-    if (!value) return
-    onSend(value)
-    setText('')
+  function change(value: string) {
+    setText(value)
+    onChange?.(value)
+  }
+  async function send() {
+    if (sending || disabled) return
+    const result = onSend(text.trim())
+    if (!(result instanceof Promise)) {
+      change('')
+      return
+    }
+    setSending(true)
+    try {
+      await result
+      change('')
+    } catch {
+      // Giữ chữ: người dùng sửa hoặc bấm gửi lại.
+    } finally {
+      setSending(false)
+    }
   }
   return (
-    <div className="is-chatbox">
-      <label className="is-sr" htmlFor="chat-input">
-        {t('ui.composer.chatLabel')}
-      </label>
-      <textarea
-        id="chat-input"
-        rows={1}
-        placeholder={t('ui.composer.chatLabel')}
-        value={text}
-        disabled={disabled}
-        onChange={(e) => setText(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-            e.preventDefault()
-            send()
-          }
-        }}
-      />
-      <IconButton icon="send" size="sm" label={t('ui.composer.sendMessage')} className="app-send" disabled={disabled || !text.trim()} onClick={send} />
+    <div className="is-col app-composer">
+      <div className="is-chatbox">
+        <label className="is-sr" htmlFor="chat-input">
+          {t('ui.composer.chatLabel')}
+        </label>
+        <textarea
+          id="chat-input"
+          rows={1}
+          placeholder={t('ui.composer.chatLabel')}
+          value={text}
+          disabled={disabled}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? errorId : undefined}
+          onChange={(e) => change(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+              e.preventDefault()
+              void send()
+            }
+          }}
+        />
+        <IconButton icon="send" size="sm" label={t('ui.composer.sendMessage')} className="app-send" disabled={disabled || sending} onClick={() => void send()} />
+      </div>
+      {error || counter ? (
+        <div className="is-field__foot">
+          {error ? (
+            <p className="is-field__error" id={errorId} role="alert">
+              <Icon name="error" size="xs" />
+              {error}
+            </p>
+          ) : (
+            <span />
+          )}
+          {counter ? <span className="is-field__count" data-over={error ? true : undefined}>{counter}</span> : null}
+        </div>
+      ) : null}
     </div>
   )
 }

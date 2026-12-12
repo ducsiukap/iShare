@@ -724,5 +724,49 @@
       "permanentlyDeleted": "Đã xóa vĩnh viễn",
       "viewParent": "Xem bài viết gốc"
     }
+  },
+  "chat": {
+    "mine": "Bạn: {{text}}",
+    "today": "Hôm nay",
+    "resend": "Gửi lại",
+    "pick": "Chọn một cuộc trò chuyện",
+    "startError": "Chưa mở được cuộc trò chuyện. Vui lòng thử lại.",
+    "inbox": {
+      "title": "Tin nhắn",
+      "label": "Hộp thư",
+      "loading": "Đang tải hộp thư…",
+      "error": "Chưa tải được hộp thư.",
+      "emptyTitle": "Chưa có cuộc trò chuyện nào",
+      "emptyText": "Nhắn tin từ trang hồ sơ của một người, hoặc tạo nhóm chat.",
+      "more": "Tải thêm cuộc trò chuyện"
+    },
+    "search": {
+      "label": "Tìm người để nhắn tin",
+      "placeholder": "Tìm người để nhắn tin",
+      "results": "Người tìm thấy",
+      "none": "Không tìm thấy người nào."
+    },
+    "thread": {
+      "label": "Cuộc trò chuyện",
+      "loading": "Đang tải cuộc trò chuyện…",
+      "error": "Chưa tải được cuộc trò chuyện.",
+      "older": "Tải tin cũ hơn",
+      "group": "Nhóm chat · {{count}} thành viên",
+      "left": "Bạn đã rời nhóm lúc {{time}}",
+      "removed": "Bạn bị xóa khỏi nhóm lúc {{time}}",
+      "emptyTitle": "Bắt đầu trò chuyện với {{name}}",
+      "emptyText": "Tin nhắn chỉ là văn bản, tối đa {{max}} từ."
+    },
+    "error": {
+      "empty": "Tin nhắn không được để trống.",
+      "long": "Tin nhắn dài hơn 1.000 từ. Bạn rút gọn rồi gửi lại.",
+      "fast": "Bạn gửi quá nhanh. Đợi một chút rồi gửi tiếp nhé (tối đa 30 tin trong 60 giây).",
+      "busy": "Hệ thống đang bận, vui lòng thử lại sau"
+    },
+    "blocked": {
+      "deleted": "Tài khoản này đã bị xóa nên bạn không gửi tin được.",
+      "left": "Bạn đã rời nhóm chat này nên chỉ đọc được tin tới lúc rời.",
+      "removed": "Admin nhóm chat đã xóa bạn khỏi nhóm nên bạn chỉ đọc được tin tới lúc đó."
+    }
   }
 }

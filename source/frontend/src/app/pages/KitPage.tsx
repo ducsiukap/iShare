@@ -443,7 +443,7 @@ export default function KitPage() {
           <MessageBubble sender={{ name: 'Người cũ' }} senderState="deleted" showSender text="Hẹn gặp ở buổi ôn tối thứ Năm" time={ago(6)} />
           <MessageBubble sender={{ name: 'Phạm Ngọc Lan' }} showSender text="Tối nay 8 giờ học online nhé" time={ago(5)} receipt={[{ name: 'Trần Minh Đức' }, { name: 'Hà Thu' }]} />
         </MessageList>
-        <ChatComposer onSend={(text) => showToast({ message: text, tone: 'info' })} />
+        <ChatComposer onSend={(text) => { showToast({ message: text, tone: 'info' }) }} />
       </Section>
 
       <Section title="Quản trị">

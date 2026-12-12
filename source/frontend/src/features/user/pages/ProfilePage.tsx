@@ -3,11 +3,12 @@ import { UserPage } from '@/app/layouts/UserPage'
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
-import { Avatar, Badge, Button, InlineAlert, Link, Tabs } from '@/shared/ui'
+import { Avatar, Badge, InlineAlert, Link, Tabs } from '@/shared/ui'
 import { ApiError } from '@/shared/api'
 import { formatDate } from '@/shared/format'
 import { useSession } from '@/shared/auth'
 import { authCoordinator } from '@/shared/authCoordinator'
+import { StartChatButton } from '@/features/chat/components/StartChatButton'
 import { getPublicProfile, type ProfileView } from '../api'
 
 function ProfilePageContent() {
@@ -35,7 +36,7 @@ function ProfileHeader({ username }: { username: string }) {
       <div className="is-col user-profile-content">
       <div className="user-profile-top"><div className="user-heading">
       <h1 className="is-h1">{view.displayName ?? view.username}</h1><p className="is-muted">@{view.username}</p></div>
-      {view.isOwner ? <Link href="/profile/edit">{t('user.profile.edit')}</Link> : view.canMessage ? <Button disabled title={t('user.profile.actionUnavailable')}>{t('user.profile.message')}</Button> : <Link href={next}>{t('ui.header.login')}</Link>}
+      {view.isOwner ? <Link href="/profile/edit">{t('user.profile.edit')}</Link> : view.canMessage ? <StartChatButton userId={view.id} /> : <Link href={next}>{t('ui.header.login')}</Link>}
       </div>
       {view.isBanned ? <InlineAlert tone="warning" title={t('user.profile.banned')} /> : null}
       {view.bio ? <p>{view.bio}</p> : null}
