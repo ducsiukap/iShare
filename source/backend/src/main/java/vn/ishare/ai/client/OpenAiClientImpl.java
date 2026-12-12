@@ -27,6 +27,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import vn.ishare.ai.config.ResolvedAiProviderConfig;
 import vn.ishare.ai.dto.EmbeddingPayload;
@@ -64,6 +65,11 @@ public class OpenAiClientImpl implements OpenAiClient {
 	private final ResolvedAiProviderConfig config;
 	private final ObjectMapper objectMapper;
 	private final Clock clock;
+
+	@Autowired
+	public OpenAiClientImpl(ResolvedAiProviderConfig config, Clock clock) {
+		this(config, new ObjectMapper(), clock);
+	}
 
 	public OpenAiClientImpl(ResolvedAiProviderConfig config, ObjectMapper objectMapper, Clock clock) {
 		this.config = Objects.requireNonNull(config, "config must not be null");
