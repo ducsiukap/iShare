@@ -18,4 +18,11 @@ public interface NotificationService {GoogleLinkedNotice googleLinked(GoogleLink
    java.time.Instant occurredAt);
  void pushMentions(java.util.List<vn.ishare.notification.dto.MentionNotice> notices);
 
+ void postOutcome(
+   vn.ishare.notification.enums.NotificationEventType type,
+   vn.ishare.user.entity.User recipient,
+   vn.ishare.post.entity.Post post,
+   java.time.Instant occurredAt);
+ void pushPostOutcome(long recipientId);
+
 }

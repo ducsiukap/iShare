@@ -7,6 +7,7 @@ import PostEditorPage from './PostEditorPage'
 const f = vi.hoisted(() => ({
   createDraft: vi.fn(),
   updatePost: vi.fn(),
+  submitPost: vi.fn(),
   uploadTemp: vi.fn(),
   generation: 1,
   session: {
@@ -20,6 +21,7 @@ const f = vi.hoisted(() => ({
 vi.mock('../api', () => ({
   createPostDraft: f.createDraft,
   updatePost: f.updatePost,
+  submitPost: f.submitPost,
   uploadTempAttachment: f.uploadTemp,
 }))
 
@@ -79,6 +81,7 @@ function renderAt(initialEntry: string) {
       <Routes>
         <Route path="/write" element={<PostEditorPage />} />
         <Route path="/p/:id/edit" element={<PostEditorPage />} />
+        <Route path="/p/:id" element={<div>post-detail</div>} />
       </Routes>
     </MemoryRouter>,
   )
@@ -134,4 +137,25 @@ it('shows anonymous toggle when group query param is present and updates on edit
       title: 'Đã sửa',
     }),
   )
+})
+
+it('submits a new post and navigates to detail view', async () => {
+  f.submitPost.mockResolvedValue({
+    id: 42,
+    publishState: 'PUBLISHED',
+    outcome: 'PUBLISHED',
+    isInReviewQueue: false,
+    isAwaitingGroupReview: false,
+    publishedAt: '2026-12-12T00:00:00Z',
+  })
+  renderAt('/write')
+
+  fireEvent.change(screen.getByLabelText('Tiêu đề'), { target: { value: 'Bài gửi duyệt' } })
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Đăng bài' }))
+  })
+
+  expect(f.createDraft).toHaveBeenCalled()
+  expect(f.submitPost).toHaveBeenCalledWith(42)
+  expect(await screen.findByText('post-detail')).toBeTruthy()
 })

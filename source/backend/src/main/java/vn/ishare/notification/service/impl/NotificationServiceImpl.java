@@ -92,4 +92,21 @@ public class NotificationServiceImpl implements NotificationService {
   sse.sendToAll(ids, new SseMessage<>("notification.created", null));
  }
 
+ @Override
+ @Transactional(propagation = Propagation.MANDATORY)
+ public void postOutcome(
+   NotificationEventType type,
+   vn.ishare.user.entity.User recipient,
+   vn.ishare.post.entity.Post post,
+   java.time.Instant occurredAt) {
+  notifications.saveAndFlush(new Notification(
+   type, false, occurredAt, occurredAt,
+   null, recipient, null, post, null, null, null, null, null, null, null, null, null));
+ }
+
+ @Override
+ public void pushPostOutcome(long recipientId) {
+  sse.send(recipientId, new SseMessage<>("notification.created", null));
+ }
+
 }

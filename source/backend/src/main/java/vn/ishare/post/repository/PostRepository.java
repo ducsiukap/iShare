@@ -26,4 +26,14 @@ public interface PostRepository extends JpaRepository<Post, Long> {
 		order by p.id asc
 		""")
 	List<Long> findExpiredDeletedIds(@Param("cutoff") Instant cutoff, @Param("cursor") long cursor, Pageable pageable);
+
+	@Query("""
+		select p.id from Post p
+		where p.publishState = vn.ishare.post.enums.PublishState.PENDING
+		  and p.isInReviewQueue = false
+		  and p.isAwaitingGroupReview = false
+		  and p.isPermanentlyDeleted = false
+		order by p.updatedAt asc, p.id asc
+		""")
+	List<Long> findPendingScanIds(Pageable pageable);
 }

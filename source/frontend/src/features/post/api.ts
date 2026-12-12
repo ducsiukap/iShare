@@ -12,6 +12,7 @@ import type {
   PostLifecycleView,
   PostLockView,
   RevisionPage,
+  SubmitPostView,
   UpdatePostRequest,
   UploadView,
 } from './types'
@@ -142,4 +143,10 @@ export const getMentionSuggestions = (
       groupId: options?.groupId ?? undefined,
     },
     signal: options?.signal,
+  })
+
+export const submitPost = (postId: number) =>
+  apiFetch<SubmitPostView>(`/posts/${postId}/submit`, {
+    method: 'POST',
+    signal: AbortSignal.timeout(10_000),
   })

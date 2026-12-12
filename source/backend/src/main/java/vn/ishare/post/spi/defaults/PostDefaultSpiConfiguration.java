@@ -6,6 +6,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import vn.ishare.post.spi.GroupPostPolicy;
+import vn.ishare.post.spi.PostAiPort;
 import vn.ishare.post.spi.PostBookmarkCleanupPort;
 import vn.ishare.post.spi.PostReviewContextPort;
 import vn.ishare.post.spi.PostRewardPort;
@@ -92,6 +93,27 @@ public class PostDefaultSpiConfiguration {
 			@Override
 			public OptionalGrant authorizeCommentReview(long actorId, String contextType, long contextId, long commentId) {
 				return OptionalGrant.denied();
+			}
+		};
+	}
+
+	@Bean
+	@ConditionalOnMissingBean(PostAiPort.class)
+	public PostAiPort defaultPostAiPort() {
+		return new PostAiPort() {
+			@Override
+			public ModerationResult moderate(@Nullable String title, String plainBody, @Nullable Long postId, @Nullable Long commentId) {
+				return new ModerationResult(false, 0.0, null, "AI moderation adapter not wired");
+			}
+
+			@Override
+			public String summarize(@Nullable String title, String plainBody) {
+				return "";
+			}
+
+			@Override
+			public float[] embed(@Nullable String title, String plainBody) {
+				return new float[0];
 			}
 		};
 	}

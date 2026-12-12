@@ -23,7 +23,7 @@ import {
   useRichEditor,
 } from '@/shared/ui'
 import type { PollDraft } from '@/shared/ui/PollEditor'
-import { createPostDraft, updatePost, uploadTempAttachment } from '../api'
+import { createPostDraft, submitPost, updatePost, uploadTempAttachment } from '../api'
 import { createMentionSuggestion } from '../components/mentionSuggestion'
 import { emptyRichTextDocument, serializeRichText } from '../richText'
 import type { GradeLevel, PollDraftInput, UploadView } from '../types'
@@ -140,8 +140,7 @@ function PostEditorForm() {
     })
   }
 
-  async function handleSubmit(event: FormEvent) {
-    event.preventDefault()
+  async function savePost(shouldPublish: boolean) {
     if (pending.current || uploading || !session.epoch) return
 
     const epoch = session.epoch
@@ -182,6 +181,12 @@ function PostEditorForm() {
           })
 
       if (!isCurrent()) return
+      if (shouldPublish) {
+        const result = await submitPost(saved.id)
+        if (!isCurrent()) return
+        navigate(`/p/${result.id}`, { replace: true })
+        return
+      }
       navigate(`/p/${saved.id}/edit`, { replace: true })
     } catch (failure) {
       if (!isCurrent()) return
@@ -197,6 +202,11 @@ function PostEditorForm() {
       pending.current = false
       if (active.current) setBusy(false)
     }
+  }
+
+  function handleSubmit(event: FormEvent) {
+    event.preventDefault()
+    void savePost(false)
   }
 
   const aside = (
@@ -224,15 +234,26 @@ function PostEditorForm() {
           />
         ) : null}
 
-        <Button
-          type="submit"
-          form="post-editor-form"
-          variant="primary"
-          busy={busy}
-          disabled={uploading}
-        >
-          {isEdit ? t('post.editor.saveChanges') : t('post.editor.saveDraft')}
-        </Button>
+        <div className="is-row app-gap-2">
+          <Button
+            type="submit"
+            form="post-editor-form"
+            variant="ghost"
+            busy={busy}
+            disabled={uploading}
+          >
+            {isEdit ? t('post.editor.saveChanges') : t('post.editor.saveDraft')}
+          </Button>
+          <Button
+            type="button"
+            variant="primary"
+            busy={busy}
+            disabled={uploading}
+            onClick={() => void savePost(true)}
+          >
+            {t('post.editor.submit')}
+          </Button>
+        </div>
       </div>
     </SectionCard>
   )

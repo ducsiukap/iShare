@@ -191,3 +191,12 @@ export interface MentionSuggestionView {
   displayName: string
   avatarUrl: string | null
 }
+
+export interface SubmitPostView {
+  id: number
+  publishState: PublishState
+  outcome: 'PENDING_SCAN' | 'QUEUED_GROUP_REVIEW' | 'PUBLISHED'
+  isInReviewQueue: boolean
+  isAwaitingGroupReview: boolean
+  publishedAt: string | null
+}
