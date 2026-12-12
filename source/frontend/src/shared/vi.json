@@ -714,6 +714,15 @@
       "retry": "Thử lại",
       "error": "Hệ thống đang bận, vui lòng thử lại sau.",
       "generatedAt": "Tạo lúc {{time}}"
+    },
+    "review": {
+      "loading": "Đang tải bản xem chỉ đọc…",
+      "banner": "Đây là bản xem chỉ đọc để đối chiếu khi xem kết quả xử lý hoặc khiếu nại.",
+      "deletedBanner": "Bài viết này đã bị xóa khỏi hệ thống công khai; chỉ còn lưu bản chỉ đọc để đối chiếu.",
+      "commentBanner": "Đây là bản xem chỉ đọc của bình luận trong ngữ cảnh xử lý hoặc khiếu nại.",
+      "statusLabel": "Trạng thái",
+      "permanentlyDeleted": "Đã xóa vĩnh viễn",
+      "viewParent": "Xem bài viết gốc"
     }
   }
 }

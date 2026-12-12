@@ -228,3 +228,39 @@ export interface SummaryView {
   textVersion: number
   disclaimer: string
 }
+
+export interface PostReviewView {
+  id: number
+  title: string | null
+  content: string | null
+  gradeLevel: GradeLevel | null
+  isAnonymous: boolean
+  groupId: number | null
+  publishState: PublishState
+  modState: ModState
+  lockLevel: LockLevel
+  isPermanentlyDeleted: boolean
+  readOnly: boolean
+  author: AuthorView
+  attachments: AttachmentView[]
+  topics: TopicRef[]
+  tags: TagRef[]
+  poll: PollView | null
+  createdAt: string
+  updatedAt: string
+  publishedAt: string | null
+}
+
+export interface CommentReviewView {
+  id: number
+  postId: number
+  parentCommentId: number | null
+  content: string | null
+  deleted: boolean
+  removed: boolean
+  modState: 'NORMAL' | 'HIDDEN'
+  readOnly: boolean
+  author: AuthorView
+  publishedAt: string
+  editedAt: string | null
+}

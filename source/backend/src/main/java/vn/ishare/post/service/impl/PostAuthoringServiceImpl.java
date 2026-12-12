@@ -11,6 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.ishare.post.service.interfaces.MentionService;
+import vn.ishare.post.service.interfaces.PostEmbeddingService;
 import vn.ishare.post.service.interfaces.MentionService.ContentTarget;
 import vn.ishare.ai.repository.PostSummaryRepository;
 import vn.ishare.common.exception.BusinessException;
@@ -61,6 +62,7 @@ public class PostAuthoringServiceImpl implements PostAuthoringService {
 	private final Clock clock;
 	private @Nullable MentionService mentionService;
 	private @Nullable PostSummaryRepository summaryRepo;
+	private @Nullable PostEmbeddingService embeddingService;
 
 	@Autowired(required = false)
 	public void setMentionService(@Nullable MentionService mentionService) {
@@ -70,6 +72,11 @@ public class PostAuthoringServiceImpl implements PostAuthoringService {
 	@Autowired(required = false)
 	public void setSummaryRepository(@Nullable PostSummaryRepository summaryRepo) {
 		this.summaryRepo = summaryRepo;
+	}
+
+	@Autowired(required = false)
+	public void setEmbeddingService(@Nullable PostEmbeddingService embeddingService) {
+		this.embeddingService = embeddingService;
 	}
 
 	public PostAuthoringServiceImpl(
@@ -218,6 +225,13 @@ public class PostAuthoringServiceImpl implements PostAuthoringService {
 				now);
 			if (textChanged && post.getId() != null && summaryRepo != null) {
 				summaryRepo.deleteByPostId(post.getId());
+			}
+			if (textChanged && post.getPublishState() == PublishState.PUBLISHED) {
+				if (embeddingService != null) {
+					embeddingService.markNeeded(post);
+				} else {
+					post.markEmbeddingNeeded();
+				}
 			}
 		}
 

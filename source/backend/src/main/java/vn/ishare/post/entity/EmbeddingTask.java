@@ -74,4 +74,37 @@ public class EmbeddingTask {
 		this.nextAttemptAt = now;
 		this.createdAt = now;
 	}
+
+	public void claim(String token, Instant leaseUntil) {
+		this.claimToken = Objects.requireNonNull(token);
+		this.leaseUntil = Objects.requireNonNull(leaseUntil);
+	}
+
+	public void complete(String receipt) {
+		this.status = TaskStatus.COMPLETED;
+		this.claimToken = null;
+		this.leaseUntil = null;
+		this.resultReceipt = receipt;
+	}
+
+	public void recordInitialFailure(Instant nextAttemptAt, int maxInitialAttempts, String receipt, UUID backfillCycleId) {
+		this.attemptCount++;
+		this.claimToken = null;
+		this.leaseUntil = null;
+		this.resultReceipt = receipt;
+		this.nextAttemptAt = nextAttemptAt;
+		if (this.attemptCount >= maxInitialAttempts) {
+			this.status = TaskStatus.BACKFILL;
+			this.attemptCount = 0;
+			this.cycleId = backfillCycleId.toString();
+		}
+	}
+
+	public void recordBackfillFailure(Instant nextAttemptAt, String receipt) {
+		this.attemptCount++;
+		this.claimToken = null;
+		this.leaseUntil = null;
+		this.resultReceipt = receipt;
+		this.nextAttemptAt = nextAttemptAt;
+	}
 }

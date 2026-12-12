@@ -36,4 +36,13 @@ public interface PostRepository extends JpaRepository<Post, Long> {
 		order by p.updatedAt asc, p.id asc
 		""")
 	List<Long> findPendingScanIds(Pageable pageable);
+
+	@Query("""
+		select p.id from Post p
+		where p.publishState = vn.ishare.post.enums.PublishState.PUBLISHED
+		  and p.isPermanentlyDeleted = false
+		  and p.needsEmbedding = true
+		order by p.updatedAt asc, p.id asc
+		""")
+	List<Long> findEmbeddingCandidateIds(Pageable pageable);
 }

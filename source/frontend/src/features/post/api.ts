@@ -1,6 +1,7 @@
 import { apiFetch, apiUpload } from '@/shared/api'
 import type {
   CommentSort,
+  CommentReviewView,
   CommentThreadPage,
   CommentView,
   CreateDraftRequest,
@@ -11,6 +12,7 @@ import type {
   PostDraftView,
   PostLifecycleView,
   PostLockView,
+  PostReviewView,
   PostVisibilityView,
   RevisionPage,
   SubmitPostView,
@@ -182,3 +184,25 @@ export const requestPostSummary = (postId: number, signal?: AbortSignal) => {
     signal: signal ? AbortSignal.any([signal, timeoutSignal]) : timeoutSignal,
   })
 }
+
+export const getPostReview = (
+  postId: number,
+  contextType: string,
+  contextId: number,
+  signal?: AbortSignal,
+) =>
+  apiFetch<PostReviewView>(`/posts/${postId}/review`, {
+    query: { contextType, contextId },
+    signal,
+  })
+
+export const getCommentReview = (
+  commentId: number,
+  contextType: string,
+  contextId: number,
+  signal?: AbortSignal,
+) =>
+  apiFetch<CommentReviewView>(`/comments/${commentId}/review`, {
+    query: { contextType, contextId },
+    signal,
+  })
