@@ -35,4 +35,10 @@ public interface NotificationService {GoogleLinkedNotice googleLinked(GoogleLink
    java.time.Instant occurredAt);
  void pushUpvoteNotification(long recipientId);
 
+ /**
+  * Pushes the {@code notification.chat} SSE event (M16 send flow). It stores no notification row and queues
+  * no email (BR-M16-21); call it only after the message transaction has committed.
+  */
+ void pushChatNotification(long recipientId, vn.ishare.notification.dto.ChatNotificationEvent event);
+
 }

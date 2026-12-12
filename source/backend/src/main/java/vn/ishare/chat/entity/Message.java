@@ -6,6 +6,7 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
@@ -14,6 +15,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
 import lombok.AccessLevel;
@@ -22,6 +24,8 @@ import lombok.NoArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import vn.ishare.chat.entity.Conversation;
 import vn.ishare.chat.entity.ConversationMember;
+import vn.ishare.common.exception.BusinessException;
+import vn.ishare.common.exception.CommonErrorCode;
 import vn.ishare.user.entity.User;
 
 /**
@@ -30,7 +34,10 @@ import vn.ishare.user.entity.User;
  * Database mapping and SQL behavior still require PostgreSQL acceptance.
  */
 @Entity
-@Table(name = "messages")
+@Table(name = "messages", indexes = {
+	@Index(name = "ix_messages_conversation_sent_at", columnList = "conversation_id, sent_at, id"),
+	@Index(name = "ix_messages_conversation_sender_sent_at", columnList = "conversation_id, sender_id, sent_at")
+})
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Message {
@@ -60,6 +67,53 @@ public class Message {
 	@OneToMany(mappedBy = "lastReadMessage", fetch = FetchType.LAZY)
 	@Getter(AccessLevel.NONE)
 	private List<ConversationMember> conversationMembersByLastReadMessage = new ArrayList<>();
+
+	/** BR-M16-08: a message holds 1..1000 words of text. */
+	public static final int MAX_WORDS = 1000;
+
+	/**
+	 * Builds a new message without the bidirectional helpers: they would initialize every message of
+	 * the conversation and every message of the sender. The inverse lists stay unsynchronized, which
+	 * is safe for a write that commits right after and is never read back through those lists.
+	 */
+	public static Message create(Conversation conversation, User sender, String content, Instant sentAt) {
+		Objects.requireNonNull(conversation, "Quan hệ conversation không được trống");
+		Objects.requireNonNull(sender, "Quan hệ sender không được trống");
+		Objects.requireNonNull(sentAt, "Trường sentAt không được trống");
+		if (content == null || content.isBlank()) throw invalidContent("Tin nhắn không được để trống.");
+		if (countWords(content) > MAX_WORDS) {
+			throw invalidContent("Tin nhắn dài hơn 1.000 từ. Bạn rút gọn rồi gửi lại.");
+		}
+		Message message = new Message();
+		message.content = content;
+		message.sentAt = sentAt;
+		message.isRecalled = false;
+		message.conversation = conversation;
+		message.sender = sender;
+		return message;
+	}
+
+	/** Words are runs of non-whitespace characters. */
+	public static int countWords(String text) {
+		int words = 0;
+		boolean inWord = false;
+		for (int i = 0; i < text.length(); ) {
+			int codePoint = text.codePointAt(i);
+			i += Character.charCount(codePoint);
+			if (Character.isWhitespace(codePoint) || Character.isSpaceChar(codePoint)) {
+				inWord = false;
+			} else if (!inWord) {
+				inWord = true;
+				words++;
+			}
+		}
+		return words;
+	}
+
+	private static BusinessException invalidContent(String message) {
+		return new BusinessException(CommonErrorCode.VALIDATION_FAILED, message)
+			.with("errors", java.util.List.of(Map.of("field", "content", "message", message)));
+	}
 
 	public Message(
 		String content,

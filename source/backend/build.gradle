@@ -85,5 +85,7 @@ tasks.register('integrationTest', Test) {
 	testClassesDirs = sourceSets.integrationTest.output.classesDirs
 	classpath = sourceSets.integrationTest.runtimeClasspath
 	useJUnitPlatform()
+	// Windows set to Vietnam time reports the legacy id Asia/Saigon, which PostgreSQL 17 rejects at connect time.
+	systemProperty 'user.timezone', 'UTC'
 	shouldRunAfter tasks.named('test')
 }

@@ -156,4 +156,9 @@ public class NotificationServiceImpl implements NotificationService {
   sse.send(recipientId, new SseMessage<>("notification.created", null));
  }
 
+ @Override
+ public void pushChatNotification(long recipientId, vn.ishare.notification.dto.ChatNotificationEvent event) {
+  sse.send(recipientId, new SseMessage<>("notification.chat", event));
+ }
+
 }

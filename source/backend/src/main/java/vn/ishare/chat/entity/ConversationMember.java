@@ -147,6 +147,20 @@ public class ConversationMember {
 		if (value != null) value.linkConversationMembersByLastReadMessage(this);
 	}
 
+	public boolean isActive() {
+		return status == ConversationMemberStatus.ACTIVE;
+	}
+
+	/** BR-M16-13: the read marker only moves forward. Returns whether it moved. */
+	public boolean advanceLastRead(Message message) {
+		Objects.requireNonNull(message);
+		Long newId = Objects.requireNonNull(message.getId(), "Tin nhắn phải được lưu trước khi đọc");
+		Long currentId = lastReadMessage == null ? null : lastReadMessage.getId();
+		if (currentId != null && currentId >= newId) return false;
+		changeLastReadMessage(message);
+		return true;
+	}
+
 	private static <T> boolean sameRow(@Nullable T first, @Nullable T second,
 		Function<T, @Nullable Long> identifier) {
 		if (first == second) return true;

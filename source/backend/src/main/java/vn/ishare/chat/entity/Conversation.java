@@ -87,6 +87,10 @@ public class Conversation {
 		this.inviteLink = inviteLink;
 	}
 
+	public boolean isDirect() {
+		return type == ConversationType.DIRECT;
+	}
+
 	public List<MutedConversation> getMutedConversationsByConversation() {
 		return Collections.unmodifiableList(mutedConversationsByConversation);
 	}
