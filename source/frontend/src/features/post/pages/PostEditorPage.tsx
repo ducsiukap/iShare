@@ -1,6 +1,357 @@
-import { PlaceholderPage } from '@/app/pages/PlaceholderPage'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { EditorContent } from '@tiptap/react'
+import { useTranslation } from 'react-i18next'
+import { useNavigate, useParams, useSearchParams } from 'react-router'
+import { ApiError } from '@/shared/api'
+import { useSession } from '@/shared/auth'
+import { authCoordinator } from '@/shared/authCoordinator'
+import { UserPage } from '@/app/layouts/UserPage'
+import { formatFileSize } from '@/shared/format'
+import {
+  Button,
+  EditorToolbar,
+  FileDrop,
+  Icon,
+  IconButton,
+  InlineAlert,
+  PollEditor,
+  SectionCard,
+  Select,
+  StatusLabel,
+  Switch,
+  TextField,
+  useRichEditor,
+} from '@/shared/ui'
+import type { PollDraft } from '@/shared/ui/PollEditor'
+import { createPostDraft, submitPost, updatePost, uploadTempAttachment } from '../api'
+import { createMentionSuggestion } from '../components/mentionSuggestion'
+import { emptyRichTextDocument, serializeRichText } from '../richText'
+import type { GradeLevel, PollDraftInput, UploadView } from '../types'
 
-/** SCR-M03-01 — /write; /p/:id/edit. Trang tạm của base: thay bằng màn hình thật khi làm feature `post`. */
+const ALLOWED_ACCEPT =
+  'image/jpeg,image/png,image/webp,application/pdf,.docx,.xlsx,.pptx'
+
+const GRADE_OPTIONS: GradeLevel[] = ['GRADE_10', 'GRADE_11', 'GRADE_12']
+
+function parsePositiveId(raw: string | null | undefined): number | null {
+  if (!raw) return null
+  const num = Number(raw)
+  return Number.isInteger(num) && num > 0 ? num : null
+}
+
+function toPollInput(poll: PollDraft | null): PollDraftInput | null {
+  if (!poll || !poll.endsAt) return null
+  const parsed = new Date(poll.endsAt)
+  return {
+    options: poll.options,
+    allowMultiple: poll.multiple,
+    showResultBeforeVote: poll.showResultsBeforeVote,
+    expiresAt: Number.isNaN(parsed.getTime()) ? poll.endsAt : parsed.toISOString(),
+  }
+}
+
 export default function PostEditorPage() {
-  return <PlaceholderPage screen="SCR-M03-01" variant="three" />
+  const session = useSession()
+  const { id } = useParams<{ id?: string }>()
+  return <PostEditorForm key={`${session.epoch}:${id ?? 'new'}`} />
+}
+
+function PostEditorForm() {
+  const { t } = useTranslation()
+  const navigate = useNavigate()
+  const session = useSession()
+  const { id } = useParams<{ id?: string }>()
+  const [searchParams] = useSearchParams()
+
+  const postId = parsePositiveId(id)
+  const groupId = parsePositiveId(searchParams.get('group'))
+  const isEdit = postId !== null
+
+  const [title, setTitle] = useState('')
+  const [gradeLevel, setGradeLevel] = useState<GradeLevel | ''>('')
+  const [isAnonymous, setIsAnonymous] = useState(false)
+  const [attachments, setAttachments] = useState<UploadView[]>([])
+  const [poll, setPoll] = useState<PollDraft | null>(null)
+  const [uploadError, setUploadError] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [fields, setFields] = useState<Record<string, string>>({})
+  const [busy, setBusy] = useState(false)
+  const [uploading, setUploading] = useState(false)
+
+  const pending = useRef(false)
+  const active = useRef(true)
+
+  useEffect(() => {
+    active.current = true
+    return () => {
+      active.current = false
+    }
+  }, [])
+
+  const mentionSuggestion = useMemo(
+    () => createMentionSuggestion({ contextKind: 'POST', postId, groupId }),
+    [postId, groupId],
+  )
+
+  const editor = useRichEditor({
+    kind: 'post',
+    content: emptyRichTextDocument(),
+    label: t('post.editor.contentLabel'),
+    placeholder: t('post.editor.contentPlaceholder'),
+    className: 'is-composer__doc',
+    mentionSuggestion,
+  })
+
+  async function handleFiles(files: File[]) {
+    if (uploading || !files.length) return
+    const epoch = session.epoch
+    const generation = authCoordinator.captureGeneration()
+    setUploading(true)
+    setUploadError(null)
+    try {
+      for (const file of files) {
+        const uploaded = await uploadTempAttachment(file)
+        if (
+          !active.current ||
+          authCoordinator.getSession().epoch !== epoch ||
+          authCoordinator.captureGeneration() !== generation
+        ) {
+          return
+        }
+        setAttachments((prev) => [...prev, uploaded])
+      }
+    } catch (failure) {
+      if (!active.current) return
+      setUploadError(
+        failure instanceof ApiError ? failure.message : t('post.editor.uploadFailed'),
+      )
+    } finally {
+      if (active.current) setUploading(false)
+    }
+  }
+
+  function handleAddPoll() {
+    if (poll) return
+    setPoll({
+      options: ['', ''],
+      multiple: true,
+      showResultsBeforeVote: false,
+      endsAt: null,
+    })
+  }
+
+  async function savePost(shouldPublish: boolean) {
+    if (pending.current || uploading || !session.epoch) return
+
+    const epoch = session.epoch
+    const generation = authCoordinator.captureGeneration()
+    const isCurrent = () =>
+      active.current &&
+      authCoordinator.getSession().epoch === epoch &&
+      authCoordinator.captureGeneration() === generation &&
+      authCoordinator.getSession().status === 'ready'
+
+    const contentJson = editor ? serializeRichText(editor.getJSON()) : null
+    const tempIds = attachments.map((item) => item.tempId)
+    const pollInput = toPollInput(poll)
+
+    pending.current = true
+    setBusy(true)
+    setError(null)
+    setFields({})
+
+    try {
+      const saved = isEdit
+        ? await updatePost(postId, {
+            title,
+            content: contentJson,
+            gradeLevel: gradeLevel || null,
+            isAnonymous: groupId !== null ? isAnonymous : false,
+            attachmentTempIds: tempIds,
+            poll: pollInput,
+          })
+        : await createPostDraft({
+            title,
+            content: contentJson,
+            gradeLevel: gradeLevel || null,
+            isAnonymous: groupId !== null ? isAnonymous : false,
+            groupId,
+            attachmentTempIds: tempIds,
+            poll: pollInput,
+          })
+
+      if (!isCurrent()) return
+      if (shouldPublish) {
+        const result = await submitPost(saved.id)
+        if (!isCurrent()) return
+        navigate(`/p/${result.id}`, { replace: true })
+        return
+      }
+      navigate(`/p/${saved.id}/edit`, { replace: true })
+    } catch (failure) {
+      if (!isCurrent()) return
+      if (failure instanceof ApiError && failure.status < 500) {
+        setFields(
+          Object.fromEntries(failure.errors.map((item) => [item.field, item.message])),
+        )
+        setError(failure.message)
+      } else {
+        setError(t('post.editor.saveUnknown'))
+      }
+    } finally {
+      pending.current = false
+      if (active.current) setBusy(false)
+    }
+  }
+
+  function handleSubmit(event: FormEvent) {
+    event.preventDefault()
+    void savePost(false)
+  }
+
+  const aside = (
+    <SectionCard compact title={t('post.editor.classifySection')}>
+      <div className="is-col app-gap-4">
+        <Select
+          label={t('post.editor.gradeLabel')}
+          value={gradeLevel}
+          error={fields.gradeLevel}
+          onChange={(event) => setGradeLevel(event.target.value as GradeLevel | '')}
+          options={[
+            { value: '', label: t('post.editor.noGrade') },
+            ...GRADE_OPTIONS.map((value) => ({
+              value,
+              label: t(`enums.GradeLevel.${value}`),
+            })),
+          ]}
+        />
+
+        {groupId !== null ? (
+          <Switch
+            label={t('post.editor.anonymousLabel')}
+            checked={isAnonymous}
+            onCheckedChange={setIsAnonymous}
+          />
+        ) : null}
+
+        <div className="is-row app-gap-2">
+          <Button
+            type="submit"
+            form="post-editor-form"
+            variant="ghost"
+            busy={busy}
+            disabled={uploading}
+          >
+            {isEdit ? t('post.editor.saveChanges') : t('post.editor.saveDraft')}
+          </Button>
+          <Button
+            type="button"
+            variant="primary"
+            busy={busy}
+            disabled={uploading}
+            onClick={() => void savePost(true)}
+          >
+            {t('post.editor.submit')}
+          </Button>
+        </div>
+      </div>
+    </SectionCard>
+  )
+
+  return (
+    <UserPage variant="three" aside={aside}>
+      <div className="is-pagehead">
+        <div className="is-row">
+          <h1 className="is-h1">
+            {isEdit ? t('post.editor.editTitle') : t('post.editor.newTitle')}
+          </h1>
+          <StatusLabel tone="neutral">{t('post.editor.draftBadge')}</StatusLabel>
+        </div>
+      </div>
+
+      <form
+        id="post-editor-form"
+        className="is-layout__main"
+        onSubmit={(event) => void handleSubmit(event)}
+      >
+        {error ? <InlineAlert tone="danger" title={error} /> : null}
+
+        <TextField
+          label={t('post.editor.titleLabel')}
+          maxLength={150}
+          hint={t('post.editor.titleHint')}
+          value={title}
+          error={fields.title}
+          onChange={(event) => setTitle(event.target.value)}
+        />
+
+        <div className="is-field">
+          <span className="is-field__label">{t('post.editor.contentLabel')}</span>
+          <div className="is-composer__box">
+            <EditorToolbar
+              editor={editor}
+              kind="post"
+              pollDisabled={poll !== null}
+              onPoll={handleAddPoll}
+              disabled={busy}
+            />
+            <EditorContent editor={editor} />
+          </div>
+        </div>
+
+        <section className="is-col">
+          <h2 className="is-label">{t('post.editor.attachmentsSection')}</h2>
+          <FileDrop
+            accept={ALLOWED_ACCEPT}
+            hint={t('post.editor.attachmentsHint')}
+            error={uploadError ?? undefined}
+            disabled={busy || uploading}
+            onFiles={(files) => void handleFiles(files)}
+          />
+          {attachments.length > 0 ? (
+            <div className="is-col app-gap-2">
+              {attachments.map((item) => (
+                <div key={item.tempId} className="is-att">
+                  <span className="is-att__thumb" aria-hidden="true">
+                    <Icon name={item.kind === 'IMAGE' ? 'image' : 'description'} size="sm" />
+                  </span>
+                  <span className="is-att__main">
+                    <span className="is-att__name">{item.fileName}</span>
+                    <span className="is-att__meta">
+                      {item.fileFormat} · {formatFileSize(item.fileSize)}
+                    </span>
+                  </span>
+                  <IconButton
+                    icon="close"
+                    label={t('post.editor.removeAttachment')}
+                    size="sm"
+                    onClick={() =>
+                      setAttachments((prev) =>
+                        prev.filter((att) => att.tempId !== item.tempId),
+                      )
+                    }
+                  />
+                </div>
+              ))}
+            </div>
+          ) : null}
+        </section>
+
+        {poll ? (
+          <section className="is-col">
+            <h2 className="is-label">{t('post.editor.pollSection')}</h2>
+            <PollEditor
+              value={poll}
+              onChange={setPoll}
+              onRemove={() => setPoll(null)}
+              errors={{
+                options: fields['poll.options'],
+                endsAt: fields['poll.expiresAt'],
+              }}
+            />
+          </section>
+        ) : null}
+      </form>
+    </UserPage>
+  )
 }

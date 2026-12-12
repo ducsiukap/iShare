@@ -1,3 +1,5 @@
+import '../user.css'
+import { UserPage } from '@/app/layouts/UserPage'
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
@@ -8,7 +10,7 @@ import { useSession } from '@/shared/auth'
 import { authCoordinator } from '@/shared/authCoordinator'
 import { getPublicProfile, type ProfileView } from '../api'
 
-export default function ProfilePage() {
+function ProfilePageContent() {
   const { username = '' } = useParams(), session = useSession()
   return <ProfileHeader key={`${username}:${session.epoch ?? 'guest'}`} username={username} />
 }
@@ -28,21 +30,27 @@ function ProfileHeader({ username }: { username: string }) {
   if (!view) return <p role="status">{t('user.profile.loading')}</p>
   const next = `/login?next=${encodeURIComponent(`/u/${view.username}`)}`
   return <section className="is-col">
-    <div className="is-card is-col">
+    <div className="is-card user-profile-header">
       <Avatar name={view.displayName ?? view.username} src={view.avatarUrl} size="lg" />
-      <h1 className="is-h1">{view.displayName ?? view.username}</h1><p>@{view.username}</p>
+      <div className="is-col user-profile-content">
+      <div className="user-profile-top"><div className="user-heading">
+      <h1 className="is-h1">{view.displayName ?? view.username}</h1><p className="is-muted">@{view.username}</p></div>
+      {view.isOwner ? <Link href="/profile/edit">{t('user.profile.edit')}</Link> : view.canMessage ? <Button disabled title={t('user.profile.actionUnavailable')}>{t('user.profile.message')}</Button> : <Link href={next}>{t('ui.header.login')}</Link>}
+      </div>
       {view.isBanned ? <InlineAlert tone="warning" title={t('user.profile.banned')} /> : null}
       {view.bio ? <p>{view.bio}</p> : null}
       {view.gradeLevel ? <p>{t(`enums.GradeLevel.${view.gradeLevel}`)}</p> : null}
       <p>{t('user.profile.joined', { date: formatDate(view.joinedAt) })}</p>
       <p>{t('user.profile.points', { count: view.points })}</p>
-      <div className="is-row">{view.badges.map((badge) => <Badge key={badge.id} name={badge.name} achievedAt={badge.earnedAt} />)}{view.weeklyTitle ? <Badge name={view.weeklyTitle.name} /> : null}</div>
-      <div className="is-row">
+      <div className="user-profile-rewards">{view.badges.map((badge) => <Badge key={badge.id} name={badge.name} achievedAt={badge.earnedAt} />)}{view.weeklyTitle ? <Badge name={view.weeklyTitle.name} /> : null}</div>
+      <div className="user-profile-stats">
         <span>{t('user.profile.followers', { count: view.followers })}</span><span>{t('user.profile.following', { count: view.following })}</span>
       </div>
-      {view.isOwner ? <Link href="/profile/edit">{t('user.profile.edit')}</Link> : view.canMessage ? <Button disabled title={t('user.profile.actionUnavailable')}>{t('user.profile.message')}</Button> : <Link href={next}>{t('ui.header.login')}</Link>}
+      </div>
     </div>
     <Tabs label={t('user.profile.tabs')} value={tab} onChange={setTab} tabs={view.tabs.map((id) => ({ id, label: t(`user.profile.${id}`) }))} />
     <InlineAlert tone="info" title={t('user.profile.contentUnavailable')} />
   </section>
 }
+
+export default function ProfilePage() { return <UserPage><ProfilePageContent /></UserPage> }

@@ -589,6 +589,140 @@
       "reactivate": "Kích hoạt lại tài khoản",
       "policy": "Chính sách quyền riêng tư và Điều khoản sử dụng",
       "policyUpdate": "iShare đã cập nhật chính sách"
+    },
+    "layout": {
+      "forgotIntro": "Nhập email của tài khoản, chúng tôi gửi liên kết đặt lại mật khẩu (hạn 15 phút).",
+      "reactivateIntro": "Tài khoản đã vô hiệu hóa kích hoạt lại được trong 14 ngày.",
+      "changeNotice": "Các thiết bị khác vẫn giữ đăng nhập; bạn nhận thông báo và email khi mật khẩu đổi.",
+      "deactivateIntro": "Mọi phiên đăng nhập kết thúc. Trong 14 ngày bạn kích hoạt lại được bằng mã gửi qua email; quá 14 ngày, tài khoản bị xóa và không khôi phục được.",
+      "policyIntro": "Bạn cần đồng ý với phiên bản mới của Chính sách quyền riêng tư và Điều khoản sử dụng để dùng tiếp iShare.",
+      "settingsLogin": "Đăng nhập",
+      "changePassword": "Đổi mật khẩu",
+      "backLogin": "Về đăng nhập"
+    }
+  },
+  "post": {
+    "editor": {
+      "newTitle": "Viết bài mới",
+      "editTitle": "Chỉnh sửa bài viết",
+      "contentSection": "Nội dung bài viết",
+      "contentLabel": "Nội dung bài viết",
+      "contentPlaceholder": "Viết nội dung bài viết...",
+      "titleLabel": "Tiêu đề",
+      "gradeLabel": "Khối lớp",
+      "noGrade": "Không chọn khối lớp",
+      "anonymousLabel": "Đăng ẩn danh",
+      "attachmentsSection": "Tệp đính kèm",
+      "attachmentsHint": "Hỗ trợ ảnh (JPEG, PNG, WebP tối đa 5 MB) và tài liệu (PDF, DOCX, XLSX, PPTX tối đa 10 MB)",
+      "removeAttachment": "Gỡ",
+      "uploadFailed": "Không thể tải tệp đính kèm lên",
+      "pollSection": "Bình chọn",
+      "saveDraft": "Lưu nháp",
+      "saveChanges": "Lưu thay đổi",
+      "submit": "Đăng bài",
+      "saveUnknown": "Chưa xác nhận được kết quả lưu bài viết",
+      "classifySection": "Phân loại",
+      "draftBadge": "Nháp",
+      "titleHint": "Tối đa 150 ký tự"
+    },
+    "detail": {
+      "loading": "Đang tải bài viết...",
+      "untitled": "Bài viết chưa có tiêu đề",
+      "attachments": "Tệp đính kèm",
+      "tocContent": "Nội dung bài",
+      "tocPoll": "Bình chọn",
+      "tocComments": "Bình luận",
+      "infoTitle": "Thông tin bài",
+      "infoTopics": "Chủ đề",
+      "infoGrade": "Lớp",
+      "infoTags": "Tag",
+      "infoPublishedAt": "Đăng lúc"
+    },
+    "history": {
+      "title": "Lịch sử chỉnh sửa",
+      "backToPost": "Quay lại bài viết",
+      "loading": "Đang tải lịch sử chỉnh sửa...",
+      "emptyTitle": "Chưa có lịch sử chỉnh sửa",
+      "emptyBody": "Bài viết này chưa có phiên bản chỉnh sửa nào.",
+      "loadMore": "Xem thêm",
+      "loadMoreError": "Không thể tải thêm lịch sử chỉnh sửa"
+    },
+    "poll": {
+      "voteError": "Không thể cập nhật bình chọn"
+    },
+    "pollManage": {
+      "title": "Quản lý bình chọn",
+      "deadlineLabel": "Thời hạn bình chọn",
+      "saveDeadline": "Cập nhật hạn",
+      "closeNow": "Kết thúc ngay",
+      "newOptionLabel": "Thêm lựa chọn mới",
+      "addOption": "Thêm lựa chọn",
+      "error": "Không thể cập nhật bình chọn"
+    },
+    "lock": {
+      "menuLabel": "Thao tác bài viết",
+      "triggerLabel": "Mở thao tác bài viết",
+      "editLink": "Chỉnh sửa bài viết",
+      "levelLabel": "Trạng thái khóa",
+      "none": "Không khóa",
+      "commentLocked": "Khóa bình luận",
+      "fullyLocked": "Khóa toàn bộ",
+      "error": "Không thể cập nhật trạng thái khóa"
+    },
+    "lifecycle": {
+      "delete": "Xóa bài viết",
+      "restore": "Khôi phục bài viết",
+      "error": "Không thể cập nhật trạng thái bài viết"
+    },
+    "visibility": {
+      "hide": "Ẩn bài viết",
+      "unhide": "Hiện lại bài viết",
+      "hiddenBanner": "Bài viết đang ở trạng thái ẩn. Chỉ mình bạn xem được cho đến khi bạn bật hiển thị lại.",
+      "error": "Không thể cập nhật trạng thái hiển thị bài viết"
+    },
+    "comments": {
+      "title": "Bình luận",
+      "sortLabel": "Sắp xếp bình luận",
+      "sortTop": "Nổi bật",
+      "sortNewest": "Mới nhất",
+      "sortOldest": "Cũ nhất",
+      "loading": "Đang tải bình luận...",
+      "emptyTitle": "Chưa có bình luận nào",
+      "emptyBody": "Hãy là người đầu tiên chia sẻ suy nghĩ về bài viết này.",
+      "loadMore": "Xem thêm bình luận",
+      "loadError": "Không thể tải bình luận",
+      "submitError": "Không thể gửi bình luận",
+      "edit": "Chỉnh sửa",
+      "delete": "Xóa",
+      "moreActions": "Thao tác bình luận",
+      "lockedHint": "Bài viết đã bị khóa bình luận",
+      "guestHint": "Đăng nhập để tham gia bình luận",
+      "loginAction": "Đăng nhập"
+    },
+    "mention": {
+      "label": "Gợi ý nhắc tên",
+      "empty": "Không tìm thấy người dùng phù hợp"
+    },
+    "upvote": {
+      "error": "Không thể cập nhật upvote"
+    },
+    "summary": {
+      "title": "Tóm tắt bài viết",
+      "loading": "Đang tạo tóm tắt bằng AI…",
+      "guestPrompt": "Đăng nhập để xem tóm tắt bài viết bằng AI.",
+      "login": "Đăng nhập",
+      "retry": "Thử lại",
+      "error": "Hệ thống đang bận, vui lòng thử lại sau.",
+      "generatedAt": "Tạo lúc {{time}}"
+    },
+    "review": {
+      "loading": "Đang tải bản xem chỉ đọc…",
+      "banner": "Đây là bản xem chỉ đọc để đối chiếu khi xem kết quả xử lý hoặc khiếu nại.",
+      "deletedBanner": "Bài viết này đã bị xóa khỏi hệ thống công khai; chỉ còn lưu bản chỉ đọc để đối chiếu.",
+      "commentBanner": "Đây là bản xem chỉ đọc của bình luận trong ngữ cảnh xử lý hoặc khiếu nại.",
+      "statusLabel": "Trạng thái",
+      "permanentlyDeleted": "Đã xóa vĩnh viễn",
+      "viewParent": "Xem bài viết gốc"
     }
   }
 }

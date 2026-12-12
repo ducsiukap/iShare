@@ -1,3 +1,4 @@
+import '../user.css'
 import { logoutWithFeedback } from '@/features/user/logoutFeedback'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -68,14 +69,15 @@ function PolicyConsentBody({ onAccepted, onDeactivate }: PolicyConsentGateProps)
     submitting.current = false; if (active.current) setBusy(false)
   }
   const back = policyReturnPath(location.pathname)
-  return <><AppHeader minimal /><PageLayout variant="center"><SectionCard className="app-center-card">
+  return <><AppHeader minimal /><PageLayout variant="center"><SectionCard className="is-col user-auth-card">
     <h1 className="is-h1">{t('user.titles.policyUpdate')}</h1>
     {loading ? <p role="status">{t('user.policy.loading')}</p> : policy ? <>
       <p>{t('user.policy.version')} <span>{policy.version}</span></p>
       <Link href={`/policy?from=${encodeURIComponent(back)}`}>{t('user.policy.readNew')}</Link>
     </> : <ErrorState kind="error" actions={<Button variant="text-primary" onClick={() => { setLoading(true); setError(false); setAttempt((n) => n + 1) }}>{t('ui.error.retry')}</Button>} />}
     {error && policy ? <InlineAlert tone="danger" title={t('ui.error.error.title')} /> : null}
-    <Button variant="primary" busy={busy} disabled={!policy || loading || !epoch} onClick={() => void accept()}>{t('user.policy.accept')}</Button>
+    <p className="app-m-0">{t('user.layout.policyIntro')}</p>
+    <Button fullWidth variant="primary" busy={busy} disabled={!policy || loading || !epoch} onClick={() => void accept()}>{t('user.policy.accept')}</Button>
     <Button disabled={busy} onClick={() => void refuse()}>{t('account.logout')}</Button>
     {onDeactivate ? <Button disabled={busy} onClick={onDeactivate}>{t('user.policy.deactivate')}</Button> : <DeactivateAccountAction disabled={busy} onPending={setBusy} />}
   </SectionCard></PageLayout></>

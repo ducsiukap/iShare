@@ -1,3 +1,5 @@
+import { AuthDivider } from '../components/AuthDivider'
+import '../user.css'
 import { GoogleAuthControl } from '../components/GoogleAuthControl'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -33,16 +35,16 @@ export default function LoginPage() {
    else setError(failure instanceof ApiError && failure.status === 401 ? 'credentials' : 'failed')
   } finally { pending.current = false; if (active.current) setBusy(false) }
  }
- return <form className="is-card is-col app-center-card" onSubmit={(event) => void submit(event)}>
-  <h1 className="is-h1">{t('user.login.title')}</h1>
+ return <form className="is-card is-col user-auth-card" onSubmit={(event) => void submit(event)}>
+  <div className="user-heading"><h1 className="is-h1">{t('user.login.title')}</h1></div>
   <GoogleAuthControl label={t('user.google.loginButton')} disabled={busy} onBusyChange={setGoogleBusy} />
-  <p>{t('user.onboarding.or')}</p>
+  <AuthDivider />
   {error ? <InlineAlert tone="danger" title={t(`user.login.${error}`)} /> : null}
   <TextField label={t('user.onboarding.email')} type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} />
   <TextField label={t('user.onboarding.password')} type="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} />
   <Link href="/forgot-password">{t('user.login.forgot')}</Link>
-  <Button type="submit" variant="primary" busy={busy} disabled={googleBusy}>{t('user.login.title')}</Button>
+  <Button fullWidth type="submit" variant="primary" busy={busy} disabled={googleBusy}>{t('user.login.title')}</Button>
   {reactivate ? <Link href="/reactivate">{t('user.login.reactivate')}</Link> : null}
-  <p>{t('user.onboarding.noAccount')} <Link href="/register">{t('user.onboarding.register')}</Link></p>
+  <p className="is-small user-auth-footer">{t('user.onboarding.noAccount')} <Link href="/register">{t('user.onboarding.register')}</Link></p>
  </form>
 }

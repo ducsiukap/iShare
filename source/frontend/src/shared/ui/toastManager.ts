@@ -14,7 +14,7 @@ export interface ShowToastOptions {
   timeout?: number
 }
 
-/** Hiện toast góc dưới trái sau một thao tác của người dùng (UI-KIT 4.9 Toast). */
+/** Hiện toast góc dưới phải sau một thao tác của người dùng (UI-KIT 4.9 Toast). */
 export function showToast({ message, tone = 'success', action, timeout }: ShowToastOptions): string {
   return toastManager.add({
     description: message,

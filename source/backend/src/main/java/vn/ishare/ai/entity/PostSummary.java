@@ -40,6 +40,9 @@ public class PostSummary {
 	@Column(name = "created_at", nullable = false, columnDefinition = "timestamptz")
 	private Instant createdAt;
 
+	@Column(name = "source_text_version")
+	private @Nullable Long sourceTextVersion;
+
 	@OneToOne(fetch = FetchType.LAZY, optional = false)
 	@JoinColumn(name = "post_id", nullable = false, unique = true)
 	private @Nullable Post post;
@@ -48,12 +51,29 @@ public class PostSummary {
 		String content,
 		Instant createdAt,
 		Post post) {
+		this(content, createdAt, post, post.getTextVersion());
+	}
+
+	public PostSummary(
+		String content,
+		Instant createdAt,
+		Post post,
+		long sourceTextVersion) {
 		Objects.requireNonNull(content, "Trường content không được trống");
 		Objects.requireNonNull(createdAt, "Trường createdAt không được trống");
 		validatePost(post);
 		this.content = content;
 		this.createdAt = createdAt;
+		this.sourceTextVersion = sourceTextVersion;
 		changePost(post);
+	}
+
+	public void refresh(String content, Instant createdAt, long sourceTextVersion) {
+		Objects.requireNonNull(content, "Trường content không được trống");
+		Objects.requireNonNull(createdAt, "Trường createdAt không được trống");
+		this.content = content;
+		this.createdAt = createdAt;
+		this.sourceTextVersion = sourceTextVersion;
 	}
 
 	private void validatePost(@Nullable Post value) {

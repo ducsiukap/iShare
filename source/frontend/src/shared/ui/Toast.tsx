@@ -32,7 +32,7 @@ function ToastList() {
 }
 
 /**
- * Toast (UI-KIT 4.9): bọc ở gốc app — cung cấp toast và vùng hiển thị góc dưới trái. Gọi `showToast()` để hiện;
+ * Toast (UI-KIT 4.9): bọc ở gốc app — cung cấp toast và vùng hiển thị góc dưới phải. Gọi `showToast()` để hiện;
  * `role="status"` (lỗi: `role="alert"`), không cướp focus, lỗi không tự ẩn.
  */
 export function ToastHost({ children }: { children: ReactNode }) {

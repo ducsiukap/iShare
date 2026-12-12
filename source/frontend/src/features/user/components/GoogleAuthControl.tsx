@@ -44,7 +44,7 @@ export function GoogleAuthControl({ disabled = false, onBusyChange, label }: { l
  return <>
   {error ? <InlineAlert tone="danger" title={t(`user.google.${error}`)} /> : null}
   {error === 'deactivated' ? <Link href="/reactivate">{t('user.login.reactivate')}</Link> : null}
-  <GoogleButton label={label} busy={busy} disabled={disabled || signup !== null} onClick={start} />
+  <GoogleButton fullWidth label={label} busy={busy} disabled={disabled || signup !== null} onClick={start} />
   {signup ? <GoogleSignupConsentDialog continuation={signup} onClose={closeSignup} onAuth={apply} /> : null}
  </>
 }

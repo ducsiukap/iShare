@@ -28,6 +28,14 @@ public class UserRestrictionServiceImpl implements UserRestrictionService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public boolean isOnProbation(long userId, Instant now) {
+        return warnings.findByUser_Id(userId)
+            .map(w -> w.getProbationEndsAt() != null && now.isBefore(w.getProbationEndsAt()))
+            .orElse(false);
+    }
+
+    @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public void setBanDeadline(long userId, @Nullable Instant endsAt) {
         var user = users.findByIdForUpdate(userId).orElseThrow(() -> BusinessException.notFound("Tài khoản"));

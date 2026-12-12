@@ -1,0 +1,92 @@
+name: ishare
+
+x-database-env: &database-env
+  PGHOST: database
+  PGPORT: "5432"
+  PGDATABASE: ${DOCKER_DB_NAME:-ishare}
+  PGUSER: ${DOCKER_DB_USERNAME:-ishare}
+  PGPASSWORD: ${DOCKER_DB_PASSWORD:?Set DOCKER_DB_PASSWORD in .env.docker}
+
+services:
+  database:
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DOCKER_DB_NAME:-ishare}
+      POSTGRES_USER: ${DOCKER_DB_USERNAME:-ishare}
+      POSTGRES_PASSWORD: ${DOCKER_DB_PASSWORD:?Set DOCKER_DB_PASSWORD in .env.docker}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./docker/db/01-vector.sql:/docker-entrypoint-initdb.d/01-vector.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    # Database is reachable only within Compose; it does not replace the host DB.
+
+  backend:
+    image: ishare-backend:local
+    build:
+      context: ./source/backend
+    restart: unless-stopped
+    environment:
+      APP_ENV_FILE: /app/config/backend.env
+      APP_PROFILES_ACTIVE: ${DOCKER_APP_PROFILES_ACTIVE:-local,integration-test}
+      DB_HOST: database
+      DB_PORT: "5432"
+      DB_NAME: ${DOCKER_DB_NAME:-ishare}
+      DB_USERNAME: ${DOCKER_DB_USERNAME:-ishare}
+      DB_PASSWORD: ${DOCKER_DB_PASSWORD:?Set DOCKER_DB_PASSWORD in .env.docker}
+      SERVER_PORT: "8080"
+      JPA_DDL_AUTO: update
+      FRONTEND_BASE_URL: ${DOCKER_FRONTEND_ORIGIN:-http://localhost:5173}
+      CORS_ALLOWED_ORIGINS: ${DOCKER_FRONTEND_ORIGIN:-http://localhost:5173}
+      GOOGLE_REDIRECT_URI: ${DOCKER_GOOGLE_REDIRECT_URI:-http://localhost:8080/login/oauth2/code/google}
+    volumes:
+      - type: bind
+        source: ./source/backend/.env
+        target: /app/config/backend.env
+        read_only: true
+        bind:
+          create_host_path: false
+    ports:
+      - "127.0.0.1:${DOCKER_BACKEND_PORT:-8080}:8080"
+    depends_on:
+      database:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:8080/api/v1/config/public"]
+      interval: 10s
+      timeout: 5s
+      start_period: 60s
+      retries: 18
+
+  bootstrap:
+    image: pgvector/pgvector:pg17
+    restart: "no"
+    entrypoint: ["/bin/sh", "/bootstrap/bootstrap.sh"]
+    environment: *database-env
+    volumes:
+      - ./docker/bootstrap.sh:/bootstrap/bootstrap.sh:ro
+      - ./source/backend/src/main/resources/db/seed:/seed:ro
+    depends_on:
+      database:
+        condition: service_healthy
+      backend:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./source/frontend
+      args:
+        VITE_API_ORIGIN: ${DOCKER_BACKEND_ORIGIN:-http://localhost:8080}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${DOCKER_FRONTEND_PORT:-5173}:80"
+    depends_on:
+      bootstrap:
+        condition: service_completed_successfully
+
+volumes:
+  postgres-data:

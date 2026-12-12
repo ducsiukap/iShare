@@ -65,3 +65,12 @@ it('uses approved register copy without document titles or internal policy metad
  expect(screen.getByText('Nơi học sinh hỏi đáp và chia sẻ kiến thức.')).toBeTruthy()
  expect(screen.getByRole('button',{name:'Đăng ký bằng Google'})).toBeTruthy()
 })
+
+it('matches artboard card grouping, divider and full-width primary action',async()=>{
+ render(<MemoryRouter><RegisterPage/></MemoryRouter>)
+ await waitFor(()=>expect((screen.getByRole('checkbox') as HTMLInputElement).disabled).toBe(false))
+ const title=screen.getByRole('heading',{level:1})
+ expect(title.closest('.user-heading')).toBeTruthy()
+ expect(document.querySelector('.user-auth-divider')).toBeTruthy()
+ expect(screen.getByRole('button',{name:'Tạo tài khoản'}).classList.contains('is-btn--block')).toBe(true)
+})

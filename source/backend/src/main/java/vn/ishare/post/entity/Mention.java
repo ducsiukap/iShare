@@ -136,4 +136,30 @@ public class Mention {
 		Long firstId = identifier.apply(first);
 		return firstId != null && firstId.equals(identifier.apply(second));
 	}
+
+	/** Creates a post mention without initializing inverse collections. */
+	public static Mention forPost(User mentionedUser, Post post) {
+		Objects.requireNonNull(mentionedUser);
+		Objects.requireNonNull(post);
+		Mention m = new Mention();
+		m.mentionedUser = mentionedUser;
+		m.post = post;
+		return m;
+	}
+
+	/** Creates a comment mention without initializing inverse collections. */
+	public static Mention forComment(User mentionedUser, Comment comment) {
+		Objects.requireNonNull(mentionedUser);
+		Objects.requireNonNull(comment);
+		Mention m = new Mention();
+		m.mentionedUser = mentionedUser;
+		m.comment = comment;
+		return m;
+	}
+
+	public void markNotified(Instant now) {
+		if (this.notifiedAt == null) {
+			this.notifiedAt = Objects.requireNonNull(now);
+		}
+	}
 }

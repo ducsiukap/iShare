@@ -1,3 +1,4 @@
+import '../user.css'
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
@@ -68,15 +69,15 @@ export default function VerifyEmailPage() {
     } finally { pending.current = false; if (active.current) setBusy(false) }
   }
   const seconds = meta ? Math.max(0, Math.ceil((Date.parse(meta.nextResendAt) - now) / 1000)) : 0
-  return <div className="is-card is-col app-center-card">
+  return <div className="is-card is-col user-auth-card">
     <StepIndicator steps={[t('user.onboarding.stepAccount'), t('user.onboarding.stepVerify'), t('user.onboarding.stepProfile')]} current={1} label={t('user.onboarding.stepsLabel')} />
-    <h1 className="is-h1">{t('user.titles.verify')}</h1>
+    <div className="user-heading"><h1 className="is-h1">{t('user.titles.verify')}</h1></div>
     {meta ? <p>{meta.email}</p> : <p role="status">{t('user.onboarding.verificationInfo')}</p>}
     {meta?.delivery === 'UNCONFIRMED' ? <InlineAlert tone="warning" title={t('user.onboarding.deliveryUnknown')} /> : null}
     {error !== null ? <InlineAlert tone="danger" title={t(error === 410 ? 'user.onboarding.linkExpired' : error === 409 ? 'user.onboarding.linkUsed' : 'ui.error.error.title')} /> : null}
     <Button disabled={!meta || seconds > 0 || !session.epoch} busy={busy} onClick={() => void resend()}>
       {seconds > 0 ? t('user.onboarding.resendWait', { seconds }) : t('user.onboarding.resend')}
     </Button>
-    <Link href="/login">{t('ui.header.login')}</Link>
+    <Link className="user-auth-back" href="/login">{t('ui.header.login')}</Link>
   </div>
 }

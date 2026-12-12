@@ -126,6 +126,37 @@ public class Poll {
 		options.removeIf(item -> sameRow(item, value, PollOption::getId));
 	}
 
+	public boolean isEffectivelyClosed(Instant now) {
+		return isClosed || !now.isBefore(expiresAt);
+	}
+
+	/** Updates deadline; returns true if this transition closed the poll immediately (newDeadline == now). */
+	public boolean changeDeadline(Instant newDeadline, Instant now) {
+		Objects.requireNonNull(newDeadline);
+		this.expiresAt = newDeadline;
+		if (!newDeadline.isAfter(now)) {
+			boolean becameClosed = !this.isClosed;
+			this.isClosed = true;
+			return becameClosed;
+		}
+		return false;
+	}
+
+	public boolean endNow(Instant now) {
+		boolean becameClosed = !this.isClosed;
+		this.expiresAt = now;
+		this.isClosed = true;
+		return becameClosed;
+	}
+
+	public boolean closeIfDue(Instant now) {
+		if (!this.isClosed && !now.isBefore(this.expiresAt)) {
+			this.isClosed = true;
+			return true;
+		}
+		return false;
+	}
+
 	private static <T> boolean sameRow(@Nullable T first, @Nullable T second,
 		Function<T, @Nullable Long> identifier) {
 		if (first == second) return true;

@@ -1,2 +1,5 @@
 # Git hooks must keep LF line endings (sh fails on CRLF)
 .githooks/* text eol=lf
+
+# Container entrypoints must remain executable by Linux shells on Windows checkouts.
+docker/*.sh text eol=lf

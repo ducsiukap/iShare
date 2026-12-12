@@ -465,4 +465,9 @@ public class Notification {
 		Long firstId = identifier.apply(first);
 		return firstId != null && firstId.equals(identifier.apply(second));
 	}
+
+	public void bumpUnread(Instant now) {
+		this.isRead = false;
+		this.lastUpdatedAt = Objects.requireNonNull(now);
+	}
 }
