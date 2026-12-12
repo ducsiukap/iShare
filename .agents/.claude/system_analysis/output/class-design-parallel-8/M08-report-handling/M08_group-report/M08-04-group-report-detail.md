@@ -37,84 +37,164 @@ classDiagram
     direction TB
     class ModReportController {
         <<controller>>
-        +queue(targetType, page, size) PageResponse~CaseRow~
-        +getCase(caseId) CaseView
-        +claim(caseId) ClaimResult
-        +moderateGroup(caseId, GroupModerationRequest) MeasureResult
+        -reportQueueService: ReportQueueService
+        -caseResolutionService: CaseResolutionService
+        +queue(targetType: ReportTargetType, page: int, size: int) PageResponse~CaseRow~
+        +getCase(caseId: long) CaseView
+        +claim(caseId: long) ClaimResult
+        +moderateGroup(caseId: long, request: GroupModerationRequest) MeasureResult
     }
     class ModerationWorkflowController {
         <<controller>>
-        +warn(caseId, WarnRequest) WarningResult
-        +ban(caseId, BanRequest) BanResult
-        +conclude(caseId, ConcludeRequest) ConclusionResult
+        -moderationWorkflowService: ModerationWorkflowService
+        +warn(caseId: long, request: WarnRequest) WarningResult
+        +ban(caseId: long, request: BanRequest) BanResult
+        +conclude(caseId: long, request: ConcludeRequest) ConclusionResult
     }
     class ModerationWorkflowService {
         <<interface>>
-        +warn(CurrentUser, long, long, String) WarningResult
-        +ban(CurrentUser, long, BanCommandKind, String) BanResult
-        +conclude(CurrentUser, long, ReportConclusion, String) ConclusionResult
+        +warn(actor: CurrentUser, caseId: long, userId: long, reason: String) WarningResult
+        +ban(actor: CurrentUser, caseId: long, kind: BanCommandKind, reason: String) BanResult
+        +conclude(actor: CurrentUser, caseId: long, conclusion: ReportConclusion, reason: String) ConclusionResult
     }
     class ReportQueueService {
         <<interface>>
-        +queue(CurrentUser, QueueFilter, int, int) PageResponse~CaseRow~
-        +getCase(CurrentUser, long) CaseView
-        +claim(CurrentUser, long) ClaimResult
+        +queue(actor: CurrentUser, filter: QueueFilter, page: int, size: int) PageResponse~CaseRow~
+        +getCase(actor: CurrentUser, caseId: long) CaseView
+        +claim(actor: CurrentUser, caseId: long) ClaimResult
     }
     class CaseResolutionService {
         <<interface>>
-        +moderateGroupInCase(CurrentUser, long, GroupAction, String) MeasureResult
-        +warnInCase(CurrentUser, long, long, String) WarnCaseOutcome
-        +banInCase(CurrentUser, long, BanCommandKind, String) BanOutcome
-        +conclude(CurrentUser, long, ReportConclusion, String) ConclusionOutcome
+        +moderateGroupInCase(actor: CurrentUser, caseId: long, action: GroupAction, reason: String) MeasureResult
+        +warnInCase(actor: CurrentUser, caseId: long, userId: long, reason: String) WarnCaseOutcome
+        +banInCase(actor: CurrentUser, caseId: long, kind: BanCommandKind, reason: String) BanOutcome
+        +conclude(actor: CurrentUser, caseId: long, conclusion: ReportConclusion, reason: String) ConclusionOutcome
     }
     class SanctionService {
         <<interface>>
-        +warn(CurrentUser, long, String, ReportCase, ContentKind, Long) WarnOutcome
-        +ban(CurrentUser, long, ReportCase, BanCommandKind, String) BanOutcome
+        +warn(actor: CurrentUser, userId: long, reason: String, reportCase: ReportCase, kind: ContentKind, contentId: Long) WarnOutcome
+        +ban(actor: CurrentUser, userId: long, reportCase: ReportCase, kind: BanCommandKind, reason: String) BanOutcome
+    }
+    class ModerationWorkflowServiceImpl {
+        <<service>>
+        -transactionTemplate: TransactionTemplate
+        -caseResolutionService: CaseResolutionService
+        -notificationService: NotificationService
+        -emailQueueService: EmailQueueService
+        -ownerSuccessionService: OwnerSuccessionService
+        +warn(actor: CurrentUser, caseId: long, userId: long, reason: String) WarningResult
+        +ban(actor: CurrentUser, caseId: long, kind: BanCommandKind, reason: String) BanResult
+        +conclude(actor: CurrentUser, caseId: long, conclusion: ReportConclusion, reason: String) ConclusionResult
+    }
+    class ReportQueueServiceImpl {
+        <<service>>
+        -warningRepository: WarningRepository
+        -auditService: AuditService
+        -clock: Clock
+        -reportCaseRepository: ReportCaseRepository
+        -reportRepository: ReportRepository
+        -reportTargetResolver: ReportTargetResolver
+        -caseAccessPolicy: CaseAccessPolicy
+        -falseReportMetric: FalseReportMetric
+        -userQueryService: UserQueryService
+        -banRepository: BanRepository
+        -groupQueryService: GroupQueryService
+        +queue(actor: CurrentUser, filter: QueueFilter, page: int, size: int) PageResponse~CaseRow~
+        +getCase(actor: CurrentUser, caseId: long) CaseView
+        +claim(actor: CurrentUser, caseId: long) ClaimResult
+    }
+    class CaseResolutionServiceImpl {
+        <<service>>
+        -clock: Clock
+        -reportCaseRepository: ReportCaseRepository
+        -reportRepository: ReportRepository
+        -warningRepository: WarningRepository
+        -banRepository: BanRepository
+        -reportTargetResolver: ReportTargetResolver
+        -caseAccessPolicy: CaseAccessPolicy
+        -sanctionService: SanctionService
+        -auditService: AuditService
+        -groupQueryService: GroupQueryService
+        -groupService: GroupService
+        +moderateGroupInCase(actor: CurrentUser, caseId: long, action: GroupAction, reason: String) MeasureResult
+        +warnInCase(actor: CurrentUser, caseId: long, userId: long, reason: String) WarnCaseOutcome
+        +banInCase(actor: CurrentUser, caseId: long, kind: BanCommandKind, reason: String) BanOutcome
+        +conclude(actor: CurrentUser, caseId: long, conclusion: ReportConclusion, reason: String) ConclusionOutcome
+    }
+    class SanctionServiceImpl {
+        <<service>>
+        -clock: Clock
+        -userQueryService: UserQueryService
+        -accountService: AccountService
+        -warningRepository: WarningRepository
+        -banRepository: BanRepository
+        -sanctionPolicy: SanctionPolicy
+        -auditService: AuditService
+        +warn(actor: CurrentUser, userId: long, reason: String, reportCase: ReportCase, kind: ContentKind, contentId: Long) WarnOutcome
+        +ban(actor: CurrentUser, userId: long, reportCase: ReportCase, kind: BanCommandKind, reason: String) BanOutcome
     }
     class ReportTargetResolver {
         <<service>>
-        +resolve(ReportCase) ReportSubject
-        +resolveAll(List~CaseQueueRow~) Map
+        -userQueryService: UserQueryService
+        -groupQueryService: GroupQueryService
+        +resolve(reportCase: ReportCase) ReportSubject
+        +resolveAll(rows: List~CaseQueueRow~) Map
     }
     class CaseAccessPolicy {
         <<service>>
-        +canSee(CurrentUser, ReportSubject) boolean
+        +canSee(actor: CurrentUser, subject: ReportSubject) boolean
     }
     class FalseReportMetric {
         <<service>>
-        +concentration(long, ReportTargetType, long, Instant) Double
+        -reportRepository: ReportRepository
+        +concentration(reporterId: long, targetType: ReportTargetType, targetId: long, now: Instant) Double
     }
     class SanctionPolicy {
         <<service>>
-        +levelFor(int) WarningLevel
-        +probationFor(WarningLevel) Duration
-        +nextBanTerm(int) BanTerm
+        -HEAVY_THRESHOLD: int = 5
+        -LIGHT_PROBATION: Duration = 7d
+        -MEDIUM_PROBATION: Duration = 10d
+        -HEAVY_PROBATION: Duration = 15d
+        -FIRST_BAN_TERM: Duration = 30d
+        -SECOND_BAN_TERM: Duration = 90d
+        +levelFor(warningCount: int) WarningLevel
+        +probationFor(level: WarningLevel) Duration
+        +nextBanTerm(previousBans: int) BanTerm
+        +decay(warningCount: int, probationEndsAt: Instant, now: Instant) WarningSnapshot
+        +isAtCeiling(warningCount: int) boolean
+    }
+    class WarningStatusView {
+        <<record M01>>
+        +int count
+        +WarningLevel level
+        +Instant? probationEndsAt
     }
     class ReportCaseRepository {
         <<repository>>
-        +findOpenQueueRows(ReportTargetType) List~CaseQueueRow~
-        +findDetailById(long) Optional~ReportCase~
-        +findByIdForUpdate(long) Optional~ReportCase~
-        +findResolvedByTarget(ReportTargetType, long) List~ReportCase~
+        +findOpenQueueRows(targetType: ReportTargetType) List~CaseQueueRow~
+        +findDetailById(caseId: long) Optional~ReportCase~
+        +findByIdForUpdate(caseId: long) Optional~ReportCase~
+        +findResolvedByTarget(targetType: ReportTargetType, targetId: long) List~ReportCase~
     }
     class ReportRepository {
         <<repository>>
-        +findUserReporterIds(long) List~Long~
-        +countDismissedByReporterAndTarget(long, ReportTargetType, long, Instant) long
-        +countResolvedByReporter(long, Instant) long
+        +findUserReporterIds(caseId: long) List~Long~
+        +countDismissedByReporterAndTarget(reporterId: long, targetType: ReportTargetType, targetId: long, since: Instant) long
+        +countResolvedByReporter(reporterId: long, since: Instant) long
     }
     class WarningRepository {
         <<repository>>
-        +save(Warning) Warning
-        +findByReportCaseId(long) List~Warning~
+        +save(warning: Warning) Warning
+        +findByReportCaseId(caseId: long) List~Warning~
+        +findCaseIdsHavingWarning(caseIds: Collection~Long~) Set~Long~
     }
     class BanRepository {
         <<repository>>
-        +existsByBannedUserIdAndStatus(long, BanStatus) boolean
-        +countByBannedUserIdAndStatusIn(long, List~BanStatus~) long
-        +save(Ban) Ban
-        +findByReportCaseId(long) List~Ban~
+        +existsByBannedUserIdAndStatus(userId: long, status: BanStatus) boolean
+        +countByBannedUserIdAndStatusIn(userId: long, statuses: List~BanStatus~) long
+        +save(ban: Ban) Ban
+        +findByReportCaseId(caseId: long) List~Ban~
+        +findCaseIdsHavingBan(caseIds: Collection~Long~) Set~Long~
     }
     class ReportCase {
         <<entity>>
@@ -130,11 +210,11 @@ classDiagram
         -Long? groupId
         -Long? holderId
         -Long? concludedById
-        +claim(long, Instant) void
-        +requireHeldBy(long, Instant) void
-        +touch(Instant) void
+        +claim(actorId: long, now: Instant) void
+        +requireHeldBy(actorId: long, now: Instant) void
+        +touch(now: Instant) void
         +markBanRequest() void
-        +resolve(long, ReportConclusion, String, Instant) void
+        +resolve(actorId: long, conclusion: ReportConclusion, reason: String, now: Instant) void
         +targetId() long
     }
     class Report {
@@ -163,7 +243,7 @@ classDiagram
         -WarningLevel levelAfter
         -Long warnedUserId
         -Long? issuedById
-        +issuedByStaff(long, long, String, ReportCase, ContentKind, Long, WarningLevel, Role, Instant)$ Warning
+        +issuedByStaff(issuerId: long, userId: long, reason: String, reportCase: ReportCase, kind: ContentKind, contentId: Long, levelAfter: WarningLevel, targetRole: Role, now: Instant)$ Warning
     }
     class Ban {
         -Role targetRole
@@ -176,77 +256,86 @@ classDiagram
         -BanStatus status
         -Long bannedUserId
         -Long bannedById
-        +issue(BanKind, Integer, String, ReportCase, long, long, Role, Instant)$ Ban
+        +issue(kind: BanKind, durationDays: Integer, reason: String, reportCase: ReportCase, bannedUserId: long, bannedById: long, targetRole: Role, now: Instant)$ Ban
         +endsAt() Instant
     }
     class GroupQueryService {
         <<interface M11>>
-        +findGroup(long) Optional~GroupRef~
-        +findGroups(Collection~Long~) Map
+        +findGroup(groupId: long) Optional~GroupRef~
+        +findGroups(groupIds: Collection~Long~) Map
     }
     class GroupService {
         <<interface M11>>
-        +applyModeration(long, GroupModState, long, String) void
+        +applyModeration(groupId: long, state: GroupModState, actorId: long, reason: String) void
     }
     class UserQueryService {
         <<interface M01>>
-        +findSummary(long) Optional~UserSummary~
-        +findSummaries(Collection~Long~) Map
-        +getRestriction(long) UserRestriction
+        +findSummary(userId: long) Optional~UserSummary~
+        +findSummaries(userIds: Collection~Long~) Map
+        +getRestriction(userId: long) UserRestriction
     }
     class AccountService {
         <<interface M01>>
-        +getWarningStatusForUpdate(long) WarningStatusView
-        +applyWarningStatus(long, int, Instant) void
-        +changeStatus(long, AccountStatus, String, Instant) void
-        +changeRole(long, UserRole) void
+        +getWarningStatusForUpdate(userId: long) WarningStatusView
+        +applyWarningStatus(userId: long, warningCount: int, probationEndsAt: Instant) void
+        +changeStatus(userId: long, status: AccountStatus, reason: String, banEndsAt: Instant) void
+        +changeRole(userId: long, role: UserRole) void
     }
     class AuditService {
         <<interface common>>
-        +moderation(ModerationEntry) void
-        +both(ModerationEntry, AdminEntry) void
-        +findByCase(long) List~ModerationEntry~
+        +moderation(entry: ModerationEntry) void
+        +both(modEntry: ModerationEntry, adminEntry: AdminEntry) void
+        +admin(entry: AdminEntry) void
+        +findByCase(caseId: long) List~ModerationEntry~
+        +findCaseIdsHavingContentOrGroupMeasure(caseIds: Collection~Long~) Set~Long~
     }
     class NotificationService {
         <<interface M07>>
-        +notify(long, NotificationEventType, NotificationRefs) void
+        +notify(recipientId: long, type: NotificationEventType, refs: NotificationRefs) void
     }
     class EmailQueueService {
         <<interface M07>>
-        +enqueue(long, EmailEventType, String) void
+        +enqueue(userId: long, type: EmailEventType, appealLink: String) void
     }
     class OwnerSuccessionService {
         <<interface M11>>
-        +handleOwnerUnavailable(long) void
+        +handleOwnerUnavailable(userId: long) void
     }
     note for ReportTargetResolver "GROUP: Owner hiện tại"
+    ModerationWorkflowService <|.. ModerationWorkflowServiceImpl
+    ReportQueueService <|.. ReportQueueServiceImpl
+    CaseResolutionService <|.. CaseResolutionServiceImpl
+    SanctionService <|.. SanctionServiceImpl
     ModReportController ..> ReportQueueService
     ModerationWorkflowController ..> ModerationWorkflowService
-    ModerationWorkflowService ..> CaseResolutionService : TransactionTemplate
-    ModerationWorkflowService ..> NotificationService
-    ModerationWorkflowService ..> EmailQueueService
-    ModerationWorkflowService ..> OwnerSuccessionService
-    ReportQueueService ..> ReportCaseRepository
-    ReportQueueService ..> ReportRepository
-    ReportQueueService ..> ReportTargetResolver
-    ReportQueueService ..> CaseAccessPolicy
-    ReportQueueService ..> FalseReportMetric
-    ReportQueueService ..> UserQueryService
-    ReportQueueService ..> BanRepository
-    CaseResolutionService ..> ReportCaseRepository
-    CaseResolutionService ..> ReportRepository
-    CaseResolutionService ..> WarningRepository
-    CaseResolutionService ..> BanRepository
-    CaseResolutionService ..> ReportTargetResolver
-    CaseResolutionService ..> CaseAccessPolicy
-    CaseResolutionService ..> SanctionService
-    CaseResolutionService ..> AuditService
-    SanctionService ..> UserQueryService
-    SanctionService ..> AccountService
-    SanctionService ..> WarningRepository
-    SanctionService ..> BanRepository
-    SanctionService ..> SanctionPolicy
-    SanctionService ..> AuditService
+    ModerationWorkflowServiceImpl ..> CaseResolutionService : TransactionTemplate
+    ModerationWorkflowServiceImpl ..> NotificationService
+    ModerationWorkflowServiceImpl ..> EmailQueueService
+    ModerationWorkflowServiceImpl ..> OwnerSuccessionService
+    ReportQueueServiceImpl ..> ReportCaseRepository
+    ReportQueueServiceImpl ..> WarningRepository : hasMeasures
+    ReportQueueServiceImpl ..> AuditService : hasMeasures, actionLog
+    ReportQueueServiceImpl ..> ReportRepository
+    ReportQueueServiceImpl ..> ReportTargetResolver
+    ReportQueueServiceImpl ..> CaseAccessPolicy
+    ReportQueueServiceImpl ..> FalseReportMetric
+    ReportQueueServiceImpl ..> UserQueryService
+    ReportQueueServiceImpl ..> BanRepository
+    CaseResolutionServiceImpl ..> ReportCaseRepository
+    CaseResolutionServiceImpl ..> ReportRepository
+    CaseResolutionServiceImpl ..> WarningRepository
+    CaseResolutionServiceImpl ..> BanRepository
+    CaseResolutionServiceImpl ..> ReportTargetResolver
+    CaseResolutionServiceImpl ..> CaseAccessPolicy
+    CaseResolutionServiceImpl ..> SanctionService
+    CaseResolutionServiceImpl ..> AuditService
+    SanctionServiceImpl ..> UserQueryService
+    SanctionServiceImpl ..> AccountService
+    SanctionServiceImpl ..> WarningRepository
+    SanctionServiceImpl ..> BanRepository
+    SanctionServiceImpl ..> SanctionPolicy : levelFor, probationFor, decay, nextBanTerm
+    AccountService ..> WarningStatusView
+    SanctionServiceImpl ..> AuditService
     FalseReportMetric ..> ReportRepository
     ReportTargetResolver ..> UserQueryService
     ReportCaseRepository ..> ReportCase
@@ -259,9 +348,9 @@ classDiagram
     Ban "0..*" --> "1" ReportCase : reportCase
     ModReportController ..> CaseResolutionService : moderateGroup
     ReportTargetResolver ..> GroupQueryService
-    ReportQueueService ..> GroupQueryService
-    CaseResolutionService ..> GroupQueryService
-    CaseResolutionService ..> GroupService
+    ReportQueueServiceImpl ..> GroupQueryService
+    CaseResolutionServiceImpl ..> GroupQueryService
+    CaseResolutionServiceImpl ..> GroupService
 ```
 
 ![Sơ đồ lớp server biến thể nhóm](diagrams/M08-04-server-classes.svg)
@@ -422,6 +511,7 @@ Theo S7. `MeasureSummary.groupHidden`, `groupLocked` lấy từ nhật ký vụ,
 2. `CaseActionPanel` → `ModReportCasePage` — `onOpen(CONCLUDE)`
 3. `ModReportCasePage` → `CaseDecisionDialog` — `Mở hộp thoại kết luận`
 4. `Mod/Admin` → `CaseDecisionDialog` — `Chọn Có xử lý hoặc Bác bỏ, nhập lý do`
+   - Ngữ cảnh: `Có xử lý bị tắt khi allowedActions.canConcludeActionTaken = false`
 5. `CaseDecisionDialog` → `ModReportCasePage` — `onConfirm(draft)`
 6. `ModReportCasePage` → `AdministrationApi` — `concludeCase(caseId, choice, reason)`
 7. `AdministrationApi` → `SharedApi` — `apiFetch(path, POST, body)`
@@ -439,9 +529,14 @@ Theo S7. `MeasureSummary.groupHidden`, `groupLocked` lấy từ nhật ký vụ,
 17. `SharedApi` → `AdministrationApi` — `ApiError`
 18. `AdministrationApi` → `ModReportCasePage` — `ApiError`
    - Ngữ cảnh: `Tải lại vụ, hiện nút Nhận xử lý`
-19. `Server` → `SharedApi` — `ApiError` · Nhánh `409 CASE_ALREADY_CONCLUDED`
+19. `Server` → `SharedApi` — `ApiError` · Nhánh `409 BAN_REQUEST_PENDING`
 20. `SharedApi` → `AdministrationApi` — `ApiError`
 21. `AdministrationApi` → `ModReportCasePage` — `ApiError`
+22. `ModReportCasePage` → `CaseDecisionDialog` — `setError(error)`
+   - Ngữ cảnh: `Giữ hộp thoại và lý do, gợi ý Ban trước hoặc chọn Bác bỏ`
+23. `Server` → `SharedApi` — `ApiError` · Nhánh `409 CASE_ALREADY_CONCLUDED`
+24. `SharedApi` → `AdministrationApi` — `ApiError`
+25. `AdministrationApi` → `ModReportCasePage` — `ApiError`
    - Ngữ cảnh: `Tải lại vụ ở chế độ chỉ xem`
 
 <!-- sequence-steps:end -->
@@ -473,10 +568,12 @@ Theo S7. `MeasureSummary.groupHidden`, `groupLocked` lấy từ nhật ký vụ,
 13. `ReportQueueServiceImpl` → `UserQueryService` — `findSummaries(reporterIds)` · Nhánh `Được thấy`
 14. `ReportQueueServiceImpl` → `ReportRepository` — `countDismissedByReporterAndTarget, countResolvedByReporter`
 15. `ReportQueueServiceImpl` → `ReportCaseRepository` — `findResolvedByTarget(k.targetType, k.targetId())`
-16. `ReportQueueServiceImpl` → `UserQueryService` — `getRestriction(s.subjectUserId)`
-17. `ReportQueueServiceImpl` → `ReportCase` — `touch(now)` · Nhánh `Được thấy` → `k.isHeldBy(actor.id, now)`
+16. `ReportQueueServiceImpl` → `AuditService` — `findByCase(caseId)`
+17. `AuditService` → `ReportQueueServiceImpl` — `List~ModerationEntry~ (thao tác đã làm trong vụ)`
+18. `ReportQueueServiceImpl` → `UserQueryService` — `getRestriction(s.subjectUserId)`
+19. `ReportQueueServiceImpl` → `ReportCase` — `touch(now)` · Nhánh `Được thấy` → `k.isHeldBy(actor.id, now)`
    - Ngữ cảnh: `Flush khi commit giao dịch getCase`
-18. `ReportQueueServiceImpl` → `ModReportController` — `CaseView` · Nhánh `Được thấy`
+20. `ReportQueueServiceImpl` → `ModReportController` — `CaseView` · Nhánh `Được thấy`
    - Ngữ cảnh: `200`
 
 <!-- sequence-steps:end -->
@@ -688,23 +785,28 @@ sequenceDiagram
    - Ngữ cảnh: `403`
 16. `SanctionServiceImpl` → `AccountService` — `getWarningStatusForUpdate(userId)` · Nhánh `Hợp lệ` → `Được phép`
 17. `AccountService` → `SanctionServiceImpl` — `WarningStatusView(count, probationEndsAt)`
-18. `SanctionServiceImpl` → `CaseResolutionServiceImpl` — `WarnOutcome.heavy()` · Nhánh `Hợp lệ` → `Được phép` → `count lớn hơn hoặc bằng 5 (HEAVY)`
-19. `CaseResolutionServiceImpl` → `ReportCase` — `markBanRequest()` · Nhánh `Hợp lệ` → `Được phép` → `count lớn hơn hoặc bằng 5 (HEAVY)` → `userId = s.subjectUserId`
-20. `CaseResolutionServiceImpl` → `ReportCase` — `touch(now)`
-21. `CaseResolutionServiceImpl` → `ModerationWorkflowServiceImpl` — `escalatedToBanRequest hoặc rejectedHeavyReporter` · Nhánh `Hợp lệ` → `Được phép` → `count lớn hơn hoặc bằng 5 (HEAVY)`
-22. `ModerationWorkflowServiceImpl` → `ModerationWorkflowController` — `BusinessException BAN_REQUIRED sau commit`
+18. `SanctionServiceImpl` → `SanctionPolicy` — `decay(count, probationEndsAt, now)`
+19. `SanctionPolicy` → `SanctionServiceImpl` — `snap(count, level, probationEndsAt)`
+20. `SanctionServiceImpl` → `SanctionPolicy` — `isAtCeiling(snap.count)`
+21. `SanctionServiceImpl` → `CaseResolutionServiceImpl` — `WarnOutcome.heavy()` · Nhánh `Hợp lệ` → `Được phép` → `Đang HEAVY (từ 5 cảnh cáo)`
+22. `CaseResolutionServiceImpl` → `ReportCase` — `markBanRequest()` · Nhánh `Hợp lệ` → `Được phép` → `Đang HEAVY (từ 5 cảnh cáo)` → `userId = s.subjectUserId`
+23. `CaseResolutionServiceImpl` → `ReportCase` — `touch(now)`
+24. `CaseResolutionServiceImpl` → `ModerationWorkflowServiceImpl` — `escalatedToBanRequest hoặc rejectedHeavyReporter` · Nhánh `Hợp lệ` → `Được phép` → `Đang HEAVY (từ 5 cảnh cáo)`
+25. `ModerationWorkflowServiceImpl` → `ModerationWorkflowController` — `BusinessException BAN_REQUIRED sau commit`
    - Ngữ cảnh: `Commit`
    - Ngữ cảnh: `409, banRequestMarked theo nhánh`
-23. `SanctionServiceImpl` → `Warning` — `issuedByStaff(actor.id, userId, reason, k, kind, contentId, levelAfter, target.role, now)` · Nhánh `Hợp lệ` → `Được phép` → `Chưa HEAVY`
-24. `Warning` → `SanctionServiceImpl` — `Warning warning`
-25. `SanctionServiceImpl` → `WarningRepository` — `save(warning)`
-26. `SanctionServiceImpl` → `AccountService` — `applyWarningStatus(userId, count + 1, probationEndsAt)`
-27. `SanctionServiceImpl` → `AuditService` — `moderation(WARN entry) hoặc both khi actor là Admin`
-28. `SanctionServiceImpl` → `CaseResolutionServiceImpl` — `WarnOutcome.issued(warningId, levelAfter, count + 1, probationEndsAt)`
-29. `CaseResolutionServiceImpl` → `ReportCase` — `touch(now)`
-30. `CaseResolutionServiceImpl` → `ModerationWorkflowServiceImpl` — `issued`
-31. `ModerationWorkflowServiceImpl` → `NotificationService` — `notify(userId, WARNING_ISSUED, NotificationRefs.warning(warningId))`
-32. `ModerationWorkflowServiceImpl` → `ModerationWorkflowController` — `WarningResult`
+26. `SanctionServiceImpl` → `SanctionPolicy` — `levelFor(snap.count + 1)` · Nhánh `Hợp lệ` → `Được phép` → `Chưa HEAVY (dưới 5 cảnh cáo)`
+27. `SanctionServiceImpl` → `SanctionPolicy` — `probationFor(levelAfter)`
+28. `SanctionServiceImpl` → `Warning` — `issuedByStaff(actor.id, userId, reason, k, kind, contentId, levelAfter, target.role, now)`
+29. `Warning` → `SanctionServiceImpl` — `Warning warning`
+30. `SanctionServiceImpl` → `WarningRepository` — `save(warning)`
+31. `SanctionServiceImpl` → `AccountService` — `applyWarningStatus(userId, snap.count + 1, probationEndsAt)`
+32. `SanctionServiceImpl` → `AuditService` — `moderation(WARN entry) hoặc both khi actor là Admin`
+33. `SanctionServiceImpl` → `CaseResolutionServiceImpl` — `WarnOutcome.issued(warningId, levelAfter, snap.count + 1, probationEndsAt)`
+34. `CaseResolutionServiceImpl` → `ReportCase` — `touch(now)`
+35. `CaseResolutionServiceImpl` → `ModerationWorkflowServiceImpl` — `issued`
+36. `ModerationWorkflowServiceImpl` → `NotificationService` — `notify(userId, WARNING_ISSUED, NotificationRefs.warning(warningId))`
+37. `ModerationWorkflowServiceImpl` → `ModerationWorkflowController` — `WarningResult`
    - Ngữ cảnh: `Commit, sau commit M07 đẩy SSE`
    - Ngữ cảnh: `201`
 
@@ -731,14 +833,17 @@ sequenceDiagram
 10. `CaseResolutionServiceImpl` → `ReportRepository` — `findUserReporterIds(caseId)`
 11. `CaseResolutionServiceImpl` → `WarningRepository` — `findByReportCaseId(caseId)`
 12. `CaseResolutionServiceImpl` → `BanRepository` — `findByReportCaseId(caseId)`
-13. `CaseResolutionServiceImpl` → `AuditService` — `findByCase(caseId)`
-14. `CaseResolutionServiceImpl` → `ReportCase` — `resolve(actor.id, conclusion, reason, now)`
+13. `CaseResolutionServiceImpl` → `BanRepository` — `existsByBannedUserIdAndStatus(subjectUserId, ACTIVE)`
+14. `CaseResolutionServiceImpl` → `ModerationWorkflowServiceImpl` — `BAN_REQUEST_PENDING, rollback` · Nhánh `Hợp lệ` → `Đang giữ` → `ACTION_TAKEN, vụ có yêu cầu ban, chưa có ban`
+15. `ModerationWorkflowServiceImpl` → `ModerationWorkflowController` — `lỗi`
+   - Ngữ cảnh: `409, vụ vẫn Mở`
+16. `CaseResolutionServiceImpl` → `AuditService` — `findByCase(caseId)` · Nhánh `Hợp lệ` → `Đang giữ` → `Được kết luận`
+17. `CaseResolutionServiceImpl` → `ReportCase` — `resolve(actor.id, conclusion, reason, now)`
    - Ngữ cảnh: `MeasureSummary của người bị báo cáo, appealable`
-15. `CaseResolutionServiceImpl` → `AuditService` — `moderation(CONCLUDE_CASE entry) hoặc both`
-16. `CaseResolutionServiceImpl` → `ModerationWorkflowServiceImpl` — `ConclusionOutcome`
-17. `ModerationWorkflowServiceImpl` → `NotificationService` — `notify(reporterId, REPORT_RESULT, reportResult(caseId, conclusion))` · Nhánh `Hợp lệ` → `Đang giữ` → `Mỗi reporterId là người dùng`
-18. `ModerationWorkflowServiceImpl` → `NotificationService` — `notify(subjectUserId, REPORT_RESULT_SUBJECT, caseOutcome(caseId, reason, summary))` · Nhánh `Hợp lệ` → `Đang giữ` → `ACTION_TAKEN và có subjectUserId`
-19. `ModerationWorkflowServiceImpl` → `ModerationWorkflowController` — `ConclusionResult` · Nhánh `Hợp lệ` → `Đang giữ`
+18. `CaseResolutionServiceImpl` → `AuditService` — `moderation(CONCLUDE_CASE entry) hoặc both`
+19. `CaseResolutionServiceImpl` → `ModerationWorkflowServiceImpl` — `ConclusionOutcome`
+20. `ModerationWorkflowServiceImpl` → `NotificationService` — `notify(subjectUserId, REPORT_RESULT_SUBJECT, caseOutcome(caseId, reason, summary))` · Nhánh `Hợp lệ` → `Đang giữ` → `Được kết luận` → `ACTION_TAKEN và có subjectUserId`
+21. `ModerationWorkflowServiceImpl` → `ModerationWorkflowController` — `ConclusionResult` · Nhánh `Hợp lệ` → `Đang giữ` → `Được kết luận`
    - Ngữ cảnh: `Commit, sau commit M07 đẩy SSE`
    - Ngữ cảnh: `200`
 
@@ -774,8 +879,9 @@ sequenceDiagram
     participant R as CaseResolutionServiceImpl
     participant CR as ReportCaseRepository
     participant K as ReportCase
+    participant GQ as GroupQueryService
     participant O as GroupService
-
+    participant AU as AuditService
     participant N as NotificationService
     C->>Q: queue(actor, filter, page, size)
     Q->>CR: findOpenQueueRows(filter.targetType)
@@ -805,8 +911,11 @@ sequenceDiagram
         K-->>R: CASE_ALREADY_CONCLUDED, CASE_HELD_BY_OTHER hoặc CONFLICT
         Note over R: rollback
     end
-    R->>O: applyModeration(groupId, state, actor.id, reason)
+    R->>GQ: findGroup(groupId)
+    GQ-->>R: GroupRef (modState NORMAL hoặc LOCKED)
+    R->>O: applyModeration(groupId, HIDDEN hoặc LOCKED, actor.id, reason)
     O-->>R: trạng thái nhóm đã đổi
+    R->>AU: moderation(HIDE_GROUP hoặc LOCK_GROUP) hoặc both
     R->>K: touch(now)
     R-->>C: 200 MeasureResult sau commit
     MC->>W: conclude(actor, caseId, conclusion, reason)
@@ -848,18 +957,21 @@ sequenceDiagram
 18. `CaseResolutionServiceImpl` → `ReportCase` — `requireHeldBy(actor.id, now)`
 19. `ReportCase` → `CaseResolutionServiceImpl` — `CASE_ALREADY_CONCLUDED, CASE_HELD_BY_OTHER hoặc CONFLICT` · Nhánh `Đã kết luận hoặc không còn quyền giữ`
    - Ngữ cảnh: `rollback`
-20. `CaseResolutionServiceImpl` → `GroupService` — `applyModeration(groupId, state, actor.id, reason)`
-21. `GroupService` → `CaseResolutionServiceImpl` — `trạng thái nhóm đã đổi`
-22. `CaseResolutionServiceImpl` → `ReportCase` — `touch(now)`
-23. `CaseResolutionServiceImpl` → `ModReportController` — `200 MeasureResult sau commit`
-24. `ModerationWorkflowController` → `ModerationWorkflowServiceImpl` — `conclude(actor, caseId, conclusion, reason)`
-25. `ModerationWorkflowServiceImpl` → `CaseResolutionServiceImpl` — `conclude(actor, caseId, conclusion, reason)`
-26. `CaseResolutionServiceImpl` → `ReportCaseRepository` — `findByIdForUpdate(caseId)`
-27. `ReportCaseRepository` → `CaseResolutionServiceImpl` — `ReportCase`
-28. `CaseResolutionServiceImpl` → `ReportCase` — `requireHeldBy(actor.id, now)`
-29. `CaseResolutionServiceImpl` → `ReportCase` — `resolve(actor.id, conclusion, reason, now)`
-30. `CaseResolutionServiceImpl` → `ModerationWorkflowServiceImpl` — `ConclusionOutcome với danh sách người nhận`
-31. `ModerationWorkflowServiceImpl` → `NotificationService` — `notify(recipientId, type, refs) theo kết luận và biện pháp đã ghi`
-32. `ModerationWorkflowServiceImpl` → `ModerationWorkflowController` — `200 ConclusionResult`
+20. `CaseResolutionServiceImpl` → `GroupQueryService` — `findGroup(groupId)`
+21. `GroupQueryService` → `CaseResolutionServiceImpl` — `GroupRef (modState NORMAL hoặc LOCKED)`
+22. `CaseResolutionServiceImpl` → `GroupService` — `applyModeration(groupId, HIDDEN hoặc LOCKED, actor.id, reason)`
+23. `GroupService` → `CaseResolutionServiceImpl` — `trạng thái nhóm đã đổi`
+24. `CaseResolutionServiceImpl` → `AuditService` — `moderation(HIDE_GROUP hoặc LOCK_GROUP) hoặc both`
+25. `CaseResolutionServiceImpl` → `ReportCase` — `touch(now)`
+26. `CaseResolutionServiceImpl` → `ModReportController` — `200 MeasureResult sau commit`
+27. `ModerationWorkflowController` → `ModerationWorkflowServiceImpl` — `conclude(actor, caseId, conclusion, reason)`
+28. `ModerationWorkflowServiceImpl` → `CaseResolutionServiceImpl` — `conclude(actor, caseId, conclusion, reason)`
+29. `CaseResolutionServiceImpl` → `ReportCaseRepository` — `findByIdForUpdate(caseId)`
+30. `ReportCaseRepository` → `CaseResolutionServiceImpl` — `ReportCase`
+31. `CaseResolutionServiceImpl` → `ReportCase` — `requireHeldBy(actor.id, now)`
+32. `CaseResolutionServiceImpl` → `ReportCase` — `resolve(actor.id, conclusion, reason, now)`
+33. `CaseResolutionServiceImpl` → `ModerationWorkflowServiceImpl` — `ConclusionOutcome với danh sách người nhận`
+34. `ModerationWorkflowServiceImpl` → `NotificationService` — `notify(recipientId, type, refs) theo kết luận và biện pháp đã ghi`
+35. `ModerationWorkflowServiceImpl` → `ModerationWorkflowController` — `200 ConclusionResult`
 
 <!-- sequence-steps:end -->

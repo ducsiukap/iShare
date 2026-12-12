@@ -45,7 +45,7 @@ Dòng chung giống [biến thể bài](../M08_post-report/M08-01-post-report-an
 | A01 `listCases` (chung) | Mở hàng chờ | actor, lọc `USER` | Mod không thấy vụ về tài khoản Mod và tài khoản của mình | Use case |
 | A02 `viewCase` (chung + tài khoản) | Mở chi tiết | actor, `caseId` | Hồ sơ tóm tắt, mức cảnh cáo, ban hiện có | Use case. M01 cung cấp dữ liệu. |
 | A03 `claimCase` (chung) | Nhận xử lý | actor, `caseId` | Người giữ | `ReportCase` |
-| A06 `warnPerson` (chung) | Cảnh cáo | actor, `caseId`, `userId`, lý do | `Warning`, `UserWarningStatus`; hoặc yêu cầu ban khi HEAVY | `Warning`; `ReportCase` sở hữu cờ |
+| A06 `warnPerson` (chung) | Cảnh cáo | actor, `caseId`, `userId`, lý do | `Warning`, `UserWarningStatus` (số lần, mức, thử thách 7/10/15 ngày sau khi áp giảm bậc đến hạn); hoặc yêu cầu ban khi đang HEAVY (từ 5 cảnh cáo, FR-10.10) | `Warning`; `ReportCase` sở hữu cờ |
 | A07 `banPerson` (chung) | Ban | actor, `caseId`, `kind`, lý do; người bị ban là `reportedUserId` | `Ban` ACTIVE, `User.status = BANNED`, `User.role = USER` nếu từng là Mod | `Ban`; M01 sở hữu tài khoản |
 | A09 `concludeCase` (chung) | Kết luận | actor, `caseId`, kết luận, lý do | Vụ RESOLVED; tài khoản bị báo cáo nhận chi tiết, có đường khiếu nại khi có cảnh cáo hoặc ban | `ReportCase` |
 

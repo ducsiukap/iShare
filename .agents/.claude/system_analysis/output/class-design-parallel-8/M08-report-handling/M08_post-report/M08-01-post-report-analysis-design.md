@@ -53,7 +53,7 @@
 | A05 `reviewFlaggedContent` (bài) | Xác nhận Xét bài | actor, `caseId`, `violating`, lý do | FLAGGED → NORMAL; hoặc FLAGGED → HIDDEN với nhật ký và trừ điểm | `Post` (M03). Từ chối khi bài không còn FLAGGED (FR-07.07). |
 | A06 `warnPerson` (chung) | Xác nhận Cảnh cáo | actor, `caseId`, `userId`, lý do. Nội dung liên quan là bài khi `userId` là tác giả. | `Warning` mới, `UserWarningStatus` đổi; hoặc vụ được đánh dấu yêu cầu ban khi tác giả đang HEAVY | `Warning` sở hữu dữ liệu cảnh cáo. `ReportCase` sở hữu cờ yêu cầu ban. Use case điều phối thông báo. |
 | A07 `banPerson` (chung) | Xác nhận Ban | actor, `caseId`, `kind`, lý do. Người bị ban là tác giả. | `Ban` ACTIVE, tài khoản BANNED, thu hồi vai trò Mod | `Ban` sở hữu dữ liệu ban. M01 sở hữu trạng thái tài khoản. |
-| A09 `concludeCase` (chung) | Xác nhận Kết luận | actor, `caseId`, kết luận, lý do | Vụ RESOLVED; nhật ký; thông báo kết quả chung và chi tiết (có đường khiếu nại khi bài bị ẩn hoặc có cảnh cáo, ban) | `ReportCase` sở hữu kết luận. Use case điều phối thông báo. |
+| A09 `concludeCase` (chung) | Xác nhận Kết luận | actor, `caseId`, kết luận, lý do | Vụ RESOLVED; nhật ký; thông báo chi tiết cho người bị báo cáo (người báo cáo không nhận kết quả) (có đường khiếu nại khi bài bị ẩn hoặc có cảnh cáo, ban) | `ReportCase` sở hữu kết luận. Use case điều phối thông báo. |
 
 ### 1.4 Sơ đồ lớp phân tích
 

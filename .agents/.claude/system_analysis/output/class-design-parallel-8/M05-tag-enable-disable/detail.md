@@ -6,10 +6,13 @@
 
 Nguồn: SC-M05-007, SC-M05-008 · [kết quả phân tích và thiết kế tĩnh](analysis-design.md) · [báo cáo](report.md).
 
+> **Tên lớp và hàm thống nhất với báo cáo đồ án** (sơ đồ `SAD_TagManagement_*`, `SDD_TagManagement_*`) và output Gemini `class-design/M05-tag-enable-disable`. Đọc danh sách đi qua `TopicWorkflowController` → `TopicWorkflowService`, ghép `TagService` (module `topic`) với `PostQueryService` (module `post`) để đếm bài ngoài bản nháp, đúng ARCH-001 §5.2 (không thêm điểm đảo chiều, repository không truy vấn bảng module khác).
+
 ## Yêu cầu và hợp đồng thiết kế
 
 | Nhánh | Yêu cầu | Thao tác |
 |---|---|---|
+| Đọc danh sách Tag kèm số bài ngoài bản nháp | FR-M05-09/10 (tiền điều kiện), DD-UI-48 | A01, A02, A08 |
 | Vô hiệu hóa Tag đang hoạt động | FR-M05-09.01–.03, .07; BR-M05-26 | A03, A05 |
 | Kích hoạt lại Tag đã vô hiệu hóa | FR-M05-10.01–.03, .06; BR-M05-27 | A04, A05 |
 | Admin làm: thêm nhật ký Admin | FR-M10-14.01–.03, .09 | A06 |
@@ -21,15 +24,19 @@ Nguồn: SC-M05-007, SC-M05-008 · [kết quả phân tích và thiết kế tĩ
 
 | Lệnh | Request | Thành công | Lỗi |
 |---|---|---|---|
-| Đọc danh sách | `GET /api/v1/mod/tags?query=&page=0&size=20` | `200` `PageResponse<ModTagResponse>` | `401 UNAUTHENTICATED`, `403 FORBIDDEN` (cổng chặn) |
-| Vô hiệu hóa | `POST /api/v1/mod/tags/{tagId}/disable` body `{"reason": "Ngừng hiển thị trong khủng hoảng"}` hoặc `{"reason": null}` | `200` `ModTagResponse` (cả khi Tag đã DISABLED) | `401`, `403 FORBIDDEN`, `404 NOT_FOUND` |
-| Kích hoạt lại | `POST /api/v1/mod/tags/{tagId}/enable` body như trên | `200` `ModTagResponse` (cả khi Tag đã ACTIVE) | như trên |
+| Đọc danh sách | `GET /api/v1/mod/tags?query=&page=0&size=20` | `200` `PageResponse<ModTagItemResponse>` | `400 VALIDATION_FAILED` (page/size sai), `401 UNAUTHENTICATED`, `403 FORBIDDEN` (cổng chặn) |
+| Vô hiệu hóa | `POST /api/v1/mod/tags/{tagId}/disable` body `{"reason": "Ngừng hiển thị trong khủng hoảng"}` hoặc `{"reason": null}` | `200` `TagResponse` (cả khi Tag đã DISABLED) | `401`, `403 FORBIDDEN`, `404 NOT_FOUND` |
+| Kích hoạt lại | `POST /api/v1/mod/tags/{tagId}/enable` body như trên | `200` `TagResponse` (cả khi Tag đã ACTIVE) | như trên |
 
 ```json
-{ "id": 42, "name": "abc", "status": "DISABLED", "postCount": 2 }
+{ "items": [ { "id": 42, "name": "abc", "status": "ACTIVE", "postCount": 2 } ], "page": 0, "size": 20, "totalItems": 1, "totalPages": 1 }
 ```
 
-Không thêm mã lỗi riêng: frontend không cần xử lý khác ngoài các mã chung (ARCH §6.5 quy tắc chọn mã). Lệnh lặp trả 200, không phải 409, vì FR yêu cầu "giữ nguyên trạng thái" chứ không coi là lỗi.
+```json
+{ "id": 42, "name": "abc", "status": "DISABLED" }
+```
+
+`TagResponse` không có `postCount`: lệnh không đổi `post_tags`, client giữ `postCount` của dòng. Không thêm mã lỗi riêng (ARCH §6.5). Lệnh lặp trả 200, không phải 409, vì FR yêu cầu "giữ nguyên trạng thái".
 
 ### Sơ đồ lớp
 
@@ -39,33 +46,35 @@ classDiagram
     class ModTagsPage {
         <<page>>
         -query: string
+        -tags: ModTagItem[]
         -page: number
-        -pendingAction: PendingTagAction | null
-        -statusMutation: UseMutationResult
-        +openDialog(row: ModTagRow, action: TagAction) void
-        +onConfirm(reason: string) void
-        +onCancel() void
+        -size: number
+        -dialogTarget: DialogTarget | null
+        -pending: boolean
+        +handleSearchChange(value: string) void
+        +handleOpenDialog(tag: ModTagItem, action: string) void
+        +handleConfirmStateChange(tagId: number, action: string, reason: string) void
     }
-    class TagStatusDialog {
+    class TagStateDialog {
         <<component>>
-        +tag: ModTagRow
-        +action: TagAction
-        +busy: boolean
+        +tag: ModTagItem
+        +action: string
+        +pending: boolean
         +error: ApiError | null
         -reason: string
-        +onConfirm(reason: string) void
-        +onCancel() void
+        +handleSubmit() void
+        +handleCancel() void
     }
     class SearchField {
         <<ui-kit>>
         +value: string
         +placeholder: string
-        +onSubmit(q: string) void
+        +onChange(value: string) void
     }
     class DataTable {
         <<ui-kit>>
         +columns: Column[]
-        +rows: ModTagRow[]
+        +rows: ModTagItem[]
         +footer: ReactNode
         +emptyState: ReactNode
         +loading: boolean
@@ -92,35 +101,41 @@ classDiagram
         +tone: danger
         +title: string
     }
-    class topicApi {
-        <<module api.ts>>
-        +getModTags(params: ModTagQuery) Promise~PageResponse~ModTagRow~~
-        +disableTag(id: number, body: TagStatusBody) Promise~ModTagRow~
-        +enableTag(id: number, body: TagStatusBody) Promise~ModTagRow~
-        +useModTags(params: ModTagQuery) UseQueryResult
-        +useTagStatusMutation() UseMutationResult
+    class TopicApi {
+        <<features/topic/api.ts>>
+        +getModTags(query: string, page: number, size: number) Promise~PagedResult~ModTagItem~~
+        +disableTag(tagId: number, reason?: string) Promise~TagView~
+        +enableTag(tagId: number, reason?: string) Promise~TagView~
     }
-    class apiFetch {
+    class SharedApi {
         <<shared/api.ts>>
-        +apiFetch~T~(path: string, options: RequestOptions) Promise~T~
+        +API_BASE: string
+        +apiFetch~T~(path: string, options?: RequestOptions) Promise~T~
     }
-    class ModTagRow {
+    class ModTagItem {
         <<type>>
         +id: number
         +name: string
-        +status: ACTIVE | DISABLED
+        +status: TagStatus
         +postCount: number
+    }
+    class TagView {
+        <<type>>
+        +id: number
+        +name: string
+        +status: TagStatus
     }
     ModTagsPage *-- SearchField
     ModTagsPage *-- DataTable
     DataTable *-- StatusLabel
-    ModTagsPage *-- TagStatusDialog
-    TagStatusDialog *-- Dialog
-    TagStatusDialog *-- TextArea
-    TagStatusDialog *-- InlineAlert
-    ModTagsPage ..> topicApi
-    topicApi ..> apiFetch
-    topicApi ..> ModTagRow
+    ModTagsPage *-- TagStateDialog
+    TagStateDialog *-- Dialog
+    TagStateDialog *-- TextArea
+    TagStateDialog *-- InlineAlert
+    ModTagsPage ..> TopicApi
+    TopicApi ..> SharedApi
+    TopicApi ..> ModTagItem
+    TopicApi ..> TagView
 ```
 ![Sơ đồ lớp client](diagrams/client-classes.svg)
 
@@ -135,54 +150,90 @@ classDiagram
         <<common.service.interfaces>>
         +check(userId: long, sessionId: long, path: String) GateResult
     }
+    class TopicWorkflowController {
+        <<workflow.controller>>
+        -topicWorkflowService: TopicWorkflowService
+        +listTags(query: String, page: int, size: int) PageResponse~ModTagItemResponse~
+    }
     class ModTagController {
         <<topic.controller>>
-        +list(query: String, page: int, size: int) PageResponse~ModTagResponse~
-        +disable(tagId: long, body: TagStatusRequest) ModTagResponse
-        +enable(tagId: long, body: TagStatusRequest) ModTagResponse
+        -tagService: TagService
+        +disable(tagId: long, request: TagStatusRequest) TagResponse
+        +enable(tagId: long, request: TagStatusRequest) TagResponse
     }
     class TagStatusRequest {
         <<record>>
         +reason: String
     }
-    class ModTagResponse {
+    class TagResponse {
+        <<record>>
+        +id: long
+        +name: String
+        +status: String
+        +from(view: TagView) TagResponse
+    }
+    class ModTagItemResponse {
         <<record>>
         +id: long
         +name: String
         +status: String
         +postCount: long
-        +from(view: TagView) ModTagResponse
+        +from(view: ModTagItemView) ModTagItemResponse
+    }
+    class TopicWorkflowService {
+        <<workflow.service.interfaces>>
+        +listModTags(query: String, pageable: Pageable) Page~ModTagItemView~
+    }
+    class TopicWorkflowServiceImpl {
+        <<workflow.service.impl>>
+        -tagService: TagService
+        -postQueryService: PostQueryService
+        +listModTags(query: String, pageable: Pageable) Page~ModTagItemView~
+    }
+    class ModTagItemView {
+        <<workflow record>>
+        +id: long
+        +name: String
+        +status: TagStatus
+        +postCount: long
     }
     class TagService {
         <<topic.service.interfaces>>
-        +listForModeration(query: String, page: int, size: int) PageResponse~TagView~
-        +disable(actorId: long, actorRole: UserRole, tagId: long, reason: String) TagView
-        +enable(actorId: long, actorRole: UserRole, tagId: long, reason: String) TagView
+        +listForMod(query: String, pageable: Pageable) Page~TagView~
+        +findPostIdsByTagIds(tagIds: Collection~Long~) Map~Long, Set~Long~~
+        +disable(actor: CurrentUser, tagId: long, reason: String) TagView
+        +enable(actor: CurrentUser, tagId: long, reason: String) TagView
     }
     class TagServiceImpl {
         <<topic.service.impl>>
-        -changeStatus(actorId, actorRole, tagId, reason, target: TagStatus) TagView
-        -writeAudit(actorId, actorRole, type, tagId, reason) void
-    }
-    class TagNames {
-        <<topic.service>>
-        +normalize(raw: String) String
+        -tagRepository: TagRepository
+        -postTagRepository: PostTagRepository
+        -auditService: AuditService
+        +listForMod(query: String, pageable: Pageable) Page~TagView~
+        +findPostIdsByTagIds(tagIds: Collection~Long~) Map~Long, Set~Long~~
+        +disable(actor: CurrentUser, tagId: long, reason: String) TagView
+        +enable(actor: CurrentUser, tagId: long, reason: String) TagView
+        -changeTagStatus(actor: CurrentUser, tagId: long, target: TagStatus, reason: String) TagView
+        -normalizeQuery(raw: String) String
     }
     class TagView {
         <<topic record>>
         +id: long
         +name: String
         +status: TagStatus
-        +postCount: long
+    }
+    class PostQueryService {
+        <<post.service.interfaces>>
+        +findNonDraftPostIds(postIds: Collection~Long~) Set~Long~
     }
     class TagRepository {
         <<topic.repository>>
-        +findByIdForUpdate(id: long) Optional~Tag~
-        +searchForModeration(q: String, pageable: Pageable) Page~Tag~
+        +searchForMod(query: String, pageable: Pageable) Page~Tag~
+        +findByIdForUpdate(tagId: Long) Optional~Tag~
     }
     class PostTagRepository {
         <<topic.repository>>
-        +countLinkedPosts(tagIds: Collection~Long~) List~TagPostCount~
+        +findTagPostPairsByTagIdIn(tagIds: Collection~Long~) List~TagPostPair~
     }
     class Tag {
         <<topic.entity>>
@@ -190,8 +241,7 @@ classDiagram
         -name: String
         -status: TagStatus
         -createdAt: Instant
-        +disable() boolean
-        +enable() boolean
+        +changeStatus(target: TagStatus) boolean
         +isActive() boolean
     }
     class TagStatus {
@@ -203,7 +253,7 @@ classDiagram
         <<topic.entity>>
         -id: Long
         -tag: Tag
-        -postId: Long
+        -post: Post
     }
     class AuditService {
         <<common.service.interfaces>>
@@ -212,12 +262,8 @@ classDiagram
     }
     class AuditServiceImpl {
         <<common.service.impl>>
-    }
-    class ModerationLogRepository {
-        <<common.repository>>
-    }
-    class AdminLogRepository {
-        <<common.repository>>
+        -moderationLogRepository: ModerationLogRepository
+        -adminLogRepository: AdminLogRepository
     }
     class ModerationLog {
         <<common.entity>>
@@ -236,12 +282,18 @@ classDiagram
         -createdAt: Instant
     }
     RequestGateFilter ..> AccountGate
+    RequestGateFilter ..> TopicWorkflowController : cho đi tiếp
     RequestGateFilter ..> ModTagController : cho đi tiếp
+    TopicWorkflowController ..> TopicWorkflowService
+    TopicWorkflowController ..> ModTagItemResponse
+    TopicWorkflowService <|.. TopicWorkflowServiceImpl
+    TopicWorkflowServiceImpl ..> TagService : danh sách, cặp Tag-bài
+    TopicWorkflowServiceImpl ..> PostQueryService : lọc bài ngoài nháp
+    TopicWorkflowServiceImpl ..> ModTagItemView
     ModTagController ..> TagService
     ModTagController ..> TagStatusRequest
-    ModTagController ..> ModTagResponse
+    ModTagController ..> TagResponse
     TagService <|.. TagServiceImpl
-    TagServiceImpl ..> TagNames
     TagServiceImpl ..> TagRepository
     TagServiceImpl ..> PostTagRepository
     TagServiceImpl ..> AuditService
@@ -251,14 +303,12 @@ classDiagram
     PostTag "0..*" --> "1" Tag
     Tag --> TagStatus
     AuditService <|.. AuditServiceImpl
-    AuditServiceImpl ..> ModerationLogRepository
-    AuditServiceImpl ..> AdminLogRepository
-    ModerationLogRepository ..> ModerationLog
-    AdminLogRepository ..> AdminLog
+    AuditServiceImpl ..> ModerationLog
+    AuditServiceImpl ..> AdminLog
 ```
 ![Sơ đồ lớp server](diagrams/server-classes.svg)
 
-`AdminLog.tagId` phụ thuộc D2 (cột chưa có trong DB-M10). `ModerationLog.reason` null phụ thuộc D1.
+`AdminLog.tagId` phụ thuộc D2 (cột chưa có trong DB-M10). `ModerationLog.reason` null phụ thuộc D1. `PostQueryService.findNonDraftPostIds` là phương thức mới cần thêm vào hợp đồng của module `post` (ARCH §4, AC-M05-05).
 
 ## Thực thi theo thứ tự gọi
 
@@ -266,35 +316,39 @@ classDiagram
 
 | Thứ tự, chủ | Lời gọi, đối số, dữ liệu đọc | Điều kiện, gán | Kết quả |
 |---|---|---|---|
-| 1 `ModTagsPage` | `useModTags({query, page})` → `getModTags({query: query \|\| undefined, page, size: 20})` → `apiFetch('/mod/tags', {query})` | `query`, `page` từ URL | Promise |
+| 1 `ModTagsPage` | mở trang hoặc `handleSearchChange(value)` (debounce 300 ms, `page = 0`) → `TopicApi.getModTags(query, page, 20)` → `apiFetch('/mod/tags', {query: {query, page, size}})` | `query`, `page` từ URL | Promise |
 | 2 `RequestGateFilter` | `accountGate.check(userId, sid, "/api/v1/mod/tags")` | vai trò hiện tại < MODERATOR → 403; phiên hết → 401 | đi tiếp |
-| 3 `ModTagController.list` | `tagService.listForModeration(query, page, size)` | — | `PageResponse<TagView>` |
-| 4 `TagServiceImpl` | `TagNames.normalize(query)` | bỏ "#" đầu, chữ thường, trim; rỗng → null | `q` |
-| 5 `TagServiceImpl` | `tagRepository.searchForModeration(q, PageRequest.of(page, size, Sort.by("name")))` | `@Transactional(readOnly = true)` | `Page<Tag>` |
-| 6 `TagServiceImpl` | `postTagRepository.countLinkedPosts(ids)` — JPQL: `select pt.tag.id, count(pt) from PostTag pt, Post p where p.id = pt.postId and p.publishState <> DRAFT and pt.tag.id in :ids group by pt.tag.id` | Tag không có dòng → 0 | `Map<Long, Long>` |
-| 7 `TagServiceImpl` | `new TagView(tag.id, tag.name, tag.status, counts.getOrDefault(id, 0))`; `PageResponse.from(page.map(...))` | — | trang |
-| 8 `ModTagController` | `page.map(ModTagResponse::from)` | — | `200` |
-| 9 `ModTagsPage` | `DataTable.rows = data.items`; `items.length === 0` → `EmptyState` | — | `default` hoặc `no-result` |
+| 3 `TopicWorkflowController.listTags` | kiểm `page >= 0`, `1 <= size <= 100` (sai → 400); `topicWorkflowService.listModTags(query, PageRequest.of(page, size, Sort.by("name")))` | — | `Page<ModTagItemView>` |
+| 4 `TopicWorkflowServiceImpl` | `tagService.listForMod(query, pageable)` | — | `Page<TagView>` |
+| 5 `TagServiceImpl.listForMod` `@Transactional(readOnly = true)` | `q = normalizeQuery(query)`; `tagRepository.searchForMod(q, pageable)` | `normalizeQuery`: trim, bỏ "#" đầu, chữ thường; rỗng → null. JPQL `where (:q is null or t.name like concat('%', :q, '%'))` | `Page<TagView(id, name, status)>` |
+| 6 `TopicWorkflowServiceImpl` | `tagService.findPostIdsByTagIds(tagIds)` | trang rỗng → bỏ qua bước 6–8 | — |
+| 7 `TagServiceImpl` | `postTagRepository.findTagPostPairsByTagIdIn(tagIds)` — JPQL chỉ trên `PostTag`: `select new TagPostPair(pt.tag.id, pt.post.id) from PostTag pt where pt.tag.id in :ids` | — | `Map<Long, Set<Long>>` (tagId → postIds) |
+| 8 `TopicWorkflowServiceImpl` | `postQueryService.findNonDraftPostIds(allPostIds)` | `post` lọc `publish_state <> DRAFT` trên bảng của mình | `Set<Long>` |
+| 9 `TopicWorkflowServiceImpl` | `postCount = postIds.stream().filter(nonDraft::contains).count()`; `new ModTagItemView(id, name, status, postCount)` | Tag không có bài → 0 (DD-UI-48: giữ đếm cả Tag DISABLED) | `Page<ModTagItemView>` |
+| 10 `TopicWorkflowController` | `PageResponse.from(page.map(ModTagItemResponse::from))` | — | `200` |
+| 11 `ModTagsPage` | `tags = data.items`; `items.length === 0` → `EmptyState` | — | `default` hoặc `no-result` |
 
 ### Vô hiệu hóa hoặc kích hoạt lại
 
 | Thứ tự, chủ | Lời gọi, đối số, dữ liệu đọc | Điều kiện, gán | Kết quả |
 |---|---|---|---|
-| 1 `ModTagsPage` | nút dòng → `setPendingAction({tag: row, action})` | `action = row.status === 'ACTIVE' ? 'disable' : 'enable'` | dialog mở, `reason = ''` |
-| 2 `TagStatusDialog` | `onConfirm(reason)` → `statusMutation.mutate({id: tag.id, action, reason: reason.trim() \|\| null})` | `meta.handledCodes = ['FORBIDDEN', 'NOT_FOUND']` | `busy = true` |
-| 3 `topicApi` | `disableTag(id, {reason})` hoặc `enableTag(...)` → `apiFetch('/mod/tags/' + id + '/disable', {method: 'POST', body})` | `TOKEN_EXPIRED` → `apiFetch` refresh một lần rồi gửi lại | — |
-| 4 `RequestGateFilter` | `accountGate.check(...)` | như đọc danh sách (A07; SC-M05-007 E3–E5, SC-M05-008 E4–E6) | đi tiếp hoặc 401/403, **không ghi** |
-| 5 `ModTagController.disable` | `CurrentUser me = CurrentUser.require()`; `tagService.disable(me.id(), me.role(), tagId, body.reason())` | `me.role()` là vai trò từ cổng chặn | — |
-| 6 `TagServiceImpl.changeStatus` `@Transactional` | `tagRepository.findByIdForUpdate(tagId)` | không có → `BusinessException.notFound("tag")` → 404, rollback (chưa ghi gì) | `Tag` đã khóa |
-| 7 `TagServiceImpl` | `boolean changed = target == DISABLED ? tag.disable() : tag.enable()` | `Tag.disable()`: nếu `status == DISABLED` trả `false`; ngược lại `status = DISABLED`, trả `true`. `enable()` đối xứng | — |
-| 8 `TagServiceImpl` | nếu `changed`: `writeAudit(actorId, actorRole, DISABLE_TAG \| ENABLE_TAG, tagId, normalizedReason)` | `normalizedReason = reason == null \|\| reason.isBlank() ? null : reason.trim()` (G2). `ModerationEntry.of(actorId, type, r).tag(tagId)`; `actorRole == ADMIN` → `auditService.both(m, AdminEntry.of(actorId, type, r).tag(tagId))`, ngược lại `auditService.moderation(m)` | Insert log trong cùng giao dịch. `!changed` → bỏ qua (G1) |
-| 9 `TagServiceImpl` | `postTagRepository.countLinkedPosts(List.of(tagId))` | — | `postCount` |
-| 10 `TagServiceImpl` | `return new TagView(...)` | commit: Hibernate flush `UPDATE tags SET status = ?` (entity được quản lý) cùng các insert log | `TagView` |
-| 11 `ModTagController` | `ModTagResponse.from(view)` | — | `200` |
-| 12 `topicApi.onSuccess` | `queryClient.setQueryData(["topic","modTags",…], thay dòng id)`; `invalidateQueries({queryKey: ["topic"]})` | — | — |
-| 13 `ModTagsPage` | `setPendingAction(null)` | — | dialog đóng, dòng đổi trạng thái và nút |
+| 1 `ModTagsPage` | nút dòng → `handleOpenDialog(tag, action)` | `action = tag.status === 'ACTIVE' ? 'disable' : 'enable'`; `dialogTarget = {tag, action}` | dialog mở, `reason = ''` |
+| 2 `TagStateDialog` | `handleSubmit()` → `onConfirm(tag.id, action, reason)` | — | — |
+| 3 `ModTagsPage` | `handleConfirmStateChange(tagId, action, reason)` → `TopicApi.disableTag(tagId, reason.trim() \|\| undefined)` hoặc `enableTag(...)` | `pending = true`; `meta.handledCodes = ['FORBIDDEN', 'NOT_FOUND']` | — |
+| 4 `TopicApi` | `apiFetch('/mod/tags/' + tagId + '/disable', {method: 'POST', body: {reason: reason ?? null}})` | `TOKEN_EXPIRED` → `apiFetch` refresh một lần rồi gửi lại | — |
+| 5 `RequestGateFilter` | `accountGate.check(...)` | A07; SC-M05-007 E3–E5, SC-M05-008 E4–E6 | đi tiếp hoặc 401/403, **không ghi** |
+| 6 `ModTagController.disable` | `CurrentUser actor = CurrentUser.require()`; `tagService.disable(actor, tagId, request.reason())` | vai trò trong `actor` là vai trò DB từ cổng chặn | — |
+| 7 `TagServiceImpl.changeTagStatus` `@Transactional` | `tagRepository.findByIdForUpdate(tagId)` | không có → `BusinessException.notFound("tag")` → 404, rollback (chưa ghi gì) | `Tag` đã khóa |
+| 8 `TagServiceImpl` | `boolean changed = tag.changeStatus(DISABLED \| ACTIVE)` | `changeStatus`: nếu `status == target` trả `false`; ngược lại `status = target`, trả `true` | — |
+| 9 `TagServiceImpl` | nếu `changed`: `ModerationEntry.of(actor.id(), DISABLE_TAG \| ENABLE_TAG, r).tag(tagId)`; `actor.isAdmin()` → `auditService.both(m, AdminEntry.of(...).tag(tagId))`, ngược lại `auditService.moderation(m)` | `r = reason == null \|\| reason.isBlank() ? null : reason.trim()` (G2) | Insert log trong cùng giao dịch. `!changed` → bỏ qua (G1) |
+| 10 `TagServiceImpl` | `return new TagView(tag.id, tag.name, tag.status)` | commit: Hibernate flush `UPDATE tags SET status = ?` cùng các insert log | `TagView` |
+| 11 `ModTagController` | `TagResponse.from(view)` | — | `200` |
+| 12 `ModTagsPage.onSuccess` | `queryClient.setQueryData(["topic","mod-tags",…])`: thay `status` của dòng `id`, **giữ `postCount`**; `invalidateQueries({queryKey: ["topic"]})` | — | — |
+| 13 `ModTagsPage` | `dialogTarget = null`, `pending = false` | — | dialog đóng, dòng đổi trạng thái và nút |
 
-**Giao dịch và đồng thời.** `TagServiceImpl.changeStatus` là ranh giới giao dịch. Lỗi ghi log → rollback cả trạng thái Tag. Khóa bi quan trên dòng `tags`: lệnh đồng thời thứ hai chờ, đọc trạng thái mới và rơi vào nhánh không đổi (G4). Không có hiệu ứng sau commit: không thông báo, không SSE, không tính lại Trending (G5).
+**Giao dịch và đồng thời.** `TagServiceImpl.changeTagStatus` là ranh giới giao dịch. Lỗi ghi log → rollback cả trạng thái Tag. Khóa bi quan trên dòng `tags`: lệnh đồng thời thứ hai chờ, đọc trạng thái mới và rơi vào nhánh không đổi (G4). Không có hiệu ứng sau commit: không thông báo, không SSE, không tính lại Trending (G5). Lệnh không cần `workflow` vì chỉ ghi `topic` và `common`.
+
+**Hiệu năng danh sách (đề xuất về sau).** Bước 7–8 trả mọi id bài của 20 Tag trên trang. Với Tag rất phổ biến, có thể thay bằng một hàm đếm theo lô ở `post` nhận cặp Tag–bài; chưa cần ở MS1.
 
 **Lỗi ở client.**
 
@@ -315,31 +369,35 @@ sequenceDiagram
     autonumber
     actor Mod as Mod hoặc Admin
     participant Page as ModTagsPage
-    participant Dlg as TagStatusDialog
-    participant Api as topic api.ts
-    participant Fetch as apiFetch
+    participant Dlg as TagStateDialog
+    participant Api as TopicApi
+    participant Fetch as SharedApi
     participant Server
-    Mod->>Page: mở /mod/tags
-    Page->>Api: useModTags({query, page})
-    Api->>Fetch: apiFetch("/mod/tags", {query})
+    Mod->>Page: mở /mod/tags hoặc nhập từ khóa Tìm Tag
+    Page->>Page: handleSearchChange(value), page = 0
+    Page->>Api: getModTags(query, page, size)
+    Api->>Fetch: apiFetch("/mod/tags", {query, page, size})
     Fetch->>Server: GET /api/v1/mod/tags?query=&page=0&size=20
-    Server-->>Fetch: 200 PageResponse<ModTagResponse>
-    Fetch-->>Page: data.items
+    Server-->>Fetch: 200 PageResponse(ModTagItemResponse)
+    Fetch-->>Api: PagedResult(ModTagItem)
+    Api-->>Page: tags
     Note over Page: DataTable, hoặc EmptyState khi rỗng
     Mod->>Page: bấm "Vô hiệu hóa" hoặc "Kích hoạt lại" trên dòng
-    Page->>Dlg: setPendingAction({tag, action}), open
+    Page->>Page: handleOpenDialog(tag, action)
+    Page->>Dlg: mở TagStateDialog(tag, action)
     Mod->>Dlg: nhập lý do (không bắt buộc), bấm nút chính
-    Dlg->>Page: onConfirm(reason)
-    Page->>Api: statusMutation.mutate({id, action, reason})
-    Note over Dlg: busy, aria-busy, nút "Đang vô hiệu hóa…"
-    Api->>Fetch: apiFetch("/mod/tags/{id}/disable" hoặc "/enable", POST {reason})
-    Fetch->>Server: POST /api/v1/mod/tags/{id}/disable
+    Dlg->>Page: handleSubmit() gọi onConfirm(tag.id, action, reason)
+    Page->>Page: handleConfirmStateChange(tagId, action, reason), pending = true
+    Page->>Api: disableTag(tagId, reason) hoặc enableTag(tagId, reason)
+    Note over Dlg: aria-busy, nút "Đang vô hiệu hóa…"
+    Api->>Fetch: apiFetch("/mod/tags/{tagId}/disable" hoặc "/enable", POST {reason})
+    Fetch->>Server: POST /api/v1/mod/tags/{tagId}/disable
     alt 200
-        Server-->>Fetch: 200 ModTagResponse
-        Fetch-->>Api: ModTagRow
-        Api->>Api: setQueryData dòng id, invalidateQueries(["topic"])
-        Api-->>Page: onSuccess
-        Page->>Dlg: setPendingAction(null), đóng
+        Server-->>Fetch: 200 TagResponse(id, name, status)
+        Fetch-->>Api: TagView
+        Api-->>Page: onSuccess(TagView)
+        Page->>Page: thay status của dòng, giữ postCount, invalidateQueries(["topic"])
+        Page->>Dlg: dialogTarget = null, đóng
         Note over Page: dòng đổi StatusLabel và nút
     else 401 UNAUTHENTICATED
         Server-->>Fetch: 401
@@ -363,37 +421,41 @@ sequenceDiagram
 
 **Các bước theo số trên sơ đồ**
 
-1. `Mod hoặc Admin` → `ModTagsPage` — `mở /mod/tags`
-2. `ModTagsPage` → `topic api.ts` — `useModTags({query, page})`
-3. `topic api.ts` → `apiFetch` — `apiFetch("/mod/tags", {query})`
-4. `apiFetch` → `Server` — `GET /api/v1/mod/tags?query=&page=0&size=20`
-5. `Server` → `apiFetch` — `200 PageResponse<ModTagResponse>`
-6. `apiFetch` → `ModTagsPage` — `data.items`
-7. `Mod hoặc Admin` → `ModTagsPage` — `bấm "Vô hiệu hóa" hoặc "Kích hoạt lại" trên dòng`
+1. `Mod hoặc Admin` → `ModTagsPage` — `mở /mod/tags hoặc nhập từ khóa Tìm Tag`
+2. `ModTagsPage` → `ModTagsPage` — `handleSearchChange(value), page = 0`
+3. `ModTagsPage` → `TopicApi` — `getModTags(query, page, size)`
+4. `TopicApi` → `SharedApi` — `apiFetch("/mod/tags", {query, page, size})`
+5. `SharedApi` → `Server` — `GET /api/v1/mod/tags?query=&page=0&size=20`
+6. `Server` → `SharedApi` — `200 PageResponse(ModTagItemResponse)`
+7. `SharedApi` → `TopicApi` — `PagedResult(ModTagItem)`
+8. `TopicApi` → `ModTagsPage` — `tags`
+9. `Mod hoặc Admin` → `ModTagsPage` — `bấm "Vô hiệu hóa" hoặc "Kích hoạt lại" trên dòng`
    - Ngữ cảnh: `DataTable, hoặc EmptyState khi rỗng`
-8. `ModTagsPage` → `TagStatusDialog` — `setPendingAction({tag, action}), open`
-9. `Mod hoặc Admin` → `TagStatusDialog` — `nhập lý do (không bắt buộc), bấm nút chính`
-10. `TagStatusDialog` → `ModTagsPage` — `onConfirm(reason)`
-11. `ModTagsPage` → `topic api.ts` — `statusMutation.mutate({id, action, reason})`
-12. `topic api.ts` → `apiFetch` — `apiFetch("/mod/tags/{id}/disable" hoặc "/enable", POST {reason})`
-   - Ngữ cảnh: `busy, aria-busy, nút "Đang vô hiệu hóa…"`
-13. `apiFetch` → `Server` — `POST /api/v1/mod/tags/{id}/disable`
-14. `Server` → `apiFetch` — `200 ModTagResponse` · Nhánh `200`
-15. `apiFetch` → `topic api.ts` — `ModTagRow`
-16. `topic api.ts` → `topic api.ts` — `setQueryData dòng id, invalidateQueries(["topic"])`
-17. `topic api.ts` → `ModTagsPage` — `onSuccess`
-18. `ModTagsPage` → `TagStatusDialog` — `setPendingAction(null), đóng`
+10. `ModTagsPage` → `ModTagsPage` — `handleOpenDialog(tag, action)`
+11. `ModTagsPage` → `TagStateDialog` — `mở TagStateDialog(tag, action)`
+12. `Mod hoặc Admin` → `TagStateDialog` — `nhập lý do (không bắt buộc), bấm nút chính`
+13. `TagStateDialog` → `ModTagsPage` — `handleSubmit() gọi onConfirm(tag.id, action, reason)`
+14. `ModTagsPage` → `ModTagsPage` — `handleConfirmStateChange(tagId, action, reason), pending = true`
+15. `ModTagsPage` → `TopicApi` — `disableTag(tagId, reason) hoặc enableTag(tagId, reason)`
+16. `TopicApi` → `SharedApi` — `apiFetch("/mod/tags/{tagId}/disable" hoặc "/enable", POST {reason})`
+   - Ngữ cảnh: `aria-busy, nút "Đang vô hiệu hóa…"`
+17. `SharedApi` → `Server` — `POST /api/v1/mod/tags/{tagId}/disable`
+18. `Server` → `SharedApi` — `200 TagResponse(id, name, status)` · Nhánh `200`
+19. `SharedApi` → `TopicApi` — `TagView`
+20. `TopicApi` → `ModTagsPage` — `onSuccess(TagView)`
+21. `ModTagsPage` → `ModTagsPage` — `thay status của dòng, giữ postCount, invalidateQueries(["topic"])`
+22. `ModTagsPage` → `TagStateDialog` — `dialogTarget = null, đóng`
    - Ngữ cảnh: `dòng đổi StatusLabel và nút`
-19. `Server` → `apiFetch` — `401` · Nhánh `401 UNAUTHENTICATED`
-20. `apiFetch` → `topic api.ts` — `ApiError UNAUTHENTICATED`
-21. `topic api.ts` → `TagStatusDialog` — `mở hộp đăng nhập, giữ lý do`
-22. `Server` → `apiFetch` — `403 FORBIDDEN` · Nhánh `403 FORBIDDEN`
-23. `apiFetch` → `topic api.ts` — `ApiError FORBIDDEN`
-24. `topic api.ts` → `ModTagsPage` — `onError`
-25. `ModTagsPage` → `ModTagsPage` — `đóng dialog, chuyển trang không có quyền`
-26. `Server` → `apiFetch` — `lỗi` · Nhánh `404, 5xx hoặc lỗi mạng`
-27. `apiFetch` → `topic api.ts` — `ApiError`
-28. `topic api.ts` → `TagStatusDialog` — `error`
+23. `Server` → `SharedApi` — `401` · Nhánh `401 UNAUTHENTICATED`
+24. `SharedApi` → `TopicApi` — `ApiError UNAUTHENTICATED`
+25. `TopicApi` → `TagStateDialog` — `mở hộp đăng nhập, giữ lý do`
+26. `Server` → `SharedApi` — `403 FORBIDDEN` · Nhánh `403 FORBIDDEN`
+27. `SharedApi` → `TopicApi` — `ApiError FORBIDDEN`
+28. `TopicApi` → `ModTagsPage` — `onError`
+29. `ModTagsPage` → `ModTagsPage` — `đóng dialog, chuyển trang không có quyền`
+30. `Server` → `SharedApi` — `lỗi` · Nhánh `404, 5xx hoặc lỗi mạng`
+31. `SharedApi` → `TopicApi` — `ApiError`
+32. `TopicApi` → `TagStateDialog` — `error`
    - Ngữ cảnh: `InlineAlert "Chưa vô hiệu hóa được Tag", giữ lý do`
 
 <!-- sequence-steps:end -->
@@ -406,21 +468,29 @@ sequenceDiagram
 sequenceDiagram
     autonumber
     participant Gate as RequestGateFilter
-    participant Ctl as ModTagController
+    participant WCtl as TopicWorkflowController
+    participant WSvc as TopicWorkflowServiceImpl
     participant Svc as TagServiceImpl
     participant TagRepo as TagRepository
     participant PtRepo as PostTagRepository
+    participant PostQ as PostQueryService
     Gate->>Gate: accountGate.check(userId, sid, path), vai trò hiện tại MODERATOR trở lên
-    Gate->>Ctl: list(query, page, size)
-    Ctl->>Svc: listForModeration(query, page, size)
-    Svc->>Svc: q = TagNames.normalize(query)
-    Svc->>TagRepo: searchForModeration(q, PageRequest.of(page, size, Sort.by("name")))
-    TagRepo-->>Svc: Page<Tag>
-    Svc->>PtRepo: countLinkedPosts(tagIds)
-    PtRepo-->>Svc: List<TagPostCount>
-    Svc->>Svc: new TagView(id, name, status, postCount)
-    Svc-->>Ctl: PageResponse<TagView>
-    Ctl-->>Gate: 200 PageResponse<ModTagResponse>
+    Gate->>WCtl: listTags(query, page, size)
+    WCtl->>WSvc: listModTags(query, PageRequest.of(page, size, Sort.by("name")))
+    WSvc->>Svc: listForMod(query, pageable)
+    Svc->>Svc: q = normalizeQuery(query)
+    Svc->>TagRepo: searchForMod(q, pageable)
+    TagRepo-->>Svc: Page(Tag)
+    Svc-->>WSvc: Page(TagView)
+    WSvc->>Svc: findPostIdsByTagIds(tagIds)
+    Svc->>PtRepo: findTagPostPairsByTagIdIn(tagIds)
+    PtRepo-->>Svc: List(TagPostPair)
+    Svc-->>WSvc: Map(tagId, Set(postId))
+    WSvc->>PostQ: findNonDraftPostIds(allPostIds)
+    PostQ-->>WSvc: Set(postId)
+    WSvc->>WSvc: new ModTagItemView(id, name, status, postCount)
+    WSvc-->>WCtl: Page(ModTagItemView)
+    WCtl-->>Gate: 200 PageResponse(ModTagItemResponse)
 ```
 ![Sơ đồ tuần tự server: đọc danh sách](diagrams/server-list-sequence.svg)
 
@@ -429,16 +499,22 @@ sequenceDiagram
 **Các bước theo số trên sơ đồ**
 
 1. `RequestGateFilter` → `RequestGateFilter` — `accountGate.check(userId, sid, path), vai trò hiện tại MODERATOR trở lên`
-2. `RequestGateFilter` → `ModTagController` — `list(query, page, size)`
-3. `ModTagController` → `TagServiceImpl` — `listForModeration(query, page, size)`
-4. `TagServiceImpl` → `TagServiceImpl` — `q = TagNames.normalize(query)`
-5. `TagServiceImpl` → `TagRepository` — `searchForModeration(q, PageRequest.of(page, size, Sort.by("name")))`
-6. `TagRepository` → `TagServiceImpl` — `Page<Tag>`
-7. `TagServiceImpl` → `PostTagRepository` — `countLinkedPosts(tagIds)`
-8. `PostTagRepository` → `TagServiceImpl` — `List<TagPostCount>`
-9. `TagServiceImpl` → `TagServiceImpl` — `new TagView(id, name, status, postCount)`
-10. `TagServiceImpl` → `ModTagController` — `PageResponse<TagView>`
-11. `ModTagController` → `RequestGateFilter` — `200 PageResponse<ModTagResponse>`
+2. `RequestGateFilter` → `TopicWorkflowController` — `listTags(query, page, size)`
+3. `TopicWorkflowController` → `TopicWorkflowServiceImpl` — `listModTags(query, PageRequest.of(page, size, Sort.by("name")))`
+4. `TopicWorkflowServiceImpl` → `TagServiceImpl` — `listForMod(query, pageable)`
+5. `TagServiceImpl` → `TagServiceImpl` — `q = normalizeQuery(query)`
+6. `TagServiceImpl` → `TagRepository` — `searchForMod(q, pageable)`
+7. `TagRepository` → `TagServiceImpl` — `Page(Tag)`
+8. `TagServiceImpl` → `TopicWorkflowServiceImpl` — `Page(TagView)`
+9. `TopicWorkflowServiceImpl` → `TagServiceImpl` — `findPostIdsByTagIds(tagIds)`
+10. `TagServiceImpl` → `PostTagRepository` — `findTagPostPairsByTagIdIn(tagIds)`
+11. `PostTagRepository` → `TagServiceImpl` — `List(TagPostPair)`
+12. `TagServiceImpl` → `TopicWorkflowServiceImpl` — `Map(tagId, Set(postId))`
+13. `TopicWorkflowServiceImpl` → `PostQueryService` — `findNonDraftPostIds(allPostIds)`
+14. `PostQueryService` → `TopicWorkflowServiceImpl` — `Set(postId)`
+15. `TopicWorkflowServiceImpl` → `TopicWorkflowServiceImpl` — `new ModTagItemView(id, name, status, postCount)`
+16. `TopicWorkflowServiceImpl` → `TopicWorkflowController` — `Page(ModTagItemView)`
+17. `TopicWorkflowController` → `RequestGateFilter` — `200 PageResponse(ModTagItemResponse)`
 
 <!-- sequence-steps:end -->
 
@@ -453,13 +529,12 @@ sequenceDiagram
     participant TagRepo as TagRepository
     participant Tag as Tag
     participant Audit as AuditServiceImpl
-    participant PtRepo as PostTagRepository
     Gate->>Gate: accountGate.check(userId, sid, path)
     alt phiên hết hoặc vai trò hiện tại dưới MODERATOR
         Gate-->>Gate: 401 UNAUTHENTICATED hoặc 403 FORBIDDEN, không ghi
     else cho đi tiếp
         Gate->>Ctl: disable(tagId, TagStatusRequest(reason))
-        Ctl->>Svc: disable(me.id, me.role, tagId, reason)
+        Ctl->>Svc: disable(actor, tagId, reason)
         Note over Svc: @Transactional bắt đầu
         Svc->>TagRepo: findByIdForUpdate(tagId)
         alt không có Tag
@@ -468,7 +543,7 @@ sequenceDiagram
             Ctl-->>Gate: 404 NOT_FOUND
         else có Tag
             TagRepo-->>Svc: Tag (SELECT … FOR UPDATE)
-            Svc->>Tag: disable()
+            Svc->>Tag: changeStatus(DISABLED)
             Tag-->>Svc: changed
             opt changed
                 alt người làm là ADMIN
@@ -478,12 +553,10 @@ sequenceDiagram
                 end
                 Audit-->>Svc: insert moderation_logs, admin_logs
             end
-            Svc->>PtRepo: countLinkedPosts([tagId])
-            PtRepo-->>Svc: postCount
-            Svc->>Svc: new TagView(id, name, status, postCount)
+            Svc->>Svc: new TagView(id, name, status)
             Note over Svc: commit, flush UPDATE tags SET status
             Svc-->>Ctl: TagView
-            Ctl-->>Gate: 200 ModTagResponse
+            Ctl-->>Gate: 200 TagResponse
         end
     end
 ```
@@ -496,34 +569,32 @@ sequenceDiagram
 1. `RequestGateFilter` → `RequestGateFilter` — `accountGate.check(userId, sid, path)`
 2. `RequestGateFilter` → `RequestGateFilter` — `401 UNAUTHENTICATED hoặc 403 FORBIDDEN, không ghi` · Nhánh `phiên hết hoặc vai trò hiện tại dưới MODERATOR`
 3. `RequestGateFilter` → `ModTagController` — `disable(tagId, TagStatusRequest(reason))` · Nhánh `cho đi tiếp`
-4. `ModTagController` → `TagServiceImpl` — `disable(me.id, me.role, tagId, reason)`
+4. `ModTagController` → `TagServiceImpl` — `disable(actor, tagId, reason)`
 5. `TagServiceImpl` → `TagRepository` — `findByIdForUpdate(tagId)`
    - Ngữ cảnh: `@Transactional bắt đầu`
 6. `TagRepository` → `TagServiceImpl` — `Optional.empty` · Nhánh `cho đi tiếp` → `không có Tag`
 7. `TagServiceImpl` → `ModTagController` — `BusinessException NOT_FOUND, rollback`
 8. `ModTagController` → `RequestGateFilter` — `404 NOT_FOUND`
 9. `TagRepository` → `TagServiceImpl` — `Tag (SELECT … FOR UPDATE)` · Nhánh `cho đi tiếp` → `có Tag`
-10. `TagServiceImpl` → `Tag` — `disable()`
+10. `TagServiceImpl` → `Tag` — `changeStatus(DISABLED)`
 11. `Tag` → `TagServiceImpl` — `changed`
 12. `TagServiceImpl` → `AuditServiceImpl` — `both(ModerationEntry DISABLE_TAG, AdminEntry DISABLE_TAG)` · Nhánh `cho đi tiếp` → `có Tag` → `changed` → `người làm là ADMIN`
 13. `TagServiceImpl` → `AuditServiceImpl` — `moderation(ModerationEntry DISABLE_TAG)` · Nhánh `cho đi tiếp` → `có Tag` → `changed` → `Mod`
 14. `AuditServiceImpl` → `TagServiceImpl` — `insert moderation_logs, admin_logs` · Nhánh `cho đi tiếp` → `có Tag` → `changed`
-15. `TagServiceImpl` → `PostTagRepository` — `countLinkedPosts([tagId])` · Nhánh `cho đi tiếp` → `có Tag`
-16. `PostTagRepository` → `TagServiceImpl` — `postCount`
-17. `TagServiceImpl` → `TagServiceImpl` — `new TagView(id, name, status, postCount)`
-18. `TagServiceImpl` → `ModTagController` — `TagView`
+15. `TagServiceImpl` → `TagServiceImpl` — `new TagView(id, name, status)` · Nhánh `cho đi tiếp` → `có Tag`
+16. `TagServiceImpl` → `ModTagController` — `TagView`
    - Ngữ cảnh: `commit, flush UPDATE tags SET status`
-19. `ModTagController` → `RequestGateFilter` — `200 ModTagResponse`
+17. `ModTagController` → `RequestGateFilter` — `200 TagResponse`
 
 <!-- sequence-steps:end -->
 
-Kích hoạt lại đi cùng đường với `enable(...)`, `Tag.enable()` và loại `ENABLE_TAG`.
+Kích hoạt lại đi cùng đường với `enable(actor, tagId, reason)`, `changeStatus(ACTIVE)` và loại `ENABLE_TAG`.
 
 ## Kiểm thử và quyết định còn mở
 
 | SC và nhánh | Đầu vào | HTTP | Ghi, hiệu ứng, UI |
 |---|---|---|---|
-| SC-M05-007 M1–M2 | Mod Mai, abc ACTIVE, lý do "Ngừng hiển thị trong khủng hoảng" | 200 `status=DISABLED, postCount=2` | `tags.status=DISABLED`; 1 dòng `moderation_logs` DISABLE_TAG, tag abc, lý do; `post_tags` của P530 giữ nguyên; dòng abc hiện "Vô hiệu hóa" + nút "Kích hoạt lại" |
+| SC-M05-007 M1–M2 | Mod Mai, abc ACTIVE, lý do "Ngừng hiển thị trong khủng hoảng" | 200 `status=DISABLED` | `tags.status=DISABLED`; 1 dòng `moderation_logs` DISABLE_TAG, tag abc, lý do; `post_tags` của P530 giữ nguyên; dòng abc hiện "Vô hiệu hóa" + nút "Kích hoạt lại", `postCount` giữ 2 |
 | SC-M05-007 E1 | abc đã DISABLED | 200 `status=DISABLED` | Không ghi log (G1); dialog đóng |
 | SC-M05-007 E2 | lý do trống | 200 | log với `reason = null` (D1) |
 | SC-M05-007 E3 | Mod đã bị giáng trong phiên | 403 `FORBIDDEN` | Không ghi; trang không có quyền |
@@ -536,6 +607,7 @@ Kích hoạt lại đi cùng đường với `enable(...)`, `Tag.enable()` và l
 | SC-M05-008 E3 | lý do trống | 200 | log `reason = null` (D1) |
 | SC-M05-008 E4 / E5 / E6 | vai trò cũ / Guest / User | 403 / 401 / 403 | Không ghi |
 | SC-M05-008 E7 | Admin An | 200 | 2 dòng log ENABLE_TAG |
+| DD-UI-48 | abc có 2 bài đăng + 1 bản nháp | 200 danh sách | `postCount = 2` |
 | Chỉ triển khai (G4) | Hai Mod cùng vô hiệu hóa abc | 200 cả hai | Đúng 1 dòng log |
 | Chỉ triển khai | `tagId` không tồn tại | 404 `NOT_FOUND` | Không ghi; `disable-error` |
 | Chỉ triển khai | lỗi mạng | — | `disable-error`, giữ lý do, bấm lại được |
@@ -545,4 +617,4 @@ Kích hoạt lại đi cùng đường với `enable(...)`, `Tag.enable()` và l
 
 - D1, D2: chờ cập nhật DB (mục 2.4 của [analysis-design](analysis-design.md)).
 - Trạng thái `enable-dialog/busy/error` là đề xuất, chưa có artboard. Ghi ở [arch-conflicts](../arch-conflicts.md) mục UI.
-- Chữ ký `disable(actorId, actorRole, tagId, reason)` tinh chỉnh ARCH §5.10 (AC-M05-02).
+- Chữ ký `disable(actor: CurrentUser, tagId, reason)` tinh chỉnh ARCH §5.10 (AC-M05-02). `PostQueryService.findNonDraftPostIds` cần bổ sung vào ARCH §4 (AC-M05-05).
