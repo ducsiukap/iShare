@@ -78,4 +78,18 @@ public interface CommentRepository extends JpaRepository<Comment, Long> {
 			and c.modState = vn.ishare.post.enums.CommentModState.NORMAL
 		""")
 	boolean hasLiveReplies(@Param("parentId") long parentId);
+
+	@Query("""
+		select c from Comment c
+		join fetch c.post p
+		join fetch c.author a
+		where c.scannedAt is null
+			and c.deletedAt is null
+			and c.modState = vn.ishare.post.enums.CommentModState.NORMAL
+			and a.role <> vn.ishare.user.enums.UserRole.ADMIN
+			and p.publishState = vn.ishare.post.enums.PublishState.PUBLISHED
+			and p.modState = vn.ishare.post.enums.ModState.NORMAL
+		order by c.publishedAt asc, c.id asc
+		""")
+	List<Comment> findUnscannedForScan(Pageable pageable);
 }
