@@ -8,6 +8,7 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
@@ -18,6 +19,7 @@ import java.util.function.Function;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.Check;
 import org.jspecify.annotations.Nullable;
 import vn.ishare.ai.enums.AiCallType;
 import vn.ishare.ai.enums.ScoreBand;
@@ -30,7 +32,15 @@ import vn.ishare.post.entity.Post;
  * Database mapping and SQL behavior still require PostgreSQL acceptance.
  */
 @Entity
-@Table(name = "ai_decision_logs")
+@Table(
+	name = "ai_decision_logs",
+	indexes = {
+		@Index(name = "ux_ai_decision_logs_logical_call_id", columnList = "logical_call_id", unique = true),
+		@Index(name = "ix_ai_decision_logs_post_created", columnList = "post_id, created_at, id"),
+		@Index(name = "ix_ai_decision_logs_comment_created", columnList = "comment_id, created_at, id")
+	}
+)
+@Check(constraints = "(post_id IS NULL) <> (comment_id IS NULL)")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class AiDecisionLog {
