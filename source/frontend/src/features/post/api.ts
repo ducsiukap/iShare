@@ -1,5 +1,8 @@
 import { apiFetch, apiUpload } from '@/shared/api'
 import type {
+  CommentSort,
+  CommentThreadPage,
+  CommentView,
   CreateDraftRequest,
   LockLevel,
   PollView,
@@ -86,5 +89,41 @@ export const updatePost = (postId: number, request: UpdatePostRequest) =>
   apiFetch<PostDraftView>(`/posts/${postId}`, {
     method: 'PUT',
     body: request,
+    signal: AbortSignal.timeout(10_000),
+  })
+
+export const getComments = (
+  postId: number,
+  sort: CommentSort = 'TOP',
+  cursor?: string | null,
+  limit?: number,
+  signal?: AbortSignal,
+) =>
+  apiFetch<CommentThreadPage>(`/posts/${postId}/comments`, {
+    query: { sort, cursor: cursor ?? undefined, limit },
+    signal,
+  })
+
+export const createComment = (
+  postId: number,
+  content: string,
+  replyToCommentId?: number | null,
+) =>
+  apiFetch<CommentView>(`/posts/${postId}/comments`, {
+    method: 'POST',
+    body: { content, replyToCommentId: replyToCommentId ?? null },
+    signal: AbortSignal.timeout(10_000),
+  })
+
+export const editComment = (commentId: number, content: string) =>
+  apiFetch<CommentView>(`/comments/${commentId}`, {
+    method: 'PATCH',
+    body: { content },
+    signal: AbortSignal.timeout(10_000),
+  })
+
+export const deleteComment = (commentId: number) =>
+  apiFetch<CommentView>(`/comments/${commentId}`, {
+    method: 'DELETE',
     signal: AbortSignal.timeout(10_000),
   })

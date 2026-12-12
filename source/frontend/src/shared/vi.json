@@ -661,6 +661,25 @@
       "delete": "Xóa bài viết",
       "restore": "Khôi phục bài viết",
       "error": "Không thể cập nhật trạng thái bài viết"
+    },
+    "comments": {
+      "title": "Bình luận",
+      "sortLabel": "Sắp xếp bình luận",
+      "sortTop": "Nổi bật",
+      "sortNewest": "Mới nhất",
+      "sortOldest": "Cũ nhất",
+      "loading": "Đang tải bình luận...",
+      "emptyTitle": "Chưa có bình luận nào",
+      "emptyBody": "Hãy là người đầu tiên chia sẻ suy nghĩ về bài viết này.",
+      "loadMore": "Xem thêm bình luận",
+      "loadError": "Không thể tải bình luận",
+      "submitError": "Không thể gửi bình luận",
+      "edit": "Chỉnh sửa",
+      "delete": "Xóa",
+      "moreActions": "Thao tác bình luận",
+      "lockedHint": "Bài viết đã bị khóa bình luận",
+      "guestHint": "Đăng nhập để tham gia bình luận",
+      "loginAction": "Đăng nhập"
     }
   }
 }

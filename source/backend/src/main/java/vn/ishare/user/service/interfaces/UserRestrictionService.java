@@ -12,4 +12,6 @@ public interface UserRestrictionService {
     Optional<Instant> currentBanDeadline(long userId);
 
     void setBanDeadline(long userId, @Nullable Instant endsAt);
+
+    boolean isOnProbation(long userId, Instant now);
 }

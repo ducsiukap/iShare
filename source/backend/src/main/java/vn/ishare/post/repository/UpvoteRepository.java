@@ -17,4 +17,15 @@ public interface UpvoteRepository extends JpaRepository<Upvote, Long> {
 
 	@Query("select count(u) from Upvote u where u.comment.id = :commentId")
 	long countForComment(@Param("commentId") long commentId);
+
+	@Query("select u.comment.id as commentId, count(u.id) as count from Upvote u where u.comment.id in :commentIds group by u.comment.id")
+	java.util.List<CommentCount> countForComments(@Param("commentIds") java.util.List<Long> commentIds);
+
+	@Query("select u.comment.id from Upvote u where u.upvoter.id = :viewerId and u.comment.id in :commentIds")
+	java.util.List<Long> findUpvotedCommentIds(@Param("viewerId") long viewerId, @Param("commentIds") java.util.List<Long> commentIds);
+
+	interface CommentCount {
+		long getCommentId();
+		long getCount();
+	}
 }

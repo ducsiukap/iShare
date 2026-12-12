@@ -17,6 +17,10 @@ const f = vi.hoisted(() => ({
 
 vi.mock('../api', () => ({
   getPostDetail: f.getDetail,
+  getComments: vi.fn().mockResolvedValue({ items: [], nextCursor: null }),
+  createComment: vi.fn(),
+  editComment: vi.fn(),
+  deleteComment: vi.fn(),
 }))
 
 vi.mock('@/shared/auth', () => ({ useSession: () => f.session, hasRole: () => false }))

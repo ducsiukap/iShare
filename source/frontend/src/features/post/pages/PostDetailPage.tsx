@@ -14,6 +14,7 @@ import {
   StatusLabel,
 } from '@/shared/ui'
 import { getPostDetail } from '../api'
+import { CommentSection } from '../components/CommentSection'
 import { PollManagementPanel } from '../components/PollManagementPanel'
 import { PollPanel } from '../components/PollPanel'
 import { PostActionsMenu } from '../components/PostActionsMenu'
@@ -185,6 +186,7 @@ function PostDetailContent({ postId, epoch }: { postId: number; epoch: string })
           </>
         ) : null}
       </PostBody>
+      <CommentSection postId={post.id} lockLevel={post.lockLevel} />
     </PageLayout>
   )
 }

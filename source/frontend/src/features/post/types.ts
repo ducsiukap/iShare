@@ -157,3 +157,28 @@ export interface RevisionPage {
   items: RevisionView[]
   nextCursor: string | null
 }
+
+export type CommentSort = 'TOP' | 'NEWEST' | 'OLDEST'
+
+export interface CommentView {
+  id: number
+  postId: number
+  parentId: number | null
+  repliedToId: number | null
+  repliedToAuthorName: string | null
+  content: string | null
+  deleted: boolean
+  isAuthor: boolean
+  isPostAuthor: boolean
+  author: AuthorView
+  upvoteCount: number
+  upvoted: boolean
+  publishedAt: string
+  editedAt: string | null
+  replies: CommentView[]
+}
+
+export interface CommentThreadPage {
+  items: CommentView[]
+  nextCursor: string | null
+}
