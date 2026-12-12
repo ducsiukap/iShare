@@ -14,4 +14,4 @@ User data covers USER/MODERATOR/ADMIN, all verification levels, current/older co
 
 Seeded sessions are expired; sign in to create actual JWT-bound sessions. Provider assets/URLs and active credentials are not fabricated. Asset RESERVED/CURRENT/unknown outcomes, valid email-proof possession, concurrent writes and real provider delivery must be created by application operations. These scripts cover stored business shapes, not exhaustive runtime acceptance. Chat/Topic/Notification content is not invented here because it requires those modules' own business seed designs.
 
-For automatic local startup and transactional seed loading, see [Docker runtime](../../../../../../docker/README.md) and the root `compose.yaml`. Maintenance scripts are never loaded by bootstrap.
+For automatic local startup and transactional seed loading, see [Docker runtime](../../../../../docker/README.md) and `source/compose.yaml`. Maintenance scripts are never loaded by bootstrap.

@@ -28,7 +28,7 @@ services:
   backend:
     image: ishare-backend:local
     build:
-      context: ./source/backend
+      context: ./backend
     restart: unless-stopped
     environment:
       APP_ENV_FILE: /app/config/backend.env
@@ -45,7 +45,7 @@ services:
       GOOGLE_REDIRECT_URI: ${DOCKER_GOOGLE_REDIRECT_URI:-http://localhost:8080/login/oauth2/code/google}
     volumes:
       - type: bind
-        source: ./source/backend/.env
+        source: ./backend/.env
         target: /app/config/backend.env
         read_only: true
         bind:
@@ -69,7 +69,7 @@ services:
     environment: *database-env
     volumes:
       - ./docker/bootstrap.sh:/bootstrap/bootstrap.sh:ro
-      - ./source/backend/src/main/resources/db/seed:/seed:ro
+      - ./backend/src/main/resources/db/seed:/seed:ro
     depends_on:
       database:
         condition: service_healthy
@@ -78,7 +78,7 @@ services:
 
   frontend:
     build:
-      context: ./source/frontend
+      context: ./frontend
       args:
         VITE_API_ORIGIN: ${DOCKER_BACKEND_ORIGIN:-http://localhost:8080}
     restart: unless-stopped

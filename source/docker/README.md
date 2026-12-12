@@ -2,7 +2,7 @@
 
 This stack builds the Java 25 backend and Vite frontend, starts PostgreSQL 17 with pgvector, then loads business sample SQL. It uses its own named volume and never connects to the PostgreSQL database installed on the host.
 
-## Start from the repository root
+## Start from the `source/` directory
 
 1. Keep the private `source/backend/.env` file configured. If absent, copy `source/backend/.env.example`, set a base64 JWT secret containing at least 32 random bytes, and fill the integrations you use. The file is mounted read-only into the backend; it is excluded from image build contexts. It retains Spring Java-properties parsing, including its escaping rules.
 2. Copy `.env.docker.example` to `.env.docker` and replace `DOCKER_DB_PASSWORD`. This is a separate database password; Compose overrides the host DB settings in the backend file. `.env.docker` is ignored by Git.
@@ -24,7 +24,7 @@ Builds require access to Docker Hub, Maven Central, Gradle distributions and npm
 
 PostgreSQL first-volume initialization enables `vector`; it cannot load business seed before Hibernate creates the tables. Backend health uses the public config endpoint because Actuator endpoints currently require authentication. Backend HTTP is available while bootstrap runs; wait for bootstrap exit 0 before using it. Hibernate `update` follows the existing development schema strategy, not a production migration system.
 
-`docker/bootstrap.sh` loads only `common.sql`, `user.sql`, `group.sql`, `post.sql`, `interaction.sql`, `statistics.sql`, and `administration.sql` from `source/backend/src/main/resources/db/seed`. The manifest is explicit because alphabetical order violates foreign-key dependencies. Add future modules to this manifest in dependency order. `db/maintenance` SQL is excluded: schema maintenance must be reviewed separately.
+`source/docker/bootstrap.sh` loads only `common.sql`, `user.sql`, `group.sql`, `post.sql`, `interaction.sql`, `statistics.sql`, and `administration.sql` from `source/backend/src/main/resources/db/seed`. The manifest is explicit because alphabetical order violates foreign-key dependencies. Add future modules to this manifest in dependency order. `db/maintenance` SQL is excluded: schema maintenance must be reviewed separately.
 
 The script removes standalone BEGIN/COMMIT wrappers and executes all modules in one fail-fast transaction, protected by a transaction advisory lock. It does not delete, truncate or reset data. The seeds skip existing natural keys; they do not restore passwords or changed accounts. Sample accounts: `minh_admin@example.com`, `lan_12@example.com`, or the additional regular members documented in `user.sql`; password `UserDemo!2026`. Google-only sample identities cannot authenticate with real Google.
 
@@ -53,7 +53,7 @@ docker compose --env-file .env.docker down
 
 `down` preserves the named database volume. Do not remove it unless you intend to lose that Docker database. Changing database credentials does not change an already initialized PostgreSQL volume's password; use SQL administration for existing volumes. Fix a bootstrap SQL error and rerun the bootstrap command; its failed attempt has rolled back. On startup failure, check for unavailable ports, registry/network failures, missing JWT configuration, or invalid integration credentials/profile selection.
 
-Related: `../compose.yaml`, `../.env.docker.example`, `../source/backend/src/main/resources/db/README.md`.
+Related: `../compose.yaml`, `../.env.docker.example`, `../backend/src/main/resources/db/README.md`.
 
 ## Verification performed
 

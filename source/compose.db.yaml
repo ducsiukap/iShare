@@ -1,0 +1,28 @@
+name: ishare-db
+
+# Local PostgreSQL only (backend and frontend run on the host: gradlew bootRun / npm run dev).
+# One server, two databases created by docker/local-db/init: ishare_stable and ishare_dev.
+# Start:  docker compose -f compose.db.yaml --env-file .env.docker up -d
+# Manage: sh docker/local-db/db.sh help
+services:
+  database:
+    image: pgvector/pgvector:pg17
+    container_name: ishare-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DOCKER_DB_USERNAME:-postgres}
+      POSTGRES_PASSWORD: ${DOCKER_DB_PASSWORD:?Set DOCKER_DB_PASSWORD in .env.docker}
+    ports:
+      # Loopback only. Change DOCKER_DB_PORT if 5432 is taken, and DB_PORT in backend/.env.
+      - "127.0.0.1:${DOCKER_DB_PORT:-5432}:5432"
+    volumes:
+      - ishare-db-data:/var/lib/postgresql/data
+      - ./docker/local-db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  ishare-db-data:

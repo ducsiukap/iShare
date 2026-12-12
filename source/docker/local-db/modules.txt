@@ -1,0 +1,14 @@
+# module: tables owned by the module (from @Table in source/backend/src/main/java/vn/ishare/<module>/entity).
+# db.sh dump/load/promote use this list. Update it when an entity gets a new table.
+administration: appeal_evidences appeals banner_dismissals banners bans proposals report_cases report_evidences reports warnings
+ai: ai_decision_logs post_summaries
+chat: chat_join_requests chat_member_proposals conversation_members conversations messages
+common: admin_logs config_switches moderation_logs
+discovery: post_trending_stats tag_trending_stats topic_trending_stats
+group: group_join_blocks group_join_requests group_members groups
+interaction: bookmarks follows
+notification: counted_upvoters muted_conversations muted_posts notification_emails notification_settings notifications
+post: comments embedding_tasks mentions poll_options poll_selections polls post_attachments post_rescan_tasks post_revisions posts temp_attachments upvote_changes upvotes
+statistics: badges earned_badges earned_titles leaderboard_entries leaderboards
+topic: chosen_topics post_tags post_topics suggested_topics tags topic_suggestion_feedbacks topic_suggestions topics
+user: login_sessions magic_links policy_consents policy_versions profiles reactivation_codes refresh_token_history user_asset_cleanup_plans user_avatar_assets user_warning_statuses users
