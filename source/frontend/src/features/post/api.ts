@@ -16,6 +16,7 @@ import type {
   SubmitPostView,
   UpdatePostRequest,
   UploadView,
+  UpvoteView,
 } from './types'
 
 export const getPostDetail = (postId: number, signal?: AbortSignal) =>
@@ -156,5 +157,19 @@ export const setPostSelfVisibility = (postId: number, hidden: boolean) =>
   apiFetch<PostVisibilityView>(`/posts/${postId}/self-visibility`, {
     method: 'PUT',
     body: { hidden },
+    signal: AbortSignal.timeout(10_000),
+  })
+
+export const setPostUpvote = (postId: number, active: boolean) =>
+  apiFetch<UpvoteView>(`/posts/${postId}/upvote`, {
+    method: 'PUT',
+    body: { active },
+    signal: AbortSignal.timeout(10_000),
+  })
+
+export const setCommentUpvote = (commentId: number, active: boolean) =>
+  apiFetch<UpvoteView>(`/comments/${commentId}/upvote`, {
+    method: 'PUT',
+    body: { active },
     signal: AbortSignal.timeout(10_000),
   })

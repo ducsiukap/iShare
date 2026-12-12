@@ -5,8 +5,11 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vn.ishare.post.repository.CommentRepository;
+import vn.ishare.post.repository.UpvoteRepository;
 import vn.ishare.common.exception.BusinessException;
 import vn.ishare.common.exception.CommonErrorCode;
 import vn.ishare.common.security.CurrentUser;
@@ -47,6 +50,16 @@ public class PostQueryServiceImpl implements PostQueryService {
 	private final PollViewMapper pollViewMapper;
 	private final PostDetailMapper detailMapper;
 	private final Clock clock;
+	private @Nullable UpvoteRepository upvoteRepo;
+	private @Nullable CommentRepository commentRepo;
+
+	@Autowired(required = false)
+	public void setCountsRepos(
+		@Nullable UpvoteRepository upvoteRepo,
+		@Nullable CommentRepository commentRepo) {
+		this.upvoteRepo = upvoteRepo;
+		this.commentRepo = commentRepo;
+	}
 
 	public PostQueryServiceImpl(
 		PostRepository postRepo,
@@ -89,6 +102,11 @@ public class PostQueryServiceImpl implements PostQueryService {
 		PollView pollView = loadPollView(postId, viewer);
 		AuthorView authorView = authorPresenter.present(post, viewer, snapshot.canRevealAnonymous());
 
+		long upvotes = upvoteRepo != null ? upvoteRepo.countForPost(postId) : 0L;
+		boolean upvoted = upvoteRepo != null && viewer != null
+			&& upvoteRepo.findByUpvoterIdAndPostId(viewer.userId(), postId).isPresent();
+		long commentCount = commentRepo != null ? commentRepo.countLiveForPost(postId) : 0L;
+
 		return detailMapper.map(
 			post,
 			authorView,
@@ -96,7 +114,10 @@ public class PostQueryServiceImpl implements PostQueryService {
 			taxonomy,
 			pollView,
 			snapshot.isAuthor(),
-			hasRevisions);
+			hasRevisions,
+			upvotes,
+			upvoted,
+			commentCount);
 	}
 
 	@Override

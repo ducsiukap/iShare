@@ -702,6 +702,9 @@
     "mention": {
       "label": "Gợi ý nhắc tên",
       "empty": "Không tìm thấy người dùng phù hợp"
+    },
+    "upvote": {
+      "error": "Không thể cập nhật upvote"
     }
   }
 }

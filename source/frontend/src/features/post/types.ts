@@ -135,6 +135,9 @@ export interface PostDetailView {
   lockLevel: LockLevel
   isAuthor: boolean
   hasRevisions: boolean
+  upvotes: number
+  upvoted: boolean
+  commentCount: number
   author: AuthorView
   attachments: AttachmentView[]
   topics: TopicRef[]
@@ -206,4 +209,11 @@ export interface PostVisibilityView {
   publishState: PublishState
   isEditedWhileHidden: boolean
   rescanEnqueued: boolean
+}
+
+export interface UpvoteView {
+  target: string
+  active: boolean
+  count: number
+  effectiveAt: string
 }

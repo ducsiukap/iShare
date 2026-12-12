@@ -8,6 +8,7 @@ const f = vi.hoisted(() => ({
   createComment: vi.fn(),
   editComment: vi.fn(),
   deleteComment: vi.fn(),
+  setCommentUpvote: vi.fn(),
   generation: 1,
   session: {
     epoch: 'one',
@@ -27,6 +28,7 @@ vi.mock('../api', () => ({
   createComment: f.createComment,
   editComment: f.editComment,
   deleteComment: f.deleteComment,
+  setCommentUpvote: f.setCommentUpvote,
 }))
 
 vi.mock('@/shared/auth', () => ({ useSession: () => f.session }))
@@ -95,6 +97,7 @@ beforeEach(() => {
   f.createComment.mockReset()
   f.editComment.mockReset()
   f.deleteComment.mockReset()
+  f.setCommentUpvote.mockReset()
 })
 
 afterEach(() => {
@@ -183,4 +186,30 @@ it('shows locked hint and allows author soft-delete keeping live replies', async
   expect(f.deleteComment).toHaveBeenCalledWith(100)
   expect(await screen.findByText('[Bình luận đã bị xóa]')).toBeTruthy()
   expect(screen.getByText('Trả lời cấp 2')).toBeTruthy()
+})
+
+it('toggles upvote on another author comment', async () => {
+  f.getComments.mockResolvedValue({ items: [ROOT_COMMENT], nextCursor: null })
+  f.setCommentUpvote.mockResolvedValue({
+    target: 'COMMENT:101',
+    active: true,
+    count: 2,
+    effectiveAt: '2026-12-12T04:00:00Z',
+  })
+
+  render(
+    <MemoryRouter>
+      <CommentSection postId={12} lockLevel="NONE" />
+    </MemoryRouter>,
+  )
+
+  expect(await screen.findByText('Trả lời cấp 2')).toBeTruthy()
+  const replyUpvote = screen.getByRole('button', { name: /Upvote.*1/ })
+  await act(async () => {
+    fireEvent.click(replyUpvote)
+  })
+
+  expect(f.setCommentUpvote).toHaveBeenCalledWith(101, true)
+  expect(replyUpvote.getAttribute('aria-pressed')).toBe('true')
+  expect(replyUpvote.textContent).toContain('2')
 })

@@ -22,6 +22,20 @@ public class PostDetailMapper {
 		@Nullable PollView poll,
 		boolean isAuthor,
 		boolean hasRevisions) {
+		return map(post, author, attachments, taxonomy, poll, isAuthor, hasRevisions, 0L, false, 0L);
+	}
+
+	public PostDetailView map(
+		Post post,
+		AuthorView author,
+		List<PostAttachment> attachments,
+		TaxonomyView taxonomy,
+		@Nullable PollView poll,
+		boolean isAuthor,
+		boolean hasRevisions,
+		long upvotes,
+		boolean upvoted,
+		long commentCount) {
 		long postId = post.getId() != null ? post.getId() : 0L;
 		Long groupId = post.getGroup() != null ? post.getGroup().getId() : null;
 		List<AttachmentView> attachmentViews = attachments.stream()
@@ -45,6 +59,9 @@ public class PostDetailMapper {
 			post.getLockLevel(),
 			isAuthor,
 			hasRevisions,
+			upvotes,
+			upvoted,
+			commentCount,
 			author,
 			attachmentViews,
 			taxonomy.topics(),

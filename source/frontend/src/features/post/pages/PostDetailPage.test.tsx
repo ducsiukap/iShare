@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { ApiError } from '@/shared/api'
@@ -6,6 +6,8 @@ import PostDetailPage from './PostDetailPage'
 
 const f = vi.hoisted(() => ({
   getDetail: vi.fn(),
+  getComments: vi.fn(),
+  setPostUpvote: vi.fn(),
   generation: 1,
   session: {
     epoch: 'one',
@@ -17,7 +19,8 @@ const f = vi.hoisted(() => ({
 
 vi.mock('../api', () => ({
   getPostDetail: f.getDetail,
-  getComments: vi.fn().mockResolvedValue({ items: [], nextCursor: null }),
+  setPostUpvote: f.setPostUpvote,
+  getComments: f.getComments,
   createComment: vi.fn(),
   editComment: vi.fn(),
   deleteComment: vi.fn(),
@@ -84,12 +87,16 @@ const BASE_POST = {
   createdAt: '2026-12-09T10:00:00Z',
   updatedAt: '2026-12-09T11:00:00Z',
   publishedAt: '2026-12-09T10:00:00Z',
+  upvotes: 5,
+  upvoted: false,
+  commentCount: 2,
 }
 
 beforeEach(() => {
   f.generation = 1
   f.session.epoch = 'one'
   f.getDetail.mockResolvedValue(BASE_POST)
+  f.getComments.mockResolvedValue({ items: [], nextCursor: null })
 })
 
 afterEach(() => {
@@ -139,4 +146,36 @@ it('discards stale response from previous epoch', async () => {
   })
 
   expect(screen.queryByRole('heading', { name: 'Bài viết Toán 10' })).toBeNull()
+})
+
+it('toggles post upvote via ActionBar', async () => {
+  f.setPostUpvote
+    .mockResolvedValueOnce({
+      target: 'POST:12',
+      active: true,
+      count: 6,
+      effectiveAt: '2026-12-12T04:00:00Z',
+    })
+    .mockResolvedValueOnce({
+      target: 'POST:12',
+      active: false,
+      count: 5,
+      effectiveAt: '2026-12-12T04:00:05Z',
+    })
+
+  renderDetail('/p/12')
+  expect(await screen.findByRole('heading', { name: 'Bài viết Toán 10' })).toBeTruthy()
+
+  const upvoteButton = screen.getByRole('button', { name: /Upvote.*5/ })
+  await act(async () => {
+    fireEvent.click(upvoteButton)
+  })
+  expect(f.setPostUpvote).toHaveBeenCalledWith(12, true)
+  expect(screen.getByRole('button', { name: /Upvote.*6/ })).toBeTruthy()
+
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: /Upvote.*6/ }))
+  })
+  expect(f.setPostUpvote).toHaveBeenCalledWith(12, false)
+  expect(screen.getByRole('button', { name: /Upvote.*5/ })).toBeTruthy()
 })

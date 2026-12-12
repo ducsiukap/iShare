@@ -25,4 +25,14 @@ public interface NotificationService {GoogleLinkedNotice googleLinked(GoogleLink
    java.time.Instant occurredAt);
  void pushPostOutcome(long recipientId);
 
+ java.util.Optional<Long> recordUpvoteDelta(
+   boolean isPost,
+   vn.ishare.post.entity.@org.jspecify.annotations.Nullable Post post,
+   vn.ishare.post.entity.@org.jspecify.annotations.Nullable Comment comment,
+   vn.ishare.user.entity.User recipient,
+   vn.ishare.user.entity.User giver,
+   boolean added,
+   java.time.Instant occurredAt);
+ void pushUpvoteNotification(long recipientId);
+
 }

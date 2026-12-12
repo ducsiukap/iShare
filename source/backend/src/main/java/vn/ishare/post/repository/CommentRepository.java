@@ -92,4 +92,12 @@ public interface CommentRepository extends JpaRepository<Comment, Long> {
 		order by c.publishedAt asc, c.id asc
 		""")
 	List<Comment> findUnscannedForScan(Pageable pageable);
+
+	@Query("""
+		select count(c.id) from Comment c
+		where c.post.id = :postId
+			and c.deletedAt is null
+			and c.modState = vn.ishare.post.enums.CommentModState.NORMAL
+		""")
+	long countLiveForPost(@Param("postId") long postId);
 }

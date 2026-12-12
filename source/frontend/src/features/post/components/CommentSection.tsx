@@ -1,6 +1,7 @@
 import type { JSONContent } from '@tiptap/core'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useNavigate } from 'react-router'
 import { ApiError } from '@/shared/api'
 import { useSession } from '@/shared/auth'
 import { authCoordinator } from '@/shared/authCoordinator'
@@ -15,7 +16,7 @@ import {
   RichText,
   SegmentedControl,
 } from '@/shared/ui'
-import { deleteComment, editComment, getComments } from '../api'
+import { deleteComment, editComment, getComments, setCommentUpvote } from '../api'
 import { parseRichText, serializeRichText } from '../richText'
 import type { CommentSort, CommentView, LockLevel } from '../types'
 import { CommentComposer } from './CommentComposer'
@@ -68,6 +69,28 @@ function updateCommentInTree(
   })
 }
 
+function updateCommentUpvoteInTree(
+  items: CommentView[],
+  commentId: number,
+  active: boolean,
+  count: number,
+): CommentView[] {
+  return items.map((root) => {
+    if (root.id === commentId) {
+      return { ...root, upvoted: active, upvotes: count }
+    }
+    if (root.replies.some((reply) => reply.id === commentId)) {
+      return {
+        ...root,
+        replies: root.replies.map((reply) =>
+          reply.id === commentId ? { ...reply, upvoted: active, upvotes: count } : reply,
+        ),
+      }
+    }
+    return root
+  })
+}
+
 function removeOrMarkDeleted(items: CommentView[], deleted: CommentView): CommentView[] {
   const next: CommentView[] = []
   for (const root of items) {
@@ -92,6 +115,7 @@ function removeOrMarkDeleted(items: CommentView[], deleted: CommentView): Commen
 
 export function CommentSection({ postId, lockLevel }: CommentSectionProps) {
   const { t } = useTranslation()
+  const navigate = useNavigate()
   const session = useSession()
   const epoch = session.epoch ?? ''
 
@@ -222,6 +246,47 @@ export function CommentSection({ postId, lockLevel }: CommentSectionProps) {
     }
   }
 
+  async function handleUpvote(comment: CommentView) {
+    if (!authCoordinator.getSession().epoch) {
+      void navigate('/login')
+      return
+    }
+    if (
+      mutatingId !== null ||
+      lockLevel === 'FULLY_LOCKED' ||
+      comment.own ||
+      comment.deleted ||
+      comment.removed
+    ) {
+      return
+    }
+    const generation = authCoordinator.captureGeneration()
+    setMutatingId(comment.id)
+    setError(null)
+    try {
+      const updated = await setCommentUpvote(comment.id, !comment.upvoted)
+      if (
+        (authCoordinator.getSession().epoch ?? '') !== epoch ||
+        authCoordinator.captureGeneration() !== generation
+      ) {
+        return
+      }
+      setItems((prev) =>
+        updateCommentUpvoteInTree(prev, comment.id, updated.active, updated.count),
+      )
+    } catch (failure) {
+      if (
+        (authCoordinator.getSession().epoch ?? '') !== epoch ||
+        authCoordinator.captureGeneration() !== generation
+      ) {
+        return
+      }
+      setError(failure instanceof ApiError ? failure.message : t('post.upvote.error'))
+    } finally {
+      setMutatingId(null)
+    }
+  }
+
   async function handleDelete(commentId: number) {
     if (mutatingId !== null) return
     const generation = authCoordinator.captureGeneration()
@@ -322,6 +387,7 @@ export function CommentSection({ postId, lockLevel }: CommentSectionProps) {
         own={comment.own}
         upvoted={comment.upvoted}
         upvotes={comment.upvotes}
+        onUpvote={() => void handleUpvote(comment)}
         canReply={Boolean(session.user) && !isCommentsLocked && !comment.deleted && !comment.removed}
         lock={commentLockProp}
         deleted={comment.deleted}

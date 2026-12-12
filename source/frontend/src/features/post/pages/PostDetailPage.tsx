@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useParams } from 'react-router'
+import { useNavigate, useParams } from 'react-router'
 import { UserPage } from '@/app/layouts/UserPage'
 import { ApiError } from '@/shared/api'
 import { useSession } from '@/shared/auth'
@@ -8,6 +8,7 @@ import { authCoordinator } from '@/shared/authCoordinator'
 import { formatDateTime, formatFileSize } from '@/shared/format'
 import { tEnum } from '@/shared/i18n'
 import {
+  ActionBar,
   Anchor,
   DescriptionList,
   ErrorState,
@@ -18,7 +19,7 @@ import {
   StatusLabel,
   TableOfContents,
 } from '@/shared/ui'
-import { getPostDetail } from '../api'
+import { getPostDetail, setPostUpvote } from '../api'
 import { CommentSection } from '../components/CommentSection'
 import { PollManagementPanel } from '../components/PollManagementPanel'
 import { PollPanel } from '../components/PollPanel'
@@ -57,8 +58,44 @@ export default function PostDetailPage() {
 
 function PostDetailContent({ postId, epoch }: { postId: number; epoch: string }) {
   const { t } = useTranslation()
+  const navigate = useNavigate()
   const [post, setPost] = useState<PostDetailView | null>(null)
   const [errorKind, setErrorKind] = useState<'not-found' | 'error' | null>(null)
+  const [upvoteBusy, setUpvoteBusy] = useState(false)
+  const [upvoteError, setUpvoteError] = useState<string | null>(null)
+
+  async function handlePostUpvote() {
+    if (!authCoordinator.getSession().epoch) {
+      void navigate('/login')
+      return
+    }
+    if (!post || upvoteBusy || post.isAuthor || post.lockLevel === 'FULLY_LOCKED') return
+    const generation = authCoordinator.captureGeneration()
+    setUpvoteBusy(true)
+    setUpvoteError(null)
+    try {
+      const updated = await setPostUpvote(post.id, !post.upvoted)
+      if (
+        (authCoordinator.getSession().epoch ?? '') !== epoch ||
+        authCoordinator.captureGeneration() !== generation
+      ) {
+        return
+      }
+      setPost((prev) =>
+        prev ? { ...prev, upvoted: updated.active, upvotes: updated.count } : prev,
+      )
+    } catch (failure) {
+      if (
+        (authCoordinator.getSession().epoch ?? '') !== epoch ||
+        authCoordinator.captureGeneration() !== generation
+      ) {
+        return
+      }
+      setUpvoteError(failure instanceof ApiError ? failure.message : t('post.upvote.error'))
+    } finally {
+      setUpvoteBusy(false)
+    }
+  }
 
   useEffect(() => {
     const controller = new AbortController()
@@ -252,6 +289,27 @@ function PostDetailContent({ postId, epoch }: { postId: number; epoch: string })
               ) : null}
             </div>
           ) : null}
+
+          {upvoteError ? (
+            <div className="app-mt-4">
+              <InlineAlert tone="danger" title={upvoteError} />
+            </div>
+          ) : null}
+
+          <div className="app-mt-6">
+            <ActionBar
+              upvoted={post.upvoted}
+              upvotes={post.upvotes}
+              own={post.isAuthor}
+              comments={post.commentCount}
+              commentsHref="#binh-luan"
+              commentsLocked={post.lockLevel !== 'NONE'}
+              saved={false}
+              onUpvote={() => void handlePostUpvote()}
+              onSave={() => {}}
+              onReport={() => {}}
+            />
+          </div>
         </PostBody>
       </div>
       <div id="binh-luan">
