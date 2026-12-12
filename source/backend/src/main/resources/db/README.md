@@ -2,7 +2,7 @@
 
 `seed/` contains manually loaded, fictional business sample data, one file per owning module. `maintenance/` contains reviewed schema/data maintenance operations and is never part of the seed sequence.
 
-Create the current application schema first. Load into an empty development database, in this order: `common.sql`, `user.sql`, `group.sql`, `interaction.sql`, `statistics.sql`, `administration.sql`. Example from source/backend: `psql -U <user> -d <database> -v ON_ERROR_STOP=1 -f src/main/resources/db/seed/user.sql`.
+Create the current application schema first. Load into an empty development database, in this order: `common.sql`, `user.sql`, `group.sql`, `post.sql`, `interaction.sql`, `statistics.sql`, `administration.sql`. Example from source/backend: `psql -U <user> -d <database> -v ON_ERROR_STOP=1 -f src/main/resources/db/seed/post.sql`.
 
 Files use INSERT/SELECT and generated IDs, do not reset tables or existing accounts, and skip already existing natural keys. They are sample initialization, not a tool for restoring modified accounts. Each file has its own transaction. Do not load alongside older acceptance datasets: another current policy or colliding names can change the intended access lanes. No Spring automatic seed loading is enabled.
 
