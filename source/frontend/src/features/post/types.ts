@@ -163,15 +163,17 @@ export type CommentSort = 'TOP' | 'NEWEST' | 'OLDEST'
 export interface CommentView {
   id: number
   postId: number
-  parentId: number | null
+  parentCommentId: number | null
   repliedToId: number | null
   repliedToAuthorName: string | null
   content: string | null
   deleted: boolean
-  isAuthor: boolean
+  removed: boolean
+  own: boolean
   isPostAuthor: boolean
+  edited: boolean
   author: AuthorView
-  upvoteCount: number
+  upvotes: number
   upvoted: boolean
   publishedAt: string
   editedAt: string | null
@@ -181,4 +183,11 @@ export interface CommentView {
 export interface CommentThreadPage {
   items: CommentView[]
   nextCursor: string | null
+}
+
+export interface MentionSuggestionView {
+  userId: number
+  username: string
+  displayName: string
+  avatarUrl: string | null
 }

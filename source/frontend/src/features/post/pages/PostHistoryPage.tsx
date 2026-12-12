@@ -1,18 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useParams } from 'react-router'
+import { UserPage } from '@/app/layouts/UserPage'
 import { ApiError } from '@/shared/api'
 import { useSession } from '@/shared/auth'
 import { authCoordinator } from '@/shared/authCoordinator'
 import {
   EmptyState,
   ErrorState,
+  Icon,
   InlineAlert,
   Link,
   LoadMore,
-  PageHeader,
-  PageLayout,
-  PostBody,
+  PostMeta,
+  RichText,
 } from '@/shared/ui'
 import { getPostRevisions } from '../api'
 import { parseRichText } from '../richText'
@@ -43,9 +44,9 @@ export default function PostHistoryPage() {
 
   if (postId === null) {
     return (
-      <PageLayout variant="two">
+      <UserPage variant="two">
         <ErrorState kind="not-found" fullPage />
-      </PageLayout>
+      </UserPage>
     )
   }
 
@@ -80,7 +81,7 @@ function PostHistoryContent({ postId, epoch }: { postId: number; epoch: string }
         if (
           !active.current ||
           controller.signal.aborted ||
-          authCoordinator.getSession().epoch !== epoch ||
+          (authCoordinator.getSession().epoch ?? '') !== epoch ||
           authCoordinator.captureGeneration() !== generation
         ) {
           return
@@ -93,7 +94,7 @@ function PostHistoryContent({ postId, epoch }: { postId: number; epoch: string }
         if (
           !active.current ||
           controller.signal.aborted ||
-          authCoordinator.getSession().epoch !== epoch ||
+          (authCoordinator.getSession().epoch ?? '') !== epoch ||
           authCoordinator.captureGeneration() !== generation
         ) {
           return
@@ -118,7 +119,7 @@ function PostHistoryContent({ postId, epoch }: { postId: number; epoch: string }
       const page = await getPostRevisions(postId, nextCursor)
       if (
         !active.current ||
-        authCoordinator.getSession().epoch !== epoch ||
+        (authCoordinator.getSession().epoch ?? '') !== epoch ||
         authCoordinator.captureGeneration() !== generation
       ) {
         return
@@ -140,18 +141,21 @@ function PostHistoryContent({ postId, epoch }: { postId: number; epoch: string }
 
   if (errorKind) {
     return (
-      <PageLayout variant="two">
+      <UserPage variant="two">
         <ErrorState kind={errorKind} fullPage />
-      </PageLayout>
+      </UserPage>
     )
   }
 
   return (
-    <PageLayout variant="two">
-      <PageHeader
-        title={t('post.history.title')}
-        actions={<Link href={`/p/${postId}`}>{t('post.history.backToPost')}</Link>}
-      />
+    <UserPage variant="two">
+      <Link href={`/p/${postId}`} className="is-row app-gap-2 app-self-start">
+        <Icon name="arrow_back" size="sm" />
+        {t('post.history.backToPost')}
+      </Link>
+      <div className="is-col">
+        <h1 className="is-h1">{t('post.history.title')}</h1>
+      </div>
 
       {loading ? (
         <p role="status">{t('post.history.loading')}</p>
@@ -162,25 +166,24 @@ function PostHistoryContent({ postId, epoch }: { postId: number; epoch: string }
           description={t('post.history.emptyBody')}
         />
       ) : (
-        <div className="is-col app-gap-4">
+        <div className="is-feed">
           {items.map((rev) => (
-            <PostBody
-              key={rev.id}
-              title={rev.title}
-              author={
-                rev.editor.anonymous && rev.editor.id === null
-                  ? null
-                  : {
-                      displayName: rev.editor.displayName,
-                      username: rev.editor.username ?? '',
-                      avatarUrl: rev.editor.avatarUrl,
-                    }
-              }
-              time={rev.editedAt}
-              topics={[]}
-              tags={[]}
-              content={parseRichText(rev.content)}
-            />
+            <article key={rev.id} className="is-postcard">
+              <PostMeta
+                author={
+                  rev.editor.anonymous && rev.editor.id === null
+                    ? null
+                    : {
+                        displayName: rev.editor.displayName,
+                        username: rev.editor.username ?? '',
+                        avatarUrl: rev.editor.avatarUrl,
+                      }
+                }
+                time={rev.editedAt}
+              />
+              <h2 className="is-postcard__title">{rev.title}</h2>
+              <RichText content={parseRichText(rev.content)} kind="post" className="is-prose is-prose--sm" />
+            </article>
           ))}
           {moreError ? <InlineAlert tone="danger" title={moreError} /> : null}
           <LoadMore
@@ -191,6 +194,6 @@ function PostHistoryContent({ postId, epoch }: { postId: number; epoch: string }
           />
         </div>
       )}
-    </PageLayout>
+    </UserPage>
   )
 }

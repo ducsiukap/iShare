@@ -619,12 +619,23 @@
       "pollSection": "Bình chọn",
       "saveDraft": "Lưu nháp",
       "saveChanges": "Lưu thay đổi",
-      "saveUnknown": "Chưa xác nhận được kết quả lưu bài viết"
+      "saveUnknown": "Chưa xác nhận được kết quả lưu bài viết",
+      "classifySection": "Phân loại",
+      "draftBadge": "Nháp",
+      "titleHint": "Tối đa 150 ký tự"
     },
     "detail": {
       "loading": "Đang tải bài viết...",
       "untitled": "Bài viết chưa có tiêu đề",
-      "attachments": "Tệp đính kèm"
+      "attachments": "Tệp đính kèm",
+      "tocContent": "Nội dung bài",
+      "tocPoll": "Bình chọn",
+      "tocComments": "Bình luận",
+      "infoTitle": "Thông tin bài",
+      "infoTopics": "Chủ đề",
+      "infoGrade": "Lớp",
+      "infoTags": "Tag",
+      "infoPublishedAt": "Đăng lúc"
     },
     "history": {
       "title": "Lịch sử chỉnh sửa",
@@ -680,6 +691,10 @@
       "lockedHint": "Bài viết đã bị khóa bình luận",
       "guestHint": "Đăng nhập để tham gia bình luận",
       "loginAction": "Đăng nhập"
+    },
+    "mention": {
+      "label": "Gợi ý nhắc tên",
+      "empty": "Không tìm thấy người dùng phù hợp"
     }
   }
 }

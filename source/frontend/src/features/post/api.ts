@@ -5,6 +5,7 @@ import type {
   CommentView,
   CreateDraftRequest,
   LockLevel,
+  MentionSuggestionView,
   PollView,
   PostDetailView,
   PostDraftView,
@@ -126,4 +127,19 @@ export const deleteComment = (commentId: number) =>
   apiFetch<CommentView>(`/comments/${commentId}`, {
     method: 'DELETE',
     signal: AbortSignal.timeout(10_000),
+  })
+
+export const getMentionSuggestions = (
+  q: string,
+  contextKind: 'POST' | 'COMMENT',
+  options?: { postId?: number | null; groupId?: number | null; signal?: AbortSignal },
+) =>
+  apiFetch<MentionSuggestionView[]>('/discovery/mention-suggestions', {
+    query: {
+      q,
+      contextKind,
+      postId: options?.postId ?? undefined,
+      groupId: options?.groupId ?? undefined,
+    },
+    signal: options?.signal,
   })

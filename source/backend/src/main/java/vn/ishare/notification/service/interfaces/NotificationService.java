@@ -10,4 +10,12 @@ public interface NotificationService {GoogleLinkedNotice googleLinked(GoogleLink
  java.util.List<vn.ishare.notification.dto.PollEndedNotice> pollEnded(vn.ishare.post.entity.Post post, java.util.List<vn.ishare.user.entity.User> recipients, java.time.Instant occurredAt);
  void pushPollEnded(java.util.List<vn.ishare.notification.dto.PollEndedNotice> notices);
 
+ vn.ishare.notification.dto.MentionNotice recordMention(
+   vn.ishare.user.entity.User recipient,
+   vn.ishare.user.entity.User actor,
+   vn.ishare.post.entity.@org.jspecify.annotations.Nullable Post post,
+   vn.ishare.post.entity.@org.jspecify.annotations.Nullable Comment comment,
+   java.time.Instant occurredAt);
+ void pushMentions(java.util.List<vn.ishare.notification.dto.MentionNotice> notices);
+
 }

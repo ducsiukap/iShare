@@ -69,4 +69,27 @@ public class NotificationServiceImpl implements NotificationService {
   sse.sendToAll(ids, new SseMessage<>("notification.created", null));
  }
 
+ @Override
+ @Transactional(propagation = Propagation.MANDATORY)
+ public vn.ishare.notification.dto.MentionNotice recordMention(
+   vn.ishare.user.entity.User recipient,
+   vn.ishare.user.entity.User actor,
+   vn.ishare.post.entity.@org.jspecify.annotations.Nullable Post post,
+   vn.ishare.post.entity.@org.jspecify.annotations.Nullable Comment comment,
+   java.time.Instant occurredAt) {
+  var row = notifications.saveAndFlush(new Notification(
+   NotificationEventType.MENTION, false, occurredAt, occurredAt,
+   null, recipient, actor, post, comment, null, null, null, null, null, null, null, null));
+  return new vn.ishare.notification.dto.MentionNotice(recipient.getId(), row.getId());
+ }
+
+ @Override
+ public void pushMentions(java.util.List<vn.ishare.notification.dto.MentionNotice> notices) {
+  if (notices == null || notices.isEmpty()) {
+   return;
+  }
+  var ids = notices.stream().map(vn.ishare.notification.dto.MentionNotice::recipientId).toList();
+  sse.sendToAll(ids, new SseMessage<>("notification.created", null));
+ }
+
 }

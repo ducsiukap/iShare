@@ -77,7 +77,7 @@ public final class RichTextValidator {
 		if (attrs == null) {
 			throw new BusinessException(CommonErrorCode.VALIDATION_FAILED, "Thẻ nhắc tên thiếu thông tin người dùng");
 		}
-		Object rawId = attrs.get("userId");
+		Object rawId = attrs.get("userId") != null ? attrs.get("userId") : attrs.get("id");
 		if (!(rawId instanceof Number num) || num.longValue() <= 0) {
 			throw new BusinessException(CommonErrorCode.VALIDATION_FAILED, "Mã người dùng được nhắc không hợp lệ");
 		}

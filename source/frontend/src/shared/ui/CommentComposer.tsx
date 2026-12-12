@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import type { JSONContent } from '@tiptap/core'
+import type { MentionOptions } from '@tiptap/extension-mention'
 import { useTranslation } from 'react-i18next'
 import { plainText } from '@/shared/editor'
 import { Avatar } from './Avatar'
@@ -28,6 +29,7 @@ export interface CommentComposerProps {
   busy?: boolean
   onSubmit: (content: JSONContent) => void
   onLink?: () => void
+  mentionSuggestion?: MentionOptions['suggestion']
 }
 
 /** CommentComposer (UI-KIT 4.10): ô soạn bình luận và trả lời, thanh định dạng tối giản (DEC-039). */
@@ -42,6 +44,7 @@ export function CommentComposer({
   busy = false,
   onSubmit,
   onLink,
+  mentionSuggestion,
 }: CommentComposerProps) {
   const { t } = useTranslation()
   const [words, setWords] = useState(() => countWords(plainText(initialContent)))
@@ -52,6 +55,7 @@ export function CommentComposer({
     label,
     placeholder: label,
     className: 'is-composer__text',
+    mentionSuggestion,
     onUpdate: (e) => setWords(countWords(e.getText())),
   })
 

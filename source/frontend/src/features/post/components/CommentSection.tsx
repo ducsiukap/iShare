@@ -13,11 +13,10 @@ import {
   LoadMore,
   Menu,
   RichText,
-  SectionCard,
   SegmentedControl,
 } from '@/shared/ui'
 import { deleteComment, editComment, getComments } from '../api'
-import { parseRichText } from '../richText'
+import { parseRichText, serializeRichText } from '../richText'
 import type { CommentSort, CommentView, LockLevel } from '../types'
 import { CommentComposer } from './CommentComposer'
 
@@ -125,7 +124,7 @@ export function CommentSection({ postId, lockLevel }: CommentSectionProps) {
       .then((page) => {
         if (
           controller.signal.aborted ||
-          authCoordinator.getSession().epoch !== epoch ||
+          (authCoordinator.getSession().epoch ?? '') !== epoch ||
           authCoordinator.captureGeneration() !== generation
         ) {
           return
@@ -138,7 +137,7 @@ export function CommentSection({ postId, lockLevel }: CommentSectionProps) {
       .catch((failure: unknown) => {
         if (
           controller.signal.aborted ||
-          authCoordinator.getSession().epoch !== epoch ||
+          (authCoordinator.getSession().epoch ?? '') !== epoch ||
           authCoordinator.captureGeneration() !== generation
         ) {
           return
@@ -160,7 +159,7 @@ export function CommentSection({ postId, lockLevel }: CommentSectionProps) {
     try {
       const page = await getComments(postId, sort, nextCursor, 20)
       if (
-        authCoordinator.getSession().epoch !== epoch ||
+        (authCoordinator.getSession().epoch ?? '') !== epoch ||
         authCoordinator.captureGeneration() !== generation
       ) {
         return
@@ -169,7 +168,7 @@ export function CommentSection({ postId, lockLevel }: CommentSectionProps) {
       setNextCursor(page.nextCursor)
     } catch (failure) {
       if (
-        authCoordinator.getSession().epoch !== epoch ||
+        (authCoordinator.getSession().epoch ?? '') !== epoch ||
         authCoordinator.captureGeneration() !== generation
       ) {
         return
@@ -181,13 +180,13 @@ export function CommentSection({ postId, lockLevel }: CommentSectionProps) {
   }
 
   function handleCreated(created: CommentView) {
-    if (created.parentId === null) {
+    if (created.parentCommentId === null) {
       setItems((prev) => (sort === 'OLDEST' ? [...prev, created] : [created, ...prev]))
       return
     }
     setItems((prev) =>
       prev.map((root) =>
-        root.id === created.parentId
+        root.id === created.parentCommentId
           ? { ...root, replies: [...root.replies, created] }
           : root,
       ),
@@ -201,9 +200,9 @@ export function CommentSection({ postId, lockLevel }: CommentSectionProps) {
     setMutatingId(commentId)
     setError(null)
     try {
-      const updated = await editComment(commentId, JSON.stringify(content))
+      const updated = await editComment(commentId, serializeRichText(content) ?? JSON.stringify(content))
       if (
-        authCoordinator.getSession().epoch !== epoch ||
+        (authCoordinator.getSession().epoch ?? '') !== epoch ||
         authCoordinator.captureGeneration() !== generation
       ) {
         return
@@ -212,7 +211,7 @@ export function CommentSection({ postId, lockLevel }: CommentSectionProps) {
       setEditingId(null)
     } catch (failure) {
       if (
-        authCoordinator.getSession().epoch !== epoch ||
+        (authCoordinator.getSession().epoch ?? '') !== epoch ||
         authCoordinator.captureGeneration() !== generation
       ) {
         return
@@ -231,7 +230,7 @@ export function CommentSection({ postId, lockLevel }: CommentSectionProps) {
     try {
       const deleted = await deleteComment(commentId)
       if (
-        authCoordinator.getSession().epoch !== epoch ||
+        (authCoordinator.getSession().epoch ?? '') !== epoch ||
         authCoordinator.captureGeneration() !== generation
       ) {
         return
@@ -242,7 +241,7 @@ export function CommentSection({ postId, lockLevel }: CommentSectionProps) {
       }
     } catch (failure) {
       if (
-        authCoordinator.getSession().epoch !== epoch ||
+        (authCoordinator.getSession().epoch ?? '') !== epoch ||
         authCoordinator.captureGeneration() !== generation
       ) {
         return
@@ -261,7 +260,7 @@ export function CommentSection({ postId, lockLevel }: CommentSectionProps) {
       danger?: boolean
       onSelect: () => void
     }> = []
-    if (comment.isAuthor && !comment.deleted) {
+    if (comment.own && !comment.deleted && !comment.removed) {
       if (!isCommentsLocked) {
         menuEntries.push({
           type: 'item',
@@ -318,14 +317,15 @@ export function CommentSection({ postId, lockLevel }: CommentSectionProps) {
         }}
         isPostAuthor={comment.isPostAuthor}
         time={comment.publishedAt}
-        edited={comment.editedAt !== null}
+        edited={comment.edited}
         quote={!isRoot ? comment.repliedToAuthorName : null}
-        own={comment.isAuthor}
+        own={comment.own}
         upvoted={comment.upvoted}
-        upvotes={comment.upvoteCount}
-        canReply={Boolean(session.user) && !isCommentsLocked && !comment.deleted}
+        upvotes={comment.upvotes}
+        canReply={Boolean(session.user) && !isCommentsLocked && !comment.deleted && !comment.removed}
         lock={commentLockProp}
         deleted={comment.deleted}
+        removed={comment.removed}
         menu={menuNode}
         editing={
           editingId === comment.id && parsedContent
@@ -340,7 +340,7 @@ export function CommentSection({ postId, lockLevel }: CommentSectionProps) {
         onReply={() =>
           setReplyTarget({
             id: comment.id,
-            rootId: comment.parentId ?? comment.id,
+            rootId: comment.parentCommentId ?? comment.id,
             name: comment.author.displayName,
             excerpt: extractExcerpt(parsedContent),
           })
@@ -353,53 +353,53 @@ export function CommentSection({ postId, lockLevel }: CommentSectionProps) {
   }
 
   return (
-    <SectionCard title={t('post.comments.title')}>
-      <div className="is-col app-gap-4">
-        <div className="is-row">
-          <SegmentedControl
-            label={t('post.comments.sortLabel')}
-            value={sort}
-            onChange={(next) => {
-              setError(null)
-              setSort(next as CommentSort)
-            }}
-            options={[
-              { value: 'TOP', label: t('post.comments.sortTop') },
-              { value: 'NEWEST', label: t('post.comments.sortNewest') },
-              { value: 'OLDEST', label: t('post.comments.sortOldest') },
-            ]}
-          />
-        </div>
-        <CommentComposer
-          postId={postId}
-          locked={isCommentsLocked}
-          onCreated={handleCreated}
+    <section className="is-card is-col app-gap-6">
+      <div className="is-pagehead">
+        <h2 className="is-h2">{t('post.comments.title')}</h2>
+        <SegmentedControl
+          label={t('post.comments.sortLabel')}
+          value={sort}
+          onChange={(next) => {
+            setError(null)
+            setSort(next as CommentSort)
+          }}
+          options={[
+            { value: 'TOP', label: t('post.comments.sortTop') },
+            { value: 'NEWEST', label: t('post.comments.sortNewest') },
+            { value: 'OLDEST', label: t('post.comments.sortOldest') },
+          ]}
         />
-
-        {error ? <InlineAlert tone="danger" title={error} /> : null}
-
-        {loading ? (
-          <p role="status">{t('post.comments.loading')}</p>
-        ) : items.length === 0 ? (
-          <EmptyState
-            icon="chat_bubble"
-            title={t('post.comments.emptyTitle')}
-            description={t('post.comments.emptyBody')}
-          />
-        ) : (
-          <>
-            <CommentList label={t('post.comments.title')}>
-              {items.map((root) => renderCommentNode(root, true))}
-            </CommentList>
-            <LoadMore
-              loading={loadingMore}
-              done={nextCursor === null}
-              label={t('post.comments.loadMore')}
-              onLoadMore={() => void handleLoadMore()}
-            />
-          </>
-        )}
       </div>
-    </SectionCard>
+
+      <CommentComposer
+        postId={postId}
+        locked={isCommentsLocked}
+        onCreated={handleCreated}
+      />
+
+      {error ? <InlineAlert tone="danger" title={error} /> : null}
+
+      {loading ? (
+        <p role="status">{t('post.comments.loading')}</p>
+      ) : items.length === 0 ? (
+        <EmptyState
+          icon="chat_bubble"
+          title={t('post.comments.emptyTitle')}
+          description={t('post.comments.emptyBody')}
+        />
+      ) : (
+        <>
+          <CommentList label={t('post.comments.title')}>
+            {items.map((root) => renderCommentNode(root, true))}
+          </CommentList>
+          <LoadMore
+            loading={loadingMore}
+            done={nextCursor === null}
+            label={t('post.comments.loadMore')}
+            onLoadMore={() => void handleLoadMore()}
+          />
+        </>
+      )}
+    </section>
   )
 }

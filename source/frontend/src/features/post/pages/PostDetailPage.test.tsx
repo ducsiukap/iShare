@@ -112,8 +112,8 @@ it('renders post body, attachments, taxonomy, history link and closed poll resul
 
   expect(await screen.findByRole('heading', { name: 'Bài viết Toán 10' })).toBeTruthy()
   expect(screen.getByText('de-thi.pdf')).toBeTruthy()
-  expect(screen.getByText('Đại số')).toBeTruthy()
-  expect(screen.getByText('#ôn-thi')).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'Đại số' })).toBeTruthy()
+  expect(screen.getAllByText('#ôn-thi').length).toBeGreaterThan(0)
   const historyLink = screen.getByRole('link', { name: 'Xem lịch sử' })
   expect(historyLink.getAttribute('href')).toBe('/p/12/history')
   expect(screen.getByText(/75%/)).toBeTruthy()

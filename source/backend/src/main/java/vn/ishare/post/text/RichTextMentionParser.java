@@ -27,7 +27,7 @@ public final class RichTextMentionParser {
 		}
 		for (RichTextNode node : nodes) {
 			if ("mention".equals(node.type()) && node.attrs() != null) {
-				Object rawId = node.attrs().get("userId");
+				Object rawId = node.attrs().get("userId") != null ? node.attrs().get("userId") : node.attrs().get("id");
 				if (rawId instanceof Number num && num.longValue() > 0) {
 					ids.add(num.longValue());
 				}

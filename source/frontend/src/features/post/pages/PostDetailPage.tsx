@@ -1,17 +1,21 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useParams } from 'react-router'
+import { UserPage } from '@/app/layouts/UserPage'
 import { ApiError } from '@/shared/api'
 import { useSession } from '@/shared/auth'
 import { authCoordinator } from '@/shared/authCoordinator'
+import { formatDateTime, formatFileSize } from '@/shared/format'
 import { tEnum } from '@/shared/i18n'
 import {
   Anchor,
+  DescriptionList,
   ErrorState,
-  PageLayout,
+  Icon,
   PostBody,
   SectionCard,
   StatusLabel,
+  TableOfContents,
 } from '@/shared/ui'
 import { getPostDetail } from '../api'
 import { CommentSection } from '../components/CommentSection'
@@ -41,9 +45,9 @@ export default function PostDetailPage() {
 
   if (postId === null) {
     return (
-      <PageLayout variant="three">
+      <UserPage variant="three">
         <ErrorState kind="not-found" fullPage />
-      </PageLayout>
+      </UserPage>
     )
   }
 
@@ -63,7 +67,7 @@ function PostDetailContent({ postId, epoch }: { postId: number; epoch: string })
       .then((view) => {
         if (
           controller.signal.aborted ||
-          authCoordinator.getSession().epoch !== epoch ||
+          (authCoordinator.getSession().epoch ?? '') !== epoch ||
           authCoordinator.captureGeneration() !== generation
         ) {
           return
@@ -73,7 +77,7 @@ function PostDetailContent({ postId, epoch }: { postId: number; epoch: string })
       .catch((failure: unknown) => {
         if (
           controller.signal.aborted ||
-          authCoordinator.getSession().epoch !== epoch ||
+          (authCoordinator.getSession().epoch ?? '') !== epoch ||
           authCoordinator.captureGeneration() !== generation
         ) {
           return
@@ -92,17 +96,17 @@ function PostDetailContent({ postId, epoch }: { postId: number; epoch: string })
 
   if (errorKind) {
     return (
-      <PageLayout variant="three">
+      <UserPage variant="three">
         <ErrorState kind={errorKind} fullPage />
-      </PageLayout>
+      </UserPage>
     )
   }
 
   if (!post) {
     return (
-      <PageLayout variant="three">
+      <UserPage variant="three">
         <p role="status">{t('post.detail.loading')}</p>
-      </PageLayout>
+      </UserPage>
     )
   }
 
@@ -115,9 +119,43 @@ function PostDetailContent({ postId, epoch }: { postId: number; epoch: string })
           avatarUrl: post.author.avatarUrl,
         }
 
+  const tocItems = [
+    { id: 'noi-dung-bai', label: t('post.detail.tocContent') },
+    ...(post.attachments.length > 0
+      ? [{ id: 'tep-dinh-kem', label: `${t('post.detail.attachments')} (${post.attachments.length})` }]
+      : []),
+    ...(post.poll ? [{ id: 'binh-chon', label: t('post.detail.tocPoll') }] : []),
+    { id: 'binh-luan', label: t('post.detail.tocComments') },
+  ]
+
+  const infoItems = [
+    ...(post.topics.length > 0
+      ? [{ term: t('post.detail.infoTopics'), detail: post.topics.map((topic) => topic.name).join(', ') }]
+      : []),
+    ...(post.gradeLevel
+      ? [{ term: t('post.detail.infoGrade'), detail: tEnum('GradeLevel', post.gradeLevel) }]
+      : []),
+    ...(post.tags.length > 0
+      ? [{ term: t('post.detail.infoTags'), detail: post.tags.map((tag) => `#${tag.name}`).join(', ') }]
+      : []),
+    {
+      term: t('post.detail.infoPublishedAt'),
+      detail: formatDateTime(post.publishedAt ?? post.createdAt),
+    },
+  ]
+
+  const aside = (
+    <>
+      <TableOfContents items={tocItems} current="noi-dung-bai" />
+      <SectionCard compact title={t('post.detail.infoTitle')}>
+        <DescriptionList items={infoItems} stack />
+      </SectionCard>
+    </>
+  )
+
   return (
-    <PageLayout variant="three">
-      <div className="is-row">
+    <UserPage variant="three" aside={aside}>
+      <div className="is-row app-justify-end">
         <PostActionsMenu
           postId={post.id}
           lockLevel={post.lockLevel}
@@ -131,50 +169,62 @@ function PostDetailContent({ postId, epoch }: { postId: number; epoch: string })
           }
         />
       </div>
-      <PostBody
-        title={post.title ?? t('post.detail.untitled')}
-        author={authorProp}
-        time={post.publishedAt ?? post.createdAt}
-        historyHref={post.hasRevisions ? `/p/${post.id}/history` : null}
-        topics={post.topics.map((topic) => ({
-          name: topic.name,
-          href: `/topics/${topic.slug}`,
-        }))}
-        grade={toGradeNumber(post.gradeLevel)}
-        tags={post.tags.map((tag) => tag.name)}
-        content={parseRichText(post.content)}
-        status={
-          post.publishState !== 'PUBLISHED' ? (
-            <StatusLabel tone="neutral">
-              {tEnum('PublishState', post.publishState)}
-            </StatusLabel>
-          ) : undefined
-        }
-      >
-        {post.attachments.length > 0 ? (
-          <SectionCard title={t('post.detail.attachments')}>
-            <ul className="is-col app-gap-1">
-              {post.attachments.map((att) => (
-                <li key={att.id}>
-                  <Anchor href={att.fileUrl}>{att.fileName}</Anchor>
-                </li>
-              ))}
-            </ul>
-          </SectionCard>
-        ) : null}
+      <div id="noi-dung-bai">
+        <PostBody
+          title={post.title ?? t('post.detail.untitled')}
+          author={authorProp}
+          time={post.publishedAt ?? post.createdAt}
+          historyHref={post.hasRevisions ? `/p/${post.id}/history` : null}
+          topics={post.topics.map((topic) => ({
+            name: topic.name,
+            href: `/topics/${topic.slug}`,
+          }))}
+          grade={toGradeNumber(post.gradeLevel)}
+          tags={post.tags.map((tag) => tag.name)}
+          content={parseRichText(post.content)}
+          status={
+            post.publishState !== 'PUBLISHED' ? (
+              <StatusLabel tone="neutral">
+                {tEnum('PublishState', post.publishState)}
+              </StatusLabel>
+            ) : undefined
+          }
+        >
+          {post.attachments.length > 0 ? (
+            <section id="tep-dinh-kem" className="is-col app-mt-6">
+              <h2 className="is-label">
+                {t('post.detail.attachments')} ({post.attachments.length})
+              </h2>
+              {post.attachments.map((att) =>
+                att.kind === 'IMAGE' ? (
+                  <figure key={att.id} className="app-attimg">
+                    <img src={att.fileUrl} alt={att.fileName} />
+                    <figcaption className="is-tiny is-muted">
+                      {att.fileName} · {formatFileSize(att.fileSize)}
+                    </figcaption>
+                  </figure>
+                ) : (
+                  <div key={att.id} className="is-att">
+                    <span className="is-att__thumb" aria-hidden="true">
+                      <Icon name="description" size="sm" />
+                    </span>
+                    <span className="is-att__main">
+                      <Anchor href={att.fileUrl} className="is-att__name">
+                        {att.fileName}
+                      </Anchor>
+                      <span className="is-att__meta">
+                        {att.fileFormat} · {formatFileSize(att.fileSize)}
+                      </span>
+                    </span>
+                  </div>
+                ),
+              )}
+            </section>
+          ) : null}
 
-        {post.poll ? (
-          <>
-            <PollPanel
-              postId={post.id}
-              poll={post.poll}
-              locked={post.lockLevel === 'FULLY_LOCKED'}
-              onPollChange={(nextPoll) =>
-                setPost((prev) => (prev ? { ...prev, poll: nextPoll } : prev))
-              }
-            />
-            {post.isAuthor && !post.poll.closed ? (
-              <PollManagementPanel
+          {post.poll ? (
+            <div id="binh-chon" className="is-col app-gap-4 app-mt-6">
+              <PollPanel
                 postId={post.id}
                 poll={post.poll}
                 locked={post.lockLevel === 'FULLY_LOCKED'}
@@ -182,11 +232,23 @@ function PostDetailContent({ postId, epoch }: { postId: number; epoch: string })
                   setPost((prev) => (prev ? { ...prev, poll: nextPoll } : prev))
                 }
               />
-            ) : null}
-          </>
-        ) : null}
-      </PostBody>
-      <CommentSection postId={post.id} lockLevel={post.lockLevel} />
-    </PageLayout>
+              {post.isAuthor && !post.poll.closed ? (
+                <PollManagementPanel
+                  postId={post.id}
+                  poll={post.poll}
+                  locked={post.lockLevel === 'FULLY_LOCKED'}
+                  onPollChange={(nextPoll) =>
+                    setPost((prev) => (prev ? { ...prev, poll: nextPoll } : prev))
+                  }
+                />
+              ) : null}
+            </div>
+          ) : null}
+        </PostBody>
+      </div>
+      <div id="binh-luan">
+        <CommentSection postId={post.id} lockLevel={post.lockLevel} />
+      </div>
+    </UserPage>
   )
 }

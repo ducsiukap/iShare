@@ -7,8 +7,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vn.ishare.post.service.interfaces.MentionService;
+import vn.ishare.post.service.interfaces.MentionService.ContentTarget;
 import vn.ishare.common.exception.BusinessException;
 import vn.ishare.common.exception.CommonErrorCode;
 import vn.ishare.common.security.CurrentUser;
@@ -55,6 +58,12 @@ public class PostAuthoringServiceImpl implements PostAuthoringService {
 	private final GroupPostPolicy groupPolicy;
 	private final EntityManager em;
 	private final Clock clock;
+	private @Nullable MentionService mentionService;
+
+	@Autowired(required = false)
+	public void setMentionService(@Nullable MentionService mentionService) {
+		this.mentionService = mentionService;
+	}
 
 	public PostAuthoringServiceImpl(
 		PostRepository postRepo,
@@ -127,6 +136,9 @@ public class PostAuthoringServiceImpl implements PostAuthoringService {
 
 		List<Long> tempIds = request.attachmentTempIds() != null ? request.attachmentTempIds() : List.of();
 		List<PostAttachment> attachments = attachmentService.claimForPost(actor.userId(), post, tempIds);
+		if (mentionService != null && post.getId() != null) {
+			mentionService.syncAndNotify(ContentTarget.forPost(post.getId()), post.getContent(), false, actor, now);
+		}
 		return toView(post, attachments);
 	}
 
@@ -209,6 +221,12 @@ public class PostAuthoringServiceImpl implements PostAuthoringService {
 		List<PostAttachment> attachments = post.getId() != null
 			? attachmentRepo.findByPostIdOrderByIdAsc(post.getId())
 			: List.of();
+		if (mentionService != null && post.getId() != null) {
+			boolean publiclyVisible = post.getPublishState() == PublishState.PUBLISHED
+				&& post.getModState() == vn.ishare.post.enums.ModState.NORMAL;
+			mentionService.syncAndNotify(
+				ContentTarget.forPost(post.getId()), post.getContent(), publiclyVisible, actor, now);
+		}
 		return toView(post, attachments);
 	}
 

@@ -1,5 +1,5 @@
 import type { JSONContent } from '@tiptap/core'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { ApiError } from '@/shared/api'
@@ -7,7 +7,9 @@ import { useSession } from '@/shared/auth'
 import { authCoordinator } from '@/shared/authCoordinator'
 import { Button, CommentComposer as UiCommentComposer, InlineAlert } from '@/shared/ui'
 import { createComment } from '../api'
+import { serializeRichText } from '../richText'
 import type { CommentView } from '../types'
+import { createMentionSuggestion } from './mentionSuggestion'
 
 interface CommentComposerProps {
   postId: number
@@ -30,6 +32,10 @@ export function CommentComposer({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [composerKey, setComposerKey] = useState(0)
+  const mentionSuggestion = useMemo(
+    () => createMentionSuggestion({ contextKind: 'COMMENT', postId }),
+    [postId],
+  )
 
   const blocked = !session.user
     ? {
@@ -58,7 +64,7 @@ export function CommentComposer({
     setBusy(true)
     setError(null)
     try {
-      const created = await createComment(postId, JSON.stringify(content), replyTo?.id ?? null)
+      const created = await createComment(postId, serializeRichText(content) ?? JSON.stringify(content), replyTo?.id ?? null)
       if (
         authCoordinator.getSession().epoch !== epoch ||
         authCoordinator.captureGeneration() !== generation
@@ -93,6 +99,7 @@ export function CommentComposer({
         onCancel={onCancelReply}
         blocked={blocked}
         busy={busy}
+        mentionSuggestion={mentionSuggestion}
         onSubmit={(content) => void handleSubmit(content)}
       />
     </div>

@@ -15,7 +15,10 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import org.jspecify.annotations.Nullable;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
+import vn.ishare.post.service.interfaces.MentionService;
+import vn.ishare.post.service.interfaces.MentionService.ContentTarget;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.ishare.common.exception.BusinessException;
@@ -70,6 +73,12 @@ public class CommentServiceImpl implements CommentService {
 	private final UserPresentationService userPresentationService;
 	private final EntityManager em;
 	private final Clock clock;
+	private @Nullable MentionService mentionService;
+
+	@Autowired(required = false)
+	public void setMentionService(@Nullable MentionService mentionService) {
+		this.mentionService = mentionService;
+	}
 
 	public CommentServiceImpl(
 		CommentRepository commentRepo,
@@ -216,6 +225,10 @@ public class CommentServiceImpl implements CommentService {
 		User authorRef = em.getReference(User.class, actor.userId());
 		Comment saved = commentRepo.saveAndFlush(
 			Comment.create(content, postRef, authorRef, parentRoot, repliedTo, now));
+		if (mentionService != null && saved.getId() != null) {
+			mentionService.syncAndNotify(
+				ContentTarget.forComment(saved.getId()), content, true, actor, now);
+		}
 
 		boolean canReveal = !post.isAnonymous()
 			|| (post.getAuthor() != null && Objects.equals(post.getAuthor().getId(), actor.userId()))
@@ -263,6 +276,10 @@ public class CommentServiceImpl implements CommentService {
 		Instant now = clock.instant();
 		comment.editContent(content, now);
 		comment = commentRepo.saveAndFlush(comment);
+		if (mentionService != null && comment.getId() != null) {
+			mentionService.syncAndNotify(
+				ContentTarget.forComment(comment.getId()), content, true, actor, now);
+		}
 
 		long cId = comment.getId() != null ? comment.getId() : commentId;
 		Map<Long, Long> counts = loadUpvoteCounts(List.of(cId));
