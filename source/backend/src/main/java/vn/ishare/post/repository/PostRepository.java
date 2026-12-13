@@ -72,4 +72,40 @@ public interface PostRepository extends JpaRepository<Post, Long> {
 		@Param("cursorTime") Instant cursorTime,
 		@Param("cursorId") long cursorId,
 		Pageable pageable);
+	@Query("""
+		select p from Post p
+		where p.group.id = :groupId
+		  and p.publishState = vn.ishare.post.enums.PublishState.PENDING
+		  and p.isAwaitingGroupReview = true
+		  and p.isInReviewQueue = false
+		  and p.isPermanentlyDeleted = false
+		order by p.createdAt asc, p.id asc
+		""")
+	List<Post> findGroupQueueFirstPage(@Param("groupId") long groupId, Pageable pageable);
+
+	@Query("""
+		select p from Post p
+		where p.group.id = :groupId
+		  and p.publishState = vn.ishare.post.enums.PublishState.PENDING
+		  and p.isAwaitingGroupReview = true
+		  and p.isInReviewQueue = false
+		  and p.isPermanentlyDeleted = false
+		  and (p.createdAt > :cursorTime or (p.createdAt = :cursorTime and p.id > :cursorId))
+		order by p.createdAt asc, p.id asc
+		""")
+	List<Post> findGroupQueueAfterCursor(
+		@Param("groupId") long groupId,
+		@Param("cursorTime") Instant cursorTime,
+		@Param("cursorId") long cursorId,
+		Pageable pageable);
+
+	@Query("""
+		select p.id from Post p
+		where p.publishState = vn.ishare.post.enums.PublishState.PENDING
+		  and p.isAwaitingGroupReview = true
+		  and p.groupHolder is not null
+		  and p.lastHolderActionAt <= :cutoff
+		order by p.lastHolderActionAt asc, p.id asc
+		""")
+	List<Long> findDueGroupHoldIds(@Param("cutoff") Instant cutoff, Pageable pageable);
 }

@@ -14,7 +14,21 @@ public interface PostQueryService {
 
 	GroupPostPage groupPage(@Nullable CurrentUser viewer, long groupId, @Nullable String cursor, int limit);
 
+	GroupQueueQueryPage groupQueuePage(long groupId, @Nullable String cursor, int limit);
+
+	ContentRemovalHeader contentRemovalHeader(long groupId, String targetType, long targetId);
+
 	record PostReadSnapshot(Post post, boolean isAuthor, boolean canRevealAnonymous) {}
 
 	record GroupPostPage(List<PostDetailView> items, @Nullable String nextCursor) {}
+
+	record GroupQueueQueryPage(List<Post> items, @Nullable String nextCursor) {}
+
+	record ContentRemovalHeader(
+		long groupId,
+		long authorUserId,
+		long parentPostId,
+		String targetType,
+		long targetId
+	) {}
 }

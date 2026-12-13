@@ -19,6 +19,7 @@ import vn.ishare.common.security.CurrentUser;
 import vn.ishare.post.dto.response.AuthorView;
 import vn.ishare.post.dto.response.PollView;
 import vn.ishare.post.dto.response.PostDetailView;
+import vn.ishare.post.entity.Comment;
 import vn.ishare.post.entity.Poll;
 import vn.ishare.post.entity.PollOption;
 import vn.ishare.post.entity.Post;
@@ -202,6 +203,70 @@ public class PostQueryServiceImpl implements PostQueryService {
 			nextCursor = Base64.getUrlEncoder().withoutPadding().encodeToString(raw.getBytes(StandardCharsets.UTF_8));
 		}
 		return new GroupPostPage(views, nextCursor);
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public GroupQueueQueryPage groupQueuePage(long groupId, @Nullable String cursor, int limit) {
+		int bounded = Math.min(Math.max(limit, 1), 50);
+		Instant cursorTime = null;
+		Long cursorId = null;
+		if (cursor != null && !cursor.isBlank()) {
+			try {
+				String decoded = new String(Base64.getUrlDecoder().decode(cursor), StandardCharsets.UTF_8);
+				String[] parts = decoded.split("\\|", 2);
+				if (parts.length != 2) {
+					throw new BusinessException(CommonErrorCode.BAD_REQUEST, "Con trỏ phân trang không hợp lệ");
+				}
+				cursorTime = Instant.parse(parts[0]);
+				cursorId = Long.parseLong(parts[1]);
+			} catch (IllegalArgumentException | java.time.format.DateTimeParseException ex) {
+				throw new BusinessException(CommonErrorCode.BAD_REQUEST, "Con trỏ phân trang không hợp lệ");
+			}
+		}
+
+		PageRequest pageReq = PageRequest.of(0, bounded + 1);
+		List<Post> rows = cursorTime == null
+			? postRepo.findGroupQueueFirstPage(groupId, pageReq)
+			: postRepo.findGroupQueueAfterCursor(groupId, cursorTime, cursorId, pageReq);
+		boolean hasMore = rows.size() > bounded;
+		List<Post> pageRows = hasMore ? rows.subList(0, bounded) : rows;
+		String nextCursor = null;
+		if (hasMore && !pageRows.isEmpty()) {
+			Post last = pageRows.getLast();
+			String raw = last.getCreatedAt() + "|" + last.getId();
+			nextCursor = Base64.getUrlEncoder().withoutPadding().encodeToString(raw.getBytes(StandardCharsets.UTF_8));
+		}
+		return new GroupQueueQueryPage(pageRows, nextCursor);
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public ContentRemovalHeader contentRemovalHeader(long groupId, String targetType, long targetId) {
+		if ("POST".equalsIgnoreCase(targetType)) {
+			Post post = postRepo.findById(targetId)
+				.filter(p -> !p.isPermanentlyDeleted()
+					&& p.getGroup() != null
+					&& Long.valueOf(groupId).equals(p.getGroup().getId()))
+				.orElseThrow(() -> new BusinessException(CommonErrorCode.NOT_FOUND, "Không tìm thấy bài viết trong nhóm"));
+			long authorId = post.getAuthor() != null && post.getAuthor().getId() != null ? post.getAuthor().getId() : 0L;
+			return new ContentRemovalHeader(groupId, authorId, targetId, "POST", targetId);
+		}
+		if ("COMMENT".equalsIgnoreCase(targetType)) {
+			if (commentRepo == null) {
+				throw new BusinessException(CommonErrorCode.NOT_FOUND, "Không tìm thấy bình luận");
+			}
+			Comment comment = commentRepo.findById(targetId)
+				.filter(c -> c.getDeletedAt() == null
+					&& c.getPost() != null
+					&& c.getPost().getGroup() != null
+					&& Long.valueOf(groupId).equals(c.getPost().getGroup().getId()))
+				.orElseThrow(() -> new BusinessException(CommonErrorCode.NOT_FOUND, "Không tìm thấy bình luận trong nhóm"));
+			long authorId = comment.getAuthor() != null && comment.getAuthor().getId() != null ? comment.getAuthor().getId() : 0L;
+			long parentPostId = comment.getPost().getId() != null ? comment.getPost().getId() : 0L;
+			return new ContentRemovalHeader(groupId, authorId, parentPostId, "COMMENT", targetId);
+		}
+		throw new BusinessException(CommonErrorCode.BAD_REQUEST, "Loại nội dung không hợp lệ");
 	}
 
 	private @Nullable PollView loadPollView(long postId, @Nullable CurrentUser viewer) {

@@ -131,4 +131,39 @@ public class GroupPermissions {
 			requireNotLocked(group);
 		}
 	}
+
+	public void requireQueueRead(Group group, @Nullable GroupRole role) {
+		requireVisibleGroup(group);
+		if (role != GroupRole.OWNER && role != GroupRole.GROUP_MOD) {
+			throw new BusinessException(CommonErrorCode.ACCESS_DENIED, "Không đủ quyền xem hàng chờ duyệt bài");
+		}
+	}
+
+	public void requireQueueWrite(Group group, @Nullable GroupRole role) {
+		requireQueueRead(group, role);
+		requireNotLocked(group);
+	}
+
+	public void requireRemoval(
+		Group group,
+		@Nullable GroupRole actorRole,
+		@Nullable GroupRole authorRole,
+		long actorId,
+		long authorId) {
+		requireVisibleGroup(group);
+		if (actorRole != GroupRole.OWNER && actorRole != GroupRole.GROUP_MOD) {
+			throw new BusinessException(CommonErrorCode.ACCESS_DENIED, "Không đủ quyền gỡ nội dung nhóm");
+		}
+		requireNotLocked(group);
+		// GAP-SC-M11-003 seam: self-removal under group authority is not silently fabricated
+		if (actorId == authorId) {
+			throw new BusinessException(CommonErrorCode.ACCESS_DENIED, "Không thể dùng quyền quản trị nhóm để gỡ nội dung của chính mình");
+		}
+		if (authorRole == GroupRole.OWNER) {
+			throw new BusinessException(CommonErrorCode.ACCESS_DENIED, "Không thể gỡ nội dung của chủ nhóm");
+		}
+		if (actorRole == GroupRole.GROUP_MOD && authorRole == GroupRole.GROUP_MOD) {
+			throw new BusinessException(CommonErrorCode.ACCESS_DENIED, "Quản trị viên nhóm không thể gỡ nội dung của quản trị viên khác");
+		}
+	}
 }

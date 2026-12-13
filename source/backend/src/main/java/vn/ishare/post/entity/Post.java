@@ -989,6 +989,62 @@ public class Post {
 		this.groupHoldVersion++;
 	}
 
+	public void touchGroupHold(Instant now) {
+		this.lastHolderActionAt = Objects.requireNonNull(now);
+	}
+
+	public void claimGroupReview(GroupMember holder, Instant now) {
+		this.groupHolder = Objects.requireNonNull(holder);
+		this.lastHolderActionAt = Objects.requireNonNull(now);
+		this.groupHoldVersion++;
+	}
+
+	public void releaseGroupHold() {
+		if (this.groupHolder != null || this.lastHolderActionAt != null) {
+			this.groupHolder = null;
+			this.lastHolderActionAt = null;
+			this.groupHoldVersion++;
+		}
+	}
+
+	public void publishFromGroup(Instant now) {
+		this.publishState = PublishState.PUBLISHED;
+		if (this.publishedAt == null) {
+			this.publishedAt = now;
+		}
+		this.isInReviewQueue = false;
+		this.isAwaitingGroupReview = false;
+		this.rejectionReason = null;
+		this.violationCategory = null;
+		this.rejectedAt = null;
+		this.groupHolder = null;
+		this.lastHolderActionAt = null;
+		this.groupHoldVersion++;
+		this.needsEmbedding = true;
+		this.updatedAt = now;
+	}
+
+	public void rejectFromGroup(String reason, Instant now) {
+		this.publishState = PublishState.REJECTED;
+		this.isInReviewQueue = false;
+		this.isAwaitingGroupReview = false;
+		this.rejectionReason = Objects.requireNonNull(reason);
+		this.violationCategory = null;
+		this.rejectedAt = now;
+		this.groupHolder = null;
+		this.lastHolderActionAt = null;
+		this.groupHoldVersion++;
+		this.updatedAt = now;
+	}
+
+	public boolean removeFromGroup() {
+		if (this.isRemovedFromGroup) {
+			return false;
+		}
+		this.isRemovedFromGroup = true;
+		return true;
+	}
+
 	public void markPendingScan(Instant now) {
 		this.publishState = PublishState.PENDING;
 		this.isInReviewQueue = false;

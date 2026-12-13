@@ -28,6 +28,9 @@ public class PostReadPolicy {
 		if (post.getPublishState() != PublishState.PUBLISHED || post.getModState() != ModState.NORMAL) {
 			return false;
 		}
+		if (post.isRemovedFromGroup()) {
+			return groupGrant.allowed() && groupGrant.canRevealAnonymous();
+		}
 		return post.getGroup() == null || groupGrant.allowed();
 	}
 

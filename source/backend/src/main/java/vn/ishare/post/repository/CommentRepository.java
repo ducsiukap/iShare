@@ -20,6 +20,7 @@ public interface CommentRepository extends JpaRepository<Comment, Long> {
 		select c from Comment c
 		where c.post.id = :postId
 			and c.parentComment is null
+			and c.isRemovedFromGroup = false
 			and c.modState = vn.ishare.post.enums.CommentModState.NORMAL
 			and (c.deletedAt is null or exists (
 				select r.id from Comment r
@@ -35,6 +36,7 @@ public interface CommentRepository extends JpaRepository<Comment, Long> {
 		select c from Comment c
 		where c.post.id = :postId
 			and c.parentComment is null
+			and c.isRemovedFromGroup = false
 			and c.modState = vn.ishare.post.enums.CommentModState.NORMAL
 			and (c.deletedAt is null or exists (
 				select r.id from Comment r
@@ -50,6 +52,7 @@ public interface CommentRepository extends JpaRepository<Comment, Long> {
 		select c from Comment c
 		where c.post.id = :postId
 			and c.parentComment is null
+			and c.isRemovedFromGroup = false
 			and c.modState = vn.ishare.post.enums.CommentModState.NORMAL
 			and (c.deletedAt is null or exists (
 				select r.id from Comment r
@@ -66,6 +69,7 @@ public interface CommentRepository extends JpaRepository<Comment, Long> {
 		select c from Comment c
 		where c.parentComment.id in :parentIds
 			and c.deletedAt is null
+			and c.isRemovedFromGroup = false
 			and c.modState = vn.ishare.post.enums.CommentModState.NORMAL
 		order by c.publishedAt asc, c.id asc
 		""")

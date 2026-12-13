@@ -525,4 +525,12 @@ public class Comment {
 	public void markPointsDeducted() {
 		this.isPointsDeducted = true;
 	}
+
+	public boolean removeFromGroup() {
+		if (this.isRemovedFromGroup) {
+			return false;
+		}
+		this.isRemovedFromGroup = true;
+		return true;
+	}
 }
