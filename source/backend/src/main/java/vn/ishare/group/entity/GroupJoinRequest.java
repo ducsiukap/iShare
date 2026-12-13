@@ -8,6 +8,7 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
@@ -17,7 +18,6 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.jspecify.annotations.Nullable;
-import vn.ishare.group.entity.Group;
 import vn.ishare.group.enums.GroupJoinRequestStatus;
 import vn.ishare.user.entity.User;
 
@@ -27,7 +27,12 @@ import vn.ishare.user.entity.User;
  * Database mapping and SQL behavior still require PostgreSQL acceptance.
  */
 @Entity
-@Table(name = "group_join_requests")
+@Table(
+	name = "group_join_requests",
+	indexes = {
+		@Index(name = "ix_group_join_requests_group_status", columnList = "group_id, requester_id, status")
+	}
+)
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class GroupJoinRequest {
@@ -116,5 +121,39 @@ public class GroupJoinRequest {
 		if (first == null || second == null) return false;
 		Long firstId = identifier.apply(first);
 		return firstId != null && firstId.equals(identifier.apply(second));
+	}
+
+	public static GroupJoinRequest create(
+		@Nullable String answer,
+		GroupJoinRequestStatus status,
+		User requester,
+		Group group) {
+		GroupJoinRequest r = new GroupJoinRequest();
+		r.answer = answer;
+		r.status = Objects.requireNonNull(status, "Trường status không được trống");
+		r.requester = Objects.requireNonNull(requester, "Quan hệ requester không được trống");
+		r.group = Objects.requireNonNull(group, "Quan hệ group không được trống");
+		return r;
+	}
+
+	public void approve() {
+		if (this.status != GroupJoinRequestStatus.PENDING) {
+			throw new IllegalStateException("Yêu cầu không ở trạng thái chờ duyệt");
+		}
+		this.status = GroupJoinRequestStatus.APPROVED;
+	}
+
+	public void reject() {
+		if (this.status != GroupJoinRequestStatus.PENDING) {
+			throw new IllegalStateException("Yêu cầu không ở trạng thái chờ duyệt");
+		}
+		this.status = GroupJoinRequestStatus.REJECTED;
+	}
+
+	public void withdraw() {
+		if (this.status != GroupJoinRequestStatus.PENDING) {
+			throw new IllegalStateException("Yêu cầu không ở trạng thái chờ duyệt");
+		}
+		this.status = GroupJoinRequestStatus.WITHDRAWN;
 	}
 }

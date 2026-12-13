@@ -1,0 +1,15 @@
+package vn.ishare.group.enums;
+
+public enum GroupAction {
+	JOIN,
+	WITHDRAW_JOIN,
+	POST,
+	INVITE,
+	MANAGE_MEMBERS,
+	MANAGE_REQUESTS,
+	MANAGE_BLOCKS,
+	MANAGE_QUEUE,
+	EDIT_SETTINGS,
+	DELETE_GROUP,
+	LEAVE
+}

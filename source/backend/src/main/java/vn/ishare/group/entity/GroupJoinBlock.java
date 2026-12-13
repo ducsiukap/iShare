@@ -6,6 +6,7 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
@@ -15,7 +16,6 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.jspecify.annotations.Nullable;
-import vn.ishare.group.entity.Group;
 import vn.ishare.user.entity.User;
 
 /**
@@ -24,7 +24,12 @@ import vn.ishare.user.entity.User;
  * Database mapping and SQL behavior still require PostgreSQL acceptance.
  */
 @Entity
-@Table(name = "group_join_blocks")
+@Table(
+	name = "group_join_blocks",
+	indexes = {
+		@Index(name = "ux_group_join_blocks_pair", columnList = "group_id, blocked_user_id", unique = true)
+	}
+)
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class GroupJoinBlock {
@@ -101,5 +106,12 @@ public class GroupJoinBlock {
 		if (first == null || second == null) return false;
 		Long firstId = identifier.apply(first);
 		return firstId != null && firstId.equals(identifier.apply(second));
+	}
+
+	public static GroupJoinBlock create(User blockedUser, Group group) {
+		GroupJoinBlock b = new GroupJoinBlock();
+		b.blockedUser = Objects.requireNonNull(blockedUser, "Quan hệ blockedUser không được trống");
+		b.group = Objects.requireNonNull(group, "Quan hệ group không được trống");
+		return b;
 	}
 }

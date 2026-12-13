@@ -8,6 +8,7 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
@@ -38,7 +39,13 @@ import vn.ishare.user.entity.User;
  * Database mapping and SQL behavior still require PostgreSQL acceptance.
  */
 @Entity
-@Table(name = "groups")
+@Table(
+	name = "groups",
+	indexes = {
+		@Index(name = "ix_groups_creator_created_at", columnList = "creator_id, created_at"),
+		@Index(name = "ix_groups_privacy_created_id", columnList = "privacy, created_at DESC, id DESC")
+	}
+)
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Group {
@@ -342,6 +349,61 @@ public class Group {
 		Long firstId = identifier.apply(first);
 		return firstId != null && firstId.equals(identifier.apply(second));
 	}
- public void softDelete(){isDeleted=true;}
+	public static Group create(
+		String name,
+		@Nullable String description,
+		GroupPrivacy privacy,
+		@Nullable String joinQuestion,
+		boolean isPreApprovalOn,
+		boolean isAnonymousOn,
+		Instant createdAt,
+		boolean isDeleted,
+		GroupModState modState,
+		String inviteLink,
+		User creator) {
+		Group g = new Group();
+		g.name = Objects.requireNonNull(name, "Trường name không được trống");
+		g.description = description;
+		g.privacy = Objects.requireNonNull(privacy, "Trường privacy không được trống");
+		g.joinQuestion = joinQuestion;
+		g.isPreApprovalOn = isPreApprovalOn;
+		g.isAnonymousOn = isAnonymousOn;
+		g.createdAt = Objects.requireNonNull(createdAt, "Trường createdAt không được trống");
+		g.isDeleted = isDeleted;
+		g.modState = Objects.requireNonNull(modState, "Trường modState không được trống");
+		g.inviteLink = Objects.requireNonNull(inviteLink, "Trường inviteLink không được trống");
+		g.creator = Objects.requireNonNull(creator, "Quan hệ creator không được trống");
+		return g;
+	}
+
+	public void updateSettings(
+		String name,
+		@Nullable String description,
+		GroupPrivacy privacy,
+		boolean isPreApprovalOn,
+		boolean isAnonymousOn,
+		@Nullable String joinQuestion) {
+		this.name = Objects.requireNonNull(name, "Trường name không được trống");
+		this.description = description;
+		this.privacy = Objects.requireNonNull(privacy, "Trường privacy không được trống");
+		this.isPreApprovalOn = isPreApprovalOn;
+		this.isAnonymousOn = isAnonymousOn;
+		this.joinQuestion = joinQuestion;
+	}
+
+	public boolean isInstantJoin() {
+		return this.privacy == GroupPrivacy.PUBLIC
+			&& (this.joinQuestion == null || this.joinQuestion.isBlank());
+	}
+
+	public void applyModeration(GroupModState targetState) {
+		Objects.requireNonNull(targetState, "Trường modState không được trống");
+		if (this.modState == GroupModState.HIDDEN && targetState != GroupModState.HIDDEN) {
+			throw new IllegalStateException("Nhóm đã bị ẩn vĩnh viễn");
+		}
+		this.modState = targetState;
+	}
+
+	public void softDelete(){isDeleted=true;}
 
 }

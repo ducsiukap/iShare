@@ -1,9 +1,12 @@
 package vn.ishare.post.service.impl;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Base64;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.domain.PageRequest;
 import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -138,6 +141,67 @@ public class PostQueryServiceImpl implements PostQueryService {
 		boolean isAuthor = readPolicy.isAuthor(post, viewer);
 		boolean canReveal = readPolicy.canRevealAnonymous(post, viewer, groupGrant);
 		return new PostReadSnapshot(post, isAuthor, canReveal);
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public GroupPostPage groupPage(@Nullable CurrentUser viewer, long groupId, @Nullable String cursor, int limit) {
+		int bounded = Math.min(Math.max(limit, 1), 50);
+		Instant cursorTime = null;
+		Long cursorId = null;
+		if (cursor != null && !cursor.isBlank()) {
+			try {
+				String decoded = new String(Base64.getUrlDecoder().decode(cursor), StandardCharsets.UTF_8);
+				String[] parts = decoded.split("\\|", 2);
+				if (parts.length != 2) {
+					throw new BusinessException(CommonErrorCode.BAD_REQUEST, "Con trỏ phân trang không hợp lệ");
+				}
+				cursorTime = Instant.parse(parts[0]);
+				cursorId = Long.parseLong(parts[1]);
+			} catch (IllegalArgumentException | java.time.format.DateTimeParseException ex) {
+				throw new BusinessException(CommonErrorCode.BAD_REQUEST, "Con trỏ phân trang không hợp lệ");
+			}
+		}
+
+		GroupPostPolicy.ReadGrant groupGrant = groupPolicy.evaluateNormalRead(
+			viewer != null ? viewer.userId() : null, groupId);
+		if (!groupGrant.allowed()) {
+			return new GroupPostPage(List.of(), null);
+		}
+
+		PageRequest pageReq = PageRequest.of(0, bounded + 1);
+		List<Post> rows = cursorTime == null
+			? postRepo.findGroupPublishedFirstPage(groupId, pageReq)
+			: postRepo.findGroupPublishedAfterCursor(groupId, cursorTime, cursorId, pageReq);
+		boolean hasMore = rows.size() > bounded;
+		List<Post> pageRows = hasMore ? rows.subList(0, bounded) : rows;
+
+		List<PostDetailView> views = pageRows.stream().map(post -> {
+			long postId = post.getId() != null ? post.getId() : 0L;
+			boolean isAuthor = readPolicy.isAuthor(post, viewer);
+			boolean canReveal = readPolicy.canRevealAnonymous(post, viewer, groupGrant);
+			AuthorView authorView = authorPresenter.present(post, viewer, canReveal);
+			List<PostAttachment> attachments = attachmentRepo.findByPostIdOrderByIdAsc(postId);
+			TaxonomyView taxonomy = taxonomyPort.forPost(postId);
+			boolean hasRevisions = revisionRepo.existsByPostId(postId);
+			PollView pollView = loadPollView(postId, viewer);
+			long upvotes = upvoteRepo != null ? upvoteRepo.countForPost(postId) : 0L;
+			boolean upvoted = upvoteRepo != null && viewer != null
+				&& upvoteRepo.findByUpvoterIdAndPostId(viewer.userId(), postId).isPresent();
+			long commentCount = commentRepo != null ? commentRepo.countLiveForPost(postId) : 0L;
+			return detailMapper.map(
+				post, authorView, attachments, taxonomy, pollView,
+				isAuthor, hasRevisions, upvotes, upvoted, commentCount);
+		}).toList();
+
+		String nextCursor = null;
+		if (hasMore && !pageRows.isEmpty()) {
+			Post last = pageRows.getLast();
+			Instant ts = last.getPublishedAt() != null ? last.getPublishedAt() : last.getCreatedAt();
+			String raw = ts.toString() + "|" + last.getId();
+			nextCursor = Base64.getUrlEncoder().withoutPadding().encodeToString(raw.getBytes(StandardCharsets.UTF_8));
+		}
+		return new GroupPostPage(views, nextCursor);
 	}
 
 	private @Nullable PollView loadPollView(long postId, @Nullable CurrentUser viewer) {

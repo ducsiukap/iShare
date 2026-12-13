@@ -1,5 +1,6 @@
 package vn.ishare.post.service.interfaces;
 
+import java.util.List;
 import org.jspecify.annotations.Nullable;
 import vn.ishare.common.security.CurrentUser;
 import vn.ishare.post.dto.response.PostDetailView;
@@ -11,5 +12,9 @@ public interface PostQueryService {
 
 	PostReadSnapshot requireNormalRead(long postId, @Nullable CurrentUser viewer);
 
+	GroupPostPage groupPage(@Nullable CurrentUser viewer, long groupId, @Nullable String cursor, int limit);
+
 	record PostReadSnapshot(Post post, boolean isAuthor, boolean canRevealAnonymous) {}
+
+	record GroupPostPage(List<PostDetailView> items, @Nullable String nextCursor) {}
 }

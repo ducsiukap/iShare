@@ -45,4 +45,31 @@ public interface PostRepository extends JpaRepository<Post, Long> {
 		order by p.updatedAt asc, p.id asc
 		""")
 	List<Long> findEmbeddingCandidateIds(Pageable pageable);
+
+	@Query("""
+		select p from Post p
+		where p.group.id = :groupId
+		  and p.publishState = vn.ishare.post.enums.PublishState.PUBLISHED
+		  and p.modState = vn.ishare.post.enums.ModState.NORMAL
+		  and p.isPermanentlyDeleted = false
+		  and p.isRemovedFromGroup = false
+		order by p.publishedAt desc, p.id desc
+		""")
+	List<Post> findGroupPublishedFirstPage(@Param("groupId") long groupId, Pageable pageable);
+
+	@Query("""
+		select p from Post p
+		where p.group.id = :groupId
+		  and p.publishState = vn.ishare.post.enums.PublishState.PUBLISHED
+		  and p.modState = vn.ishare.post.enums.ModState.NORMAL
+		  and p.isPermanentlyDeleted = false
+		  and p.isRemovedFromGroup = false
+		  and (p.publishedAt < :cursorTime or (p.publishedAt = :cursorTime and p.id < :cursorId))
+		order by p.publishedAt desc, p.id desc
+		""")
+	List<Post> findGroupPublishedAfterCursor(
+		@Param("groupId") long groupId,
+		@Param("cursorTime") Instant cursorTime,
+		@Param("cursorId") long cursorId,
+		Pageable pageable);
 }

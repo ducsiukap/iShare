@@ -23,7 +23,7 @@ public class GroupAccountLifecycleServiceImpl implements GroupAccountLifecycleSe
    var owner=owners.getFirst();if(owner.getUser().getId()!=userId)continue;
    if(rows.size()==1){group.softDelete();continue;}
    var next=successor(rows.stream().filter(row->row.getRole()!=GroupRole.OWNER).toList());
-   owner.demoteOwnerToMember();next.promoteToOwner();transfers.add(new SuccessionPlan.Transfer(next.getUser(),group));
+   owner.demoteOwnerToMember();members.flush();next.promoteToOwner();members.flush();transfers.add(new SuccessionPlan.Transfer(next.getUser(),group));
   }
   return new SuccessionPlan(transfers);
  }

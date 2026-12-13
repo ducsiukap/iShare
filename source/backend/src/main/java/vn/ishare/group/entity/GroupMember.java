@@ -8,6 +8,7 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
@@ -33,7 +34,13 @@ import vn.ishare.user.entity.User;
  * Database mapping and SQL behavior still require PostgreSQL acceptance.
  */
 @Entity
-@Table(name = "group_members")
+@Table(
+	name = "group_members",
+	indexes = {
+		@Index(name = "ix_group_members_active_pair", columnList = "group_id, user_id, left_at"),
+		@Index(name = "ix_group_members_active_owner", columnList = "group_id, role, left_at")
+	}
+)
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class GroupMember {
@@ -52,6 +59,9 @@ public class GroupMember {
 
 	@Column(name = "mod_appointed_at", nullable = true, columnDefinition = "timestamptz")
 	private @Nullable Instant modAppointedAt;
+
+	@Column(name = "left_at", nullable = true, columnDefinition = "timestamptz")
+	private @Nullable Instant leftAt;
 
 	@ManyToOne(fetch = FetchType.LAZY, optional = false)
 	@JoinColumn(name = "user_id", nullable = false)
@@ -162,7 +172,46 @@ public class GroupMember {
 		Long firstId = identifier.apply(first);
 		return firstId != null && firstId.equals(identifier.apply(second));
 	}
- public void demoteOwnerToMember(){if(role!=GroupRole.OWNER)throw new IllegalStateException("Thành viên không phải chủ nhóm");role=GroupRole.MEMBER;modAppointedAt=null;}
- public void promoteToOwner(){if(role==GroupRole.OWNER)throw new IllegalStateException("Đã là chủ nhóm");role=GroupRole.OWNER;modAppointedAt=null;}
+	public static GroupMember create(
+		GroupRole role,
+		Instant joinedAt,
+		@Nullable Instant modAppointedAt,
+		User user,
+		Group group) {
+		GroupMember m = new GroupMember();
+		m.role = Objects.requireNonNull(role, "Trường role không được trống");
+		m.joinedAt = Objects.requireNonNull(joinedAt, "Trường joinedAt không được trống");
+		m.modAppointedAt = modAppointedAt;
+		m.leftAt = null;
+		m.user = Objects.requireNonNull(user, "Quan hệ user không được trống");
+		m.group = Objects.requireNonNull(group, "Quan hệ group không được trống");
+		return m;
+	}
+
+	public void appointModerator(Instant now) {
+		if (this.role != GroupRole.MEMBER || this.leftAt != null) {
+			throw new IllegalStateException("Chỉ thành viên hiện tại mới có thể bổ nhiệm");
+		}
+		this.role = GroupRole.GROUP_MOD;
+		this.modAppointedAt = Objects.requireNonNull(now);
+	}
+
+	public void demoteModerator() {
+		if (this.role != GroupRole.GROUP_MOD || this.leftAt != null) {
+			throw new IllegalStateException("Chỉ quản trị viên nhóm hiện tại mới có thể giáng cấp");
+		}
+		this.role = GroupRole.MEMBER;
+		this.modAppointedAt = null;
+	}
+
+	public void depart(Instant now) {
+		if (this.leftAt != null) {
+			throw new IllegalStateException("Thành viên đã rời nhóm");
+		}
+		this.leftAt = Objects.requireNonNull(now);
+	}
+
+	public void demoteOwnerToMember(){if(role!=GroupRole.OWNER)throw new IllegalStateException("Thành viên không phải chủ nhóm");role=GroupRole.MEMBER;modAppointedAt=null;}
+	public void promoteToOwner(){if(role==GroupRole.OWNER)throw new IllegalStateException("Đã là chủ nhóm");role=GroupRole.OWNER;modAppointedAt=null;}
 
 }
