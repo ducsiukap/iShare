@@ -20,7 +20,8 @@ public record ModerationEntry(
 
 	public ModerationEntry {
 		AuditContracts.require(actionType != null, "Loại thao tác nhật ký không được trống");
-		AuditContracts.require(reason != null && !reason.isBlank(), "Nhật ký kiểm duyệt phải có lý do");
+		AuditContracts.require(reason != null && (actionType.allowsBlankReason() || !reason.isBlank()),
+			"Nhật ký kiểm duyệt phải có lý do");
 		AuditContracts.references(actorId, targetUserId, postId, commentId, groupId, tagId, reportCaseId);
 	}
 }

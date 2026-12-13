@@ -88,7 +88,7 @@ public class ModerationLog {
 		@Nullable ReportCase reportCase) {
 		this.actionType = Objects.requireNonNull(actionType, "Loại thao tác nhật ký không được trống");
 		this.createdAt = Objects.requireNonNull(createdAt, "Thời điểm nhật ký không được trống");
-		if (reason == null || reason.isBlank()) {
+		if (reason == null || (!actionType.allowsBlankReason() && reason.isBlank())) {
 			throw new IllegalArgumentException("Nhật ký kiểm duyệt phải có lý do");
 		}
 		this.reason = reason;

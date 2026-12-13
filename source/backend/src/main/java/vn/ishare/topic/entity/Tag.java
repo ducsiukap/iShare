@@ -70,6 +70,20 @@ public class Tag {
 		this.createdAt = createdAt;
 	}
 
+	/**
+	 * Transitions the tag to {@code targetStatus} without altering its name or post links (BR-M05-25).
+	 *
+	 * @return {@code true} if the status actually changed; {@code false} when already at {@code targetStatus}.
+	 */
+	public boolean changeStatus(TagStatus targetStatus) {
+		Objects.requireNonNull(targetStatus, "Trường status không được trống");
+		if (this.status == targetStatus) {
+			return false;
+		}
+		this.status = targetStatus;
+		return true;
+	}
+
 	public List<PostTag> getPostTagsByTag() {
 		return Collections.unmodifiableList(postTagsByTag);
 	}
