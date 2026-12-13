@@ -9,6 +9,9 @@ const f = vi.hoisted(() => ({
   softDeletePost: vi.fn(),
   restorePost: vi.fn(),
   setPostSelfVisibility: vi.fn(),
+  getPostMute: vi.fn(),
+  mutePost: vi.fn(),
+  unmutePost: vi.fn(),
   generation: 1,
   session: {
     epoch: 'one',
@@ -23,6 +26,12 @@ vi.mock('../api', () => ({
   softDeletePost: f.softDeletePost,
   restorePost: f.restorePost,
   setPostSelfVisibility: f.setPostSelfVisibility,
+}))
+
+vi.mock('@/features/notification/api', () => ({
+  getPostMute: f.getPostMute,
+  mutePost: f.mutePost,
+  unmutePost: f.unmutePost,
 }))
 
 vi.mock('@/shared/auth', () => ({
@@ -48,6 +57,10 @@ beforeEach(() => {
   f.softDeletePost.mockReset()
   f.restorePost.mockReset()
   f.setPostSelfVisibility.mockReset()
+  f.getPostMute.mockReset()
+  f.getPostMute.mockResolvedValue({ targetId: 12, muted: false })
+  f.mutePost.mockReset()
+  f.unmutePost.mockReset()
 })
 
 afterEach(() => {
@@ -55,13 +68,16 @@ afterEach(() => {
   vi.resetAllMocks()
 })
 
-it('hides menu for non-author regular user', () => {
-  const { container } = render(
+it('shows post mute checkbox for non-author regular user', async () => {
+  render(
     <MemoryRouter>
       <PostActionsMenu postId={12} lockLevel="NONE" isAuthor={false} />
     </MemoryRouter>,
   )
-  expect(container.firstChild).toBeNull()
+  const trigger = await screen.findByRole('button', { name: 'Mở thao tác bài viết' })
+  fireEvent.click(trigger)
+  expect(await screen.findByRole('menuitemcheckbox', { name: 'Tắt thông báo cho bài này' })).toBeTruthy()
+  expect(screen.queryByRole('menuitem', { name: 'Sửa bài viết' })).toBeNull()
 })
 
 it('allows author to lock comments but hides FULLY_LOCKED', async () => {

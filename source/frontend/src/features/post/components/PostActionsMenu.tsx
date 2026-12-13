@@ -4,6 +4,7 @@ import { ApiError } from '@/shared/api'
 import { hasRole, useSession } from '@/shared/auth'
 import { authCoordinator } from '@/shared/authCoordinator'
 import { IconButton, InlineAlert, Menu, type MenuEntry } from '@/shared/ui'
+import { usePostMuteMenuEntry } from '@/features/notification/components/usePostMuteMenuEntry'
 import { restorePost, setPostLock, setPostSelfVisibility, softDeletePost } from '../api'
 import type {
   LockLevel,
@@ -43,6 +44,10 @@ export function PostActionsMenu({
   const session = useSession()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const { entry: muteEntry, error: muteError } = usePostMuteMenuEntry(
+    postId,
+    publishState !== 'DELETED',
+  )
 
   if (session.status !== 'ready' || !session.user) {
     return null
@@ -60,7 +65,7 @@ export function PostActionsMenu({
           ? ['NONE', 'COMMENT_LOCKED']
           : []
 
-  if (allowedLevels.length === 0 && !isAuthor) {
+  if (allowedLevels.length === 0 && !isAuthor && !muteEntry) {
     return null
   }
 
@@ -134,7 +139,11 @@ export function PostActionsMenu({
   }
 
   const items: MenuEntry[] = []
+  if (muteEntry) {
+    items.push(muteEntry)
+  }
   if (isAuthor && publishState !== 'DELETED' && lockLevel !== 'FULLY_LOCKED') {
+    if (items.length > 0) items.push({ type: 'separator' })
     items.push({
       type: 'link',
       label: t('post.lock.editLink'),
@@ -222,7 +231,7 @@ export function PostActionsMenu({
         }
         items={items}
       />
-      {error ? <InlineAlert tone="danger" title={error} /> : null}
+      {error || muteError ? <InlineAlert tone="danger" title={error ?? muteError ?? ''} /> : null}
     </div>
   )
 }
