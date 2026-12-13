@@ -97,6 +97,22 @@ public class Report {
 		changeReporter(reporter);
 	}
 
+	/** A user's own report; no inverse list is touched. */
+	public static Report submit(ReportReason reason, @Nullable String description, Instant reportedAt, ReportCase reportCase, User reporter) {
+		Objects.requireNonNull(reason, "Trường reason không được trống");
+		Objects.requireNonNull(reportedAt, "Trường reportedAt không được trống");
+		Objects.requireNonNull(reportCase, "Quan hệ reportCase không được trống");
+		Objects.requireNonNull(reporter, "Quan hệ reporter không được trống");
+		Report value = new Report();
+		value.reason = reason;
+		value.description = description;
+		value.isAiCreated = false;
+		value.reportedAt = reportedAt;
+		value.reportCase = reportCase;
+		value.reporter = reporter;
+		return value;
+	}
+
 	private void validateReportCase(@Nullable ReportCase value) {
 		Objects.requireNonNull(value, "Quan hệ reportCase không được trống");
 		if (value != null) value.getReports().size();

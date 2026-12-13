@@ -3,7 +3,7 @@ import java.time.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.data.domain.PageRequest;
-import vn.ishare.administration.repository.BanRepository;
+import vn.ishare.administration.repository.sanction.BanRepository;
 import vn.ishare.administration.enums.*;
 import vn.ishare.administration.dto.response.BanAccessView;
 import vn.ishare.administration.service.interfaces.BanAccessQueryService;

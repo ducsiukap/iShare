@@ -108,6 +108,36 @@ public class Ban {
 		changeBannedBy(bannedBy);
 	}
 
+	/** An active ban; {@code durationDays} is null for a permanent one. */
+	public static Ban issue(BanKind kind, @Nullable Integer durationDays, String reason, Instant startedAt, ReportCase reportCase, User bannedUser, User bannedBy) {
+		Objects.requireNonNull(kind, "Trường kind không được trống");
+		Objects.requireNonNull(reason, "Trường reason không được trống");
+		Objects.requireNonNull(startedAt, "Trường startedAt không được trống");
+		Objects.requireNonNull(reportCase, "Quan hệ reportCase không được trống");
+		Objects.requireNonNull(bannedUser, "Quan hệ bannedUser không được trống");
+		Objects.requireNonNull(bannedBy, "Quan hệ bannedBy không được trống");
+		if ((kind == BanKind.TEMPORARY) == (durationDays == null)) {
+			throw new IllegalArgumentException("Ban tạm thời cần số ngày, ban vĩnh viễn không có số ngày");
+		}
+		Ban value = new Ban();
+		value.kind = kind;
+		value.duration = durationDays;
+		value.startedAt = startedAt;
+		value.reason = reason;
+		value.status = BanStatus.ACTIVE;
+		value.reportCase = reportCase;
+		value.bannedUser = bannedUser;
+		value.bannedBy = bannedBy;
+		return value;
+	}
+
+	/** The term ran out; only an active ban can. */
+	public boolean expire() {
+		if (status != BanStatus.ACTIVE) return false;
+		status = BanStatus.EXPIRED;
+		return true;
+	}
+
 	private void validateReportCase(@Nullable ReportCase value) {
 		Objects.requireNonNull(value, "Quan hệ reportCase không được trống");
 		if (value != null) value.getBansByReportCase().size();

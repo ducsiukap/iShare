@@ -49,6 +49,13 @@ public class UserWarningStatus {
 	@Column(name = "ban_ends_at", nullable = true, columnDefinition = "timestamptz")
 	private @Nullable Instant banEndsAt;
 
+	/** Count and probation end after a warning or a probation step-down (BR-M08-29, BR-M08-30). */
+	public void apply(int count, @Nullable Instant probationEnds) {
+		if (count < 0) throw new IllegalArgumentException("Số lần cảnh cáo không được âm");
+		this.warningCount = count;
+		this.probationEndsAt = probationEnds;
+	}
+
 	public void changeBanDeadline(@Nullable Instant value) {
 		this.banEndsAt = value;
 	}

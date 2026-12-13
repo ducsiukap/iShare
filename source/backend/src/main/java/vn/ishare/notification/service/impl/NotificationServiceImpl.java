@@ -13,6 +13,7 @@ import vn.ishare.common.service.interfaces.SseService;
 import vn.ishare.common.dto.sse.SseMessage;
 @Service
 public class NotificationServiceImpl implements NotificationService {
+ @jakarta.persistence.PersistenceContext private jakarta.persistence.EntityManager em;
  private final NotificationRepository notifications;private final CountedUpvoterRepository countedUpvoters;private final SseService sse;
  public NotificationServiceImpl(NotificationRepository notifications,CountedUpvoterRepository countedUpvoters,SseService sse){this.notifications=notifications;this.countedUpvoters=countedUpvoters;this.sse=sse;}
  @Override @Transactional(propagation=Propagation.MANDATORY) public GoogleLinkedNotice googleLinked(GoogleLinkedContext context){
@@ -92,6 +93,30 @@ public class NotificationServiceImpl implements NotificationService {
   }
   var ids = notices.stream().map(vn.ishare.notification.dto.MentionNotice::recipientId).toList();
   sse.sendToAll(ids, new SseMessage<>("notification.created", null));
+ }
+
+ @Override
+ @Transactional(propagation = Propagation.MANDATORY)
+ public void moderationNotice(
+   NotificationEventType type,
+   long recipientId,
+   @org.jspecify.annotations.Nullable Long warningId,
+   @org.jspecify.annotations.Nullable Long banId,
+   @org.jspecify.annotations.Nullable Long reportId,
+   @org.jspecify.annotations.Nullable String appealLink,
+   java.time.Instant occurredAt) {
+  notifications.saveAndFlush(new Notification(
+   type, false, occurredAt, occurredAt,
+   appealLink, em.getReference(vn.ishare.user.entity.User.class, recipientId), null, null, null, null,
+   reportId == null ? null : em.getReference(vn.ishare.administration.entity.Report.class, reportId),
+   warningId == null ? null : em.getReference(vn.ishare.administration.entity.Warning.class, warningId),
+   banId == null ? null : em.getReference(vn.ishare.administration.entity.Ban.class, banId),
+   null, null, null, null));
+ }
+
+ @Override
+ public void pushCreated(long recipientId) {
+  sse.send(recipientId, new SseMessage<>("notification.created", null));
  }
 
  @Override

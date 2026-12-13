@@ -11,4 +11,7 @@ public interface UserWarningStatusRepository extends JpaRepository<UserWarningSt
 
     @Query("select w.banEndsAt from UserWarningStatus w where w.user.id=:userId")
     Optional<Instant> banDeadline(@Param("userId") long userId);
+
+    @Query("select w.user.id from UserWarningStatus w where w.warningCount>0 and w.probationEndsAt<=:now order by w.id")
+    java.util.List<Long> findUserIdsWithLapsedProbation(@Param("now") Instant now);
 }

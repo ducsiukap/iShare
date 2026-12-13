@@ -30,6 +30,7 @@ import vn.ishare.administration.entity.Warning;
 import vn.ishare.administration.enums.ReportConclusion;
 import vn.ishare.administration.enums.ReportStatus;
 import vn.ishare.administration.enums.ReportTargetType;
+import vn.ishare.common.util.claim.ClaimRules;
 import vn.ishare.group.entity.Group;
 import vn.ishare.post.entity.Comment;
 import vn.ishare.post.entity.Post;
@@ -155,6 +156,78 @@ public class ReportCase {
 		changeGroup(group);
 		changeHolder(holder);
 		changeConcludedBy(concludedBy);
+	}
+
+	/**
+	 * Opens a case on a user. Associations are assigned directly: the {@code change*} helpers would
+	 * load the inverse collections of the target, which a plain insert never needs.
+	 */
+	public static ReportCase openOnUser(User reportedUser, Instant openedAt) {
+		Objects.requireNonNull(reportedUser, "Quan hệ reportedUser không được trống");
+		Objects.requireNonNull(openedAt, "Trường openedAt không được trống");
+		ReportCase value = new ReportCase();
+		value.targetType = ReportTargetType.USER;
+		value.status = ReportStatus.OPEN;
+		value.openedAt = openedAt;
+		value.isBanRequest = false;
+		value.reportedUser = reportedUser;
+		return value;
+	}
+
+	public boolean isOpen() {
+		return status == ReportStatus.OPEN;
+	}
+
+	public @Nullable Long holderId() {
+		return holder == null ? null : holder.getId();
+	}
+
+	public @Nullable Long reportedUserId() {
+		return reportedUser == null ? null : reportedUser.getId();
+	}
+
+	/** Held and not yet inactive for 30 minutes; an expired hold counts as nobody holding. */
+	public boolean isHeldBy(long userId, Instant now) {
+		Long holderId = holderId();
+		return holderId != null && holderId == userId && lastHolderActionAt != null
+			&& !ClaimRules.isExpired(lastHolderActionAt, now);
+	}
+
+	public boolean isHeldByOther(long userId, Instant now) {
+		Instant last = lastHolderActionAt;
+		Long holderId = holderId();
+		if (holderId == null || last == null) return false;
+		return ClaimRules.isHeldByOther(holderId, last, userId, now);
+	}
+
+	/** Takes the case; the 30-minute window starts here. */
+	public void claim(User by, Instant now) {
+		this.holder = by;
+		this.lastHolderActionAt = now;
+	}
+
+	/** Every holder action restarts the 30-minute window. */
+	public void touch(Instant now) {
+		this.lastHolderActionAt = now;
+	}
+
+	/** Records that an attempted warning hit a user already at the ceiling. */
+	public void markBanRequest(Instant now) {
+		this.isBanRequest = true;
+		this.lastHolderActionAt = now;
+	}
+
+	/** Closes the case for good and frees the hold. */
+	public void conclude(ReportConclusion value, String reason, User by, Instant now) {
+		Objects.requireNonNull(value, "Trường conclusion không được trống");
+		Objects.requireNonNull(by, "Quan hệ concludedBy không được trống");
+		this.status = ReportStatus.RESOLVED;
+		this.conclusion = value;
+		this.conclusionReason = reason;
+		this.concludedAt = now;
+		this.concludedBy = by;
+		this.holder = null;
+		this.lastHolderActionAt = null;
 	}
 
 	private void validatePost(@Nullable Post value) {

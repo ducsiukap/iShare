@@ -49,6 +49,16 @@ public class ReportEvidence {
 		changeReport(report);
 	}
 
+	/** Evidence of a just-submitted report; the inverse list is not touched. */
+	public static ReportEvidence of(String image, Report report) {
+		Objects.requireNonNull(image, "Trường image không được trống");
+		Objects.requireNonNull(report, "Quan hệ report không được trống");
+		ReportEvidence value = new ReportEvidence();
+		value.image = image;
+		value.report = report;
+		return value;
+	}
+
 	private void validateReport(@Nullable Report value) {
 		Objects.requireNonNull(value, "Quan hệ report không được trống");
 		if (value != null) value.getEvidences().size();

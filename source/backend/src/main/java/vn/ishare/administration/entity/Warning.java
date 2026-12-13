@@ -119,6 +119,26 @@ public class Warning {
 		changeComment(comment);
 	}
 
+	/** A warning issued by a staff member inside a case; see {@code ReportCase.openOnUser} for why no helpers run. */
+	public static Warning issue(String reason, Instant issuedAt, WarningLevel levelAfter, ReportCase reportCase, User warnedUser, User issuedBy) {
+		Objects.requireNonNull(reason, "Trường reason không được trống");
+		Objects.requireNonNull(issuedAt, "Trường issuedAt không được trống");
+		Objects.requireNonNull(levelAfter, "Trường levelAfter không được trống");
+		Objects.requireNonNull(reportCase, "Quan hệ reportCase không được trống");
+		Objects.requireNonNull(warnedUser, "Quan hệ warnedUser không được trống");
+		Objects.requireNonNull(issuedBy, "Quan hệ issuedBy không được trống");
+		Warning value = new Warning();
+		value.reason = reason;
+		value.issuedAt = issuedAt;
+		value.isIssuedByAi = false;
+		value.status = WarningStatus.ACTIVE;
+		value.levelAfter = levelAfter;
+		value.reportCase = reportCase;
+		value.warnedUser = warnedUser;
+		value.issuedBy = issuedBy;
+		return value;
+	}
+
 	private void validateReportCase(@Nullable ReportCase value) {
 		if (value != null) value.getWarningsByReportCase().size();
 		if (reportCase != null) reportCase.getWarningsByReportCase().size();

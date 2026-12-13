@@ -40,5 +40,19 @@ public interface NotificationService {GoogleLinkedNotice googleLinked(GoogleLink
   * no email (BR-M16-21); call it only after the message transaction has committed.
   */
  void pushChatNotification(long recipientId, vn.ishare.notification.dto.ChatNotificationEvent event);
+ /**
+  * Stores a moderation notice for {@code recipient}: a warning, a ban or the outcome of a case. Joins the caller's
+  * transaction; push with {@link #pushCreated(long)} after it commits.
+  */
+ void moderationNotice(
+   vn.ishare.notification.enums.NotificationEventType type,
+   long recipientId,
+   @org.jspecify.annotations.Nullable Long warningId,
+   @org.jspecify.annotations.Nullable Long banId,
+   @org.jspecify.annotations.Nullable Long reportId,
+   @org.jspecify.annotations.Nullable String appealLink,
+   java.time.Instant occurredAt);
+ /** The generic {@code notification.created} SSE event; best effort, never part of a transaction. */
+ void pushCreated(long recipientId);
 
 }

@@ -2122,6 +2122,13 @@ public class User {
 
  public void renameProfile(String username,String displayName){this.username=java.util.Objects.requireNonNull(username);this.displayName=java.util.Objects.requireNonNull(displayName);}
 
+ /** Moderation (FR-M08-14.03): only an ACTIVE account is banned; Administration keeps the deadline in sync. */
+ public void ban(){if(status!=AccountStatus.ACTIVE)throw new IllegalStateException("Chỉ tài khoản đang hoạt động mới bị ban");status=AccountStatus.BANNED;}
+ /** Ban lifted or expired (FR-M08-15.01, FR-M08-14.08). */
+ public void unban(){if(status!=AccountStatus.BANNED)throw new IllegalStateException("Tài khoản không bị ban");status=AccountStatus.ACTIVE;}
+ /** A banned Moderator loses the role (FR-M08-14.05). */
+ public void changeRole(UserRole value){role=java.util.Objects.requireNonNull(value);}
+
  public void deactivate(java.time.Instant now){if(status!=AccountStatus.ACTIVE && status!=AccountStatus.BANNED)throw new IllegalStateException("Tài khoản không thể vô hiệu hóa");status=AccountStatus.DEACTIVATED;deactivatedAt=java.util.Objects.requireNonNull(now);deletionWarningQueuedFor=null;}
 
  @Column(name="deletion_warning_queued_for",columnDefinition="timestamptz") private @Nullable Instant deletionWarningQueuedFor;

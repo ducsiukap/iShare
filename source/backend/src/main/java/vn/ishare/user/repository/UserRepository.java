@@ -43,6 +43,9 @@ public interface UserRepository extends JpaRepository<User, Long> {
     @Query("select new vn.ishare.user.dto.internal.UserAccessSnapshot(u.id,u.role,u.status,u.verificationLevel) from User u where u.id=:id")
     Optional<UserAccessSnapshot> gateSnapshot(@Param("id") long id);
 
+    @Query("select new vn.ishare.user.dto.response.UserSummary(u.id,u.username,u.displayName,u.role,u.status,p.avatar) from User u left join Profile p on p.user.id=u.id where u.id in :ids")
+    java.util.List<vn.ishare.user.dto.response.UserSummary> summariesByIds(@Param("ids") java.util.Collection<Long> ids);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select u from User u where u.id=:id")
     Optional<User> findByIdForUpdate(@Param("id") long id);
