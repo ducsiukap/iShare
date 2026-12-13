@@ -12,6 +12,7 @@ import vn.ishare.common.dto.response.ApiResponse;
 import vn.ishare.common.exception.BusinessException;
 import vn.ishare.common.exception.CommonErrorCode;
 import vn.ishare.common.security.CurrentUser;
+import vn.ishare.common.web.ApiPaths;
 import vn.ishare.post.dto.response.UploadView;
 import vn.ishare.post.service.interfaces.PostAttachmentService;
 
@@ -24,7 +25,7 @@ public class AttachmentController {
 		this.service = service;
 	}
 
-	@PostMapping(value = "/api/v1/attachments/temp", consumes = "multipart/form-data")
+	@PostMapping(value = ApiPaths.V1 + "/attachments/temp", consumes = "multipart/form-data")
 	public ResponseEntity<ApiResponse<UploadView>> uploadTemp(
 		@Parameter(hidden = true) CurrentUser actor,
 		@RequestParam("file") MultipartFile file,

@@ -5,6 +5,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.http.*;
 import tools.jackson.databind.JsonNode;
 import vn.ishare.common.dto.response.ApiResponse;
+import vn.ishare.common.web.ApiPaths;
 import vn.ishare.common.exception.*;
 import vn.ishare.user.security.LogoutProofResolver;
 import vn.ishare.user.service.interfaces.SessionLogoutService;
@@ -19,7 +20,7 @@ public class LogoutController {
           this.logout = logout;
      }
 
-     @PostMapping("/api/v1/auth/logout")
+     @PostMapping(ApiPaths.V1 + "/auth/logout")
      public ResponseEntity<ApiResponse<Void>> logout(HttpServletRequest request,
                @RequestBody(required = false) JsonNode body) {
           try {

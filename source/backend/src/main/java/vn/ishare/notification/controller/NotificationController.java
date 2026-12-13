@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import vn.ishare.common.dto.response.ApiResponse;
 import vn.ishare.common.security.CurrentUser;
+import vn.ishare.common.web.ApiPaths;
 import vn.ishare.notification.dto.response.ChatUnreadView;
 import vn.ishare.notification.dto.response.NotificationPageView;
 import vn.ishare.notification.dto.response.NotificationTarget;
@@ -24,7 +25,7 @@ import vn.ishare.notification.service.interfaces.NotificationService;
 import vn.ishare.notification.service.interfaces.NotificationTargetService;
 
 @RestController
-@RequestMapping("/api/v1/notifications")
+@RequestMapping(ApiPaths.V1 + "/notifications")
 public class NotificationController {
 
 	private final NotificationQueryService queryService;

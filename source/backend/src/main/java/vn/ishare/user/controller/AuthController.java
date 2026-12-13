@@ -4,6 +4,7 @@ import jakarta.validation.Valid;
 import org.springframework.http.*;
 import org.springframework.web.bind.annotation.*;
 import vn.ishare.common.dto.response.ApiResponse;
+import vn.ishare.common.web.ApiPaths;
 import vn.ishare.user.dto.request.RefreshRequest;
 import vn.ishare.user.dto.response.AuthView;
 import vn.ishare.user.service.interfaces.SessionService;
@@ -14,7 +15,7 @@ import vn.ishare.common.exception.CommonErrorCode;
  * Email login and refresh; registration and logout have separate owner tasks.
  */
 @RestController
-@RequestMapping("/api/v1/auth")
+@RequestMapping(ApiPaths.V1 + "/auth")
 public class AuthController {
     private final SessionService sessions;
     private final vn.ishare.user.service.interfaces.AuthService authentication;

@@ -5,12 +5,13 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import vn.ishare.common.dto.response.ApiResponse;
 import vn.ishare.common.security.CurrentUser;
+import vn.ishare.common.web.ApiPaths;
 import vn.ishare.user.dto.request.PolicyConsentRequest;
 import vn.ishare.user.dto.response.AccessView;
 import vn.ishare.user.service.interfaces.PolicyService;
 
 @RestController
-@RequestMapping("/api/v1/me/policy-consent")
+@RequestMapping(ApiPaths.V1 + "/me/policy-consent")
 public class PolicyConsentController {
     private final PolicyService service;
 

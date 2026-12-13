@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import vn.ishare.common.dto.response.ApiResponse;
 import vn.ishare.common.security.CurrentUser;
+import vn.ishare.common.web.ApiPaths;
 import vn.ishare.post.dto.request.CreateDraftRequest;
 import vn.ishare.post.dto.request.UpdatePostRequest;
 import vn.ishare.post.dto.response.PostDetailView;
@@ -22,7 +23,7 @@ import vn.ishare.post.service.interfaces.PostAuthoringService;
 import vn.ishare.post.service.interfaces.PostQueryService;
 
 @RestController
-@RequestMapping("/api/v1/posts")
+@RequestMapping(ApiPaths.V1 + "/posts")
 public class PostController {
 
 	private final PostAuthoringService authoringService;

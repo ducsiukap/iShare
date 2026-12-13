@@ -5,12 +5,13 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import vn.ishare.common.dto.response.ApiResponse;
 import vn.ishare.common.exception.*;
+import vn.ishare.common.web.ApiPaths;
 import vn.ishare.user.dto.request.RegisterRequest;
 import vn.ishare.user.dto.response.RegistrationView;
 import vn.ishare.user.service.interfaces.RegistrationService;
 
 @RestController
-@RequestMapping("/api/v1/auth/register")
+@RequestMapping(ApiPaths.V1 + "/auth/register")
 public class RegistrationController {
     private final RegistrationService service;
 

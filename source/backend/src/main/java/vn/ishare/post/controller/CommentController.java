@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import vn.ishare.common.dto.response.ApiResponse;
 import vn.ishare.common.security.CurrentUser;
+import vn.ishare.common.web.ApiPaths;
 import vn.ishare.post.dto.request.CreateCommentRequest;
 import vn.ishare.post.dto.request.EditCommentRequest;
 import vn.ishare.post.dto.response.CommentThreadPage;
@@ -24,7 +25,7 @@ import vn.ishare.post.dto.response.CommentView;
 import vn.ishare.post.service.interfaces.CommentService;
 
 @RestController
-@RequestMapping("/api/v1")
+@RequestMapping(ApiPaths.V1)
 public class CommentController {
 
 	private final CommentService commentService;

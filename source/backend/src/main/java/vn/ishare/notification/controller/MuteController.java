@@ -15,12 +15,13 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import vn.ishare.common.dto.response.ApiResponse;
 import vn.ishare.common.security.CurrentUser;
+import vn.ishare.common.web.ApiPaths;
 import vn.ishare.notification.dto.request.GlobalChatMuteRequest;
 import vn.ishare.notification.dto.response.MuteStateView;
 import vn.ishare.notification.service.interfaces.MuteService;
 
 @RestController
-@RequestMapping("/api/v1")
+@RequestMapping(ApiPaths.V1)
 public class MuteController {
 
 	private final MuteService muteService;

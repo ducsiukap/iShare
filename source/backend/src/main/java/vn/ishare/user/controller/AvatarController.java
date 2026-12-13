@@ -5,6 +5,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.multipart.MultipartFile;
 import vn.ishare.common.security.CurrentUser;
 import vn.ishare.common.dto.response.ApiResponse;
+import vn.ishare.common.web.ApiPaths;
 import vn.ishare.common.exception.*;
 import vn.ishare.user.service.interfaces.AvatarService;
 import vn.ishare.user.dto.response.AvatarChangeView;
@@ -17,7 +18,7 @@ public class AvatarController {
           this.service = service;
      }
 
-     @PutMapping(value = "/api/v1/me/avatar", consumes = "multipart/form-data")
+     @PutMapping(value = ApiPaths.V1 + "/me/avatar", consumes = "multipart/form-data")
      public ResponseEntity<ApiResponse<AvatarChangeView>> change(@io.swagger.v3.oas.annotations.Parameter(hidden=true) CurrentUser actor,
                @RequestParam("file") MultipartFile file,
                org.springframework.web.multipart.MultipartHttpServletRequest request) {
@@ -35,14 +36,14 @@ public class AvatarController {
           }
      }
 
-     @GetMapping("/api/v1/admin/avatar-assets")
+     @GetMapping(ApiPaths.ADMIN + "/avatar-assets")
      public ApiResponse<java.util.List<vn.ishare.user.dto.response.AvatarAssetInventory>> inventory(@io.swagger.v3.oas.annotations.Parameter(hidden=true) CurrentUser actor,
                @RequestParam(defaultValue = "0") long after, jakarta.servlet.http.HttpServletResponse response) {
           response.setHeader("Cache-Control", "no-store");
           return new ApiResponse<>(200, "Thành công", service.inventory(actor, after));
      }
 
-     @PostMapping("/api/v1/admin/avatar-assets/{id}/reconcile")
+     @PostMapping(ApiPaths.ADMIN + "/avatar-assets/{id}/reconcile")
      public ApiResponse<String> reconcile(@io.swagger.v3.oas.annotations.Parameter(hidden=true) CurrentUser actor, @PathVariable long id,
                jakarta.servlet.http.HttpServletResponse response) {
           response.setHeader("Cache-Control", "no-store");

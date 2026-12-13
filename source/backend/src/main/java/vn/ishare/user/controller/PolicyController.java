@@ -4,11 +4,12 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import vn.ishare.common.dto.response.ApiResponse;
 import vn.ishare.common.exception.*;
+import vn.ishare.common.web.ApiPaths;
 import vn.ishare.user.dto.response.PolicyView;
 import vn.ishare.user.service.interfaces.PolicyService;
 
 @RestController
-@RequestMapping("/api/v1/policy")
+@RequestMapping(ApiPaths.V1 + "/policy")
 public class PolicyController {
     private final PolicyService service;
 

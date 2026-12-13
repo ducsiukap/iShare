@@ -10,12 +10,13 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import vn.ishare.common.dto.response.ApiResponse;
 import vn.ishare.common.security.CurrentUser;
+import vn.ishare.common.web.ApiPaths;
 import vn.ishare.post.dto.request.PollVoteRequest;
 import vn.ishare.post.dto.response.PollView;
 import vn.ishare.post.service.interfaces.PollVoteService;
 
 @RestController
-@RequestMapping("/api/v1/posts")
+@RequestMapping(ApiPaths.V1 + "/posts")
 public class PollVoteController {
 
 	private final PollVoteService voteService;

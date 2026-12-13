@@ -12,12 +12,13 @@ import vn.ishare.common.dto.response.ApiResponse;
 import vn.ishare.common.exception.BusinessException;
 import vn.ishare.common.exception.CommonErrorCode;
 import vn.ishare.common.security.CurrentUser;
+import vn.ishare.common.web.ApiPaths;
 import vn.ishare.post.dto.response.PostLockView;
 import vn.ishare.post.enums.LockLevel;
 import vn.ishare.post.service.interfaces.PostLockService;
 
 @RestController
-@RequestMapping("/api/v1/posts")
+@RequestMapping(ApiPaths.V1 + "/posts")
 public class PostLockController {
 
 	private final PostLockService lockService;

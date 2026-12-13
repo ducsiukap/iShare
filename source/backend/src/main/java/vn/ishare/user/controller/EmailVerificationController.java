@@ -4,6 +4,7 @@ import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import vn.ishare.common.dto.response.ApiResponse;
+import vn.ishare.common.web.ApiPaths;
 import vn.ishare.common.exception.*;
 import vn.ishare.common.security.CurrentUser;
 import vn.ishare.user.dto.request.VerifyEmailRequest;
@@ -11,7 +12,7 @@ import vn.ishare.user.dto.response.*;
 import vn.ishare.user.service.interfaces.EmailVerificationService;
 
 @RestController
-@RequestMapping("/api/v1/auth")
+@RequestMapping(ApiPaths.V1 + "/auth")
 public class EmailVerificationController {
     private final EmailVerificationService service;
 

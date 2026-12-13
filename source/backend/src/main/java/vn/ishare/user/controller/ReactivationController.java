@@ -4,6 +4,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.http.ResponseEntity;
 import vn.ishare.common.dto.response.ApiResponse;
 import vn.ishare.common.exception.*;
+import vn.ishare.common.web.ApiPaths;
 import vn.ishare.user.dto.internal.ReactivationOutcome;
 import vn.ishare.user.dto.request.*;
 import vn.ishare.user.dto.response.*;
@@ -12,12 +13,12 @@ import vn.ishare.user.service.impl.ReactivationFacade;
 public class ReactivationController {
  private final ReactivationFacade facade;
  public ReactivationController(ReactivationFacade facade){this.facade=facade;}
- @PostMapping(value="/api/v1/auth/reactivate/request",consumes="application/json")
+ @PostMapping(value = ApiPaths.V1 + "/auth/reactivate/request", consumes = "application/json")
  public ResponseEntity<ApiResponse<CodeRequestView>> request(@Valid @RequestBody ForgotPasswordRequest input){
   try{return ResponseEntity.ok().header("Cache-Control","no-store").body(new ApiResponse<>(200,"Nếu tài khoản đủ điều kiện, mã kích hoạt lại sẽ được gửi đến email của bạn.",facade.requestCode(input.email())));}
   catch(BusinessException failure){throw failure;}catch(RuntimeException failure){throw new BusinessException(CommonErrorCode.INTERNAL_ERROR);}
  }
- @PostMapping(value="/api/v1/auth/reactivate",consumes="application/json")
+ @PostMapping(value = ApiPaths.V1 + "/auth/reactivate", consumes = "application/json")
  public ResponseEntity<ApiResponse<ReactivationView>> confirm(@Valid @RequestBody ReactivateRequest input){
   try{
    var result=facade.confirm(input);

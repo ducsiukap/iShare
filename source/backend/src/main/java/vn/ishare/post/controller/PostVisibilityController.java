@@ -9,12 +9,13 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import vn.ishare.common.dto.response.ApiResponse;
 import vn.ishare.common.security.CurrentUser;
+import vn.ishare.common.web.ApiPaths;
 import vn.ishare.post.dto.request.SelfVisibilityRequest;
 import vn.ishare.post.dto.response.PostVisibilityView;
 import vn.ishare.post.service.interfaces.PostVisibilityService;
 
 @RestController
-@RequestMapping("/api/v1/posts")
+@RequestMapping(ApiPaths.V1 + "/posts")
 public class PostVisibilityController {
 
 	private final PostVisibilityService visibilityService;

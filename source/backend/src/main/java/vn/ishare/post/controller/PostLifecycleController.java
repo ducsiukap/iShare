@@ -9,11 +9,12 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import vn.ishare.common.dto.response.ApiResponse;
 import vn.ishare.common.security.CurrentUser;
+import vn.ishare.common.web.ApiPaths;
 import vn.ishare.post.dto.response.PostLifecycleView;
 import vn.ishare.post.service.interfaces.PostLifecycleService;
 
 @RestController
-@RequestMapping("/api/v1/posts")
+@RequestMapping(ApiPaths.V1 + "/posts")
 public class PostLifecycleController {
 
 	private final PostLifecycleService lifecycleService;

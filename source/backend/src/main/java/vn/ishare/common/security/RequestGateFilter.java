@@ -9,6 +9,7 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import org.springframework.web.filter.OncePerRequestFilter;
 import vn.ishare.common.config.JwtConfiguration;
 import vn.ishare.common.exception.CommonErrorCode;
+import vn.ishare.common.web.ApiPaths;
 import vn.ishare.common.web.ApiResponseWriter;
 
 /** Security-chain-only filter; DB grants replace token roles before URL authorization. */
@@ -43,18 +44,18 @@ public final class RequestGateFilter extends OncePerRequestFilter {
     private static RequestOperation operation(HttpServletRequest request) {
         String path=request.getRequestURI().substring(request.getContextPath().length());
         String method=request.getMethod();
-        if (path.equals("/api/v1/me") && method.equals("GET")) return RequestOperation.SESSION_SNAPSHOT;
-        if (path.equals("/api/v1/me/verification") && method.equals("GET")) return RequestOperation.READ_VERIFICATION_STATUS;
-        if (path.equals("/api/v1/auth/logout") && method.equals("POST")) return RequestOperation.LOGOUT;
-        if (path.equals("/api/v1/auth/register/resend") && method.equals("POST")) return RequestOperation.RESEND_VERIFICATION;
-        if (path.equals("/api/v1/me/avatar") && method.equals("PUT")) return RequestOperation.CHANGE_AVATAR;
-        if (path.equals("/api/v1/me/setup") && method.equals("PUT")) return RequestOperation.COMPLETE_SETUP;
-        if (path.equals("/api/v1/me/policy-consent") && method.equals("POST")) return RequestOperation.ACCEPT_POLICY;
-        if (path.equals("/api/v1/me/deactivate") && method.equals("POST")) return RequestOperation.DEACTIVATE_SELF;
-        if (path.equals("/api/v1/me/ban") && method.equals("GET")) return RequestOperation.READ_CURRENT_BAN;
+        if (path.equals(ApiPaths.V1 + "/me") && method.equals("GET")) return RequestOperation.SESSION_SNAPSHOT;
+        if (path.equals(ApiPaths.V1 + "/me/verification") && method.equals("GET")) return RequestOperation.READ_VERIFICATION_STATUS;
+        if (path.equals(ApiPaths.V1 + "/auth/logout") && method.equals("POST")) return RequestOperation.LOGOUT;
+        if (path.equals(ApiPaths.V1 + "/auth/register/resend") && method.equals("POST")) return RequestOperation.RESEND_VERIFICATION;
+        if (path.equals(ApiPaths.V1 + "/me/avatar") && method.equals("PUT")) return RequestOperation.CHANGE_AVATAR;
+        if (path.equals(ApiPaths.V1 + "/me/setup") && method.equals("PUT")) return RequestOperation.COMPLETE_SETUP;
+        if (path.equals(ApiPaths.V1 + "/me/policy-consent") && method.equals("POST")) return RequestOperation.ACCEPT_POLICY;
+        if (path.equals(ApiPaths.V1 + "/me/deactivate") && method.equals("POST")) return RequestOperation.DEACTIVATE_SELF;
+        if (path.equals(ApiPaths.V1 + "/me/ban") && method.equals("GET")) return RequestOperation.READ_CURRENT_BAN;
         // Appeal owner must supply a context-aware entry; no broad appeal prefix is opened here.
-        if (path.equals("/api/v1/admin") || path.startsWith("/api/v1/admin/")) return RequestOperation.ADMIN;
-        if (path.equals("/api/v1/mod") || path.startsWith("/api/v1/mod/")) return RequestOperation.MODERATOR;
+        if (path.equals(ApiPaths.ADMIN) || path.startsWith(ApiPaths.ADMIN + "/")) return RequestOperation.ADMIN;
+        if (path.equals(ApiPaths.MOD) || path.startsWith(ApiPaths.MOD + "/")) return RequestOperation.MODERATOR;
         return RequestOperation.APP;
     }
 }

@@ -10,12 +10,13 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import vn.ishare.common.dto.response.ApiResponse;
 import vn.ishare.common.security.CurrentUser;
+import vn.ishare.common.web.ApiPaths;
 import vn.ishare.post.dto.response.CommentReviewView;
 import vn.ishare.post.dto.response.PostReviewView;
 import vn.ishare.post.service.interfaces.PostReviewService;
 
 @RestController
-@RequestMapping("/api/v1")
+@RequestMapping(ApiPaths.V1)
 public class PostReviewController {
 
 	private final PostReviewService reviewService;
