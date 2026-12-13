@@ -171,6 +171,13 @@ body,
 /* Dòng bảng bấm được (mở chi tiết). */
 .is-table tbody tr[data-clickable] { cursor: pointer; }
 
+/* topic: quản lý Tag (SCR-M05-04) */
+/* Hai lệnh trên dòng Tag chỉ đổi màu chữ, không tô nền: vô hiệu hóa đỏ, kích hoạt lại xanh. */
+.app-tag-disable, .app-tag-disable:hover:not(:disabled) { color: var(--danger); }
+.app-tag-enable, .app-tag-enable:hover:not(:disabled) { color: var(--primary); }
+.app-topic-search { width: 100%; max-width: calc(var(--space-10) * 9); }
+.app-topic-dialog-body { gap: var(--space-5); }
+.app-topic-loading { gap: var(--space-3); }
 /* Dòng xử lý của vụ: tên khu bên trái, thời gian giữ vụ còn lại bên phải. */
 .app-panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); }
 .app-panel-timer { color: var(--danger-hover); font-weight: 600; font-variant-numeric: tabular-nums; }

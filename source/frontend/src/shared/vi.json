@@ -833,6 +833,54 @@
       "removed": "Admin nhóm chat đã xóa bạn khỏi nhóm nên bạn chỉ đọc được tin tới lúc đó."
     }
   },
+  "topic": {
+    "modTags": {
+      "title": "Quản lý Tag",
+      "searchPlaceholder": "Tìm Tag",
+      "tableCaption": "Danh sách Tag",
+      "colTag": "Tag",
+      "colPosts": "Số bài",
+      "colStatus": "Trạng thái",
+      "statusActive": "Hoạt động",
+      "statusDisabled": "Vô hiệu hóa",
+      "actionDisable": "Vô hiệu hóa",
+      "actionEnable": "Kích hoạt lại",
+      "noResultTitle": "Không có Tag nào khớp “{{query}}”",
+      "noResultDescription": "Thử từ khóa ngắn hơn.",
+      "emptyTitle": "Chưa có Tag nào",
+      "loadErrorTitle": "Chưa tải được danh sách Tag",
+      "loadErrorText": "Kiểm tra kết nối rồi thử lại.",
+      "retry": "Thử lại",
+      "dialog": {
+        "disableTitle": "Vô hiệu hóa Tag",
+        "disableSummaryBefore": "Vô hiệu hóa ",
+        "disableSummaryAfter": " ({{count}} bài).",
+        "disableConfirm": "Vô hiệu hóa",
+        "disableBusy": "Đang vô hiệu hóa…",
+        "disableErrorTitle": "Chưa vô hiệu hóa được Tag",
+        "enableTitle": "Kích hoạt lại Tag",
+        "enableSummaryBefore": "Kích hoạt lại ",
+        "enableSummaryAfter": " ({{count}} bài).",
+        "enableConfirm": "Kích hoạt lại",
+        "enableBusy": "Đang kích hoạt lại…",
+        "enableErrorTitle": "Chưa kích hoạt lại được Tag",
+        "reasonLabel": "Lý do",
+        "reasonHint": "Không bắt buộc; ghi vào nhật ký kiểm duyệt.",
+        "cancel": "Hủy",
+        "networkErrorDetail": "Kiểm tra kết nối rồi thử lại.",
+        "disableNote": "Tag sẽ ẩn khỏi bài, gợi ý và danh sách Tag. Liên kết với bài vẫn giữ.",
+        "enableNote": "Tag sẽ hiện lại trên bài, gợi ý và danh sách Tag."
+      },
+      "toast": {
+        "disabled": "Đã vô hiệu hóa #{{name}}",
+        "enabled": "Đã kích hoạt lại #{{name}}",
+        "notFound": "Tag không còn tồn tại"
+      },
+      "searchLabel": "Tìm Tag",
+      "rowDisable": "Vô hiệu hóa {{name}}",
+      "rowEnable": "Kích hoạt lại {{name}}"
+    }
+  },
   "administration": {
     "reports": {
       "title": "Hàng chờ báo cáo",

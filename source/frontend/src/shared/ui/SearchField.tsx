@@ -7,6 +7,8 @@ export interface SearchFieldProps {
   /** Giá trị ban đầu (ví dụ `q` hiện tại trên URL). */
   defaultValue?: string
   placeholder?: string
+  /** Nhãn cho trình đọc màn hình; mặc định "Tìm kiếm". */
+  label?: string
   /** Gửi tìm kiếm — thường đi tới `/search?q=`. */
   onSubmit: (q: string) => void
   /** Gõ chữ — để feature `discovery` tải gợi ý (SCR-M06-01). */
@@ -24,6 +26,7 @@ export interface SearchFieldProps {
 export function SearchField({
   defaultValue = '',
   placeholder,
+  label,
   onSubmit,
   onQueryChange,
   suggestions,
@@ -50,7 +53,7 @@ export function SearchField({
   return (
     <form role="search" className="is-search" onSubmit={submit}>
       <label className="is-sr" htmlFor={id}>
-        {t('ui.search.label')}
+        {label ?? t('ui.search.label')}
       </label>
       <Icon name="search" size="sm" />
       <input
