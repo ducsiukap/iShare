@@ -149,7 +149,7 @@ textarea.is-input { min-height: 104px; padding: var(--space-2) var(--space-3); r
 .is-search > input:hover { border-color: var(--ink-muted); }
 .is-search > input:focus-visible, .is-search > input.is-focus { border-color: var(--focus); background: var(--surface); }
 .is-search__clear { position: absolute; right: var(--space-1); }
-.is-pop { min-width: 240px; padding: var(--space-2) 0; background: var(--surface-raised); border-radius: var(--radius-sm); box-shadow: var(--shadow-1); }
+.is-pop { min-width: 240px; max-width: calc(100vw - 16px); padding: var(--space-2) 0; background: var(--surface-raised); border-radius: var(--radius-sm); box-shadow: var(--shadow-1); }
 .is-pop__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) var(--space-4); }
 .is-pop__title { margin: 0; font-size: 15px; font-weight: 600; }
 .is-pop__foot { display: flex; justify-content: center; padding: var(--space-2) var(--space-4) var(--space-1); border-top: 1px solid var(--line); }
@@ -384,8 +384,9 @@ a.is-li:hover, .is-li.is-hover { background: var(--surface-hover); }
 
 /* ---------- Thông báo và chat ---------- */
 .is-noti { display: grid; grid-template-columns: var(--avatar-md) minmax(0, 1fr) auto; gap: var(--space-3); padding: var(--space-3) var(--space-4); color: var(--ink); text-decoration: none; }
+button.is-noti { width: 100%; border: 0; background: transparent; font: inherit; text-align: left; cursor: pointer; }
 .is-noti + .is-noti { border-top: 1px solid var(--line); }
-a.is-noti:hover, .is-noti.is-hover { background: var(--surface-hover); }
+a.is-noti:hover, button.is-noti:hover, .is-noti.is-hover { background: var(--surface-hover); }
 .is-noti__text { margin: 0; font-size: 15px; line-height: 1.5; }
 .is-noti--unread .is-noti__text { font-weight: 600; }
 .is-noti__time { font-size: 13px; line-height: 1.5; color: var(--ink-muted); }
@@ -415,7 +416,7 @@ a.is-convo:hover, .is-convo.is-hover { background: var(--surface-hover); }
 .is-datesep { display: flex; align-items: center; gap: var(--space-3); font-size: 13px; line-height: 1.5; color: var(--ink-muted); }
 .is-datesep::before, .is-datesep::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 .is-jump { align-self: center; }
-.is-popup { display: grid; grid-template-columns: var(--avatar-md) minmax(0, 1fr) auto; gap: var(--space-3); width: 360px;
+.is-popup { display: grid; grid-template-columns: var(--avatar-md) minmax(0, 1fr) auto; gap: var(--space-3); width: 360px; max-width: calc(100vw - 16px);
   padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4); border-radius: var(--radius-sm); background: var(--surface-raised); box-shadow: var(--shadow-1); }
 
 /* ---------- Quản trị: DataTable, FilterBar, StatTile, TrendChart ---------- */

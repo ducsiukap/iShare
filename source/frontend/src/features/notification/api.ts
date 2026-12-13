@@ -11,9 +11,9 @@ import type {
 } from './types'
 
 export function loadNotifications(surface: 'bell' | 'page', cursor?: string | null) {
-  const qs = new URLSearchParams({ surface })
-  if (cursor) qs.set('cursor', cursor)
-  return apiFetch<NotificationPageView>(`/notifications?${qs.toString()}`)
+  return apiFetch<NotificationPageView>('/notifications', {
+    query: cursor ? { surface, cursor } : { surface },
+  })
 }
 
 export function getUnreadCount() {
