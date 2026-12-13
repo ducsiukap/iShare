@@ -9,6 +9,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import java.util.Objects;
 import java.util.function.Function;
 import lombok.AccessLevel;
@@ -23,7 +24,13 @@ import vn.ishare.user.entity.User;
  * Database mapping and SQL behavior still require PostgreSQL acceptance.
  */
 @Entity
-@Table(name = "notification_settings")
+@Table(
+	name = "notification_settings",
+	uniqueConstraints = @UniqueConstraint(
+		name = "ux_notification_settings_user",
+		columnNames = {"user_id"}
+	)
+)
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class NotificationSetting {
@@ -77,5 +84,17 @@ public class NotificationSetting {
 		if (first == null || second == null) return false;
 		Long firstId = identifier.apply(first);
 		return firstId != null && firstId.equals(identifier.apply(second));
+	}
+
+	/** Creates a NotificationSetting without hydrating inverse associations. */
+	public static NotificationSetting create(boolean isAllChatMuted, User user) {
+		NotificationSetting entity = new NotificationSetting();
+		entity.isAllChatMuted = isAllChatMuted;
+		entity.user = Objects.requireNonNull(user, "Quan hệ user không được trống");
+		return entity;
+	}
+
+	public void setAllChatMuted(boolean isAllChatMuted) {
+		this.isAllChatMuted = isAllChatMuted;
 	}
 }

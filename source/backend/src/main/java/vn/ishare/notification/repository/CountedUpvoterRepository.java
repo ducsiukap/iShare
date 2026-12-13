@@ -5,4 +5,5 @@ import vn.ishare.notification.entity.CountedUpvoter;
 
 public interface CountedUpvoterRepository extends JpaRepository<CountedUpvoter, Long> {
 	boolean existsByNotificationIdAndUpvoterId(long notificationId, long upvoterId);
+	long countByNotificationId(long notificationId);
 }
