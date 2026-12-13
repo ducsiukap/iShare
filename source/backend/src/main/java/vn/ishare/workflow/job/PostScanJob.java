@@ -1,6 +1,7 @@
 package vn.ishare.workflow.job;
 
 import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import org.jspecify.annotations.Nullable;
@@ -47,12 +48,12 @@ public class PostScanJob {
 			boolean aiOn = switches.isOn(ConfigSwitchName.AI_ENABLED)
 				&& switches.isOn(ConfigSwitchName.AI_MODERATION);
 			if (!aiOn) {
-				applyTx.apply(postId, scanVersion, new ModerationResult(true, 0.0, null, null));
+				applyTx.apply(postId, scanVersion, new ModerationResult(true, 0.0, null, null), UUID.randomUUID(), false);
 				continue;
 			}
 			String plain = PostContentTextExtractor.extractPlainText(snapshot.getContent());
 			ModerationResult result = moderateWithRetry(snapshot.getTitle(), plain, postId);
-			applyTx.apply(postId, scanVersion, result);
+			applyTx.apply(postId, scanVersion, result, UUID.randomUUID(), true);
 		}
 	}
 

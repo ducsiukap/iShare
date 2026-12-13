@@ -8,15 +8,18 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.Objects;
+import java.util.UUID;
 import java.util.function.Function;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.Check;
 import org.jspecify.annotations.Nullable;
 import vn.ishare.ai.enums.AiCallType;
 import vn.ishare.ai.enums.ScoreBand;
@@ -29,7 +32,15 @@ import vn.ishare.post.entity.Post;
  * Database mapping and SQL behavior still require PostgreSQL acceptance.
  */
 @Entity
-@Table(name = "ai_decision_logs")
+@Table(
+	name = "ai_decision_logs",
+	indexes = {
+		@Index(name = "ux_ai_decision_logs_logical_call_id", columnList = "logical_call_id", unique = true),
+		@Index(name = "ix_ai_decision_logs_post_created", columnList = "post_id, created_at, id"),
+		@Index(name = "ix_ai_decision_logs_comment_created", columnList = "comment_id, created_at, id")
+	}
+)
+@Check(constraints = "(post_id IS NULL) <> (comment_id IS NULL)")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class AiDecisionLog {
@@ -38,6 +49,9 @@ public class AiDecisionLog {
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	@Column(name = "id", nullable = false)
 	private @Nullable Long id;
+
+	@Column(name = "logical_call_id", nullable = true)
+	private @Nullable UUID logicalCallId;
 
 	@Enumerated(EnumType.STRING)
 	@Column(name = "call_type", nullable = false, length = 30)
@@ -83,6 +97,37 @@ public class AiDecisionLog {
 		this.scoreBand = scoreBand;
 		changePost(post);
 		changeComment(comment);
+	}
+
+	/**
+	 * Safe factory for AI decision logging: attaches FK references without hydrating
+	 * inverse collections on hot Post/Comment parents.
+	 */
+	public static AiDecisionLog create(
+		UUID logicalCallId,
+		AiCallType callType,
+		boolean isSuccess,
+		@Nullable String rawOutput,
+		Instant createdAt,
+		@Nullable ScoreBand scoreBand,
+		@Nullable Post postRef,
+		@Nullable Comment commentRef) {
+		Objects.requireNonNull(logicalCallId, "Trường logicalCallId không được trống");
+		Objects.requireNonNull(callType, "Trường callType không được trống");
+		Objects.requireNonNull(createdAt, "Trường createdAt không được trống");
+		if ((postRef == null) == (commentRef == null)) {
+			throw new IllegalArgumentException("AiDecisionLog requires exactly one of post or comment");
+		}
+		AiDecisionLog log = new AiDecisionLog();
+		log.logicalCallId = logicalCallId;
+		log.callType = callType;
+		log.isSuccess = isSuccess;
+		log.rawOutput = rawOutput;
+		log.createdAt = createdAt;
+		log.scoreBand = scoreBand;
+		log.post = postRef;
+		log.comment = commentRef;
+		return log;
 	}
 
 	private void validatePost(@Nullable Post value) {

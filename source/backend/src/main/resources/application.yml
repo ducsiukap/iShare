@@ -138,13 +138,15 @@ app:
       timeout-seconds: ${CLOUDINARY_TIMEOUT_SECONDS:30}
     openai:
       api-key: ${OPENAI_API_KEY:}
-      base-url: ${OPENAI_BASE_URL:https://api.openai.com/v1}
-      moderation-model: ${OPENAI_MODERATION_MODEL:omni-moderation-latest}
-      embedding-model: ${OPENAI_EMBEDDING_MODEL:text-embedding-3-small}
-      topic-model: ${OPENAI_TOPIC_MODEL:gpt-4o-mini}
-      summary-model: ${OPENAI_SUMMARY_MODEL:gpt-4o-mini}
-      # Reserved: a future SDK client factory must explicitly apply these values.
-      # Job owns retry; SDK retries must not multiply the approved attempt budget.
+      base-url: ${OPENAI_BASE_URL:auto}
+      moderation-model: ${OPENAI_MODERATION_MODEL:auto}
+      moderation-mode: ${OPENAI_MODERATION_MODE:auto}
+      embedding-model: ${OPENAI_EMBEDDING_MODEL:auto}
+      embedding-dimensions: ${OPENAI_EMBEDDING_DIMENSIONS:1536}
+      topic-model: ${OPENAI_TOPIC_MODEL:auto}
+      summary-model: ${OPENAI_SUMMARY_MODEL:auto}
+      # Reserved: SDK client factory must explicitly apply sdk-max-retries=0.
+      # Job/executor owns retry; SDK retries must not multiply the approved attempt budget.
       sdk-max-retries: 0
       moderation-timeout: 5s
       embedding-timeout: 5s

@@ -1,13 +1,20 @@
 package vn.ishare.workflow.service.impl;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import vn.ishare.ai.dto.AiLogEnvelope;
+import vn.ishare.ai.dto.AiSubject;
+import vn.ishare.ai.enums.AiCallType;
+import vn.ishare.ai.enums.ScoreBand;
+import vn.ishare.ai.service.interfaces.AiDecisionLogService;
 import vn.ishare.post.entity.Post;
 import vn.ishare.post.entity.PostRescanTask;
 import vn.ishare.post.entity.PostRescanTask.TaskStatus;
@@ -27,14 +34,25 @@ public class ContentRescanApplyTx {
 
 	private final PostRepository postRepo;
 	private final PostRescanTaskRepository taskRepo;
+	private final @Nullable AiDecisionLogService aiDecisionLogService;
 	private final Clock clock;
 
 	public ContentRescanApplyTx(
 		PostRepository postRepo,
 		PostRescanTaskRepository taskRepo,
 		Clock clock) {
+		this(postRepo, taskRepo, null, clock);
+	}
+
+	@Autowired
+	public ContentRescanApplyTx(
+		PostRepository postRepo,
+		PostRescanTaskRepository taskRepo,
+		@Nullable AiDecisionLogService aiDecisionLogService,
+		Clock clock) {
 		this.postRepo = postRepo;
 		this.taskRepo = taskRepo;
+		this.aiDecisionLogService = aiDecisionLogService;
 		this.clock = clock;
 	}
 
@@ -63,15 +81,36 @@ public class ContentRescanApplyTx {
 
 	@Transactional
 	public void applyResult(long taskId, @Nullable ModerationResult result) {
+		applyResult(taskId, result, true);
+	}
+
+	@Transactional
+	public void applyResult(long taskId, @Nullable ModerationResult result, boolean aiExecuted) {
 		PostRescanTask task = taskRepo.findById(taskId).orElse(null);
 		if (task == null || task.getStatus() == TaskStatus.COMPLETED || task.getStatus() == TaskStatus.FAILED) {
 			return;
 		}
 		Instant now = clock.instant();
+		UUID logicalCallId = UUID.nameUUIDFromBytes(
+			("rescan:" + task.getId() + ":" + task.getScanVersion()).getBytes(StandardCharsets.UTF_8)
+		);
 		if (result == null || !result.success()) {
 			if (task.getAttemptCount() >= MAX_ATTEMPTS) {
 				task.markFailed();
 				taskRepo.saveAndFlush(task);
+				if (aiExecuted && aiDecisionLogService != null) {
+					aiDecisionLogService.record(
+						new AiLogEnvelope(
+							logicalCallId,
+							AiCallType.MODERATION_SCAN,
+							false,
+							result != null ? result.rawOutput() : null,
+							now,
+							null
+						),
+						AiSubject.forPost(task.getPostId())
+					);
+				}
 				log.error("Post rescan failed permanently after {} attempts for postId={} scanVersion={}",
 					task.getAttemptCount(), task.getPostId(), task.getScanVersion());
 			} else {
@@ -79,6 +118,20 @@ public class ContentRescanApplyTx {
 				taskRepo.saveAndFlush(task);
 			}
 			return;
+		}
+
+		if (aiExecuted && aiDecisionLogService != null) {
+			aiDecisionLogService.record(
+				new AiLogEnvelope(
+					logicalCallId,
+					AiCallType.MODERATION_SCAN,
+					true,
+					result.rawOutput(),
+					now,
+					scoreBandFor(result.maxScore())
+				),
+				AiSubject.forPost(task.getPostId())
+			);
 		}
 
 		Post post = postRepo.findByIdForUpdate(task.getPostId()).orElse(null);
@@ -94,6 +147,16 @@ public class ContentRescanApplyTx {
 		}
 		task.complete();
 		taskRepo.saveAndFlush(task);
+	}
+
+	private static ScoreBand scoreBandFor(double score) {
+		if (score >= 0.9) {
+			return ScoreBand.HIGH;
+		}
+		if (score >= 0.5) {
+			return ScoreBand.SUSPICIOUS;
+		}
+		return ScoreBand.CLEAN;
 	}
 
 	public record ClaimedTask(long taskId, long postId, long scanVersion, int attemptCount) {}
