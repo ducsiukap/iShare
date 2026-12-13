@@ -9,6 +9,7 @@ const f = vi.hoisted(() => ({
   getComments: vi.fn(),
   setPostUpvote: vi.fn(),
   requestPostSummary: vi.fn(),
+  submitContentReport: vi.fn(),
   generation: 1,
   session: {
     epoch: 'one',
@@ -22,6 +23,7 @@ vi.mock('../api', () => ({
   getPostDetail: f.getDetail,
   setPostUpvote: f.setPostUpvote,
   requestPostSummary: f.requestPostSummary,
+  submitContentReport: f.submitContentReport,
   getComments: f.getComments,
   createComment: vi.fn(),
   editComment: vi.fn(),
@@ -203,4 +205,27 @@ it('opens AI summary drawer when Tóm tắt is clicked', async () => {
 
   expect(await screen.findByText('Tóm tắt nhanh bài viết Toán 10.')).toBeTruthy()
   expect(screen.getByText('Tóm tắt chưa bao gồm nội dung tệp đính kèm')).toBeTruthy()
+})
+
+it('opens report dialog and submits post report', async () => {
+  f.submitContentReport.mockResolvedValue({
+    reportId: 101,
+    targetType: 'POST',
+    targetId: 12,
+    createdAt: '2026-12-13T12:00:00Z',
+  })
+
+  renderDetail('/p/12')
+  expect(await screen.findByRole('heading', { name: 'Bài viết Toán 10' })).toBeTruthy()
+
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Báo cáo' }))
+  })
+  expect(await screen.findByRole('dialog')).toBeTruthy()
+
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Gửi báo cáo' }))
+  })
+
+  expect(f.submitContentReport).toHaveBeenCalledWith('POST', 12, 'SPAM', null, [])
 })

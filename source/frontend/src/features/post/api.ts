@@ -206,3 +206,26 @@ export const getCommentReview = (
     query: { contextType, contextId },
     signal,
   })
+
+export const submitContentReport = (
+  targetType: 'POST' | 'COMMENT',
+  targetId: number,
+  reason: string,
+  description: string | null,
+  evidences: File[] = [],
+) => {
+  const form = new FormData()
+  form.set('targetType', targetType)
+  form.set('targetId', String(targetId))
+  form.set('reason', reason)
+  if (description) form.set('description', description)
+  for (const file of evidences) form.append('evidences', file)
+  return apiFetch<{ reportId: number; targetType: string; targetId: number; createdAt: string }>(
+    '/reports',
+    {
+      method: 'POST',
+      body: form,
+      signal: AbortSignal.timeout(15_000),
+    },
+  )
+}
