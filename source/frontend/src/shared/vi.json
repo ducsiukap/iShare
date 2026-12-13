@@ -623,6 +623,10 @@
       "bookmark": "Đã lưu",
       "deleted": "Đã xóa",
       "actionUnavailable": "Thao tác này hiện chưa khả dụng.",
+      "restore": "Khôi phục",
+      "state": { "DRAFT": "Bản nháp", "PENDING": "Chờ duyệt", "PUBLISHED": "Đã đăng", "HIDDEN": "Đã ẩn", "REJECTED": "Bị từ chối", "DELETED": "Đã xóa" },
+      "postsEmpty": "Chưa có bài viết.",
+      "loadMore": "Xem thêm",
       "contentUnavailable": "Nội dung tab hiện chưa khả dụng."
     },
     "edit": {

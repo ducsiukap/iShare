@@ -128,6 +128,7 @@ public class PostQueryServiceImpl implements PostQueryService {
 		if (post.isPermanentlyDeleted()) {
 			throw new BusinessException(CommonErrorCode.NOT_FOUND, "Không tìm thấy bài viết");
 		}
+		authorPresenter.requireLifecycle(post, viewer);
 		Long groupId = post.getGroup() != null ? post.getGroup().getId() : null;
 		GroupPostPolicy.ReadGrant groupGrant = groupPolicy.evaluateNormalRead(
 			viewer != null ? viewer.userId() : null, groupId);

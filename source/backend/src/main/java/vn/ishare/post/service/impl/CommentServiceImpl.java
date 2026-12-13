@@ -375,9 +375,9 @@ public class CommentServiceImpl implements CommentService {
 			} else {
 				UserPresentation p = presented.get(uid);
 				String displayName = p != null ? p.displayName()
-					: (author.getDisplayName() != null ? author.getDisplayName() : ANONYMOUS_LABEL);
+					: ANONYMOUS_LABEL;
 				String avatarUrl = p != null ? p.avatarUrl() : null;
-				result.put(uid, new AuthorView(uid, author.getUsername(), displayName, avatarUrl, false));
+				result.put(uid, new AuthorView(p != null && p.contentVisible() ? uid : null, p != null && p.contentVisible() ? author.getUsername() : null, displayName, avatarUrl, false));
 			}
 		}
 		return result;

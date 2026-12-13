@@ -30,6 +30,13 @@ public class PostAuthorPresenter {
 		this.userPresentationService = userPresentationService;
 	}
 
+    public void requireLifecycle(Post post, @Nullable CurrentUser viewer) {
+        if (post.getAuthor() == null) throw new vn.ishare.common.exception.BusinessException(vn.ishare.common.exception.CommonErrorCode.NOT_FOUND);
+        var ctx = viewerAccessService.resolveViewer(Optional.ofNullable(viewer));
+        var item = userPresentationService.present(Set.of(post.getAuthor().getId()), ctx, Surface.POST).get(post.getAuthor().getId());
+        if (item == null || !item.contentVisible()) throw new vn.ishare.common.exception.BusinessException(vn.ishare.common.exception.CommonErrorCode.NOT_FOUND);
+    }
+
 	public AuthorView present(Post post, @Nullable CurrentUser viewer, boolean canReveal) {
 		if (!canReveal || post.getAuthor() == null || post.getAuthor().getId() == null) {
 			return new AuthorView(null, null, ANONYMOUS_LABEL, null, post.isAnonymous());
@@ -42,11 +49,11 @@ public class PostAuthorPresenter {
 		UserPresentation presentation = presented.get(authorId);
 		String displayName = presentation != null
 			? presentation.displayName()
-			: (author.getDisplayName() != null ? author.getDisplayName() : ANONYMOUS_LABEL);
+			: ANONYMOUS_LABEL;
 		String avatarUrl = presentation != null ? presentation.avatarUrl() : null;
 		return new AuthorView(
-			authorId,
-			author.getUsername(),
+			presentation != null && presentation.contentVisible() ? authorId : null,
+			presentation != null && presentation.contentVisible() ? author.getUsername() : null,
 			displayName,
 			avatarUrl,
 			post.isAnonymous());

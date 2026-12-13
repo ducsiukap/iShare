@@ -1,4 +1,5 @@
 import '../user.css'
+import { ProfilePosts } from '../components/ProfilePosts'
 import { UserPage } from '@/app/layouts/UserPage'
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router'
@@ -51,7 +52,7 @@ function ProfileHeader({ username }: { username: string }) {
       </div>
     </div>
     <Tabs label={t('user.profile.tabs')} value={tab} onChange={setTab} tabs={view.tabs.map((id) => ({ id, label: t(`user.profile.${id}`) }))} />
-    <InlineAlert tone="info" title={t('user.profile.contentUnavailable')} />
+    {tab === 'bookmark' ? <InlineAlert tone="info" title={t('user.profile.contentUnavailable')} /> : <ProfilePosts key={`${view.id}:${tab}`} userId={view.id} tab={tab} />}
   </section>
 }
 

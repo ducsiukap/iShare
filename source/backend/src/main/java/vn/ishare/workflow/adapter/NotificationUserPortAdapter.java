@@ -84,7 +84,7 @@ public class NotificationUserPortAdapter implements NotificationUserPort {
 			return Map.of();
 		}
 		ViewerContext viewerCtx = viewerAccess.resolveViewer(Optional.ofNullable(viewer));
-		Map<Long, UserPresentation> raw = presentation.present(actorIds, viewerCtx, UserPresentationService.Surface.POST);
+		Map<Long, UserPresentation> raw = presentation.present(actorIds, viewerCtx, UserPresentationService.Surface.NOTIFICATION);
 		Map<Long, PublicActor> out = new HashMap<>(raw.size());
 		for (Map.Entry<Long, UserPresentation> entry : raw.entrySet()) {
 			UserPresentation item = entry.getValue();

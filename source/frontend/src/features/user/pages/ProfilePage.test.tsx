@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import ProfilePage from './ProfilePage'
 import { ApiError } from '@/shared/api'
 const f = vi.hoisted(() => ({ get: vi.fn(), generation: 1, session: { epoch: null as string | null } }))
+vi.mock('../components/ProfilePosts', () => ({ ProfilePosts: () => <p>Danh sách bài viết</p> }))
 vi.mock('../api', () => ({ getPublicProfile: f.get }))
 vi.mock('@/shared/auth', () => ({ useSession: () => f.session }))
 vi.mock('@/shared/authCoordinator', () => ({ authCoordinator: { captureGeneration: () => f.generation } }))
@@ -15,7 +16,7 @@ it('renders real public header and hides private tabs, with explicit unavailable
   render(page()); expect(await screen.findByRole('heading', { name: 'Member' })).toBeTruthy()
   expect(screen.getByText('Public bio')).toBeTruthy(); expect(screen.getByText('Earned badge')).toBeTruthy(); expect(screen.getByText('3 người theo dõi')).toBeTruthy()
   expect(screen.queryByRole('tab', { name: 'Đã lưu' })).toBeNull(); expect(screen.queryByRole('tab', { name: 'Đã xóa' })).toBeNull()
-  expect(screen.getByText('Nội dung tab hiện chưa khả dụng.')).toBeTruthy()
+  expect(screen.getByText('Danh sách bài viết')).toBeTruthy()
 })
 it('uses server-derived ownership and banned label without enabling missing actions', async () => {
   f.get.mockResolvedValue({ ...base, isOwner: true, isBanned: true, tabs: ['posts', 'bookmark', 'deleted'] }); f.session.epoch = 'owner'
