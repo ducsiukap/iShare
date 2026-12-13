@@ -315,6 +315,70 @@
       "GRADE_10": "Lớp 10",
       "GRADE_11": "Lớp 11",
       "GRADE_12": "Lớp 12"
+    },
+    "AccountStatus": {
+      "ACTIVE": "Đang hoạt động",
+      "DEACTIVATED": "Đã vô hiệu hóa",
+      "DELETED": "Đã xóa",
+      "BANNED": "Bị ban"
+    },
+    "UserRole": {
+      "USER": "Người dùng",
+      "MODERATOR": "Moderator",
+      "ADMIN": "Admin"
+    },
+    "WarningLevel": {
+      "CLEAN": "Sạch",
+      "LIGHT": "LIGHT",
+      "MEDIUM": "MEDIUM",
+      "HEAVY": "HEAVY"
+    },
+    "ReportConclusion": {
+      "ACTION_TAKEN": "Có xử lý",
+      "DISMISSED": "Bác bỏ"
+    },
+    "ReportTargetType": {
+      "POST": "Bài viết",
+      "COMMENT": "Bình luận",
+      "USER": "Người dùng",
+      "GROUP": "Nhóm"
+    },
+    "ReportReason": {
+      "SPAM": "Spam/Quảng cáo",
+      "MISINFORMATION": "Nội dung sai/hiểu nhầm",
+      "PLAGIARISM": "Đạo văn/Vi phạm bản quyền",
+      "HARASSMENT": "Quấy rối/Bắt nạt",
+      "HATE": "Ngôn từ thù ghét/Phân biệt",
+      "SEXUAL": "Nội dung người lớn/Không phù hợp",
+      "VIOLENCE": "Bạo lực/Đe dọa",
+      "SYSTEMATIC_HARASSMENT": "Quấy rối/Bắt nạt có hệ thống",
+      "FAKE_GROUP": "Group giả mạo",
+      "OTHER": "Khác"
+    },
+    "ModerationActionType": {
+      "WARN": "Cảnh cáo",
+      "REMOVE_AI_WARNING": "Bỏ cảnh cáo AI",
+      "BAN": "Ban",
+      "UNBAN": "Gỡ ban",
+      "HIDE_CONTENT": "Ẩn nội dung",
+      "HIDE_GROUP": "Ẩn nhóm",
+      "LOCK_GROUP": "Khóa nhóm",
+      "UNLOCK_GROUP": "Mở khóa nhóm",
+      "CONCLUDE_CASE": "Kết luận vụ",
+      "DISABLE_TAG": "Vô hiệu hóa Tag",
+      "ENABLE_TAG": "Kích hoạt lại Tag",
+      "CHANGE_POST_TOPIC_TAG": "Đổi Chủ đề/Tag"
+    },
+    "WarningStatus": {
+      "ACTIVE": "Đang tính",
+      "REMOVED": "Đã bỏ",
+      "OVERTURNED": "Bị lật"
+    },
+    "BanStatus": {
+      "ACTIVE": "Đang hiệu lực",
+      "EXPIRED": "Đã hết hạn",
+      "LIFTED": "Đã gỡ",
+      "OVERTURNED": "Bị lật"
     }
   },
   "screens": {
@@ -767,6 +831,252 @@
       "deleted": "Tài khoản này đã bị xóa nên bạn không gửi tin được.",
       "left": "Bạn đã rời nhóm chat này nên chỉ đọc được tin tới lúc rời.",
       "removed": "Admin nhóm chat đã xóa bạn khỏi nhóm nên bạn chỉ đọc được tin tới lúc đó."
+    }
+  },
+  "administration": {
+    "reports": {
+      "title": "Hàng chờ báo cáo",
+      "filterLabel": "Bộ lọc hàng chờ",
+      "targetType": "Loại đối tượng",
+      "allTypes": "Tất cả",
+      "typeUser": "Người dùng",
+      "count": "{{count}} vụ đang mở",
+      "caption": "Các vụ đang mở",
+      "empty": "Không có vụ nào đang mở",
+      "emptyText": "Có báo cáo mới sẽ hiện ở đây.",
+      "col": {
+        "target": "Đối tượng",
+        "priority": "Ưu tiên",
+        "reports": "Số báo cáo",
+        "openedAt": "Mở lúc",
+        "status": "Trạng thái",
+        "case": "Mã vụ"
+      },
+      "status": {
+        "banRequest": "Yêu cầu ban",
+        "heldBy": "Người khác đang giữ:",
+        "heldByMe": "Bạn đang giữ",
+        "awaiting": "Chờ kết luận"
+      },
+      "caseLink": "Vụ #{{id}}"
+    },
+    "case": {
+      "title": "Vụ báo cáo #{{id}}",
+      "subtitle": "Đối tượng: {{type}}",
+      "loadError": "Không tải được vụ này. Thử lại sau.",
+      "status": {
+        "OPEN": "Đang mở",
+        "RESOLVED": "Đã xử lý"
+      },
+      "claimed": "Bạn đã nhận vụ này.",
+      "concluded": "Đã kết luận: {{conclusion}}",
+      "banRequest": {
+        "title": "Yêu cầu ban",
+        "text": "Đã ở mức cảnh cáo cao nhất. Ban trước, rồi mới kết luận \"Có xử lý\"."
+      },
+      "summary": {
+        "title": "Thông tin vụ",
+        "priority": "Điểm ưu tiên",
+        "openedAt": "Mở lúc",
+        "reports": "Số báo cáo"
+      },
+      "target": {
+        "title": "Người vi phạm",
+        "username": "Tên đăng nhập",
+        "displayName": "Tên hiển thị",
+        "status": "Trạng thái",
+        "role": "Vai trò",
+        "warning": "Mức cảnh cáo",
+        "warningValue": "{{level}} ({{count}} lần)",
+        "ban": "Ban",
+        "banActive": "Đang bị ban",
+        "banNone": "Không",
+        "account": "Tài khoản"
+      },
+      "reports": {
+        "title": "Báo cáo ({{count}})",
+        "caption": "Danh sách báo cáo",
+        "reporter": "Người báo cáo",
+        "ai": "Hệ thống (AI)",
+        "reason": "Lý do",
+        "description": "Mô tả",
+        "concentration": "Chỉ số tập trung",
+        "noData": "Chưa có dữ liệu",
+        "at": "Lúc báo cáo",
+        "evidence": "Bằng chứng",
+        "openEvidence": "Xem ảnh bằng chứng {{n}}/{{total}}",
+        "evidenceTitle": "Ảnh bằng chứng {{n}}/{{total}}",
+        "evidenceAlt": "Ảnh bằng chứng {{n}} của báo cáo",
+        "prev": "Ảnh trước",
+        "next": "Ảnh sau",
+        "actions": "Thao tác",
+        "rowMenu": "Thao tác với báo cáo của {{name}}",
+        "warnReporter": "Cảnh cáo người báo cáo",
+        "viewRecord": "Xem hồ sơ xử phạt"
+      },
+      "log": {
+        "title": "Lịch sử xử lý",
+        "caption": "Các thao tác đã làm trong vụ",
+        "action": "Thao tác",
+        "actor": "Người làm",
+        "target": "Người bị tác động",
+        "reason": "Lý do",
+        "at": "Lúc",
+        "empty": "Chưa có thao tác nào"
+      },
+      "history": {
+        "title": "Vụ trước đó",
+        "caption": "Các vụ trước đó của người này",
+        "id": "Mã vụ",
+        "conclusion": "Kết luận",
+        "reason": "Lý do",
+        "by": "Người kết luận",
+        "at": "Lúc kết luận",
+        "empty": "Chưa có vụ nào"
+      },
+      "panel": {
+        "title": "Xử lý",
+        "claim": "Nhận xử lý",
+        "warn": "Cảnh cáo",
+        "ban": "Ban",
+        "conclude": "Kết luận",
+        "concluded": "Đã kết luận",
+        "heldByMe": "Bạn đang giữ",
+        "heldBy": "Đang giữ:",
+        "free": "Chưa ai giữ",
+        "expired": "Hết giờ",
+        "minutes": "{{count}} phút",
+        "left": "Còn {{count}} phút"
+      },
+      "applied": {
+        "warn": "Đã cảnh cáo {{name}}: mức {{level}}, {{count}} lần.",
+        "banUntil": "Đã ban đến {{time}}.",
+        "banPermanent": "Đã ban vĩnh viễn.",
+        "conclude": "Đã kết luận vụ."
+      }
+    },
+    "dialog": {
+      "WARN": {
+        "title": "Cảnh cáo",
+        "titleFor": "Cảnh cáo {{name}}"
+      },
+      "BAN": {
+        "title": "Ban tài khoản"
+      },
+      "CONCLUDE": {
+        "title": "Kết luận vụ"
+      },
+      "warn": {
+        "subject": "Người nhận cảnh cáo",
+        "role": {
+          "SUBJECT": "Người bị báo cáo",
+          "REPORTER": "Người báo cáo"
+        },
+        "standing": "{{role}} · mức {{level}} ({{count}} lần)",
+        "alreadyInCase": " · đã cảnh cáo {{count}} lần trong vụ này",
+        "repeatTitle": "Đã cảnh cáo {{name}} {{count}} lần trong vụ này",
+        "repeatNext": "Đang ở mức {{level}} ({{count}} lần). Cảnh cáo nữa sẽ lên mức {{next}} ({{nextCount}} lần).",
+        "repeatCeiling": "Đang ở mức {{level}}, cao nhất. Không cảnh cáo thêm được, vụ sẽ chuyển sang yêu cầu ban.",
+        "priorLevel": "mức {{level}}",
+        "yourReason": "Lý do lần này: {{reason}}",
+        "back": "Quay lại",
+        "again": "Vẫn cảnh cáo"
+      },
+      "ban": {
+        "kind": "Hình thức ban",
+        "permanent": "Ban vĩnh viễn",
+        "days": "Ban {{days}} ngày",
+        "plain": "Ban",
+        "previous": "Đã bị ban {{count}} lần trước đó",
+        "never": "Chưa từng bị ban"
+      },
+      "conclude": {
+        "choice": "Kết luận",
+        "actionTaken": "Có xử lý",
+        "dismissed": "Bác bỏ",
+        "banFirst": "Ban trước đã."
+      },
+      "reason": "Lý do",
+      "reasonRequired": "Nhập lý do.",
+      "confirm": "Xác nhận",
+      "cancel": "Hủy"
+    },
+    "errors": {
+      "CASE_ALREADY_CONCLUDED": "Vụ đã được kết luận.",
+      "CASE_HELD_BY_OTHER": "Người khác đang giữ vụ này.",
+      "CONFLICT": "Bạn không còn giữ vụ này. Nhận lại để tiếp tục.",
+      "BAN_REQUIRED": "Người này đã ở mức cảnh cáo cao nhất, cần ban.",
+      "banRequestMarked": "Vụ đã được đánh dấu yêu cầu ban.",
+      "BAN_REQUEST_PENDING": "Vụ đang chờ ban, chưa kết luận \"Có xử lý\" được. Ban trước.",
+      "ACCESS_DENIED": "Bạn không có quyền làm việc này.",
+      "RATE_LIMITED": "Thao tác quá nhanh, thử lại sau ít phút.",
+      "VALIDATION_FAILED": "Dữ liệu chưa hợp lệ.",
+      "UNKNOWN": "Chưa làm được, thử lại."
+    },
+    "report": {
+      "button": "Báo cáo",
+      "title": "Báo cáo tài khoản",
+      "reason": "Lý do",
+      "description": "Mô tả",
+      "descriptionHint": "Bắt buộc nếu chọn \"Khác\".",
+      "descriptionRequired": "Nhập mô tả khi chọn \"Khác\".",
+      "submit": "Gửi báo cáo",
+      "cancel": "Hủy",
+      "thanks": "Đã gửi báo cáo. Cảm ơn bạn.",
+      "errors": {
+        "CONFLICT": "Bạn đã báo cáo người này, vụ đang được xem xét.",
+        "ACCESS_DENIED": "Không báo cáo được tài khoản này.",
+        "NOT_FOUND": "Không tìm thấy tài khoản để báo cáo.",
+        "UNKNOWN": "Chưa gửi được, thử lại.",
+        "PAYLOAD_TOO_LARGE": "Ảnh quá 5 MB.",
+        "UNSUPPORTED_MEDIA_TYPE": "Chỉ nhận ảnh JPEG, PNG hoặc WebP.",
+        "VALIDATION_FAILED": "Báo cáo chưa hợp lệ, kiểm tra lại."
+      },
+      "evidence": {
+        "label": "Ảnh bằng chứng",
+        "hint": "Tối đa {{max}} ảnh JPEG, PNG hoặc WebP, mỗi ảnh không quá 5 MB.",
+        "FILE_TYPE_NOT_ALLOWED": "{{name}}: chỉ nhận JPEG, PNG hoặc WebP",
+        "FILE_TOO_LARGE": "{{name}}: quá 5 MB",
+        "TOO_MANY": "{{name}}: đã đủ {{max}} ảnh"
+      }
+    },
+    "discard": {
+      "title": "Bỏ nội dung đang nhập?",
+      "text": "Nội dung đã nhập sẽ mất.",
+      "stay": "Tiếp tục nhập",
+      "discard": "Bỏ"
+    },
+    "leave": {
+      "title": "Rời khỏi vụ?",
+      "text": "Bạn vẫn giữ vụ này, tự nhả sau 30 phút nếu không thao tác. Nội dung đang nhập sẽ mất.",
+      "stay": "Ở lại",
+      "discard": "Rời đi"
+    },
+    "user": {
+      "title": "Xử phạt người dùng",
+      "loadError": "Không tải được hồ sơ này. Thử lại sau.",
+      "profile": "Trang cá nhân",
+      "probation": "Hết thử thách lúc",
+      "bannedUntil": "Đang bị ban đến {{time}}",
+      "bannedForever": "Đang bị ban vĩnh viễn",
+      "days": "Ban {{days}} ngày",
+      "permanent": "Ban vĩnh viễn",
+      "warnings": "Cảnh cáo ({{count}})",
+      "warningsCaption": "Các cảnh cáo của {{name}}",
+      "noWarnings": "Chưa có cảnh cáo nào",
+      "bans": "Ban ({{count}})",
+      "bansCaption": "Các lần ban của {{name}}",
+      "noBans": "Chưa từng bị ban",
+      "col": {
+        "at": "Lúc",
+        "level": "Mức sau đó",
+        "by": "Người ra",
+        "reason": "Lý do",
+        "case": "Vụ",
+        "status": "Trạng thái",
+        "kind": "Hình thức",
+        "ends": "Hết hạn"
+      }
     }
   }
 }

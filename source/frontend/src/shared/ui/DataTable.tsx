@@ -95,7 +95,16 @@ export function DataTable<T>({
               <tr
                 key={key}
                 aria-selected={selectedKey === undefined ? undefined : key === selectedKey}
-                onClick={onRowClick ? () => onRowClick(row) : undefined}
+                data-clickable={onRowClick ? true : undefined}
+                onClick={
+                  onRowClick
+                    ? (event) => {
+                        // Bấm vào liên kết, nút hay ô nhập trong dòng là việc của chính chúng, không phải mở dòng.
+                        if ((event.target as HTMLElement).closest('a, button, input, select, textarea, [role="menuitem"]')) return
+                        onRowClick(row)
+                      }
+                    : undefined
+                }
               >
                 {columns.map((col) => (
                   <td key={col.key} className={cx(col.numeric && 'is-num', col.truncate && 'is-trunc', col.strong && 'is-strong')}>

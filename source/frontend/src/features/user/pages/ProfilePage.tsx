@@ -9,6 +9,7 @@ import { formatDate } from '@/shared/format'
 import { useSession } from '@/shared/auth'
 import { authCoordinator } from '@/shared/authCoordinator'
 import { StartChatButton } from '@/features/chat/components/StartChatButton'
+import { ReportUserButton } from '@/features/administration/components/ReportUserButton'
 import { getPublicProfile, type ProfileView } from '../api'
 
 function ProfilePageContent() {
@@ -36,7 +37,7 @@ function ProfileHeader({ username }: { username: string }) {
       <div className="is-col user-profile-content">
       <div className="user-profile-top"><div className="user-heading">
       <h1 className="is-h1">{view.displayName ?? view.username}</h1><p className="is-muted">@{view.username}</p></div>
-      {view.isOwner ? <Link href="/profile/edit">{t('user.profile.edit')}</Link> : view.canMessage ? <StartChatButton userId={view.id} /> : <Link href={next}>{t('ui.header.login')}</Link>}
+      {view.isOwner ? <Link href="/profile/edit">{t('user.profile.edit')}</Link> : view.canMessage ? <span className="is-row"><StartChatButton userId={view.id} /><ReportUserButton userId={view.id} /></span> : <Link href={next}>{t('ui.header.login')}</Link>}
       </div>
       {view.isBanned ? <InlineAlert tone="warning" title={t('user.profile.banned')} /> : null}
       {view.bio ? <p>{view.bio}</p> : null}
