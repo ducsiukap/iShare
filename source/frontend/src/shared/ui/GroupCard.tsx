@@ -9,7 +9,7 @@ export interface GroupCardProps {
   href: string
   description?: string | null
   visibility: 'PUBLIC' | 'PRIVATE'
-  memberCount: number
+  memberCount?: number | null
   /** Nhóm bị Mod khóa: nhãn "Bị khóa", không có nút tham gia. */
   locked?: boolean
   /** Nút việc chính: "Tham gia" / "Gửi yêu cầu" (nhãn nói rõ việc). */
@@ -22,7 +22,8 @@ export interface GroupCardProps {
 export function GroupCard({ name, href, description, visibility, memberCount, locked = false, action, headingLevel = 3 }: GroupCardProps) {
   const { t } = useTranslation()
   const H = headingLevel === 2 ? 'h2' : 'h3'
-  const members = t('ui.group.members', { count: formatNumber(memberCount) })
+  const members =
+    memberCount != null ? t('ui.group.members', { count: formatNumber(memberCount) }) : null
   return (
     <article className="is-group">
       <div className="is-row app-gap-2">
@@ -39,7 +40,7 @@ export function GroupCard({ name, href, description, visibility, memberCount, lo
           {members}
           {locked ? (
             <>
-              {' · '}
+              {members ? ' · ' : null}
               <StatusLabel icon="lock">{t('ui.group.locked')}</StatusLabel>
             </>
           ) : null}

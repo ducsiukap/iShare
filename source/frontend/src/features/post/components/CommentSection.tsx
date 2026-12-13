@@ -16,6 +16,7 @@ import {
   RichText,
   SegmentedControl,
 } from '@/shared/ui'
+import { GroupContentRemovalAction } from '@/features/group/components/GroupContentRemovalAction'
 import { deleteComment, editComment, getComments, setCommentUpvote } from '../api'
 import { parseRichText, serializeRichText } from '../richText'
 import type { CommentSort, CommentView, LockLevel } from '../types'
@@ -24,6 +25,8 @@ import { CommentComposer } from './CommentComposer'
 interface CommentSectionProps {
   postId: number
   lockLevel: LockLevel
+  groupId?: number | null
+  canRemoveFromGroup?: boolean
 }
 
 interface ReplyTarget {
@@ -113,8 +116,14 @@ function removeOrMarkDeleted(items: CommentView[], deleted: CommentView): Commen
   return next
 }
 
-export function CommentSection({ postId, lockLevel }: CommentSectionProps) {
+export function CommentSection({
+  postId,
+  lockLevel,
+  groupId = null,
+  canRemoveFromGroup = false,
+}: CommentSectionProps) {
   const { t } = useTranslation()
+  const [removeCommentId, setRemoveCommentId] = useState<number | null>(null)
   const navigate = useNavigate()
   const session = useSession()
   const epoch = session.epoch ?? ''
@@ -341,6 +350,15 @@ export function CommentSection({ postId, lockLevel }: CommentSectionProps) {
       })
     }
 
+    if (groupId != null && canRemoveFromGroup && !comment.deleted && !comment.removed) {
+      menuEntries.push({
+        type: 'item',
+        label: t('group.removal.menuLabel'),
+        danger: true,
+        onSelect: () => setRemoveCommentId(comment.id),
+      })
+    }
+
     const menuNode =
       menuEntries.length > 0 ? (
         <Menu
@@ -466,6 +484,28 @@ export function CommentSection({ postId, lockLevel }: CommentSectionProps) {
           />
         </>
       )}
+
+      {groupId != null && removeCommentId !== null ? (
+        <GroupContentRemovalAction
+          open
+          groupId={groupId}
+          targetType="COMMENT"
+          targetId={removeCommentId}
+          onClose={() => setRemoveCommentId(null)}
+          onRemoved={() => {
+            const removedId = removeCommentId
+            setRemoveCommentId(null)
+            setItems((prev) =>
+              prev
+                .filter((root) => root.id !== removedId)
+                .map((root) => ({
+                  ...root,
+                  replies: root.replies.filter((r) => r.id !== removedId),
+                })),
+            )
+          }}
+        />
+      ) : null}
     </section>
   )
 }

@@ -4,6 +4,7 @@ import { ApiError } from '@/shared/api'
 import { hasRole, useSession } from '@/shared/auth'
 import { authCoordinator } from '@/shared/authCoordinator'
 import { IconButton, InlineAlert, Menu, type MenuEntry } from '@/shared/ui'
+import { GroupContentRemovalAction } from '@/features/group/components/GroupContentRemovalAction'
 import { usePostMuteMenuEntry } from '@/features/notification/components/usePostMuteMenuEntry'
 import { restorePost, setPostLock, setPostSelfVisibility, softDeletePost } from '../api'
 import type {
@@ -23,9 +24,12 @@ export interface PostActionsMenuProps {
   publishState?: PublishState
   modState?: ModState
   isAuthor: boolean
+  groupId?: number | null
+  canRemoveFromGroup?: boolean
   onLockChange?: (view: PostLockView) => void
   onLifecycleChange?: (view: PostLifecycleView) => void
   onVisibilityChange?: (view: PostVisibilityView) => void
+  onRemovedFromGroup?: () => void
 }
 
 /** Menu thao tác bài viết theo quyền tác giả / điều hành viên (UI-KIT 4.8). */
@@ -36,14 +40,18 @@ export function PostActionsMenu({
   publishState = 'PUBLISHED',
   modState = 'NORMAL',
   isAuthor,
+  groupId = null,
+  canRemoveFromGroup = false,
   onLockChange,
   onLifecycleChange,
   onVisibilityChange,
+  onRemovedFromGroup,
 }: PostActionsMenuProps) {
   const { t } = useTranslation()
   const session = useSession()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [removeDialogOpen, setRemoveDialogOpen] = useState(false)
   const { entry: muteEntry, error: muteError } = usePostMuteMenuEntry(
     postId,
     publishState !== 'DELETED',
@@ -65,7 +73,8 @@ export function PostActionsMenu({
           ? ['NONE', 'COMMENT_LOCKED']
           : []
 
-  if (allowedLevels.length === 0 && !isAuthor && !muteEntry) {
+  const showGroupRemoval = groupId !== null && canRemoveFromGroup && publishState !== 'DELETED'
+  if (allowedLevels.length === 0 && !isAuthor && !muteEntry && !showGroupRemoval) {
     return null
   }
 
@@ -218,6 +227,17 @@ export function PostActionsMenu({
     }
   }
 
+  if (showGroupRemoval) {
+    if (items.length > 0) items.push({ type: 'separator' })
+    items.push({
+      type: 'item',
+      label: t('group.removal.menuLabel'),
+      icon: 'delete',
+      danger: true,
+      onSelect: () => setRemoveDialogOpen(true),
+    })
+  }
+
   return (
     <div className="is-col app-gap-1">
       <Menu
@@ -232,6 +252,19 @@ export function PostActionsMenu({
         items={items}
       />
       {error || muteError ? <InlineAlert tone="danger" title={error ?? muteError ?? ''} /> : null}
+      {showGroupRemoval && groupId !== null ? (
+        <GroupContentRemovalAction
+          open={removeDialogOpen}
+          groupId={groupId}
+          targetType="POST"
+          targetId={postId}
+          onClose={() => setRemoveDialogOpen(false)}
+          onRemoved={() => {
+            setRemoveDialogOpen(false)
+            onRemovedFromGroup?.()
+          }}
+        />
+      ) : null}
     </div>
   )
 }

@@ -23,6 +23,7 @@ import {
   useRichEditor,
 } from '@/shared/ui'
 import type { PollDraft } from '@/shared/ui/PollEditor'
+import { getGroup } from '@/features/group/api'
 import { createPostDraft, submitPost, updatePost, uploadTempAttachment } from '../api'
 import { createMentionSuggestion } from '../components/mentionSuggestion'
 import { emptyRichTextDocument, serializeRichText } from '../richText'
@@ -70,6 +71,7 @@ function PostEditorForm() {
   const [title, setTitle] = useState('')
   const [gradeLevel, setGradeLevel] = useState<GradeLevel | ''>('')
   const [isAnonymous, setIsAnonymous] = useState(false)
+  const [groupAnonymousOn, setGroupAnonymousOn] = useState(false)
   const [attachments, setAttachments] = useState<UploadView[]>([])
   const [poll, setPoll] = useState<PollDraft | null>(null)
   const [uploadError, setUploadError] = useState<string | null>(null)
@@ -87,6 +89,25 @@ function PostEditorForm() {
       active.current = false
     }
   }, [])
+
+  useEffect(() => {
+    if (groupId === null) {
+      setGroupAnonymousOn(false)
+      setIsAnonymous(false)
+      return
+    }
+    let mounted = true
+    void Promise.resolve(getGroup(groupId))
+      .then((g) => {
+        if (mounted) setGroupAnonymousOn(Boolean(g?.isAnonymousOn))
+      })
+      .catch(() => {
+        if (mounted) setGroupAnonymousOn(false)
+      })
+    return () => {
+      mounted = false
+    }
+  }, [groupId])
 
   const mentionSuggestion = useMemo(
     () => createMentionSuggestion({ contextKind: 'POST', postId, groupId }),
@@ -166,7 +187,7 @@ function PostEditorForm() {
             title,
             content: contentJson,
             gradeLevel: gradeLevel || null,
-            isAnonymous: groupId !== null ? isAnonymous : false,
+            isAnonymous: groupId !== null && groupAnonymousOn ? isAnonymous : false,
             attachmentTempIds: tempIds,
             poll: pollInput,
           })
@@ -174,7 +195,7 @@ function PostEditorForm() {
             title,
             content: contentJson,
             gradeLevel: gradeLevel || null,
-            isAnonymous: groupId !== null ? isAnonymous : false,
+            isAnonymous: groupId !== null && groupAnonymousOn ? isAnonymous : false,
             groupId,
             attachmentTempIds: tempIds,
             poll: pollInput,
@@ -226,7 +247,7 @@ function PostEditorForm() {
           ]}
         />
 
-        {groupId !== null ? (
+        {groupId !== null && groupAnonymousOn ? (
           <Switch
             label={t('post.editor.anonymousLabel')}
             checked={isAnonymous}

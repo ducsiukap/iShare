@@ -25,6 +25,14 @@ vi.mock('../api', () => ({
   uploadTempAttachment: f.uploadTemp,
 }))
 
+vi.mock('@/features/group/api', () => ({
+  getGroup: () => Promise.resolve({
+    id: 7,
+    name: 'Nhóm 7',
+    isAnonymousOn: true,
+  }),
+}))
+
 vi.mock('@/shared/auth', () => ({ useSession: () => f.session }))
 vi.mock('@/shared/authCoordinator', () => ({
   authCoordinator: {
@@ -124,7 +132,7 @@ it('shows field validation errors from ApiError data.errors', async () => {
 
 it('shows anonymous toggle when group query param is present and updates on edit route', async () => {
   renderAt('/p/5/edit?group=7')
-  expect(screen.getByRole('switch', { name: /Đăng ẩn danh/i })).toBeTruthy()
+  expect(await screen.findByRole('switch', { name: /Đăng ẩn danh/i })).toBeTruthy()
 
   fireEvent.change(screen.getByLabelText('Tiêu đề'), { target: { value: 'Đã sửa' } })
   await act(async () => {
