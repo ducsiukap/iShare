@@ -150,6 +150,8 @@
     "notification": {
       "unread": "Chưa đọc",
       "expired": "Đã hết hạn",
+      "expiredHint": "Đề xuất này đã hết hạn.",
+      "invalidHint": "Đề xuất không còn hiệu lực.",
       "accept": "Chấp nhận",
       "reject": "Từ chối",
       "accepted": "Đã chấp nhận",
@@ -728,6 +730,35 @@
       "statusLabel": "Trạng thái",
       "permanentlyDeleted": "Đã xóa vĩnh viễn",
       "viewParent": "Xem bài viết gốc"
+    }
+  },
+  "notification": {
+    "bell": {
+      "title": "Thông báo",
+      "markAllRead": "Đánh dấu tất cả đã đọc",
+      "viewAll": "Xem tất cả"
+    },
+    "page": {
+      "title": "Thông báo",
+      "loadMore": "Tải thêm",
+      "retry": "Thử lại",
+      "error": "Không thể tải danh sách thông báo, vui lòng thử lại."
+    },
+    "empty": {
+      "title": "Chưa có thông báo nào",
+      "description": "Các thông báo mới về bài viết, bình luận và hệ thống sẽ xuất hiện tại đây."
+    },
+    "target": {
+      "notFound": "Nội dung không tồn tại",
+      "unavailable": "Không thể mở nội dung lúc này, vui lòng thử lại sau."
+    },
+    "mute": {
+      "postLabel": "Tắt thông báo cho bài này",
+      "conversationLabel": "Tắt thông báo cuộc trò chuyện này",
+      "allChatLabel": "Tắt thông báo cho toàn bộ Chat",
+      "allChatDescription": "Không hiện popup tin nhắn mới từ mọi cuộc trò chuyện; vẫn giữ số cuộc chưa đọc.",
+      "globalOverrideNote": "Đang tắt toàn bộ Chat nên vẫn không hiện popup.",
+      "error": "Không thể cập nhật cài đặt thông báo, vui lòng thử lại."
     }
   }
 }

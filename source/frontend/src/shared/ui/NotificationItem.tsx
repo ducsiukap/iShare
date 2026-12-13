@@ -19,6 +19,8 @@ export interface NotificationItemProps {
   time: string
   /** Đích khi bấm. */
   href?: string
+  /** Handler bấm dòng thông báo (đánh dấu đã đọc rồi điều hướng). */
+  onSelect?: () => void
   unread?: boolean
   /** Nút trong dòng (Khiếu nại…) — dòng có nút không là liên kết. */
   actions?: ReactNode
@@ -53,7 +55,12 @@ function ProposalActions({ proposal }: { proposal: RoleProposal }) {
         <StatusLabel>{t('ui.notification.rejected')}</StatusLabel>
       )
     case 'expired':
-      return <StatusLabel>{t('ui.notification.expired')}</StatusLabel>
+      return (
+        <>
+          <StatusLabel>{t('ui.notification.expired')}</StatusLabel>
+          <span className="is-small is-muted">{t('ui.notification.expiredHint')}</span>
+        </>
+      )
     default: {
       const off = proposal.state === 'invalid'
       return (
@@ -64,6 +71,7 @@ function ProposalActions({ proposal }: { proposal: RoleProposal }) {
           <Button size="sm" disabled={off} onClick={proposal.onReject}>
             {t('ui.notification.reject')}
           </Button>
+          {off ? <span className="is-small is-muted">{t('ui.notification.invalidHint')}</span> : null}
         </>
       )
     }
@@ -71,7 +79,7 @@ function ProposalActions({ proposal }: { proposal: RoleProposal }) {
 }
 
 /** NotificationItem (UI-KIT 4.6): một thông báo trong ngăn chuông (SCR-M07-01) và trang Thông báo (SCR-M07-02). */
-export function NotificationItem({ actor, icon = 'notifications', text, time, href, unread = false, actions, proposal = null }: NotificationItemProps) {
+export function NotificationItem({ actor, icon = 'notifications', text, time, href, onSelect, unread = false, actions, proposal = null }: NotificationItemProps) {
   const { t } = useTranslation()
   const classes = cx('is-noti', unread && 'is-noti--unread')
   const proposalActs = proposal && proposal.state !== 'superseded' ? <ProposalActions proposal={proposal} /> : null
@@ -87,18 +95,37 @@ export function NotificationItem({ actor, icon = 'notifications', text, time, hr
       <span>
         <p className="is-noti__text">{text}</p>
         <span className="is-noti__time">{formatRelative(time)}</span>
-        {proposalActs ? <div className="is-noti__acts">{proposalActs}</div> : null}
-        {actions ? <div className="is-noti__acts">{actions}</div> : null}
+        {proposalActs ? (
+          <div className="is-noti__acts" onClick={(e) => e.stopPropagation()}>
+            {proposalActs}
+          </div>
+        ) : null}
+        {actions ? (
+          <div className="is-noti__acts" onClick={(e) => e.stopPropagation()}>
+            {actions}
+          </div>
+        ) : null}
       </span>
       {unread ? <UnreadDot label={t('ui.notification.unread')} /> : <span />}
     </>
   )
-  if (href && !actions && !proposalActs) {
+  if (href && !actions && !proposalActs && !onSelect) {
     return (
       <Anchor className={classes} href={href}>
         {body}
       </Anchor>
     )
   }
-  return <div className={classes}>{body}</div>
+  if (onSelect && !actions && !proposalActs) {
+    return (
+      <button type="button" className={classes} onClick={onSelect}>
+        {body}
+      </button>
+    )
+  }
+  return (
+    <div className={classes} onClick={onSelect}>
+      {body}
+    </div>
+  )
 }
