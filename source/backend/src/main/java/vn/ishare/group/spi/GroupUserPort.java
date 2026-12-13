@@ -1,10 +1,13 @@
 package vn.ishare.group.spi;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import org.jspecify.annotations.Nullable;
 import vn.ishare.common.security.CurrentUser;
 import vn.ishare.user.entity.User;
+import vn.ishare.user.enums.AccountStatus;
 import vn.ishare.user.enums.UserRole;
 
 /**
@@ -20,6 +23,10 @@ public interface GroupUserPort {
 
 	List<User> lockUsersAsc(List<Long> userIds);
 
+	boolean userExists(long userId);
+
+	Map<Long, PresentedUser> presentUsers(Set<Long> userIds, @Nullable CurrentUser viewer);
+
 	record ActorContext(long userId, UserRole role) {
 		public boolean isAdmin() {
 			return role == UserRole.ADMIN;
@@ -29,4 +36,12 @@ public interface GroupUserPort {
 			return role == UserRole.MODERATOR || role == UserRole.ADMIN;
 		}
 	}
+
+	record PresentedUser(
+		long userId,
+		AccountStatus accountStatus,
+		String displayName,
+		@Nullable String username,
+		@Nullable String avatarUrl,
+		@Nullable String profileUrl) {}
 }

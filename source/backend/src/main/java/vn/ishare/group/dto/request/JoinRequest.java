@@ -1,0 +1,7 @@
+package vn.ishare.group.dto.request;
+
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import org.jspecify.annotations.Nullable;
+
+@JsonIgnoreProperties(ignoreUnknown = false)
+public record JoinRequest(@Nullable String answer) {}
