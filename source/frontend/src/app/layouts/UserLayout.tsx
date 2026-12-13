@@ -1,6 +1,7 @@
 import { Outlet, useNavigate, useSearchParams } from 'react-router'
 import { useSession } from '@/shared/auth'
 import { AppHeader, SearchField } from '@/shared/ui'
+import { NewMessagePopupHost } from '@/features/notification/components/NewMessagePopupHost'
 import { SiteBanner } from '../SiteBanner'
 import { AccountMenu } from './AccountMenu'
 import { MessagesButton, NotificationButton } from './HeaderButtons'
@@ -22,6 +23,7 @@ export function UserLayout() {
       />
       <SiteBanner />
       <Outlet />
+      {guest ? null : <NewMessagePopupHost />}
     </>
   )
 }

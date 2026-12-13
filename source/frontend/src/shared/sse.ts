@@ -21,6 +21,19 @@ export type SseEventName =
 
 type Handler = (data: unknown) => void
 
+const MAX_BUFFER_CHARS = 128 * 1024
+const MAX_BACKOFF_MS = 30_000
+const MAX_RETRY_AFTER_MS = 60_000
+
+const STRUCTURED_EVENTS = new Set<string>([
+  'notification.created',
+  'notification.unread-count',
+  'notification.chat',
+  'chat.message',
+  'chat.recalled',
+  'chat.read',
+])
+
 class SseBus {
   private handlers = new Map<string, Set<Handler>>()
 
@@ -38,9 +51,23 @@ class SseBus {
 
 const SseContext = createContext<SseBus | null>(null)
 
-/** Tách các sự kiện hoàn chỉnh khỏi phần đệm; trả phần còn dở. */
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+}
+
+export function isValidSsePayload(event: string, data: unknown): boolean {
+  if (!STRUCTURED_EVENTS.has(event)) return true
+  return isPlainObject(data)
+}
+
+/** Tách các sự kiện hoàn chỉnh khỏi phần đệm; trả phần còn dở (có giới hạn bộ đệm). */
 export function parseSseChunk(buffer: string, dispatch: (event: string, data: string) => void): string {
-  const blocks = buffer.replace(/\r\n/g, '\n').split('\n\n')
+  const normalized = buffer.replace(/\r\n/g, '\n')
+  const bounded =
+    normalized.length > MAX_BUFFER_CHARS
+      ? normalized.slice(normalized.length - MAX_BUFFER_CHARS)
+      : normalized
+  const blocks = bounded.split('\n\n')
   const rest = blocks.pop() ?? ''
   for (const block of blocks) {
     let event = 'message'
@@ -55,13 +82,29 @@ export function parseSseChunk(buffer: string, dispatch: (event: string, data: st
     }
     if (data.length) dispatch(event, data.join('\n'))
   }
-  return rest
+  return rest.length > MAX_BUFFER_CHARS ? '' : rest
 }
 
-const MAX_BACKOFF_MS = 30_000
+export type StreamOutcome =
+  | 'closed'
+  | 'unauthorized'
+  | 'forbidden'
+  | { retryAfterMs: number }
 
-export async function readAuthenticatedStream(dispatch: (event: string, data: unknown) => void, signal: AbortSignal, onOpen: () => void,
-  epoch: string, token: string): Promise<'closed' | 'unauthorized'> {
+function parseRetryAfterMs(headerValue: string | null): number | null {
+  if (!headerValue) return null
+  const seconds = Number(headerValue.trim())
+  if (!Number.isFinite(seconds) || seconds <= 0) return null
+  return Math.min(MAX_RETRY_AFTER_MS, Math.max(1000, Math.round(seconds * 1000)))
+}
+
+export async function readAuthenticatedStream(
+  dispatch: (event: string, data: unknown) => void,
+  signal: AbortSignal,
+  onOpen: () => void,
+  epoch: string,
+  token: string,
+): Promise<StreamOutcome> {
   const res = await fetch(`${API_BASE}/stream`, {
     headers: { Accept: 'text/event-stream', Authorization: `Bearer ${token}` },
     credentials: 'omit',
@@ -71,6 +114,12 @@ export async function readAuthenticatedStream(dispatch: (event: string, data: un
   })
   if (signal.aborted || authCoordinator.getSession().epoch !== epoch) return 'closed'
   if (res.status === 401) return 'unauthorized'
+  if (res.status === 403) return 'forbidden'
+  if (res.status === 429 || res.status === 503) {
+    const retryAfterMs = parseRetryAfterMs(res.headers.get('Retry-After'))
+    if (retryAfterMs !== null) return { retryAfterMs }
+    throw new Error(`SSE ${res.status}`)
+  }
   if (!res.ok || !res.body) throw new Error(`SSE ${res.status}`)
   onOpen()
   const reader = res.body.pipeThrough(new TextDecoderStream()).getReader()
@@ -83,8 +132,9 @@ export async function readAuthenticatedStream(dispatch: (event: string, data: un
       try {
         data = JSON.parse(raw)
       } catch {
-        // dữ liệu không phải JSON: chuyển nguyên chuỗi
+        // dữ liệu không phải JSON: giữ nguyên chuỗi để kiểm tra schema bên dưới
       }
+      if (!isValidSsePayload(event, data)) return
       if (!signal.aborted && authCoordinator.getSession().epoch === epoch) dispatch(event, data)
     })
   }
@@ -111,6 +161,7 @@ export function SseProvider({ onReconnect, children }: SseProviderProps) {
     let opened = false
     ;(async () => {
       while (!controller.signal.aborted) {
+        let forcedDelayMs: number | null = null
         try {
           const result = await readAuthenticatedStream((name, data) => bus.emit(name, data), controller.signal, () => {
             if (opened) reconnected()
@@ -118,11 +169,15 @@ export function SseProvider({ onReconnect, children }: SseProviderProps) {
             attempt = 0
           }, epoch, token)
           if (controller.signal.aborted || authCoordinator.getSession().epoch !== epoch) return
+          if (result === 'forbidden') return
           if (result === 'unauthorized' && !(await refreshOnce())) return
+          if (typeof result === 'object' && 'retryAfterMs' in result) {
+            forcedDelayMs = result.retryAfterMs
+          }
         } catch {
           if (controller.signal.aborted) return
         }
-        const delay = Math.min(MAX_BACKOFF_MS, 1000 * 2 ** attempt)
+        const delay = forcedDelayMs ?? Math.min(MAX_BACKOFF_MS, 1000 * 2 ** attempt)
         attempt += 1
         await new Promise<void>((resolve) => {
           if (controller.signal.aborted) return resolve()

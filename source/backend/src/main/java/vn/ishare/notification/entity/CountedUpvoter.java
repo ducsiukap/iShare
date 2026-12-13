@@ -9,6 +9,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import java.util.Objects;
 import java.util.function.Function;
 import lombok.AccessLevel;
@@ -24,7 +25,13 @@ import vn.ishare.user.entity.User;
  * Database mapping and SQL behavior still require PostgreSQL acceptance.
  */
 @Entity
-@Table(name = "counted_upvoters")
+@Table(
+	name = "counted_upvoters",
+	uniqueConstraints = @UniqueConstraint(
+		name = "ux_counted_upvoters_notification_upvoter",
+		columnNames = {"notification_id", "upvoter_id"}
+	)
+)
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class CountedUpvoter {
@@ -101,5 +108,13 @@ public class CountedUpvoter {
 		if (first == null || second == null) return false;
 		Long firstId = identifier.apply(first);
 		return firstId != null && firstId.equals(identifier.apply(second));
+	}
+
+	/** Creates a CountedUpvoter without hydrating inverse collections. */
+	public static CountedUpvoter create(Notification notification, User upvoter) {
+		CountedUpvoter entity = new CountedUpvoter();
+		entity.notification = Objects.requireNonNull(notification, "Quan hệ notification không được trống");
+		entity.upvoter = Objects.requireNonNull(upvoter, "Quan hệ upvoter không được trống");
+		return entity;
 	}
 }

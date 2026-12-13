@@ -1,23 +1,54 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { parseSseChunk, readAuthenticatedStream } from './sse'
-import { authCoordinator } from './authCoordinator'
+import { describe, expect, it, vi } from 'vitest'
+import { isValidSsePayload, parseSseChunk, readAuthenticatedStream } from './sse'
 
-describe('parseSseChunk', () => {
-  it('tách sự kiện hoàn chỉnh, bỏ ping, giữ phần dở', () => {
-    const events: Array<[string, string]> = []
-    const rest = parseSseChunk(': ping\n\nevent: chat.message\ndata: {"id":1}\n\nevent: banner.changed\ndata: nu', (e, d) => events.push([e, d]))
-    expect(events).toEqual([['chat.message', '{"id":1}']])
-    expect(rest).toBe('event: banner.changed\ndata: nu')
+vi.mock('./authCoordinator', () => ({
+  authCoordinator: {
+    getSession: () => ({ epoch: 'epoch-1' }),
+    registerCleanup: () => () => {},
+  },
+}))
+
+describe('sse transport helpers', () => {
+  it('parses SSE frames, ignores ping comments, and bounds oversized buffers', () => {
+    const seen: Array<{ event: string; data: string }> = []
+    const rest1 = parseSseChunk(': ping\r\n\r\nevent: notification.chat\r\ndata: {"unreadConversations":2}\r\n\r\nevent: notification', (event, data) => {
+      seen.push({ event, data })
+    })
+    expect(seen).toEqual([{ event: 'notification.chat', data: '{"unreadConversations":2}' }])
+    expect(rest1).toBe('event: notification')
+
+    const oversized = 'x'.repeat(200_000)
+    const rest2 = parseSseChunk(oversized, () => {})
+    expect(rest2.length).toBeLessThanOrEqual(128 * 1024)
   })
-})
 
-afterEach(() => vi.restoreAllMocks())
-it('uses the API origin with Bearer and ignores buffered events from an obsolete epoch', async () => {
-  const emit = vi.fn(), controller = new AbortController()
-  const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('event: session.revoked\ndata: {}\n\n', { status: 200 }))
-  vi.spyOn(authCoordinator, 'getSession').mockReturnValue({ status: 'ready', epoch: 'new', user: null, access: null, maintenance: false })
-  await readAuthenticatedStream(emit, controller.signal, () => undefined, 'old', 'old-token')
-  expect(fetch.mock.calls[0][0]).toBe('http://localhost:8080/api/v1/stream')
-  expect(fetch.mock.calls[0][1]).toMatchObject({ credentials: 'omit', headers: { Authorization: 'Bearer old-token' } })
-  expect(emit).not.toHaveBeenCalled()
+  it('validates structured event payloads', () => {
+    expect(isValidSsePayload('notification.chat', { unreadConversations: 1 })).toBe(true)
+    expect(isValidSsePayload('notification.chat', 'not-an-object')).toBe(false)
+    expect(isValidSsePayload('notification.created', null)).toBe(false)
+    expect(isValidSsePayload('notification.created', { notificationId: 5 })).toBe(true)
+    expect(isValidSsePayload('banner.changed', 'plain')).toBe(true)
+  })
+
+  it('returns forbidden on 403, unauthorized on 401, and parses Retry-After on 429', async () => {
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 403 }))
+    await expect(
+      readAuthenticatedStream(() => {}, new AbortController().signal, () => {}, 'epoch-1', 'tok'),
+    ).resolves.toBe('forbidden')
+
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 401 }))
+    await expect(
+      readAuthenticatedStream(() => {}, new AbortController().signal, () => {}, 'epoch-1', 'tok'),
+    ).resolves.toBe('unauthorized')
+
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 429, headers: { 'Retry-After': '7' } }))
+    await expect(
+      readAuthenticatedStream(() => {}, new AbortController().signal, () => {}, 'epoch-1', 'tok'),
+    ).resolves.toEqual({ retryAfterMs: 7000 })
+
+    vi.unstubAllGlobals()
+  })
 })

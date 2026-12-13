@@ -1,58 +1,106 @@
 package vn.ishare.notification.service.interfaces;
-import vn.ishare.user.dto.internal.GoogleLinkedContext;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import org.jspecify.annotations.Nullable;
+import vn.ishare.common.security.CurrentUser;
+import vn.ishare.group.dto.internal.SuccessionPlan;
+import vn.ishare.notification.dto.ChatNotificationEvent;
+import vn.ishare.notification.dto.DeliveryBatch;
+import vn.ishare.notification.dto.DeliveryReceipt;
 import vn.ishare.notification.dto.GoogleLinkedNotice;
-public interface NotificationService {GoogleLinkedNotice googleLinked(GoogleLinkedContext context);void pushGoogleLinked(GoogleLinkedNotice notice); vn.ishare.notification.dto.PasswordChangedNotice passwordChanged(vn.ishare.user.dto.internal.PasswordChangedContext context);
- void pushPasswordChanged(vn.ishare.notification.dto.PasswordChangedNotice notice);
+import vn.ishare.notification.dto.MentionNotice;
+import vn.ishare.notification.dto.NotificationDeliveryCommand;
+import vn.ishare.notification.dto.OwnerTransferredNotice;
+import vn.ishare.notification.dto.PasswordChangedNotice;
+import vn.ishare.notification.dto.PollEndedNotice;
+import vn.ishare.notification.dto.response.ReadAllReceipt;
+import vn.ishare.notification.dto.response.ReadReceipt;
+import vn.ishare.notification.enums.NotificationEventType;
+import vn.ishare.post.entity.Comment;
+import vn.ishare.post.entity.Post;
+import vn.ishare.user.dto.internal.GoogleLinkedContext;
+import vn.ishare.user.dto.internal.PasswordChangedContext;
+import vn.ishare.user.entity.User;
 
- java.util.List<vn.ishare.notification.dto.OwnerTransferredNotice> ownerTransferred(vn.ishare.group.dto.internal.SuccessionPlan plan,java.time.Instant now);
- void pushOwnerTransferred(vn.ishare.notification.dto.OwnerTransferredNotice notice);
+public interface NotificationService {
 
- java.util.List<vn.ishare.notification.dto.PollEndedNotice> pollEnded(vn.ishare.post.entity.Post post, java.util.List<vn.ishare.user.entity.User> recipients, java.time.Instant occurredAt);
- void pushPollEnded(java.util.List<vn.ishare.notification.dto.PollEndedNotice> notices);
+	DeliveryReceipt create(NotificationDeliveryCommand command);
 
- vn.ishare.notification.dto.MentionNotice recordMention(
-   vn.ishare.user.entity.User recipient,
-   vn.ishare.user.entity.User actor,
-   vn.ishare.post.entity.@org.jspecify.annotations.Nullable Post post,
-   vn.ishare.post.entity.@org.jspecify.annotations.Nullable Comment comment,
-   java.time.Instant occurredAt);
- void pushMentions(java.util.List<vn.ishare.notification.dto.MentionNotice> notices);
+	DeliveryBatch createBatch(List<NotificationDeliveryCommand> commands);
 
- void postOutcome(
-   vn.ishare.notification.enums.NotificationEventType type,
-   vn.ishare.user.entity.User recipient,
-   vn.ishare.post.entity.Post post,
-   java.time.Instant occurredAt);
- void pushPostOutcome(long recipientId);
+	DeliveryReceipt onFirstFollow(User follower, User followed, Instant occurredAt);
 
- java.util.Optional<Long> recordUpvoteDelta(
-   boolean isPost,
-   vn.ishare.post.entity.@org.jspecify.annotations.Nullable Post post,
-   vn.ishare.post.entity.@org.jspecify.annotations.Nullable Comment comment,
-   vn.ishare.user.entity.User recipient,
-   vn.ishare.user.entity.User giver,
-   boolean added,
-   java.time.Instant occurredAt);
- void pushUpvoteNotification(long recipientId);
+	DeliveryReceipt onFirstPublicPost(User author, User follower, Post post, Instant occurredAt);
 
- /**
-  * Pushes the {@code notification.chat} SSE event (M16 send flow). It stores no notification row and queues
-  * no email (BR-M16-21); call it only after the message transaction has committed.
-  */
- void pushChatNotification(long recipientId, vn.ishare.notification.dto.ChatNotificationEvent event);
- /**
-  * Stores a moderation notice for {@code recipient}: a warning, a ban or the outcome of a case. Joins the caller's
-  * transaction; push with {@link #pushCreated(long)} after it commits.
-  */
- void moderationNotice(
-   vn.ishare.notification.enums.NotificationEventType type,
-   long recipientId,
-   @org.jspecify.annotations.Nullable Long warningId,
-   @org.jspecify.annotations.Nullable Long banId,
-   @org.jspecify.annotations.Nullable Long reportId,
-   @org.jspecify.annotations.Nullable String appealLink,
-   java.time.Instant occurredAt);
- /** The generic {@code notification.created} SSE event; best effort, never part of a transaction. */
- void pushCreated(long recipientId);
+	/**
+	 * Pushes the {@code notification.chat} SSE event (M16 send flow). It stores no notification row and queues
+	 * no email (BR-M16-21); call it only after the message transaction has committed.
+	 */
+	void pushChatNotification(long recipientId, ChatNotificationEvent event);
 
+	/**
+	 * Stores a moderation notice for {@code recipient}: a warning, a ban or the outcome of a case. Joins the caller's
+	 * transaction; push with {@link #pushCreated(long)} after it commits.
+	 */
+	void moderationNotice(
+		NotificationEventType type,
+		long recipientId,
+		@Nullable Long warningId,
+		@Nullable Long banId,
+		@Nullable Long reportId,
+		@Nullable String appealLink,
+		Instant occurredAt);
+
+	/** The generic {@code notification.created} SSE event; best effort, never part of a transaction. */
+	void pushCreated(long recipientId);
+
+	GoogleLinkedNotice googleLinked(GoogleLinkedContext context);
+
+	void pushGoogleLinked(GoogleLinkedNotice notice);
+
+	PasswordChangedNotice passwordChanged(PasswordChangedContext context);
+
+	void pushPasswordChanged(PasswordChangedNotice notice);
+
+	List<OwnerTransferredNotice> ownerTransferred(SuccessionPlan plan, Instant now);
+
+	void pushOwnerTransferred(OwnerTransferredNotice notice);
+
+	List<PollEndedNotice> pollEnded(Post post, List<User> recipients, Instant occurredAt);
+
+	void pushPollEnded(List<PollEndedNotice> notices);
+
+	MentionNotice recordMention(
+		User recipient,
+		User actor,
+		@Nullable Post post,
+		@Nullable Comment comment,
+		Instant occurredAt);
+
+	void pushMentions(List<MentionNotice> notices);
+
+	void postOutcome(
+		NotificationEventType type,
+		User recipient,
+		Post post,
+		Instant occurredAt);
+
+	void pushPostOutcome(long recipientId);
+
+	Optional<Long> recordUpvoteDelta(
+		boolean isPost,
+		@Nullable Post post,
+		@Nullable Comment comment,
+		User recipient,
+		User giver,
+		boolean added,
+		Instant occurredAt);
+
+	void pushUpvoteNotification(long recipientId);
+
+	ReadReceipt markRead(@Nullable CurrentUser actor, long notificationId);
+
+	ReadAllReceipt markAllRead(@Nullable CurrentUser actor);
 }

@@ -8,11 +8,14 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import java.time.Instant;
 import java.util.Objects;
+import java.util.UUID;
 import java.util.function.Function;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -28,7 +31,13 @@ import vn.ishare.user.entity.User;
  * Database mapping and SQL behavior still require PostgreSQL acceptance.
  */
 @Entity
-@Table(name = "notification_emails")
+@Table(
+	name = "notification_emails",
+	indexes = @Index(
+		name = "ix_notification_emails_pending_due",
+		columnList = "status, next_attempt_at, id"
+	)
+)
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class NotificationEmail {
@@ -117,6 +126,54 @@ public class NotificationEmail {
  public void finishAttempt(boolean sent,boolean permanent){status=sent?EmailStatus.SENT:(permanent || effectiveAttempts()>=4?EmailStatus.STOPPED:EmailStatus.PENDING);}
 
  @Column(name="lifecycle_cycle",columnDefinition="timestamptz") private @Nullable Instant lifecycleCycle;
+ @Column(name="claim_token") private @Nullable UUID claimToken;
+ @Column(name="lease_until",columnDefinition="timestamptz") private @Nullable Instant leaseUntil;
+ @Column(name="next_attempt_at",columnDefinition="timestamptz") private @Nullable Instant nextAttemptAt;
+
  public void bindLifecycleCycle(Instant cycle){if(eventType!=EmailEventType.DELETION_WARNING)throw new IllegalStateException("Not a lifecycle email");lifecycleCycle=Objects.requireNonNull(cycle);}
 
+ /** Creates a NotificationEmail without hydrating inverse collections. */
+ public static NotificationEmail create(
+	EmailEventType eventType,
+	Instant queuedAt,
+	EmailStatus status,
+	int retryCount,
+	@Nullable String appealLink,
+	User recipient) {
+	NotificationEmail entity = new NotificationEmail();
+	entity.eventType = Objects.requireNonNull(eventType, "Trường eventType không được trống");
+	entity.queuedAt = Objects.requireNonNull(queuedAt, "Trường queuedAt không được trống");
+	entity.status = Objects.requireNonNull(status, "Trường status không được trống");
+	entity.retryCount = retryCount;
+	entity.appealLink = appealLink;
+	entity.recipient = Objects.requireNonNull(recipient, "Quan hệ recipient không được trống");
+	entity.nextAttemptAt = queuedAt;
+	return entity;
+ }
+
+ /** Reserves a dispatch attempt with a fencing claimToken and lease deadline. */
+ public void reserveAttempt(UUID token, Instant now, Instant leaseUntil) {
+	if (this.status != EmailStatus.PENDING) {
+		throw new IllegalStateException("Only PENDING emails can be reserved");
+	}
+	this.claimToken = Objects.requireNonNull(token);
+	this.leaseUntil = Objects.requireNonNull(leaseUntil);
+	startAttempt(Objects.requireNonNull(now));
+ }
+
+ /** Completes a reserved attempt if claimToken matches and row is still PENDING. */
+ public boolean finish(UUID token, boolean sent, boolean permanent, Instant nextAttemptAt) {
+	Objects.requireNonNull(token);
+	if (this.claimToken == null || !this.claimToken.equals(token)) {
+		throw new IllegalStateException("Stale or mismatched email claimToken");
+	}
+	if (this.status != EmailStatus.PENDING) {
+		return false;
+	}
+	this.claimToken = null;
+	this.leaseUntil = null;
+	finishAttempt(sent, permanent);
+	this.nextAttemptAt = this.status == EmailStatus.PENDING ? Objects.requireNonNull(nextAttemptAt) : null;
+	return true;
+ }
 }

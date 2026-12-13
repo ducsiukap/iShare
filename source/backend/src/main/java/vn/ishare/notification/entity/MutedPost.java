@@ -9,6 +9,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import java.util.Objects;
 import java.util.function.Function;
 import lombok.AccessLevel;
@@ -24,7 +25,13 @@ import vn.ishare.user.entity.User;
  * Database mapping and SQL behavior still require PostgreSQL acceptance.
  */
 @Entity
-@Table(name = "muted_posts")
+@Table(
+	name = "muted_posts",
+	uniqueConstraints = @UniqueConstraint(
+		name = "ux_muted_posts_user_post",
+		columnNames = {"user_id", "post_id"}
+	)
+)
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class MutedPost {
@@ -101,5 +108,13 @@ public class MutedPost {
 		if (first == null || second == null) return false;
 		Long firstId = identifier.apply(first);
 		return firstId != null && firstId.equals(identifier.apply(second));
+	}
+
+	/** Creates a MutedPost without hydrating inverse collections. */
+	public static MutedPost create(User user, Post post) {
+		MutedPost entity = new MutedPost();
+		entity.user = Objects.requireNonNull(user, "Quan hệ user không được trống");
+		entity.post = Objects.requireNonNull(post, "Quan hệ post không được trống");
+		return entity;
 	}
 }

@@ -8,6 +8,7 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
@@ -43,7 +44,14 @@ import vn.ishare.user.entity.User;
  * Database mapping and SQL behavior still require PostgreSQL acceptance.
  */
 @Entity
-@Table(name = "notifications")
+@Table(
+	name = "notifications",
+	indexes = {
+		@Index(name = "ix_notifications_recipient_updated_id", columnList = "recipient_id, last_updated_at DESC, id DESC"),
+		@Index(name = "ix_notifications_recipient_unread", columnList = "recipient_id, is_read"),
+		@Index(name = "ix_notifications_first_follow_lookup", columnList = "event_type, actor_id, recipient_id")
+	}
+)
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Notification {
@@ -469,5 +477,63 @@ public class Notification {
 	public void bumpUnread(Instant now) {
 		this.isRead = false;
 		this.lastUpdatedAt = Objects.requireNonNull(now);
+	}
+
+	/**
+	 * Creates a Notification attaching FK references directly without hydrating inverse collections.
+	 */
+	public static Notification create(
+		NotificationEventType eventType,
+		boolean isRead,
+		Instant occurredAt,
+		Instant lastUpdatedAt,
+		@Nullable String appealLink,
+		User recipient,
+		@Nullable User actor,
+		@Nullable Post post,
+		@Nullable Comment comment,
+		@Nullable Group group,
+		@Nullable Report report,
+		@Nullable Warning warning,
+		@Nullable Ban ban,
+		@Nullable Appeal appeal,
+		@Nullable Proposal proposal,
+		@Nullable Badge badge,
+		@Nullable EarnedTitle earnedTitle) {
+		Notification notice = new Notification();
+		notice.eventType = Objects.requireNonNull(eventType, "Trường eventType không được trống");
+		notice.isRead = isRead;
+		notice.occurredAt = Objects.requireNonNull(occurredAt, "Trường occurredAt không được trống");
+		notice.lastUpdatedAt = Objects.requireNonNull(lastUpdatedAt, "Trường lastUpdatedAt không được trống");
+		notice.appealLink = appealLink;
+		notice.recipient = Objects.requireNonNull(recipient, "Quan hệ recipient không được trống");
+		notice.actor = actor;
+		notice.post = post;
+		notice.comment = comment;
+		notice.group = group;
+		notice.report = report;
+		notice.warning = warning;
+		notice.ban = ban;
+		notice.appeal = appeal;
+		notice.proposal = proposal;
+		notice.badge = badge;
+		notice.earnedTitle = earnedTitle;
+		return notice;
+	}
+
+	/** Marks this notification as read without modifying occurredAt or lastUpdatedAt. */
+	public boolean markRead() {
+		if (this.isRead) {
+			return false;
+		}
+		this.isRead = true;
+		return true;
+	}
+
+	/** Appends a distinct upvoter inside an open fixed window while preserving occurredAt. */
+	public void appendGroupedUpvote(User latestActor, Instant now) {
+		this.actor = Objects.requireNonNull(latestActor, "Quan hệ actor không được trống");
+		this.lastUpdatedAt = Objects.requireNonNull(now, "Trường lastUpdatedAt không được trống");
+		this.isRead = false;
 	}
 }
