@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { restorePost } from '@/features/post/api'
 import { apiFetch } from '@/shared/api'
-import { Button, InlineAlert, Link } from '@/shared/ui'
+import { Anchor, Button, InlineAlert } from '@/shared/ui'
 import { formatDate } from '@/shared/format'
 import { authCoordinator } from '@/shared/authCoordinator'
 type Item = { id: number; title: string; publishState: string; createdAt: string }
@@ -23,13 +23,16 @@ export function ProfilePosts({ userId, tab }: { userId: number; tab: string }) {
   {error ? <InlineAlert tone="danger" title={t('user.profile.loadError')} /> : null}
   {busy && !page ? <p role="status">{t('user.profile.loading')}</p> : null}
   {page && !page.items.length ? <p>{t('user.profile.postsEmpty')}</p> : null}
-  {page?.items.map(item => <article className="is-card is-col" key={item.id}>
-   {tab === 'deleted' ? <h2 className="is-h2">{item.title}</h2> : <Link href={`/posts/${item.id}`}>{item.title}</Link>}
-   <p className="is-muted">{t(`user.profile.state.${item.publishState}`)} · {formatDate(item.createdAt)}</p>
+  {page?.items.length ? <div className="is-feed">{page.items.map(item => <article className="is-postcard" key={item.id}>
+   <div className="is-meta">
+    {tab === 'deleted' || item.publishState !== 'PUBLISHED' ? <span>{t(`user.profile.state.${item.publishState}`)} · </span> : null}
+    <time dateTime={item.createdAt}>{formatDate(item.createdAt)}</time>
+   </div>
+   <h2 className="is-postcard__title">{tab === 'deleted' ? item.title : <Anchor href={`/p/${item.id}`}>{item.title}</Anchor>}</h2>
    {tab === 'deleted' ? <Button disabled={busy} onClick={() => {
     setBusy(true); void restorePost(item.id).then(() => setPage(p => p ? { ...p, items: p.items.filter(row => row.id !== item.id) } : p)).catch(() => setError(true)).finally(() => setBusy(false))
    }}>{t('user.profile.restore')}</Button> : null}
-  </article>)}
+  </article>)}</div> : null}
   {page?.nextCursor ? <Button busy={busy} onClick={() => { setBusy(true); setError(false); setCursor(page.nextCursor) }}>{t('user.profile.loadMore')}</Button> : null}
  </section>
 }

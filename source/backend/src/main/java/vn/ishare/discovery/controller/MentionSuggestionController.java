@@ -1,5 +1,6 @@
 package vn.ishare.discovery.controller;
 
+import vn.ishare.common.web.ApiPaths;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
@@ -15,7 +16,7 @@ import vn.ishare.discovery.dto.response.MentionSuggestionView;
 import vn.ishare.discovery.service.interfaces.MentionSuggestionService;
 
 @RestController
-@RequestMapping("/api/v1/discovery/mention-suggestions")
+@RequestMapping(ApiPaths.V1 + "/discovery/mention-suggestions")
 public class MentionSuggestionController {
 
 	private final MentionSuggestionService mentionSuggestionService;

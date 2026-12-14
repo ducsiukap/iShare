@@ -6,7 +6,8 @@ export type PageLayoutVariant = 'three' | 'two' | 'admin' | 'admin3' | 'chat' | 
 export interface PageLayoutProps {
   /**
    * three: điều hướng | nội dung | cột phụ 260px (chi tiết bài, trình soạn, tìm kiếm);
-   * two: điều hướng | nội dung ≤820px (trang chủ, thông báo); admin / admin3: trong AdminShell;
+   * two: giữ cùng bề rộng cột nội dung với three, để trống vị trí cột phụ;
+   * admin / admin3: trong AdminShell;
    * chat: điều hướng | hộp thư 340px | cuộc trò chuyện; center: khối giữa trang (đăng nhập, đăng ký, bảo trì).
    */
   variant?: PageLayoutVariant

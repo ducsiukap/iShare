@@ -9,20 +9,20 @@ import vn.ishare.common.exception.CommonErrorCode;
 import vn.ishare.common.security.CurrentUser;
 import vn.ishare.discovery.dto.response.MentionSuggestionView;
 import vn.ishare.discovery.service.interfaces.MentionSuggestionService;
-import vn.ishare.post.repository.PostRepository;
-import vn.ishare.user.service.interfaces.UserMentionQueryService;
+import vn.ishare.discovery.spi.DiscoveryPostPort;
+import vn.ishare.discovery.spi.DiscoveryUserPort;
 
 @Service
 public class MentionSuggestionServiceImpl implements MentionSuggestionService {
 
 	private static final int MAX_SUGGESTIONS = 5;
 
-	private final UserMentionQueryService userMentionQueryService;
-	private final PostRepository postRepository;
+	private final DiscoveryUserPort userMentionQueryService;
+	private final DiscoveryPostPort postRepository;
 
 	public MentionSuggestionServiceImpl(
-		UserMentionQueryService userMentionQueryService,
-		PostRepository postRepository) {
+		DiscoveryUserPort userMentionQueryService,
+		DiscoveryPostPort postRepository) {
 		this.userMentionQueryService = userMentionQueryService;
 		this.postRepository = postRepository;
 	}
@@ -40,10 +40,8 @@ public class MentionSuggestionServiceImpl implements MentionSuggestionService {
 		}
 		Long resolvedGroupId = groupId;
 		if (resolvedGroupId == null && postId != null) {
-			resolvedGroupId = postRepository.findById(postId)
-				.map(p -> p.getGroup() != null ? p.getGroup().getId() : null)
-				.orElse(null);
+			resolvedGroupId = postRepository.groupIdForPost(postId);
 		}
-		return userMentionQueryService.suggest(actor, query, resolvedGroupId, MAX_SUGGESTIONS);
+		return userMentionQueryService.suggestMentions(actor, query, resolvedGroupId, MAX_SUGGESTIONS);
 	}
 }

@@ -23,7 +23,7 @@ public class UserSearchServiceImpl implements UserSearchService {
 	}
 
 	@Override
-	public List<UserSuggestion> suggestUsers(long viewerId, String query, int limit) {
+	public List<UserSuggestion> suggestUsers(@org.jspecify.annotations.Nullable Long viewerId, String query, int limit) {
 		String text = query == null ? "" : query.strip();
 		if (text.isEmpty()) return List.of();
 		int cap = Math.max(1, Math.min(limit, 20));
@@ -35,7 +35,7 @@ public class UserSearchServiceImpl implements UserSearchService {
 			select u.id, u.username, u.display_name, p.avatar
 			from users u left join profiles p on p.user_id = u.id
 			where u.status = 'ACTIVE' and u.verification_level = 'SETUP_COMPLETED'
-			  and u.username is not null and u.id <> ?
+			  and u.username is not null and u.id <> coalesce(?, 0)
 			  and (%1$s like %3$s escape '\\' or %2$s like %3$s escape '\\'
 			       or similarity(%1$s, %4$s) > %5$s or similarity(%2$s, %4$s) > %5$s)
 			order by case when %1$s like %6$s escape '\\' or %2$s like %6$s escape '\\' then 0

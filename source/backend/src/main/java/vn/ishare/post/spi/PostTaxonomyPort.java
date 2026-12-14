@@ -1,11 +1,22 @@
 package vn.ishare.post.spi;
 
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
-/** SPI for reading and attaching post taxonomy (Topics & Tags) owned by the topic module. */
+/** SPI for reading post taxonomy owned by the topic module. */
 public interface PostTaxonomyPort {
 
 	TaxonomyView forPost(long postId);
+
+	default Map<Long, TaxonomyView> forPosts(Collection<Long> postIds) {
+		Map<Long, TaxonomyView> views = new HashMap<>();
+		for (long postId : postIds) {
+			views.put(postId, forPost(postId));
+		}
+		return views;
+	}
 
 	record TaxonomyView(List<TopicRef> topics, List<TagRef> tags) {
 		public static TaxonomyView empty() {
@@ -13,7 +24,7 @@ public interface PostTaxonomyPort {
 		}
 	}
 
-	record TopicRef(long id, String name, String slug) {}
+	record TopicRef(long id, String name) {}
 
-	record TagRef(long id, String name, String slug) {}
+	record TagRef(long id, String name) {}
 }

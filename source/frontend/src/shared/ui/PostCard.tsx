@@ -9,6 +9,7 @@ import { Tag } from './Tag'
 import { TopicChip } from './TopicChip'
 
 export interface PostCardProps {
+  feedPostId?: number
   title: string
   href: string
   excerpt?: string | null
@@ -30,11 +31,11 @@ export interface PostCardProps {
 }
 
 /** PostCard (UI-KIT 4.2): thẻ bài trong bảng tin, kết quả tìm kiếm, hồ sơ, trang nhóm (đặt trong `is-feed`). */
-export function PostCard({ title, href, excerpt, author, time, timePrefix, grade, group, topics, tags, upvotes, comments, status, headingLevel = 2 }: PostCardProps) {
+export function PostCard({ feedPostId, title, href, excerpt, author, time, timePrefix, grade, group, topics, tags, upvotes, comments, status, headingLevel = 2 }: PostCardProps) {
   const { t } = useTranslation()
   const H = headingLevel === 2 ? 'h2' : 'h3'
   return (
-    <article className="is-postcard">
+    <article className="is-postcard" data-feed-post={feedPostId}>
       <PostMeta author={author} time={time} timePrefix={timePrefix}>
         {grade ? <GradeLabel grade={grade} /> : null}
         {group ? (

@@ -70,8 +70,8 @@ const BASE_POST = {
       fileName: 'de-thi.pdf',
     },
   ],
-  topics: [{ id: 1, name: 'Đại số', slug: 'dai-so' }],
-  tags: [{ id: 1, name: 'ôn-thi', slug: 'on-thi' }],
+  topics: [{ id: 1, name: 'Đại số' }],
+  tags: [{ id: 1, name: 'ôn_thi' }],
   poll: {
     id: 3,
     allowMultiple: false,
@@ -125,8 +125,8 @@ it('renders post body, attachments, taxonomy, history link and closed poll resul
 
   expect(await screen.findByRole('heading', { name: 'Bài viết Toán 10' })).toBeTruthy()
   expect(screen.getByText('de-thi.pdf')).toBeTruthy()
-  expect(screen.getByRole('link', { name: 'Đại số' })).toBeTruthy()
-  expect(screen.getAllByText('#ôn-thi').length).toBeGreaterThan(0)
+  expect(screen.getByRole('link', { name: 'Đại số' }).getAttribute('href')).toBe('/search?topic=1')
+  expect(screen.getByRole('link', { name: '#ôn_thi' }).getAttribute('href')).toBe('/search?tag=%C3%B4n_thi')
   const historyLink = screen.getByRole('link', { name: 'Xem lịch sử' })
   expect(historyLink.getAttribute('href')).toBe('/p/12/history')
   expect(screen.getByText(/75%/)).toBeTruthy()

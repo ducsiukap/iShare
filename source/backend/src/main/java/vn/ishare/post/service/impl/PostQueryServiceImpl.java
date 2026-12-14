@@ -176,6 +176,8 @@ public class PostQueryServiceImpl implements PostQueryService {
 			: postRepo.findGroupPublishedAfterCursor(groupId, cursorTime, cursorId, pageReq);
 		boolean hasMore = rows.size() > bounded;
 		List<Post> pageRows = hasMore ? rows.subList(0, bounded) : rows;
+		var taxonomyByPost = taxonomyPort.forPosts(
+			pageRows.stream().map(post -> post.getId() != null ? post.getId() : 0L).toList());
 
 		List<PostDetailView> views = pageRows.stream().map(post -> {
 			long postId = post.getId() != null ? post.getId() : 0L;
@@ -183,7 +185,7 @@ public class PostQueryServiceImpl implements PostQueryService {
 			boolean canReveal = readPolicy.canRevealAnonymous(post, viewer, groupGrant);
 			AuthorView authorView = authorPresenter.present(post, viewer, canReveal);
 			List<PostAttachment> attachments = attachmentRepo.findByPostIdOrderByIdAsc(postId);
-			TaxonomyView taxonomy = taxonomyPort.forPost(postId);
+			TaxonomyView taxonomy = taxonomyByPost.getOrDefault(postId, TaxonomyView.empty());
 			boolean hasRevisions = revisionRepo.existsByPostId(postId);
 			PollView pollView = loadPollView(postId, viewer);
 			long upvotes = upvoteRepo != null ? upvoteRepo.countForPost(postId) : 0L;

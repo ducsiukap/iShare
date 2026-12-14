@@ -138,6 +138,8 @@ body,
 .app-gap-6 { gap: var(--space-6); }
 .app-mt-6 { margin-top: var(--space-6); }
 .app-justify-end { justify-content: flex-end; }
+.app-post-meta { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }
+.app-post-taxonomy { margin: var(--space-3) 0 var(--space-6); }
 .app-self-start { align-self: flex-start; }
 
 /* ---------- chat: hộp thư và cuộc trò chuyện (SCR-M16-01/02) ---------- */

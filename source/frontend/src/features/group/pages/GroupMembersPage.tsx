@@ -19,6 +19,7 @@ import {
 } from '@/shared/ui'
 import { getGroup, kickGroupMember, listGroupMembers, setGroupMemberRole } from '../api'
 import { GroupSubpageHeader } from '../components/GroupSubpageHeader'
+import { GroupAboutCard } from '../components/GroupAboutCard'
 import type { GroupMemberView, GroupView } from '../types'
 
 export default function GroupMembersPage() {
@@ -163,7 +164,7 @@ export default function GroupMembersPage() {
   const locked = group.modState === 'LOCKED'
 
   return (
-    <UserPage variant="two">
+    <UserPage variant="three" aside={<GroupAboutCard group={group} />}>
       <GroupSubpageHeader group={group} activeTab="members" />
 
       {actionError ? <InlineAlert tone="danger" title={actionError} /> : null}

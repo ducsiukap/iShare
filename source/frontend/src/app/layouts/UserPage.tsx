@@ -16,7 +16,7 @@ export function MainNav() {
 }
 
 export interface UserPageProps {
-  /** two: nội dung ≤820px; three: có cột phụ 260px; chat: có cột hộp thư. */
+  /** two và three dùng cùng bề rộng nội dung. three có cột phụ 260px, chat có cột hộp thư. */
   variant?: 'two' | 'three' | 'chat'
   aside?: ReactNode
   inbox?: ReactNode

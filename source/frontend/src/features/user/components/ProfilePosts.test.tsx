@@ -11,7 +11,7 @@ it('loads the API page and follows the returned cursor',async()=>{
  f.get.mockResolvedValueOnce({items:[{id:7,title:'Bài viết thật',publishState:'PUBLISHED',createdAt:'2026-12-01T00:00:00Z'}],nextCursor:'next'})
  .mockResolvedValueOnce({items:[{id:6,title:'Trang tiếp theo',publishState:'PUBLISHED',createdAt:'2026-11-01T00:00:00Z'}],nextCursor:null})
  render(<MemoryRouter><ProfilePosts userId={2} tab="posts" /></MemoryRouter>)
- expect((await screen.findByText('Bài viết thật')).getAttribute('href')).toBe('/posts/7')
+ expect((await screen.findByRole('link', { name: 'Bài viết thật' })).getAttribute('href')).toBe('/p/7')
  fireEvent.click(screen.getByText('Xem thêm'))
  expect(await screen.findByText('Trang tiếp theo')).toBeTruthy()
  expect(f.get.mock.calls[1][1].query).toEqual({tab:'posts',cursor:'next'})

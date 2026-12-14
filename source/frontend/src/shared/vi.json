@@ -1,4 +1,18 @@
 {
+  "discovery": {
+    "feedLabel": "Bảng tin",
+    "search": {
+      "title": "Tìm kiếm", "results": "Kết quả cho “{{query}}”", "filters": "Bộ lọc", "users": "Người dùng", "tags": "Tag", "topics": "Chủ đề", "groups": "Nhóm", "related": "Kết quả liên quan",
+      "suggestions": "Gợi ý tìm kiếm", "recent": "Tìm kiếm gần đây", "clearHistory": "Xóa toàn bộ", "noSuggestions": "Không có gợi ý", "suggestError": "Chưa tải được gợi ý. Nhấn Enter để tìm kiếm.",
+      "time": "Thời gian", "time_ALL": "Tất cả", "time_TODAY": "Hôm nay", "time_THIS_WEEK": "Tuần này", "time_THIS_MONTH": "Tháng này", "sort": "Sắp xếp", "sort_RELEVANCE": "Liên quan nhất", "sort_NEWEST": "Mới nhất", "sort_TOP": "Nhiều bình chọn nhất",
+      "following": "Chỉ người / Chủ đề đang theo dõi", "smart": "Smart Search", "clearFilters": "Xóa bộ lọc", "follow": "Theo dõi", "unfollow": "Bỏ theo dõi", "followUnavailable": "Tính năng theo dõi Chủ đề chưa được kết nối.",
+      "idle": "Nhập từ khóa để tìm kiếm", "idleDescription": "Tìm bài viết, người dùng, Tag, Chủ đề hoặc Nhóm.", "empty": "Không tìm thấy kết quả", "emptyDescription": "Thử từ khóa khác hoặc điều chỉnh bộ lọc.", "error": "Chưa tải được kết quả", "retry": "Thử lại", "more": "Tải thêm", "endCap": "Bạn đã xem 120 kết quả phù hợp nhất", "endCapDescription": "Thêm từ khóa hoặc bộ lọc để thu hẹp kết quả.",
+      "loginTitle": "Đăng nhập để sử dụng tính năng này", "loginDescription": "Đăng nhập để tìm trong nội dung đang theo dõi và sử dụng Smart Search.", "login": "Đăng nhập", "smartUnavailable": "Smart Search đang được phát triển."
+    },
+    "title": "Thịnh hành", "types": "Loại nội dung thịnh hành", "post": "Bài viết", "topic": "Chủ đề", "tag": "Tag",
+    "banned": "Tài khoản đã bị khóa", "error": "Chưa tải được bảng tin", "errorDescription": "Bảng xếp hạng có thể đã được cập nhật. Thử lại để tải phiên mới.",
+    "retry": "Thử lại", "empty": "Chưa có bài thịnh hành", "emptyDescription": "Nội dung thịnh hành sẽ xuất hiện tại đây khi có hoạt động mới.", "more": "Tải thêm", "loading": "Đang tải…"
+  },
   "common": {
     "appName": "iShare",
     "time": {
@@ -99,7 +113,9 @@
       "skip": "Bỏ qua tới nội dung chính",
       "login": "Đăng nhập",
       "register": "Đăng ký",
-      "write": "Viết bài"
+      "write": "Viết bài",
+      "lightTheme": "Giao diện sáng",
+      "darkTheme": "Giao diện tối"
     },
     "console": {
       "where": "Vị trí trang"

@@ -184,7 +184,7 @@ function PostReviewContent({
         time={post.publishedAt ?? post.createdAt}
         topics={post.topics.map((topic) => ({
           name: topic.name,
-          href: `/topics/${topic.slug}`,
+          href: `/search?topic=${topic.id}`,
         }))}
         grade={toGradeNumber(post.gradeLevel)}
         tags={post.tags.map((tag) => tag.name)}

@@ -8,7 +8,6 @@ import { formatDateTime } from '@/shared/format'
 import {
   Anchor,
   Button,
-  DescriptionList,
   EmptyState,
   ErrorState,
   IconButton,
@@ -25,6 +24,7 @@ import {
   type TabItem,
 } from '@/shared/ui'
 import type { GradeLevel, PostDetailView } from '@/features/post/types'
+import { GroupAboutCard } from '../components/GroupAboutCard'
 import {
   getGroup,
   getInvitePreview,
@@ -61,7 +61,7 @@ function renderPostCard(post: PostDetailView) {
       }
       time={formatDateTime(post.publishedAt ?? post.createdAt)}
       grade={gradeNumber(post.gradeLevel)}
-      topics={post.topics.map((tp) => ({ name: tp.name, href: `/t/${tp.slug}` }))}
+      topics={post.topics.map((topic) => ({ name: topic.name, href: `/search?topic=${topic.id}` }))}
       tags={post.tags.map((tg) => tg.name)}
       upvotes={post.upvotes}
       comments={post.commentCount}
@@ -311,26 +311,8 @@ export default function GroupPage() {
     })
   }
 
-  const aside = (
-    <SectionCard compact>
-      <h2 className="is-label">{t('group.view.aboutTitle')}</h2>
-      <DescriptionList
-        items={[
-          {
-            term: t('group.view.preApproval'),
-            detail: group.isPreApprovalOn ? t('group.common.on') : t('group.common.off'),
-          },
-          {
-            term: t('group.view.anonymous'),
-            detail: group.isAnonymousOn ? t('group.common.on') : t('group.common.off'),
-          },
-        ]}
-      />
-    </SectionCard>
-  )
-
   return (
-    <UserPage variant="three" aside={aside}>
+    <UserPage variant="three" aside={<GroupAboutCard group={group} />}>
       <SectionCard>
         <div className="is-pagehead app-items-start">
           <div className="is-col app-gap-2">

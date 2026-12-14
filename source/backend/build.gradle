@@ -50,6 +50,8 @@ dependencies {
 	runtimeOnly 'org.postgresql:postgresql'
 	testImplementation 'org.springframework.boot:spring-boot-starter-security-test'
 	testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+	// Existing UserCompletionTest also exercises a disposable PostgreSQL instance.
+	testImplementation 'org.testcontainers:testcontainers-postgresql'
 	testImplementation "com.tngtech.archunit:archunit-junit6:${archunitVersion}"
 	testCompileOnly 'org.projectlombok:lombok'
 	testAnnotationProcessor 'org.projectlombok:lombok'

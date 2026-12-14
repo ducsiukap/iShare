@@ -41,7 +41,7 @@ services:
       SERVER_PORT: "8080"
       JPA_DDL_AUTO: update
       FRONTEND_BASE_URL: ${DOCKER_FRONTEND_ORIGIN:-http://localhost:5173}
-      CORS_ALLOWED_ORIGINS: ${DOCKER_FRONTEND_ORIGIN:-http://localhost:5173}
+      CORS_ALLOWED_ORIGINS: ${DOCKER_CORS_ALLOWED_ORIGINS:-${DOCKER_FRONTEND_ORIGIN:-http://localhost:5173},http://127.0.0.1:${DOCKER_FRONTEND_PORT:-5173}}
       GOOGLE_REDIRECT_URI: ${DOCKER_GOOGLE_REDIRECT_URI:-http://localhost:8080/login/oauth2/code/google}
     volumes:
       - type: bind

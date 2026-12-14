@@ -61,7 +61,7 @@ it('renders read-only post review without action bar or comment section', async 
     readOnly: true,
     author: { id: 10, username: 'member', displayName: 'Member', avatarUrl: null, anonymous: false },
     attachments: [],
-    topics: [{ id: 1, name: 'Toán học', slug: 'toan-hoc' }],
+    topics: [{ id: 1, name: 'Toán học' }],
     tags: [],
     poll: null,
     createdAt: '2026-12-09T10:00:00Z',

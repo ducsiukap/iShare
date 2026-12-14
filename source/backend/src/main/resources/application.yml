@@ -91,6 +91,8 @@ logging:
 # Frontend/CORS, sender metadata, Cloudinary and SSE resource settings have typed binding.
 # Security/OpenAI/jobs remain reserved; binding alone does not enable integrations.
 app:
+  discovery:
+    cursor-ttl: ${DISCOVERY_CURSOR_TTL:10m}
   openapi:
     title: ${OPENAPI_TITLE:iShare API}
     # API contract label, separate from the Gradle artifact version.
@@ -99,7 +101,7 @@ app:
   frontend:
     base-url: ${FRONTEND_BASE_URL:http://localhost:5173}
   cors:
-    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
   sse:
     # Enforced one-instance resource budgets; defaults are not measured load capacity. Restart to change.
     max-connections: ${SSE_MAX_CONNECTIONS:500}

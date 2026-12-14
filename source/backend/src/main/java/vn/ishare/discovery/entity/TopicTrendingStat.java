@@ -4,6 +4,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.MapsId;
 import jakarta.persistence.OneToOne;
@@ -23,7 +24,9 @@ import vn.ishare.topic.entity.Topic;
  * Database mapping and SQL behavior still require PostgreSQL acceptance.
  */
 @Entity
-@Table(name = "topic_trending_stats")
+@Table(name = "topic_trending_stats", indexes = {
+	@Index(name = "ix_topic_trending_rank", columnList = "score DESC, topic_id DESC")
+})
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class TopicTrendingStat {
@@ -57,6 +60,19 @@ public class TopicTrendingStat {
 		this.newPostCount = newPostCount;
 		this.computedAt = computedAt;
 		changeTopic(topic);
+	}
+
+	/** Owns only the FK; deliberately avoids inverse linkers and lazy owner hydration. */
+	public static TopicTrendingStat create(Topic ref, int score, int newPostCount, Instant computedAt) {
+		Objects.requireNonNull(ref);
+		Objects.requireNonNull(computedAt);
+		if (score < 0 || newPostCount < 0) throw new IllegalArgumentException("Invalid trending score");
+		var stat = new TopicTrendingStat();
+		stat.topic = ref;
+		stat.score = score;
+		stat.newPostCount = newPostCount;
+		stat.computedAt = computedAt;
+		return stat;
 	}
 
 	private void validateTopic(@Nullable Topic value) {

@@ -42,13 +42,17 @@ function ProfileHeader({ username }: { username: string }) {
       </div>
       {view.isBanned ? <InlineAlert tone="warning" title={t('user.profile.banned')} /> : null}
       {view.bio ? <p>{view.bio}</p> : null}
-      {view.gradeLevel ? <p>{t(`enums.GradeLevel.${view.gradeLevel}`)}</p> : null}
-      <p>{t('user.profile.joined', { date: formatDate(view.joinedAt) })}</p>
-      <p>{t('user.profile.points', { count: view.points })}</p>
-      <div className="user-profile-rewards">{view.badges.map((badge) => <Badge key={badge.id} name={badge.name} achievedAt={badge.earnedAt} />)}{view.weeklyTitle ? <Badge name={view.weeklyTitle.name} /> : null}</div>
+      <p className="is-small is-muted">
+        {view.gradeLevel ? <>{t(`enums.GradeLevel.${view.gradeLevel}`)} · </> : null}
+        {t('user.profile.joined', { date: formatDate(view.joinedAt) })}
+      </p>
       <div className="user-profile-stats">
+        <span>{t('user.profile.points', { count: view.points })}</span>
         <span>{t('user.profile.followers', { count: view.followers })}</span><span>{t('user.profile.following', { count: view.following })}</span>
       </div>
+      {view.badges.length || view.weeklyTitle ? (
+        <div className="user-profile-rewards">{view.badges.map((badge) => <Badge key={badge.id} name={badge.name} achievedAt={badge.earnedAt} />)}{view.weeklyTitle ? <Badge name={view.weeklyTitle.name} /> : null}</div>
+      ) : null}
       </div>
     </div>
     <Tabs label={t('user.profile.tabs')} value={tab} onChange={setTab} tabs={view.tabs.map((id) => ({ id, label: t(`user.profile.${id}`) }))} />

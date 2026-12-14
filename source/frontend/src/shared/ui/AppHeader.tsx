@@ -17,13 +17,14 @@ export interface AppHeaderProps {
   messages?: ReactNode
   /** Nút avatar + menu tài khoản. */
   accountMenu?: ReactNode
+  guestThemeControl?: ReactNode
 }
 
 /**
  * AppHeader (UI-KIT 4.8, SCR-SHARED-01): thanh trên cùng cao 64px; liên kết "Bỏ qua tới nội dung chính"
  * đứng trước thanh. Các phần có dữ liệu (chuông, tin nhắn, menu) do layout truyền vào.
  */
-export function AppHeader({ minimal = false, search, guest = false, notifications, messages, accountMenu }: AppHeaderProps) {
+export function AppHeader({ minimal = false, search, guest = false, notifications, messages, accountMenu, guestThemeControl }: AppHeaderProps) {
   const { t } = useTranslation()
   return (
     <>
@@ -40,6 +41,7 @@ export function AppHeader({ minimal = false, search, guest = false, notification
             <div className="is-topbar__end">
               {guest ? (
                 <>
+                  {guestThemeControl}
                   <Button variant="ghost" href="/login">
                     {t('ui.header.login')}
                   </Button>

@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
+import { useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode, type FocusEventHandler, type CompositionEventHandler } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Icon } from './Icon'
 import { IconButton } from './IconButton'
@@ -20,6 +20,11 @@ export interface SearchFieldProps {
   /** Phím ↑/↓/Enter/Esc khi đang mở gợi ý — feature tự xử lý. */
   onInputKeyDown?: (e: KeyboardEvent<HTMLInputElement>) => void
   activeDescendant?: string
+  preserveWhitespace?: boolean
+  onInputFocus?: FocusEventHandler<HTMLInputElement>
+  onInputBlur?: FocusEventHandler<HTMLInputElement>
+  onCompositionStart?: CompositionEventHandler<HTMLInputElement>
+  onCompositionEnd?: CompositionEventHandler<HTMLInputElement>
 }
 
 /** SearchField (UI-KIT 4.4): ô tìm kiếm trên thanh trên cùng, bo tròn hai đầu, tối đa 560px. */
@@ -34,15 +39,17 @@ export function SearchField({
   suggestionsOpen = false,
   onInputKeyDown,
   activeDescendant,
+  preserveWhitespace = false, onInputFocus, onInputBlur, onCompositionStart, onCompositionEnd,
 }: SearchFieldProps) {
   const { t } = useTranslation()
   const id = useId()
+  const input = useRef<HTMLInputElement>(null)
   const [value, setValue] = useState(defaultValue)
 
   function submit(e: FormEvent) {
     e.preventDefault()
-    const q = value.trim()
-    if (q) onSubmit(q)
+    const q = preserveWhitespace ? value : value.trim()
+    if (q.trim()) onSubmit(q)
   }
 
   function change(next: string) {
@@ -57,6 +64,7 @@ export function SearchField({
       </label>
       <Icon name="search" size="sm" />
       <input
+        ref={input}
         id={id}
         type="search"
         value={value}
@@ -68,10 +76,17 @@ export function SearchField({
         aria-activedescendant={activeDescendant}
         onChange={(e) => change(e.target.value)}
         onKeyDown={onInputKeyDown}
+        onFocus={onInputFocus}
+        onBlur={onInputBlur}
+        onCompositionStart={onCompositionStart}
+        onCompositionEnd={onCompositionEnd}
       />
       {value ? (
         <span className="is-search__clear">
-          <IconButton icon="close" size="sm" label={t('ui.search.clear')} onClick={() => change('')} />
+          <IconButton icon="close" size="sm" label={t('ui.search.clear')} onClick={() => {
+            change('')
+            input.current?.focus()
+          }} />
         </span>
       ) : null}
       {suggestionsOpen ? <div className="app-search-pop">{suggestions}</div> : null}

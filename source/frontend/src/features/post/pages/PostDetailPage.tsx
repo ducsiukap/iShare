@@ -197,36 +197,36 @@ function PostDetailContent({ postId, epoch }: { postId: number; epoch: string })
 
   return (
     <UserPage variant="three" aside={aside}>
-      <div className="is-row app-justify-end">
-        <PostActionsMenu
-          postId={post.id}
-          lockLevel={post.lockLevel}
-          publishState={post.publishState}
-          modState={post.modState}
-          isAuthor={post.isAuthor}
-          onLockChange={(view) =>
-            setPost((prev) => (prev ? { ...prev, lockLevel: view.lockLevel } : prev))
-          }
-          onLifecycleChange={(view) =>
-            setPost((prev) => (prev ? { ...prev, publishState: view.publishState } : prev))
-          }
-          onVisibilityChange={(view) =>
-            setPost((prev) => (prev ? { ...prev, publishState: view.publishState } : prev))
-          }
-        />
-      </div>
       {post.publishState === 'HIDDEN' ? (
         <InlineAlert tone="info" title={t('post.visibility.hiddenBanner')} />
       ) : null}
       <div id="noi-dung-bai">
         <PostBody
           title={post.title ?? t('post.detail.untitled')}
+          actions={
+            <PostActionsMenu
+              postId={post.id}
+              lockLevel={post.lockLevel}
+              publishState={post.publishState}
+              modState={post.modState}
+              isAuthor={post.isAuthor}
+              onLockChange={(view) =>
+                setPost((prev) => (prev ? { ...prev, lockLevel: view.lockLevel } : prev))
+              }
+              onLifecycleChange={(view) =>
+                setPost((prev) => (prev ? { ...prev, publishState: view.publishState } : prev))
+              }
+              onVisibilityChange={(view) =>
+                setPost((prev) => (prev ? { ...prev, publishState: view.publishState } : prev))
+              }
+            />
+          }
           author={authorProp}
           time={post.publishedAt ?? post.createdAt}
           historyHref={post.hasRevisions ? `/p/${post.id}/history` : null}
           topics={post.topics.map((topic) => ({
             name: topic.name,
-            href: `/topics/${topic.slug}`,
+            href: `/search?topic=${topic.id}`,
           }))}
           grade={toGradeNumber(post.gradeLevel)}
           tags={post.tags.map((tag) => tag.name)}

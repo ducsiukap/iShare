@@ -114,13 +114,11 @@ export interface PollView {
 export interface TopicRef {
   id: number
   name: string
-  slug: string
 }
 
 export interface TagRef {
   id: number
   name: string
-  slug: string
 }
 
 export interface PostDetailView {
