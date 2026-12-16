@@ -3,6 +3,7 @@ package vn.ishare.workflow.service.impl;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Objects;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
@@ -36,12 +37,13 @@ public class ContentRescanApplyTx {
 	private final PostRescanTaskRepository taskRepo;
 	private final @Nullable AiDecisionLogService aiDecisionLogService;
 	private final Clock clock;
+	private final @Nullable AiModerationHandoff moderation;
 
 	public ContentRescanApplyTx(
 		PostRepository postRepo,
 		PostRescanTaskRepository taskRepo,
 		Clock clock) {
-		this(postRepo, taskRepo, null, clock);
+		this(postRepo, taskRepo, null, clock, null);
 	}
 
 	@Autowired
@@ -49,16 +51,18 @@ public class ContentRescanApplyTx {
 		PostRepository postRepo,
 		PostRescanTaskRepository taskRepo,
 		@Nullable AiDecisionLogService aiDecisionLogService,
-		Clock clock) {
+		Clock clock,
+		AiModerationHandoff moderation) {
 		this.postRepo = postRepo;
 		this.taskRepo = taskRepo;
 		this.aiDecisionLogService = aiDecisionLogService;
 		this.clock = clock;
+		this.moderation = moderation;
 	}
 
 	@Transactional
 	public @Nullable ClaimedTask claimAndReserveAttempt(long taskId) {
-		PostRescanTask task = taskRepo.findById(taskId).orElse(null);
+		PostRescanTask task = taskRepo.findByIdForUpdate(taskId).orElse(null);
 		if (task == null || task.getStatus() == TaskStatus.COMPLETED || task.getStatus() == TaskStatus.FAILED) {
 			return null;
 		}
@@ -86,10 +90,20 @@ public class ContentRescanApplyTx {
 
 	@Transactional
 	public void applyResult(long taskId, @Nullable ModerationResult result, boolean aiExecuted) {
-		PostRescanTask task = taskRepo.findById(taskId).orElse(null);
+		applyResult(taskId, null, result, aiExecuted);
+	}
+
+	@Transactional
+	public void applyResult(ClaimedTask claim, @Nullable ModerationResult result, boolean aiExecuted) {
+		applyResult(claim.taskId(), claim.attemptCount(), result, aiExecuted);
+	}
+
+	private void applyResult(long taskId, @Nullable Integer attemptCount, @Nullable ModerationResult result, boolean aiExecuted) {
+		PostRescanTask task = taskRepo.findByIdForUpdate(taskId).orElse(null);
 		if (task == null || task.getStatus() == TaskStatus.COMPLETED || task.getStatus() == TaskStatus.FAILED) {
 			return;
 		}
+		if (attemptCount != null && (task.getStatus() != TaskStatus.CLAIMED || task.getAttemptCount() != attemptCount)) return;
 		Instant now = clock.instant();
 		UUID logicalCallId = UUID.nameUUIDFromBytes(
 			("rescan:" + task.getId() + ":" + task.getScanVersion()).getBytes(StandardCharsets.UTF_8)
@@ -134,16 +148,22 @@ public class ContentRescanApplyTx {
 			);
 		}
 
+		boolean finding = aiExecuted && result.maxScore() >= 0.5 && moderation != null;
+		Long expectedAuthorId = finding ? postRepo.findAuthorId(task.getPostId()).orElse(null) : null;
+		if (expectedAuthorId != null) moderation.lockAuthor(expectedAuthorId);
 		Post post = postRepo.findByIdForUpdate(task.getPostId()).orElse(null);
 		if (post != null
 			&& !post.isPermanentlyDeleted()
 			&& post.getPublishState() == PublishState.PUBLISHED
 			&& post.getModState() != ModState.HIDDEN
 			&& post.getScanVersion() == task.getScanVersion()
-			&& result.maxScore() >= 0.5) {
+			&& result.maxScore() >= 0.5
+			&& (!finding || moderation.enabled() && post.getAuthor() != null
+				&& Objects.equals(post.getAuthor().getId(), expectedAuthorId))) {
 			// Rescan never rejects or hides; it only flags for moderation review and keeps PUBLISHED.
 			post.flagAfterRescan();
 			postRepo.saveAndFlush(post);
+			if (finding) moderation.record(post, null, post.getAuthor(), result, true, null, now);
 		}
 		task.complete();
 		taskRepo.saveAndFlush(task);

@@ -23,7 +23,8 @@ services:
       interval: 5s
       timeout: 3s
       retries: 20
-    # Database is reachable only within Compose; it does not replace the host DB.
+    ports:
+      - "127.0.0.1:${DOCKER_DB_HOST_PORT:-15432}:5432"
 
   backend:
     image: ishare-backend:local

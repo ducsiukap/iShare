@@ -52,7 +52,10 @@ it('explains an email conflict without clearing the entered email', async () => 
   fireEvent.click(screen.getByRole('checkbox'))
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Tạo tài khoản' })) })
   expect(screen.getByText('Email đã được sử dụng.')).toBeTruthy()
+  expect(screen.queryByText('Hệ thống đang bận, vui lòng thử lại sau')).toBeNull()
   expect((screen.getByLabelText('Email') as HTMLInputElement).value).toBe('taken@example.test')
+  fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'another@example.test' } })
+  expect(screen.queryByText('Email đã được sử dụng.')).toBeNull()
 })
 
 it('uses approved register copy without document titles or internal policy metadata',async()=>{

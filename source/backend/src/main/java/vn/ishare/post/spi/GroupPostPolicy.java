@@ -7,6 +7,9 @@ public interface GroupPostPolicy {
 
 	ComposeGrant evaluateCompose(long actorId, @Nullable Long groupId, boolean isAdmin);
 
+	/** Holds the group row until the caller's write transaction commits. Call before locking the post. */
+	boolean lockGroupForPostAccess(long groupId);
+
 	ReadGrant evaluateNormalRead(@Nullable Long viewerId, @Nullable Long groupId);
 
 	boolean canEditOwnContent(long actorId, @Nullable Long groupId);

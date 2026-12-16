@@ -178,6 +178,14 @@ public class ReportCase {
 		return status == ReportStatus.OPEN;
 	}
 
+	public static ReportCase openOnContent(Post post, @Nullable Comment comment, User author, Instant openedAt) {
+		ReportCase value = openOnUser(author, openedAt);
+		value.targetType = comment == null ? ReportTargetType.POST : ReportTargetType.COMMENT;
+		if (comment == null) value.post = Objects.requireNonNull(post);
+		else value.comment = comment;
+		return value;
+	}
+
 	public @Nullable Long holderId() {
 		return holder == null ? null : holder.getId();
 	}

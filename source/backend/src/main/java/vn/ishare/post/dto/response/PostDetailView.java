@@ -20,6 +20,8 @@ public record PostDetailView(
 	ModState modState,
 	LockLevel lockLevel,
 	boolean isAuthor,
+	boolean isInReviewQueue,
+	boolean isAwaitingGroupReview,
 	boolean hasRevisions,
 	int wordCount,
 	long textVersion,

@@ -20,7 +20,10 @@ export interface UseRichEditorOptions extends ExtensionOptions {
 /** Tạo trình soạn Tiptap với đúng bộ định dạng của bài / bình luận. */
 export function useRichEditor({ kind, content, label, placeholder, className, onUpdate, mentionSuggestion }: UseRichEditorOptions) {
   const extensions = useMemo(
-    () => [...extensionsFor(kind, { mentionSuggestion }), ...(placeholder ? [Placeholder.configure({ placeholder })] : [])],
+    () => [
+      ...extensionsFor(kind, { mentionSuggestion }),
+      ...(placeholder ? [Placeholder.configure({ placeholder, emptyNodeClass: 'app-editor-empty-node' })] : []),
+    ],
     [kind, mentionSuggestion, placeholder],
   )
   return useEditor({

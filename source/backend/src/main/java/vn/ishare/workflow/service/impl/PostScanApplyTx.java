@@ -3,6 +3,7 @@ package vn.ishare.workflow.service.impl;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -40,6 +41,7 @@ public class PostScanApplyTx {
 	private final NotificationService notificationService;
 	private final @Nullable AiDecisionLogService aiDecisionLogService;
 	private final Clock clock;
+	private final @Nullable AiModerationHandoff moderation;
 
 	public PostScanApplyTx(
 		PostRepository postRepo,
@@ -47,7 +49,7 @@ public class PostScanApplyTx {
 		MentionService mentionService,
 		NotificationService notificationService,
 		Clock clock) {
-		this(postRepo, groupPolicy, mentionService, notificationService, null, clock);
+		this(postRepo, groupPolicy, mentionService, notificationService, null, clock, null);
 	}
 
 	@Autowired
@@ -57,13 +59,15 @@ public class PostScanApplyTx {
 		MentionService mentionService,
 		NotificationService notificationService,
 		@Nullable AiDecisionLogService aiDecisionLogService,
-		Clock clock) {
+		Clock clock,
+		AiModerationHandoff moderation) {
 		this.postRepo = postRepo;
 		this.groupPolicy = groupPolicy;
 		this.mentionService = mentionService;
 		this.notificationService = notificationService;
 		this.aiDecisionLogService = aiDecisionLogService;
 		this.clock = clock;
+		this.moderation = moderation;
 	}
 
 	@Transactional
@@ -78,6 +82,16 @@ public class PostScanApplyTx {
 		@Nullable ModerationResult result,
 		UUID logicalCallId,
 		boolean aiExecuted) {
+		boolean finding = aiExecuted && result != null && result.success() && result.maxScore() >= 0.5
+			&& moderation != null;
+		Long expectedAuthorId = finding ? postRepo.findAuthorId(postId).orElse(null) : null;
+		if (expectedAuthorId != null) moderation.lockAuthor(expectedAuthorId);
+		boolean scored = result != null && result.success();
+		boolean clean = scored && scoreBandFor(result.maxScore()) == ScoreBand.CLEAN;
+		boolean mayEnterGroupQueue = !scored || result.maxScore() < 0.9;
+		Long expectedGroupId = mayEnterGroupQueue ? postRepo.findGroupId(postId).orElse(null) : null;
+		// Group settings and membership writes take this lock before any post lock.
+		boolean groupLocked = expectedGroupId != null && groupPolicy.lockGroupForPostAccess(expectedGroupId);
 		Post post = postRepo.findByIdForUpdate(postId).orElse(null);
 		if (post == null
 			|| post.isPermanentlyDeleted()
@@ -85,6 +99,11 @@ public class PostScanApplyTx {
 			|| post.isInReviewQueue()
 			|| post.isAwaitingGroupReview()
 			|| post.getScanVersion() != expectedScanVersion) {
+			return;
+		}
+
+		Long groupId = post.getGroup() != null ? post.getGroup().getId() : null;
+		if (mayEnterGroupQueue && !Objects.equals(groupId, expectedGroupId)) {
 			return;
 		}
 
@@ -106,6 +125,25 @@ public class PostScanApplyTx {
 		}
 		User author = post.getAuthor();
 		Long authorId = author != null ? author.getId() : null;
+		if (finding && (!Objects.equals(authorId, expectedAuthorId) || !moderation.enabled())) {
+			return;
+		}
+
+		if (mayEnterGroupQueue && groupId != null) {
+			ComposeGrant grant = groupLocked && author != null && authorId != null
+				? groupPolicy.evaluateCompose(authorId, groupId, author.getRole() == UserRole.ADMIN)
+				: null;
+			if (grant == null || !grant.allowed()) {
+				post.returnToDraftAfterBlockedSubmission(now);
+				postRepo.saveAndFlush(post);
+				return;
+			}
+			if (!grant.isOwner() && (!clean || grant.preApprovalOn())) {
+				post.markAwaitingGroupReview(now);
+				postRepo.saveAndFlush(post);
+				return;
+			}
+		}
 
 		if (result == null || !result.success()) {
 			post.markSystemReviewQueue(now);
@@ -116,10 +154,12 @@ public class PostScanApplyTx {
 		double score = result.maxScore();
 		if (score >= 0.9) {
 			ViolationCategory category = result.category() != null ? result.category() : ViolationCategory.HARASSMENT;
-			String reason = result.rawOutput() != null ? result.rawOutput() : "Nội dung vi phạm tiêu chuẩn cộng đồng";
+			String reason = "Nội dung vi phạm tiêu chuẩn cộng đồng";
 			post.markAiRejected(category, reason, now);
 			postRepo.saveAndFlush(post);
-			if (author != null && authorId != null) {
+			if (finding && author != null && authorId != null) {
+				moderation.record(post, null, author, result, false, NotificationEventType.POST_REJECTED, now);
+			} else if (author != null && authorId != null) {
 				notificationService.postOutcome(NotificationEventType.POST_REJECTED, author, post, now);
 				pushAfterCommit(List.of(), authorId);
 			}
@@ -129,18 +169,10 @@ public class PostScanApplyTx {
 		if (score >= 0.5) {
 			post.markSystemReviewQueue(now);
 			postRepo.saveAndFlush(post);
-			return;
-		}
-
-		Long groupId = post.getGroup() != null ? post.getGroup().getId() : null;
-		boolean isAuthorAdmin = author != null && author.getRole() == UserRole.ADMIN;
-		if (groupId != null && authorId != null) {
-			ComposeGrant grant = groupPolicy.evaluateCompose(authorId, groupId, isAuthorAdmin);
-			if (grant.preApprovalOn() && !grant.isOwner()) {
-				post.markAwaitingGroupReview(now);
-				postRepo.saveAndFlush(post);
-				return;
+			if (finding && author != null && authorId != null) {
+				moderation.record(post, null, author, result, true, null, now);
 			}
+			return;
 		}
 
 		post.markPublished(now);

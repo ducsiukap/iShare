@@ -42,10 +42,14 @@ import vn.ishare.user.dto.response.UserSummary;
 import vn.ishare.user.entity.User;
 import vn.ishare.user.enums.UserRole;
 import vn.ishare.user.service.interfaces.UserQueryService;
+import vn.ishare.post.enums.ViolationCategory;
+import vn.ishare.post.enums.PublishState;
+import vn.ishare.post.service.impl.AiContentReviewService;
+import vn.ishare.post.service.impl.AiContentReviewService.ReviewTarget;
 
 /**
- * Lock order is fixed: the case row first, then the user row (taken by {@link SanctionService}). Any
- * rejection before data changes throws, so the caller's transaction rolls back untouched.
+ * User reports keep the existing case-first sanction path. AI content reports lock the author
+ * first, then any target being resolved, before taking the case lock.
  */
 @Service
 @Transactional(propagation = Propagation.MANDATORY)
@@ -60,13 +64,15 @@ public class CaseResolutionServiceImpl implements CaseResolutionService {
 	private final SanctionService sanctions;
 	private final AuditCommandService audit;
 	private final Clock clock;
+	private final AiFindingService findings;
+	private final AiContentReviewService contentReviews;
 
 	@PersistenceContext
 	private EntityManager em;
 
 	public CaseResolutionServiceImpl(ReportCaseRepository cases, ReportRepository reports, BanRepository bans,
 		UserQueryService users, ReportTargetResolver resolver, CaseAccessPolicy access, SanctionService sanctions,
-		AuditCommandService audit, Clock clock) {
+		AuditCommandService audit, Clock clock, AiFindingService findings, AiContentReviewService contentReviews) {
 		this.cases = cases;
 		this.reports = reports;
 		this.bans = bans;
@@ -76,6 +82,8 @@ public class CaseResolutionServiceImpl implements CaseResolutionService {
 		this.sanctions = sanctions;
 		this.audit = audit;
 		this.clock = clock;
+		this.findings = findings;
+		this.contentReviews = contentReviews;
 	}
 
 	private record Guarded(ReportCase reportCase, UserSummary staff, ReportSubject subject, Instant now) { }
@@ -95,6 +103,7 @@ public class CaseResolutionServiceImpl implements CaseResolutionService {
 
 	@Override
 	public CaseWarnOutcome warnInCase(CurrentUser actor, long caseId, long userId, String reason) {
+		lockContentSubject(caseId);
 		Guarded g = guard(actor, caseId);
 		List<Long> reporterIds = reports.findUserReporterIds(caseId);
 		if (userId != g.subject().subjectUserId() && !reporterIds.contains(userId)) {
@@ -114,6 +123,7 @@ public class CaseResolutionServiceImpl implements CaseResolutionService {
 
 	@Override
 	public CaseBanOutcome banInCase(CurrentUser actor, long caseId, BanCommandKind kind, String reason) {
+		lockContentSubject(caseId);
 		Guarded g = guard(actor, caseId);
 		BanOutcome outcome = sanctions.ban(actor, g.subject().subjectUserId(), g.reportCase(), kind, reason);
 		g.reportCase().touch(g.now());
@@ -122,12 +132,25 @@ public class CaseResolutionServiceImpl implements CaseResolutionService {
 
 	@Override
 	public ConclusionOutcome conclude(CurrentUser actor, long caseId, ReportConclusion conclusion, String reason) {
+		ReviewTarget target = cases.findContentLocator(caseId).map(locator -> {
+			findings.lockAuthor(locator.getAuthorId());
+			return contentReviews.lock(locator.getPostId(), locator.getCommentId());
+		}).orElse(null);
 		Guarded g = guard(actor, caseId);
 		ReportCase reportCase = g.reportCase();
 		if (conclusion == ReportConclusion.ACTION_TAKEN && reportCase.isBanRequest()
 			&& bans.findByReportCase_Id(caseId).isEmpty()
 			&& !bans.existsByBannedUser_IdAndStatus(g.subject().subjectUserId(), BanStatus.ACTIVE)) {
 			throw AdministrationErrorCode.BAN_REQUEST_PENDING.exception();
+		}
+		List<Report> caseReports = reports.findByCaseWithReporter(caseId);
+		boolean wasPending = target != null && target.post() != null
+			&& target.post().getPublishState() == PublishState.PENDING;
+		if (target != null) {
+			caseReports.stream().filter(r -> r.isAiCreated() && r.getScanScore() != null)
+				.reduce((older, latest) -> latest)
+				.ifPresent(r -> contentReviews.resolve(target, r.getScanScore(), conclusion == ReportConclusion.ACTION_TAKEN,
+					ViolationCategory.valueOf(r.getReason().name()), reason, g.now()));
 		}
 		reportCase.conclude(conclusion, reason, em.getReference(User.class, g.staff().userId()), g.now());
 		audit.moderation(ModerationEntry.builder().actionType(ModerationActionType.CONCLUDE_CASE).reason(reason)
@@ -136,8 +159,12 @@ public class CaseResolutionServiceImpl implements CaseResolutionService {
 			audit.admin(AdminEntry.builder().actionType(AdminActionType.CONCLUDE_CASE).reason(reason).bySystem(false)
 				.actorId(g.staff().userId()).targetUserId(g.subject().subjectUserId()).reportCaseId(caseId).build());
 		}
-		List<Report> caseReports = reports.findByCaseWithReporter(caseId);
 		Long notificationReportId = caseReports.isEmpty() ? null : caseReports.getLast().getId();
-		return new ConclusionOutcome(caseId, conclusion, reason, g.now(), g.subject().subjectUserId(), notificationReportId);
+		var publishedPost = wasPending && target.post().getPublishState() == PublishState.PUBLISHED ? target.post() : null;
+		return new ConclusionOutcome(caseId, conclusion, reason, g.now(), g.subject().subjectUserId(), notificationReportId, publishedPost);
+	}
+
+	private void lockContentSubject(long caseId) {
+		cases.findContentLocator(caseId).ifPresent(locator -> findings.lockAuthor(locator.getAuthorId()));
 	}
 }

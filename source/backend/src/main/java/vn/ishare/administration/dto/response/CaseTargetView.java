@@ -5,7 +5,7 @@ import org.jspecify.annotations.Nullable;
 import vn.ishare.user.enums.AccountStatus;
 import vn.ishare.user.enums.UserRole;
 
-/** What was reported. Only the account kind exists so far; other kinds add their own fields. */
+/** The target and its author, visible only through the case authorization gate. */
 public record CaseTargetView(
 	String kind,
 	long userId,
@@ -13,4 +13,12 @@ public record CaseTargetView(
 	String displayName,
 	AccountStatus status,
 	UserRole role,
-	@Nullable String avatarUrl) { }
+	@Nullable String avatarUrl,
+	@Nullable Long contentId,
+	@Nullable String contentTitle,
+	@Nullable String contentText) {
+	public CaseTargetView(String kind, long userId, String username, String displayName, AccountStatus status,
+		UserRole role, @Nullable String avatarUrl) {
+		this(kind, userId, username, displayName, status, role, avatarUrl, null, null, null);
+	}
+}

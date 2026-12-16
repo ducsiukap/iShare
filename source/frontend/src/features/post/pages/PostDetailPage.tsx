@@ -67,6 +67,8 @@ function PostDetailContent({ postId, epoch }: { postId: number; epoch: string })
   const [upvoteError, setUpvoteError] = useState<string | null>(null)
   const [summaryOpen, setSummaryOpen] = useState(false)
   const [reportOpen, setReportOpen] = useState(false)
+  const waitingForAi = Boolean(post?.isAuthor && post.publishState === 'PENDING' &&
+    post.isInReviewQueue === false && post.isAwaitingGroupReview === false)
 
   async function handlePostUpvote() {
     if (!authCoordinator.getSession().epoch) {
@@ -136,6 +138,34 @@ function PostDetailContent({ postId, epoch }: { postId: number; epoch: string })
     }
   }, [postId, epoch])
 
+  useEffect(() => {
+    if (!waitingForAi) return
+    const controller = new AbortController()
+    const generation = authCoordinator.captureGeneration()
+    const isCurrent = () => !controller.signal.aborted &&
+      (authCoordinator.getSession().epoch ?? '') === epoch &&
+      authCoordinator.captureGeneration() === generation
+    let timer: ReturnType<typeof setTimeout>
+    const refresh = async () => {
+      if (!isCurrent()) return
+      try {
+        const view = await getPostDetail(postId, controller.signal)
+        if (!isCurrent()) return
+        setPost(view)
+        if (view.publishState !== 'PENDING' || view.isInReviewQueue || view.isAwaitingGroupReview || !view.isAuthor) return
+      } catch (failure) {
+        if (!isCurrent()) return
+        if (failure instanceof ApiError && [401, 403, 404].includes(failure.status)) {
+          setErrorKind(failure.status === 404 ? 'not-found' : 'error')
+          return
+        }
+      }
+      timer = setTimeout(() => void refresh(), 5_000)
+    }
+    timer = setTimeout(() => void refresh(), 5_000)
+    return () => { controller.abort(); clearTimeout(timer) }
+  }, [postId, epoch, waitingForAi])
+
   if (errorKind) {
     return (
       <UserPage variant="three">
@@ -197,6 +227,11 @@ function PostDetailContent({ postId, epoch }: { postId: number; epoch: string })
 
   return (
     <UserPage variant="three" aside={aside}>
+      {post.isAuthor && post.publishState === 'PENDING' ? (
+        <InlineAlert tone="info" title={t(post.isAwaitingGroupReview ? 'post.detail.pendingGroup' :
+          post.isInReviewQueue ? 'post.detail.pendingStaff' :
+            waitingForAi ? 'post.detail.pendingAi' : 'post.detail.pending')} />
+      ) : null}
       {post.publishState === 'HIDDEN' ? (
         <InlineAlert tone="info" title={t('post.visibility.hiddenBanner')} />
       ) : null}
@@ -234,7 +269,7 @@ function PostDetailContent({ postId, epoch }: { postId: number; epoch: string })
           status={
             post.publishState !== 'PUBLISHED' ? (
               <StatusLabel tone="neutral">
-                {tEnum('PublishState', post.publishState)}
+                {t(`user.profile.state.${post.publishState}`)}
               </StatusLabel>
             ) : undefined
           }

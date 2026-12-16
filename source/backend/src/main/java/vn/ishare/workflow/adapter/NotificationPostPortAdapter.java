@@ -69,6 +69,12 @@ public class NotificationPostPortAdapter implements NotificationPostPort {
 		@Nullable Long commentId,
 		@Nullable String reviewContextType,
 		@Nullable Long reviewContextId) {
+		if ("OWN_HIDDEN_COMMENT".equals(reviewContextType) && actor != null && commentId != null
+			&& reviewContextId != null) {
+			postReview.getCommentReview(actor, commentId, reviewContextType, reviewContextId);
+			return Optional.of(new ResolvedTarget(TargetMode.OWNER_REVIEW,
+				"/c/" + commentId + "?contextType=" + reviewContextType + "&contextId=" + reviewContextId));
+		}
 		try {
 			postQuery.requireNormalRead(postId, actor);
 			String url = commentId != null ? "/p/" + postId + "#c-" + commentId : "/p/" + postId;

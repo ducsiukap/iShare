@@ -156,7 +156,7 @@ export default function ModReportCasePage() {
           ]}
         />
       </SectionCard>
-      <CaseTargetPreview target={view.target} subject={view.subject} />
+      <CaseTargetPreview caseId={view.id} target={view.target} subject={view.subject} />
       <CaseReportsTable
         reports={view.reports}
         warnableReporterIds={view.allowedActions.warnSubjects.filter((w) => w.role === 'REPORTER').map((w) => w.userId)}

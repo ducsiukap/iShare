@@ -63,6 +63,10 @@ public class NoticeMapper {
 
 		boolean canAppeal = row.getAppealLink() != null && !row.getAppealLink().isBlank();
 		String text = buildText(row.getEventType(), actorName, others);
+		if (row.getWarning() != null && (row.getEventType() == NotificationEventType.POST_REJECTED
+			|| row.getEventType() == NotificationEventType.COMMENT_HIDDEN)) {
+			text += " Bạn đã nhận một cảnh cáo từ hệ thống kiểm duyệt.";
+		}
 		String targetKind = resolveTargetKind(row);
 
 		return new NotificationView(

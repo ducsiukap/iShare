@@ -40,7 +40,7 @@ function mentionExtension(suggestion?: MentionOptions['suggestion']) {
       const label = String(node.attrs.label ?? node.attrs.id ?? '')
       return ['a', { class: 'is-mention', href: `/u/${encodeURIComponent(label)}`, 'data-id': node.attrs.id }, `@${label}`]
     },
-    ...(suggestion ? { suggestion } : {}),
+    suggestion: { ...suggestion, decorationEmptyClass: 'app-mention-empty-query' },
   })
 }
 

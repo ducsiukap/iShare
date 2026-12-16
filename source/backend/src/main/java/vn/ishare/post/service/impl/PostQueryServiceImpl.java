@@ -5,11 +5,13 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import org.springframework.data.domain.PageRequest;
 import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import vn.ishare.post.repository.CommentRepository;
 import vn.ishare.post.repository.UpvoteRepository;
@@ -129,6 +131,26 @@ public class PostQueryServiceImpl implements PostQueryService {
 	public PostReadSnapshot requireNormalRead(long postId, @Nullable CurrentUser viewer) {
 		Post post = postRepo.findById(postId)
 			.orElseThrow(() -> new BusinessException(CommonErrorCode.NOT_FOUND, "Không tìm thấy bài viết"));
+		return requireNormalRead(post, viewer);
+	}
+
+	@Override
+	@Transactional(propagation = Propagation.MANDATORY)
+	public PostReadSnapshot requireNormalReadForUpdate(long postId, CurrentUser viewer) {
+		Long groupId = postRepo.findGroupId(postId).orElse(null);
+		if (groupId != null && !groupPolicy.lockGroupForPostAccess(groupId)) {
+			throw new BusinessException(CommonErrorCode.NOT_FOUND, "Không tìm thấy bài viết");
+		}
+		Post post = postRepo.findByIdForUpdate(postId)
+			.orElseThrow(() -> new BusinessException(CommonErrorCode.NOT_FOUND, "Không tìm thấy bài viết"));
+		Long currentGroupId = post.getGroup() != null ? post.getGroup().getId() : null;
+		if (!Objects.equals(currentGroupId, groupId)) {
+			throw new BusinessException(CommonErrorCode.CONFLICT, "Ngữ cảnh bài viết đã thay đổi, vui lòng thử lại");
+		}
+		return requireNormalRead(post, viewer);
+	}
+
+	private PostReadSnapshot requireNormalRead(Post post, @Nullable CurrentUser viewer) {
 		if (post.isPermanentlyDeleted()) {
 			throw new BusinessException(CommonErrorCode.NOT_FOUND, "Không tìm thấy bài viết");
 		}

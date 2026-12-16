@@ -13,7 +13,7 @@ import vn.ishare.administration.repository.report.ReportCaseRepository.QueueRow;
 import vn.ishare.user.dto.response.UserSummary;
 import vn.ishare.user.service.interfaces.UserQueryService;
 
-/** Finds the person a case is about. Only reports on accounts exist so far. */
+/** Resolves the case target and the account whose role controls staff visibility. */
 @Component
 public class ReportTargetResolver {
 
@@ -24,10 +24,15 @@ public class ReportTargetResolver {
 	}
 
 	public Optional<ReportSubject> resolve(ReportCase reportCase) {
-		if (reportCase.getTargetType() != ReportTargetType.USER) return Optional.empty();
 		Long userId = reportCase.reportedUserId();
-		if (userId == null) return Optional.empty();
-		return users.findSummary(userId).map(u -> subjectOf(u));
+		Long targetId = switch (reportCase.getTargetType()) {
+			case USER -> userId;
+			case POST -> reportCase.getPost() == null ? null : reportCase.getPost().getId();
+			case COMMENT -> reportCase.getComment() == null ? null : reportCase.getComment().getId();
+			case GROUP -> null;
+		};
+		if (userId == null || targetId == null) return Optional.empty();
+		return users.findSummary(userId).map(u -> subjectOf(reportCase.getTargetType(), targetId, u));
 	}
 
 	/** Rows whose subject cannot be found are left out. */
@@ -38,12 +43,15 @@ public class ReportTargetResolver {
 		Map<Long, ReportSubject> result = new HashMap<>();
 		for (QueueRow row : rows) {
 			UserSummary summary = summaries.get(row.getReportedUserId());
-			if (summary != null) result.put(row.getId(), subjectOf(summary));
+			if (summary != null) {
+				long targetId = row.getTargetId() == null ? summary.userId() : row.getTargetId();
+				result.put(row.getId(), subjectOf(row.getTargetType(), targetId, summary));
+			}
 		}
 		return result;
 	}
 
-	private static ReportSubject subjectOf(UserSummary user) {
-		return new ReportSubject(ReportTargetType.USER, user.userId(), user.userId(), user.role());
+	private static ReportSubject subjectOf(ReportTargetType type, long targetId, UserSummary user) {
+		return new ReportSubject(type, targetId, user.userId(), user.role());
 	}
 }

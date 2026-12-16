@@ -1,14 +1,22 @@
 import { useTranslation } from 'react-i18next'
 import { tEnum } from '@/shared/i18n'
-import { DescriptionList, SectionCard, StatusLabel } from '@/shared/ui'
+import { DescriptionList, Link, SectionCard, StatusLabel } from '@/shared/ui'
 import { Person } from './Person'
 import type { CaseTargetView, SubjectView } from '../types'
 
-/** Hồ sơ tóm tắt của tài khoản bị báo cáo (vùng đích của SCR-M08-03, biến thể tài khoản). */
-export function CaseTargetPreview({ target, subject }: { target: CaseTargetView; subject: SubjectView }) {
+export function CaseTargetPreview({ caseId, target, subject }: { caseId: number; target: CaseTargetView; subject: SubjectView }) {
   const { t } = useTranslation()
+  const reviewPath = target.kind === 'POST' ? `/p/${target.contentId}/review` : `/c/${target.contentId}`
   return (
     <SectionCard title={t('administration.case.target.title')}>
+      {target.contentId != null ? (
+        <div className="is-col">
+          <Link href={`${reviewPath}?contextType=REPORT_CASE&contextId=${caseId}`}>
+            {target.contentTitle || tEnum('ReportTargetType', target.kind)}
+          </Link>
+          {target.contentText ? <p>{target.contentText}</p> : null}
+        </div>
+      ) : null}
       <DescriptionList
         items={[
           {

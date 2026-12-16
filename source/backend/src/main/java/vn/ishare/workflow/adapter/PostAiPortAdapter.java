@@ -9,8 +9,10 @@ import org.springframework.stereotype.Component;
 import vn.ishare.ai.dto.AttemptContext;
 import vn.ishare.ai.dto.CallContext;
 import vn.ishare.ai.dto.EmbeddingResult;
+import vn.ishare.ai.dto.ImageInput;
 import vn.ishare.ai.dto.LogicalOutcome;
 import vn.ishare.ai.dto.ModerationResult;
+import vn.ishare.ai.dto.PollText;
 import vn.ishare.ai.dto.ScanInput;
 import vn.ishare.ai.dto.SummaryComputation;
 import vn.ishare.ai.dto.SummarySnapshot;
@@ -47,7 +49,18 @@ public class PostAiPortAdapter implements PostAiPort {
 		@Nullable Long postId,
 		@Nullable Long commentId
 	) {
-		ScanInput input = new ScanInput(title, plainBody, null, List.of());
+		return moderate(new ScanInput(title, plainBody, null, List.of()));
+	}
+
+	@Override
+	public PostAiPort.ModerationResult moderatePost(PostModerationInput input) {
+		PollText poll = input.pollOptions().isEmpty() ? null
+			: new PollText(Objects.toString(input.title(), ""), input.pollOptions());
+		return moderate(new ScanInput(input.title(), input.plainBody(), poll,
+			input.imageUrls().stream().map(ImageInput::new).toList()));
+	}
+
+	private PostAiPort.ModerationResult moderate(ScanInput input) {
 		AttemptContext ctx = AttemptContext.callerManaged(
 			UUID.randomUUID(),
 			ProviderOperation.MODERATION,

@@ -12,6 +12,9 @@ public interface PostQueryService {
 
 	PostReadSnapshot requireNormalRead(long postId, @Nullable CurrentUser viewer);
 
+	/** Rechecks normal read access under the group and post locks in the caller's transaction. */
+	PostReadSnapshot requireNormalReadForUpdate(long postId, CurrentUser viewer);
+
 	GroupPostPage groupPage(@Nullable CurrentUser viewer, long groupId, @Nullable String cursor, int limit);
 
 	GroupQueueQueryPage groupQueuePage(long groupId, @Nullable String cursor, int limit);

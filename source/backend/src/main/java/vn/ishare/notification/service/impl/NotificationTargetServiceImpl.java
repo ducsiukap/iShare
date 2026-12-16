@@ -42,6 +42,14 @@ public class NotificationTargetServiceImpl implements NotificationTargetService 
 		Notification notice = notifications.findOwned(reader.userId(), notificationId)
 			.orElseThrow(() -> new BusinessException(CommonErrorCode.NOT_FOUND, "Nội dung không tồn tại"));
 
+		if (notice.getEventType() == NotificationEventType.COMMENT_HIDDEN && notice.getComment() != null
+			&& notice.getPost() != null) {
+			long commentId = notice.getComment().getId();
+			return postPort.resolvePostOrCommentTarget(actor, notice.getPost().getId(), commentId, "OWN_HIDDEN_COMMENT", commentId)
+				.map(target -> new NotificationTarget(target.mode(), target.url()))
+				.orElseThrow(() -> new BusinessException(CommonErrorCode.NOT_FOUND, "Nội dung không tồn tại"));
+		}
+
 		if (notice.getPost() != null && notice.getPost().getId() != null) {
 			Long commentId = notice.getComment() != null ? notice.getComment().getId() : null;
 			String reviewContextType = null;

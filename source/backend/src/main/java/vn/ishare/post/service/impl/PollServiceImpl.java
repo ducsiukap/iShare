@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import org.jspecify.annotations.Nullable;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,6 +28,7 @@ import vn.ishare.post.repository.PollSelectionRepository;
 import vn.ishare.post.repository.PollSelectionRepository.OptionCount;
 import vn.ishare.post.repository.PostRepository;
 import vn.ishare.post.service.interfaces.PollService;
+import vn.ishare.post.service.interfaces.PostRescanService;
 import vn.ishare.user.repository.UserRepository;
 
 @Service
@@ -41,6 +43,12 @@ public class PollServiceImpl implements PollService {
 	private final PollSelectionRepository pollSelectionRepo;
 	private final PollViewMapper pollViewMapper;
 	private final Clock clock;
+	private @Nullable PostRescanService rescans;
+
+	@Autowired
+	public void setRescans(PostRescanService rescans) {
+		this.rescans = rescans;
+	}
 
 	public PollServiceImpl(
 		UserRepository userRepo,
@@ -116,6 +124,8 @@ public class PollServiceImpl implements PollService {
 			throw new BusinessException(CommonErrorCode.BAD_REQUEST, "Bình chọn tối đa 10 lựa chọn");
 		}
 		pollOptionRepo.saveAndFlush(new PollOption(label.strip(), ctx.poll()));
+		ctx.post().bumpScanVersion();
+		if (rescans != null) rescans.enqueuePublishedRevision(ctx.post());
 		return buildView(ctx.poll(), pollId, actor.userId(), now);
 	}
 

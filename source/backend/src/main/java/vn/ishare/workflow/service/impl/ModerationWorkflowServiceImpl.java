@@ -26,9 +26,12 @@ import vn.ishare.common.service.interfaces.AuthenticatedStreamService;
 import vn.ishare.group.dto.internal.SuccessionPlan;
 import vn.ishare.group.service.interfaces.GroupAccountLifecycleService;
 import vn.ishare.notification.dto.OwnerTransferredNotice;
+import vn.ishare.notification.dto.NotificationDeliveryCommand;
 import vn.ishare.notification.enums.NotificationEventType;
 import vn.ishare.notification.service.interfaces.EmailQueueService;
 import vn.ishare.notification.service.interfaces.NotificationService;
+import vn.ishare.post.service.interfaces.MentionService;
+import vn.ishare.post.service.interfaces.MentionService.ContentTarget;
 import vn.ishare.workflow.service.interfaces.ModerationWorkflowService;
 
 /**
@@ -48,10 +51,11 @@ public class ModerationWorkflowServiceImpl implements ModerationWorkflowService 
 	private final GroupAccountLifecycleService groups;
 	private final AuthenticatedStreamService streams;
 	private final Clock clock;
+	private final MentionService mentions;
 
 	public ModerationWorkflowServiceImpl(TransactionTemplate tx, CaseResolutionService resolution,
 		NotificationService notifications, EmailQueueService emails, GroupAccountLifecycleService groups,
-		AuthenticatedStreamService streams, Clock clock) {
+		AuthenticatedStreamService streams, Clock clock, MentionService mentions) {
 		this.tx = tx;
 		this.resolution = resolution;
 		this.notifications = notifications;
@@ -59,6 +63,7 @@ public class ModerationWorkflowServiceImpl implements ModerationWorkflowService 
 		this.groups = groups;
 		this.streams = streams;
 		this.clock = clock;
+		this.mentions = mentions;
 	}
 
 	@Override
@@ -116,6 +121,24 @@ public class ModerationWorkflowServiceImpl implements ModerationWorkflowService 
 	public ConclusionResult conclude(CurrentUser actor, long caseId, ReportConclusion conclusion, String reason) {
 		ConclusionOutcome outcome = tx.execute(status -> {
 			ConclusionOutcome result = resolution.conclude(actor, caseId, conclusion, reason);
+			var published = result.publishedPost();
+			if (published != null && published.getAuthor() != null) {
+				var author = published.getAuthor();
+				var notices = mentions.syncAndNotify(ContentTarget.forPost(published.getId()), published.getContent(),
+					true, new CurrentUser(author.getId(), 1L), result.concludedAt());
+				notifications.create(NotificationDeliveryCommand.social(
+					NotificationEventType.POST_PUBLISHED, author, null, published, null, result.concludedAt()));
+				org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
+					new org.springframework.transaction.support.TransactionSynchronization() {
+						@Override public void afterCommit() {
+							try {
+								notifications.pushMentions(notices);
+							} catch (RuntimeException failure) {
+								LOG.warn("mention push after case conclusion unconfirmed");
+							}
+						}
+					});
+			}
 			// Reporters are told nothing about the result; only the reported person hears of a confirmed case.
 			if (conclusion == ReportConclusion.ACTION_TAKEN && result.subjectUserId() != null) {
 				notifications.moderationNotice(NotificationEventType.REPORT_RESULT, result.subjectUserId(), null, null,

@@ -2,8 +2,6 @@ package vn.ishare.workflow.job;
 
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.TimeUnit;
 import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Component;
@@ -11,32 +9,35 @@ import vn.ishare.common.enums.ConfigSwitchName;
 import vn.ishare.common.service.interfaces.FeatureSwitchService;
 import vn.ishare.post.entity.Post;
 import vn.ishare.post.repository.PostRepository;
+import vn.ishare.post.service.impl.PostModerationInputReader;
 import vn.ishare.post.spi.PostAiPort;
 import vn.ishare.post.spi.PostAiPort.ModerationResult;
-import vn.ishare.post.text.PostContentTextExtractor;
+import vn.ishare.post.spi.PostAiPort.PostModerationInput;
 import vn.ishare.workflow.service.impl.PostScanApplyTx;
 
 @Component
 public class PostScanJob {
 
 	private static final int BATCH_SIZE = 20;
-	private static final long AI_TIMEOUT_SECONDS = 5L;
 	private static final long RETRY_DELAY_MS = 2_000L;
 
 	private final PostRepository postRepo;
 	private final PostAiPort aiPort;
 	private final FeatureSwitchService switches;
 	private final PostScanApplyTx applyTx;
+	private final PostModerationInputReader inputs;
 
 	public PostScanJob(
 		PostRepository postRepo,
 		PostAiPort aiPort,
 		FeatureSwitchService switches,
-		PostScanApplyTx applyTx) {
+		PostScanApplyTx applyTx,
+		PostModerationInputReader inputs) {
 		this.postRepo = postRepo;
 		this.aiPort = aiPort;
 		this.switches = switches;
 		this.applyTx = applyTx;
+		this.inputs = inputs;
 	}
 
 	public void runOnce() {
@@ -51,14 +52,15 @@ public class PostScanJob {
 				applyTx.apply(postId, scanVersion, new ModerationResult(true, 0.0, null, null), UUID.randomUUID(), false);
 				continue;
 			}
-			String plain = PostContentTextExtractor.extractPlainText(snapshot.getContent());
-			ModerationResult result = moderateWithRetry(snapshot.getTitle(), plain, postId);
+			PostModerationInput input = inputs.read(postId, scanVersion).orElse(null);
+			if (input == null) continue;
+			ModerationResult result = moderateWithRetry(input);
 			applyTx.apply(postId, scanVersion, result, UUID.randomUUID(), true);
 		}
 	}
 
-	private @Nullable ModerationResult moderateWithRetry(@Nullable String title, String plain, long postId) {
-		ModerationResult first = callWithTimeout(title, plain, postId);
+	private @Nullable ModerationResult moderateWithRetry(PostModerationInput input) {
+		ModerationResult first = attempt(input);
 		if (first != null && first.success()) {
 			return first;
 		}
@@ -68,14 +70,13 @@ public class PostScanJob {
 			Thread.currentThread().interrupt();
 			return null;
 		}
-		return callWithTimeout(title, plain, postId);
+		return switches.isAiOn(ConfigSwitchName.AI_MODERATION) ? attempt(input) : null;
 	}
 
-	private @Nullable ModerationResult callWithTimeout(@Nullable String title, String plain, long postId) {
+	private @Nullable ModerationResult attempt(PostModerationInput input) {
 		try {
-			return CompletableFuture.supplyAsync(() -> aiPort.moderate(title, plain, postId, null))
-				.get(AI_TIMEOUT_SECONDS, TimeUnit.SECONDS);
-		} catch (Exception ignored) {
+			return aiPort.moderatePost(input);
+		} catch (RuntimeException ignored) {
 			return null;
 		}
 	}

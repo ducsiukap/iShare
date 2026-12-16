@@ -144,6 +144,21 @@ public class Warning {
 		if (reportCase != null) reportCase.getWarningsByReportCase().size();
 	}
 
+	public static Warning issueByAi(String reason, Instant now, WarningLevel level, User author,
+		@Nullable ReportCase reportCase, Post post, @Nullable Comment comment) {
+		Warning value = new Warning();
+		value.reason = Objects.requireNonNull(reason);
+		value.issuedAt = Objects.requireNonNull(now);
+		value.isIssuedByAi = true;
+		value.status = WarningStatus.ACTIVE;
+		value.levelAfter = Objects.requireNonNull(level);
+		value.warnedUser = Objects.requireNonNull(author);
+		value.reportCase = reportCase;
+		if (comment == null) value.post = Objects.requireNonNull(post);
+		else value.comment = comment;
+		return value;
+	}
+
 	public boolean referencesReportCase(@Nullable ReportCase value) {
 		return sameRow(reportCase, value, ReportCase::getId);
 	}

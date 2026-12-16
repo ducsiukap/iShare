@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { formatDateTime } from '@/shared/format'
+import { tEnum } from '@/shared/i18n'
 import {
   DataTable, EmptyState, ErrorState, FilterBar, Link, PageHeader, PageLayout, Pagination, Select, StatusLabel, Button,
   type Column,
@@ -25,7 +26,12 @@ export default function ModReportsPage() {
       strong: true,
       render: (row) => <Link href={`/mod/reports/${row.id}`} aria-label={t('administration.reports.caseLink', { id: row.id })}>#{row.id}</Link>,
     },
-    { key: 'target', header: t('administration.reports.col.target'), render: (row) => <Person person={row.person} /> },
+    { key: 'target', header: t('administration.reports.col.target'), render: (row) => (
+      <div className="is-col">
+        {row.targetType !== 'USER' ? <span>{tEnum('ReportTargetType', row.targetType)}</span> : null}
+        <Person person={row.person} />
+      </div>
+    ) },
     { key: 'priority', header: t('administration.reports.col.priority'), numeric: true, render: (row) => row.priority },
     { key: 'count', header: t('administration.reports.col.reports'), numeric: true, render: (row) => row.reportCount },
     { key: 'openedAt', header: t('administration.reports.col.openedAt'), render: (row) => formatDateTime(row.openedAt) },
@@ -70,6 +76,8 @@ export default function ModReportsPage() {
           options={[
             { value: '', label: t('administration.reports.allTypes') },
             { value: 'USER', label: t('administration.reports.typeUser') },
+            { value: 'POST', label: tEnum('ReportTargetType', 'POST') },
+            { value: 'COMMENT', label: tEnum('ReportTargetType', 'COMMENT') },
           ]}
         />
       </FilterBar>

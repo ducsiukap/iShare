@@ -51,13 +51,16 @@ export interface CaseRow {
 }
 
 export interface CaseTargetView {
-  kind: 'USER'
+  kind: ReportTargetType
   userId: number
   username: string
   displayName: string
   status: AccountStatus
   role: UserRole
   avatarUrl: string | null
+  contentId?: number | null
+  contentTitle?: string | null
+  contentText?: string | null
 }
 
 export interface SubjectView {

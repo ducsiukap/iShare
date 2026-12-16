@@ -3,6 +3,7 @@ package vn.ishare.group.service.impl;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import vn.ishare.group.entity.Group;
 import vn.ishare.group.enums.GroupModState;
@@ -43,6 +44,12 @@ public class GroupPostPolicyImpl implements GroupPostPolicy {
 			group.isAnonymousOn(),
 			group.isPreApprovalOn(),
 			role == GroupRole.OWNER);
+	}
+
+	@Override
+	@Transactional(propagation = Propagation.MANDATORY)
+	public boolean lockGroupForPostAccess(long groupId) {
+		return groupRepo.findByIdForUpdate(groupId).isPresent();
 	}
 
 	@Override

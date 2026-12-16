@@ -67,7 +67,7 @@ import vn.ishare.user.service.interfaces.UserQueryService;
 public class ReportQueueServiceImpl implements ReportQueueService {
 
 	static final int MAX_PAGE_SIZE = 50;
-	private static final List<ReportTargetType> SUPPORTED = List.of(ReportTargetType.USER);
+	private static final List<ReportTargetType> SUPPORTED = List.of(ReportTargetType.USER, ReportTargetType.POST, ReportTargetType.COMMENT);
 
 	private final ReportCaseRepository cases;
 	private final ReportRepository reports;
@@ -215,8 +215,13 @@ public class ReportQueueServiceImpl implements ReportQueueService {
 
 		CaseView.Conclusion conclusion = open || reportCase.getConclusion() == null ? null
 			: new CaseView.Conclusion(reportCase.getConclusion(), reportCase.getConclusionReason(), reportCase.getConcludedAt());
-		CaseTargetView target = new CaseTargetView("USER", subjectUser.userId(), subjectUser.username(),
-			subjectUser.displayName(), subjectUser.status(), subjectUser.role(), subjectUser.avatarUrl());
+		var post = reportCase.getPost();
+		var comment = reportCase.getComment();
+		String content = comment != null ? comment.getContent() : post == null ? null : post.getContent();
+		CaseTargetView target = new CaseTargetView(reportCase.getTargetType().name(), subjectUser.userId(), subjectUser.username(),
+			subjectUser.displayName(), subjectUser.status(), subjectUser.role(), subjectUser.avatarUrl(),
+			post != null || comment != null ? subject.targetId() : null, post == null ? null : post.getTitle(),
+			vn.ishare.post.text.PostContentTextExtractor.extractPlainText(content));
 		return new CaseView(caseId, reportCase.getTargetType(), reportCase.getStatus(), priority, reportCase.getOpenedAt(),
 			reportCase.isBanRequest(), hold, target, subjectView, reportViews, history, actions, allowed, conclusion);
 	}

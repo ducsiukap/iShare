@@ -57,13 +57,16 @@ export default function RegisterPage() {
     } catch (failure) {
       if (!mounted.current) return
       if (failure instanceof ApiError) {
-        setFields(Object.fromEntries(failure.errors.map((item) => [item.field === 'newPassword' ? 'password' : item.field, item.message])))
+        const fieldErrors = Object.fromEntries(failure.errors.map((item) => [item.field === 'newPassword' ? 'password' : item.field, item.message]))
+        setFields(fieldErrors)
         if (failure.status === 409 && failure.data && typeof failure.data === 'object' && 'currentPolicy' in failure.data) {
           const next = failure.data.currentPolicy
           if (isPolicyView(next)) { setAccepted(false); setDraft((value) => ({ ...value, acceptedPolicyId: null })); setPolicy(next) }
         } else if (failure.status === 409 && failure.errors.length === 0) {
           setFields({ email: t('user.onboarding.emailTaken') })
+          return
         }
+        if (fieldErrors.email || fieldErrors.password) return
       }
       setError(true)
     } finally { pending.current = false; if (mounted.current) setBusy(false) }
@@ -75,8 +78,12 @@ export default function RegisterPage() {
     <GoogleAuthControl label={t('user.google.registerButton')} disabled={busy} onBusyChange={setGoogleBusy} />
     <AuthDivider />
     {error ? <InlineAlert tone="danger" title={t('ui.error.error.title')} /> : null}
-    <TextField label={t('user.onboarding.email')} type="email" autoComplete="email" required value={draft.email} error={fields.email} onChange={(event) => setDraft({ ...draft, email: event.target.value })} />
-    <TextField label={t('user.onboarding.password')} type="password" autoComplete="new-password" hint={t('user.onboarding.passwordHint')} required value={draft.password} error={fields.password} onChange={(event) => setDraft({ ...draft, password: event.target.value })} />
+    <TextField label={t('user.onboarding.email')} type="email" autoComplete="email" required disabled={busy} value={draft.email} error={fields.email} onChange={(event) => {
+      setDraft({ ...draft, email: event.target.value }); setFields((value) => ({ ...value, email: '' }))
+    }} />
+    <TextField label={t('user.onboarding.password')} type="password" autoComplete="new-password" hint={t('user.onboarding.passwordHint')} required disabled={busy} value={draft.password} error={fields.password} onChange={(event) => {
+      setDraft({ ...draft, password: event.target.value }); setFields((value) => ({ ...value, password: '' }))
+    }} />
     <Link href="/policy?from=%2Fregister" onClick={() => { preserve.current = true; policyDraft = draft }}>{t('nav.policy')}</Link>
     <Checkbox label={t('user.onboarding.policyAccepted')} checked={accepted} disabled={!policy || busy} onChange={(event) => {
       setAccepted(event.target.checked); setDraft({ ...draft, acceptedPolicyId: event.target.checked ? policy?.id ?? null : null })

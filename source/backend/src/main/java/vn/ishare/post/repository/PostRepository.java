@@ -17,6 +17,12 @@ public interface PostRepository extends JpaRepository<Post, Long> {
 	@Query("select p from Post p where p.id = :id")
 	Optional<Post> findByIdForUpdate(@Param("id") long id);
 
+	@Query("select p.group.id from Post p where p.id = :id")
+	Optional<Long> findGroupId(@Param("id") long id);
+
+	@Query("select p.author.id from Post p where p.id = :id")
+	Optional<Long> findAuthorId(@Param("id") long id);
+
 	@Query("""
 		select p.id from Post p
 		where p.publishState = vn.ishare.post.enums.PublishState.DELETED

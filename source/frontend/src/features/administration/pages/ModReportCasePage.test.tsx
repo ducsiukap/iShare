@@ -69,6 +69,21 @@ beforeEach(() => { h.apiFetch.mockReset(); posts = []; postReply = () => ({}); c
 afterEach(cleanup)
 
 describe('ModReportCasePage — reading a case', () => {
+  it('links a flagged post to its case-authorized review and shows the reported text', async () => {
+    const fixture = base()
+    current = {
+      ...fixture,
+      targetType: 'POST',
+      target: { ...fixture.target, kind: 'POST', contentId: 42, contentTitle: 'Bài đang xét', contentText: 'Nội dung bị gắn cờ' },
+    }
+
+    show()
+
+    const review = await screen.findByRole('link', { name: 'Bài đang xét' })
+    expect(review.getAttribute('href')).toBe('/p/42/review?contextType=REPORT_CASE&contextId=7')
+    expect(screen.getByText('Nội dung bị gắn cờ')).toBeTruthy()
+  })
+
   it('shows the reported person, every report with its concentration, the history and the log', async () => {
     show()
     await screen.findByRole('heading', { level: 1, name: 'Vụ báo cáo #7' })

@@ -31,14 +31,12 @@ import vn.ishare.workflow.service.interfaces.PostSummaryWorkflow;
 @Service
 public class PostSummaryWorkflowImpl implements PostSummaryWorkflow {
 
-	private static final int MIN_WORDS = 300;
-
 	private final PostQueryService postQueryService;
 	private final SummaryService summaryService;
 	private final FeatureSwitchService switches;
 	private final SummaryApplyTx applyTx;
 	private final Clock clock;
-	private final ConcurrentHashMap<SummaryKey, CompletableFuture<SummaryView>> inFlight = new ConcurrentHashMap<>();
+	private final ConcurrentHashMap<SummaryKey, CompletableFuture<SummaryComputation>> inFlight = new ConcurrentHashMap<>();
 
 	public PostSummaryWorkflowImpl(
 		PostQueryService postQueryService,
@@ -61,7 +59,7 @@ public class PostSummaryWorkflowImpl implements PostSummaryWorkflow {
 		PostReadSnapshot snapshot = postQueryService.requireNormalRead(postId, actor);
 		Post post = snapshot.post();
 		int wordCount = PostContentTextExtractor.countWords(post.getTitle(), post.getContent());
-		if (wordCount < MIN_WORDS) {
+		if (wordCount < SummaryApplyTx.MIN_WORDS) {
 			throw new BusinessException(PostErrorCode.SUMMARY_TOO_SHORT);
 		}
 		if (!switches.isOn(ConfigSwitchName.AI_ENABLED)) {
@@ -71,26 +69,21 @@ public class PostSummaryWorkflowImpl implements PostSummaryWorkflow {
 		long textVersion = post.getTextVersion();
 		Optional<SummaryCacheView> cached = summaryService.lookup(postId, textVersion, clock.instant());
 		if (cached.isPresent()) {
-			SummaryCacheView hit = cached.get();
-			return new SummaryView(
-				hit.postId(),
-				hit.summary(),
-				hit.createdAt(),
-				hit.expiresAt(),
-				hit.textVersion(),
-				SummaryApplyTx.DISCLAIMER
-			);
+			Optional<SummaryView> current = applyTx.returnCached(actor, cached.get());
+			if (current.isPresent()) {
+				return current.get();
+			}
 		}
 
 		String title = post.getTitle();
 		String plainBody = PostContentTextExtractor.extractPlainText(post.getContent());
 		SummaryKey key = new SummaryKey(postId, textVersion);
-		CompletableFuture<SummaryView> future = inFlight.computeIfAbsent(
+		CompletableFuture<SummaryComputation> future = inFlight.computeIfAbsent(
 			key,
-			k -> CompletableFuture.supplyAsync(() -> computeAndApply(postId, textVersion, title, plainBody))
+			k -> CompletableFuture.supplyAsync(() -> compute(postId, textVersion, title, plainBody))
 		);
 		try {
-			return future.join();
+			return applyTx.apply(actor, future.join());
 		} catch (CompletionException ex) {
 			if (ex.getCause() instanceof BusinessException be) {
 				throw be;
@@ -101,7 +94,7 @@ public class PostSummaryWorkflowImpl implements PostSummaryWorkflow {
 		}
 	}
 
-	private SummaryView computeAndApply(long postId, long textVersion, @Nullable String title, String plainBody) {
+	private SummaryComputation compute(long postId, long textVersion, @Nullable String title, String plainBody) {
 		SummarySnapshot summarySnapshot = new SummarySnapshot(postId, textVersion, title, plainBody);
 		LogicalOutcome<SummaryComputation> outcome = summaryService.generate(
 			summarySnapshot,
@@ -110,7 +103,7 @@ public class PostSummaryWorkflowImpl implements PostSummaryWorkflow {
 		if (outcome.status() != LogicalStatus.SUCCESS || outcome.value() == null) {
 			throw new BusinessException(CommonErrorCode.SERVICE_UNAVAILABLE, "Hệ thống đang bận, vui lòng thử lại sau");
 		}
-		return applyTx.apply(postId, outcome.value());
+		return outcome.value();
 	}
 
 	private record SummaryKey(long postId, long textVersion) {}

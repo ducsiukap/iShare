@@ -59,6 +59,8 @@ public class PostDetailMapper {
 			post.getModState(),
 			post.getLockLevel(),
 			isAuthor,
+			isAuthor && post.isInReviewQueue(),
+			isAuthor && post.isAwaitingGroupReview(),
 			hasRevisions,
 			PostContentTextExtractor.countWords(post.getTitle(), post.getContent()),
 			post.getTextVersion(),

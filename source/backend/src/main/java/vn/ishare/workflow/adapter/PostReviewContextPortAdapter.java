@@ -54,7 +54,8 @@ public class PostReviewContextPortAdapter implements PostReviewContextPort {
 				return OptionalGrant.denied();
 			}
 			if (isStaff) {
-				return new OptionalGrant(true, true);
+				User subject = rc.getReportedUser() != null ? rc.getReportedUser() : rc.getPost().getAuthor();
+				return staffReportGrant(actor, subject);
 			}
 			boolean isReportedAuthor = rc.getReportedUser() != null
 				&& rc.getReportedUser().getId() != null
@@ -92,13 +93,22 @@ public class PostReviewContextPortAdapter implements PostReviewContextPort {
 		boolean isStaff = actor.getRole() == UserRole.MODERATOR || actor.getRole() == UserRole.ADMIN;
 		String normalized = contextType.trim().toUpperCase(Locale.ROOT);
 
+		if ("OWN_HIDDEN_COMMENT".equals(normalized)) {
+			Comment comment = commentRepo.findById(commentId).orElse(null);
+			boolean own = contextId == commentId && comment != null && comment.getAuthor() != null
+				&& comment.getScannedAt() != null && comment.getModState() == vn.ishare.post.enums.CommentModState.HIDDEN
+				&& java.util.Objects.equals(comment.getAuthor().getId(), actorId);
+			return own ? new OptionalGrant(true, false) : OptionalGrant.denied();
+		}
+
 		if ("REPORT".equals(normalized) || "REPORT_CASE".equals(normalized)) {
 			ReportCase rc = reportCaseRepo.findById(contextId).orElse(null);
 			if (rc == null || rc.getComment() == null || rc.getComment().getId() == null || rc.getComment().getId() != commentId) {
 				return OptionalGrant.denied();
 			}
 			if (isStaff) {
-				return new OptionalGrant(true, true);
+				User subject = rc.getReportedUser() != null ? rc.getReportedUser() : rc.getComment().getAuthor();
+				return staffReportGrant(actor, subject);
 			}
 			boolean isReportedAuthor = rc.getReportedUser() != null
 				&& rc.getReportedUser().getId() != null
@@ -121,5 +131,14 @@ public class PostReviewContextPortAdapter implements PostReviewContextPort {
 		}
 
 		return OptionalGrant.denied();
+	}
+
+	private OptionalGrant staffReportGrant(User actor, User subject) {
+		if (subject != null && (java.util.Objects.equals(actor.getId(), subject.getId())
+			|| subject.getRole() == UserRole.ADMIN
+			|| subject.getRole() == UserRole.MODERATOR && actor.getRole() != UserRole.ADMIN)) {
+			return OptionalGrant.denied();
+		}
+		return new OptionalGrant(true, true);
 	}
 }

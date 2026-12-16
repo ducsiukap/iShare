@@ -1055,6 +1055,14 @@ public class Post {
 		this.updatedAt = now;
 	}
 
+	public void returnToDraftAfterBlockedSubmission(Instant now) {
+		this.publishState = PublishState.DRAFT;
+		this.isInReviewQueue = false;
+		this.isAwaitingGroupReview = false;
+		this.scanVersion++;
+		this.updatedAt = now;
+	}
+
 	public void markAwaitingGroupReview(Instant now) {
 		this.publishState = PublishState.PENDING;
 		this.isInReviewQueue = false;
@@ -1108,6 +1116,12 @@ public class Post {
 	public void flagAfterRescan() {
 		this.modState = ModState.FLAGGED;
 		this.isInReviewQueue = true;
+	}
+
+	public void resolveAiFlag(boolean hide, Instant now) {
+		this.modState = hide ? ModState.HIDDEN : ModState.NORMAL;
+		this.isInReviewQueue = false;
+		this.updatedAt = now;
 	}
 
 	public void setLock(LockLevel level, @Nullable LockedBy by, Instant now) {

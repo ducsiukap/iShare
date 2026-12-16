@@ -23,6 +23,7 @@ public interface ReportCaseRepository extends JpaRepository<ReportCase, Long> {
 		Long getId();
 		ReportTargetType getTargetType();
 		Long getReportedUserId();
+		Long getTargetId();
 		Instant getOpenedAt();
 		boolean getBanRequest();
 		Long getHolderId();
@@ -41,7 +42,8 @@ public interface ReportCaseRepository extends JpaRepository<ReportCase, Long> {
 
 	/** Weights: 10 for harassment-like reasons, 5 for misinformation and plagiarism, 2 for spam and other. */
 	@Query("""
-		select c.id as id, c.targetType as targetType, u.id as reportedUserId, c.openedAt as openedAt,
+		select c.id as id, c.targetType as targetType, u.id as reportedUserId,
+		       coalesce(p.id, cm.id, u.id) as targetId, c.openedAt as openedAt,
 		       c.isBanRequest as banRequest, h.id as holderId, c.lastHolderActionAt as lastHolderActionAt,
 		       count(r) as reportCount,
 		       max(case when r.reason in (
@@ -57,10 +59,12 @@ public interface ReportCaseRepository extends JpaRepository<ReportCase, Long> {
 		           else 2 end) as maxWeight
 		from ReportCase c
 		join c.reportedUser u
+		left join c.post p
+		left join c.comment cm
 		left join c.holder h
 		join c.reports r
 		where c.status = vn.ishare.administration.enums.ReportStatus.OPEN and c.targetType in :types
-		group by c.id, c.targetType, u.id, c.openedAt, c.isBanRequest, h.id, c.lastHolderActionAt
+		group by c.id, c.targetType, u.id, p.id, cm.id, c.openedAt, c.isBanRequest, h.id, c.lastHolderActionAt
 		""")
 	List<QueueRow> findOpenQueueRows(@Param("types") Collection<ReportTargetType> types);
 
@@ -80,6 +84,29 @@ public interface ReportCaseRepository extends JpaRepository<ReportCase, Long> {
 		  and c.reportedUser.id = :userId and c.status = vn.ishare.administration.enums.ReportStatus.OPEN
 		""")
 	Optional<ReportCase> findOpenOnUserForUpdate(@Param("userId") long userId);
+
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	@Query("""
+		select c from ReportCase c
+		where c.status = vn.ishare.administration.enums.ReportStatus.OPEN
+		  and c.targetType = :type
+		  and ((:type = vn.ishare.administration.enums.ReportTargetType.POST and c.post.id = :targetId)
+		    or (:type = vn.ishare.administration.enums.ReportTargetType.COMMENT and c.comment.id = :targetId))
+		""")
+	Optional<ReportCase> findOpenOnContentForUpdate(@Param("type") ReportTargetType type, @Param("targetId") long targetId);
+
+	interface ContentLocator {
+		Long getAuthorId();
+		Long getPostId();
+		Long getCommentId();
+	}
+
+	@Query("""
+		select c.reportedUser.id as authorId, c.post.id as postId, c.comment.id as commentId
+		from ReportCase c where c.id = :caseId and c.targetType in (
+			vn.ishare.administration.enums.ReportTargetType.POST, vn.ishare.administration.enums.ReportTargetType.COMMENT)
+		""")
+	Optional<ContentLocator> findContentLocator(@Param("caseId") long caseId);
 
 	@Query("""
 		select c.id as id, c.conclusion as conclusion, c.conclusionReason as conclusionReason,

@@ -103,12 +103,17 @@ body,
 
 /* ---------- trình soạn Tiptap ---------- */
 .ProseMirror { outline: none; }
+.is-composer__box:focus-within { border-color: var(--focus); }
+.is-composer__text.ProseMirror,
+.is-composer__doc.ProseMirror { caret-color: var(--ink); cursor: text; }
 .is-composer__text p,
 .is-composer__doc p { margin: 0 0 var(--space-2); }
-.ProseMirror p.is-editor-empty:first-child::before {
+.ProseMirror > p.is-editor-empty:first-child { position: relative; }
+.ProseMirror > p.is-editor-empty:first-child::before {
   content: attr(data-placeholder);
-  float: left;
-  height: 0;
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
   color: var(--ink-muted);
   pointer-events: none;
 }

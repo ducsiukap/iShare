@@ -14,7 +14,7 @@ docker compose --env-file .env.docker ps -a
 docker compose --env-file .env.docker logs bootstrap
 ```
 
-Frontend: http://localhost:5173. Backend: http://localhost:8080. PostgreSQL has no host port. Services listen on host loopback only. Stop existing local servers using these ports, or change both ports and matching origins in `.env.docker` before building.
+Frontend: http://localhost:5173. Backend: http://localhost:8080. Local database clients connect to `127.0.0.1:15432` using the database name, user, and password from `.env.docker`. Set `DOCKER_DB_HOST_PORT` to change the host port. Containers still connect to `database:5432`. All published ports bind to host loopback. If the frontend or backend port is already in use, change the port and its matching origin in `.env.docker` before building.
 
 Builds require access to Docker Hub, Maven Central, Gradle distributions and npm. The Dockerfiles use multi-stage builds; tests are run separately, not during image builds. Image tags follow their selected Java/Node/PostgreSQL release lines rather than immutable digests; pin approved digests for production deployment.
 
@@ -40,7 +40,7 @@ Seed is for development demonstration, not production or a data migration mechan
 
 SMTP, Google, Cloudinary and OpenAI settings come from the existing backend `.env`. There is no local SMTP service. `localhost` inside a container refers to that container; use `host.docker.internal` for a service running on the Docker Desktop host. Gmail SMTP remains its external hostname.
 
-The default profiles `local,integration-test` reuse the existing production-code profile guards to disable workflow/email queue jobs so overdue sample accounts and pending posts are not automatically processed. This does not load test classes or mock SMTP, OAuth, storage, authentication, or database repositories. Direct application operations still use real configured providers. To run normal background work, explicitly change profiles to `local` after reviewing sample side effects. Add `google-oauth` to either profile list to enable Google OAuth with your configured credentials, e.g. `local,integration-test,google-oauth`.
+The default profiles `local,integration-test` keep background workflow/email queue jobs off for demo data. Add `post-moderation` to enable the post submission and post rescan workers with the configured AI provider. Other integration-test profile guards still apply. To run all normal background work, use `local` after reviewing sample side effects. Add `google-oauth` to enable Google OAuth with your configured credentials.
 
 The browser uses `DOCKER_BACKEND_ORIGIN` baked into the frontend image; never set it to `http://backend:8080`. Changing it requires rebuilding the frontend. Backend CORS/link generation uses `DOCKER_FRONTEND_ORIGIN`. Google Cloud must allow the exact `DOCKER_GOOGLE_REDIRECT_URI`, including the public backend port. External credentials are not validated by a successful container health check.
 

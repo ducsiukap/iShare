@@ -113,6 +113,16 @@ public class Report {
 		return value;
 	}
 
+	public static Report fromAi(ReportReason reason, double score, Instant reportedAt, ReportCase reportCase) {
+		Report value = new Report();
+		value.reason = Objects.requireNonNull(reason);
+		value.isAiCreated = true;
+		value.scanScore = score;
+		value.reportedAt = Objects.requireNonNull(reportedAt);
+		value.reportCase = Objects.requireNonNull(reportCase);
+		return value;
+	}
+
 	private void validateReportCase(@Nullable ReportCase value) {
 		Objects.requireNonNull(value, "Quan hệ reportCase không được trống");
 		if (value != null) value.getReports().size();

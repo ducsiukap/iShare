@@ -132,6 +132,8 @@ export interface PostDetailView {
   modState: ModState
   lockLevel: LockLevel
   isAuthor: boolean
+  isInReviewQueue?: boolean
+  isAwaitingGroupReview?: boolean
   hasRevisions: boolean
   wordCount: number
   textVersion: number

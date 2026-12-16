@@ -32,6 +32,11 @@ public class PostDefaultSpiConfiguration {
 			}
 
 			@Override
+			public boolean lockGroupForPostAccess(long groupId) {
+				return false;
+			}
+
+			@Override
 			public ReadGrant evaluateNormalRead(@Nullable Long viewerId, @Nullable Long groupId) {
 				return groupId == null ? new ReadGrant(true, false) : new ReadGrant(false, false);
 			}

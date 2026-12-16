@@ -2,19 +2,16 @@ package vn.ishare.workflow.job;
 
 import java.time.Clock;
 import java.util.List;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.TimeUnit;
 import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Component;
 import vn.ishare.common.enums.ConfigSwitchName;
 import vn.ishare.common.service.interfaces.FeatureSwitchService;
-import vn.ishare.post.entity.Post;
-import vn.ishare.post.repository.PostRepository;
 import vn.ishare.post.repository.PostRescanTaskRepository;
+import vn.ishare.post.service.impl.PostModerationInputReader;
 import vn.ishare.post.spi.PostAiPort;
 import vn.ishare.post.spi.PostAiPort.ModerationResult;
-import vn.ishare.post.text.PostContentTextExtractor;
+import vn.ishare.post.spi.PostAiPort.PostModerationInput;
 import vn.ishare.workflow.service.impl.ContentRescanApplyTx;
 import vn.ishare.workflow.service.impl.ContentRescanApplyTx.ClaimedTask;
 
@@ -22,10 +19,9 @@ import vn.ishare.workflow.service.impl.ContentRescanApplyTx.ClaimedTask;
 public class ContentRescanJob {
 
 	private static final int BATCH_SIZE = 20;
-	private static final long AI_TIMEOUT_SECONDS = 5L;
 
 	private final PostRescanTaskRepository taskRepo;
-	private final PostRepository postRepo;
+	private final PostModerationInputReader inputs;
 	private final PostAiPort aiPort;
 	private final FeatureSwitchService switches;
 	private final ContentRescanApplyTx applyTx;
@@ -33,13 +29,13 @@ public class ContentRescanJob {
 
 	public ContentRescanJob(
 		PostRescanTaskRepository taskRepo,
-		PostRepository postRepo,
+		PostModerationInputReader inputs,
 		PostAiPort aiPort,
 		FeatureSwitchService switches,
 		ContentRescanApplyTx applyTx,
 		Clock clock) {
 		this.taskRepo = taskRepo;
-		this.postRepo = postRepo;
+		this.inputs = inputs;
 		this.aiPort = aiPort;
 		this.switches = switches;
 		this.applyTx = applyTx;
@@ -55,26 +51,24 @@ public class ContentRescanJob {
 			boolean aiOn = switches.isOn(ConfigSwitchName.AI_ENABLED)
 				&& switches.isOn(ConfigSwitchName.AI_MODERATION);
 			if (!aiOn) {
-				applyTx.applyResult(claimed.taskId(), new ModerationResult(true, 0.0, null, null), false);
+				applyTx.applyResult(claimed, new ModerationResult(true, 0.0, null, null), false);
 				continue;
 			}
 
-			Post snapshot = postRepo.findById(claimed.postId()).orElse(null);
-			if (snapshot == null) {
-				applyTx.applyResult(claimed.taskId(), new ModerationResult(true, 0.0, null, null), false);
+			PostModerationInput input = inputs.read(claimed.postId(), claimed.scanVersion()).orElse(null);
+			if (input == null) {
+				applyTx.applyResult(claimed, new ModerationResult(true, 0.0, null, null), false);
 				continue;
 			}
-			String plain = PostContentTextExtractor.extractPlainText(snapshot.getContent());
-			ModerationResult result = callWithTimeout(snapshot.getTitle(), plain, claimed.postId());
-			applyTx.applyResult(claimed.taskId(), result, true);
+			ModerationResult result = attempt(input);
+			applyTx.applyResult(claimed, result, true);
 		}
 	}
 
-	private @Nullable ModerationResult callWithTimeout(@Nullable String title, String plain, long postId) {
+	private @Nullable ModerationResult attempt(PostModerationInput input) {
 		try {
-			return CompletableFuture.supplyAsync(() -> aiPort.moderate(title, plain, postId, null))
-				.get(AI_TIMEOUT_SECONDS, TimeUnit.SECONDS);
-		} catch (Exception ignored) {
+			return aiPort.moderatePost(input);
+		} catch (RuntimeException ignored) {
 			return null;
 		}
 	}

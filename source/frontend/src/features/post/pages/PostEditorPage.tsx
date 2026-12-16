@@ -8,12 +8,15 @@ import { authCoordinator } from '@/shared/authCoordinator'
 import { UserPage } from '@/app/layouts/UserPage'
 import { formatFileSize } from '@/shared/format'
 import {
+  Attachment,
   Button,
   EditorToolbar,
+  ErrorState,
   FileDrop,
   Icon,
   IconButton,
   InlineAlert,
+  Link,
   PollEditor,
   SectionCard,
   Select,
@@ -24,10 +27,10 @@ import {
 } from '@/shared/ui'
 import type { PollDraft } from '@/shared/ui/PollEditor'
 import { getGroup } from '@/features/group/api'
-import { createPostDraft, submitPost, updatePost, uploadTempAttachment } from '../api'
+import { createPostDraft, getPostDetail, submitPost, updatePost, uploadTempAttachment } from '../api'
 import { createMentionSuggestion } from '../components/mentionSuggestion'
-import { emptyRichTextDocument, serializeRichText } from '../richText'
-import type { GradeLevel, PollDraftInput, UploadView } from '../types'
+import { emptyRichTextDocument, parseRichText, serializeRichText } from '../richText'
+import type { AttachmentView, GradeLevel, PollDraftInput, PostDetailView, UploadView } from '../types'
 
 const ALLOWED_ACCEPT =
   'image/jpeg,image/png,image/webp,application/pdf,.docx,.xlsx,.pptx'
@@ -54,34 +57,81 @@ function toPollInput(poll: PollDraft | null): PollDraftInput | null {
 export default function PostEditorPage() {
   const session = useSession()
   const { id } = useParams<{ id?: string }>()
-  return <PostEditorForm key={`${session.epoch}:${id ?? 'new'}`} />
+  if (id === undefined) return <PostEditorForm key={`${session.epoch}:new`} />
+  const postId = parsePositiveId(id)
+  if (postId === null) return <UserPage><ErrorState kind="not-found" fullPage /></UserPage>
+  return <LoadPostForEdit key={`${session.epoch}:${postId}`} postId={postId} epoch={session.epoch} />
 }
 
-function PostEditorForm() {
+function LoadPostForEdit({ postId, epoch }: { postId: number; epoch: string | null }) {
+  const { t } = useTranslation()
+  const [post, setPost] = useState<PostDetailView | null>(null)
+  const [error, setError] = useState<'not-found' | 'forbidden' | 'error' | null>(null)
+  const [request, setRequest] = useState(0)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    const generation = authCoordinator.captureGeneration()
+    const isCurrent = () => !controller.signal.aborted &&
+      authCoordinator.getSession().epoch === epoch &&
+      authCoordinator.captureGeneration() === generation
+    void getPostDetail(postId, controller.signal).then((view) => {
+      if (!isCurrent()) return
+      if (view.id !== postId || !view.isAuthor || view.lockLevel === 'FULLY_LOCKED' || view.publishState === 'DELETED') {
+        setError('forbidden')
+      } else if (view.content?.trim() && !parseRichText(view.content)) {
+        setError('error')
+      } else {
+        setPost(view)
+      }
+    }).catch((failure: unknown) => {
+      if (!isCurrent()) return
+      if (failure instanceof ApiError && failure.status === 404) setError('not-found')
+      else if (failure instanceof ApiError && (failure.status === 403 || failure.status === 401)) setError('forbidden')
+      else setError('error')
+    })
+    return () => controller.abort()
+  }, [postId, epoch, request])
+
+  if (error) return <UserPage variant="three"><ErrorState kind={error} fullPage actions={error === 'error' ?
+    <Button variant="text-primary" onClick={() => { setError(null); setRequest((value) => value + 1) }}>
+      {t('ui.error.retry')}
+    </Button> : undefined} /></UserPage>
+  if (!post) return <UserPage variant="three"><p role="status">{t('post.detail.loading')}</p></UserPage>
+  return <PostEditorForm initial={post} />
+}
+
+function PostEditorForm({ initial }: { initial?: PostDetailView }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const session = useSession()
-  const { id } = useParams<{ id?: string }>()
   const [searchParams] = useSearchParams()
 
-  const postId = parsePositiveId(id)
-  const groupId = parsePositiveId(searchParams.get('group'))
+  const [postId, setPostId] = useState(initial?.id ?? null)
+  const groupId = initial ? initial.groupId : parsePositiveId(searchParams.get('group'))
   const isEdit = postId !== null
 
-  const [title, setTitle] = useState('')
-  const [gradeLevel, setGradeLevel] = useState<GradeLevel | ''>('')
-  const [isAnonymous, setIsAnonymous] = useState(false)
+  const [title, setTitle] = useState(initial?.title ?? '')
+  const [gradeLevel, setGradeLevel] = useState<GradeLevel | ''>(initial?.gradeLevel ?? '')
+  const [isAnonymous, setIsAnonymous] = useState(initial?.isAnonymous ?? false)
+  const [publishState, setPublishState] = useState(initial?.publishState ?? 'DRAFT')
+  const [initialContent] = useState(() => parseRichText(initial?.content) ?? emptyRichTextDocument())
   const [groupAnonymousOn, setGroupAnonymousOn] = useState(false)
+  const [savedAttachments, setSavedAttachments] = useState<AttachmentView[]>(initial?.attachments ?? [])
+  const [savedPollOptions, setSavedPollOptions] = useState(initial?.poll?.options.map((option) => option.label) ?? null)
   const [attachments, setAttachments] = useState<UploadView[]>([])
   const [poll, setPoll] = useState<PollDraft | null>(null)
   const [uploadError, setUploadError] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [savedMessage, setSavedMessage] = useState(false)
   const [fields, setFields] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
   const [uploading, setUploading] = useState(false)
 
   const pending = useRef(false)
   const active = useRef(true)
+  const canPublish = publishState === 'DRAFT' || publishState === 'REJECTED'
+  const canAddPoll = publishState === 'DRAFT' && savedPollOptions === null && poll === null
 
   useEffect(() => {
     active.current = true
@@ -116,7 +166,7 @@ function PostEditorForm() {
 
   const editor = useRichEditor({
     kind: 'post',
-    content: emptyRichTextDocument(),
+    content: initialContent,
     label: t('post.editor.contentLabel'),
     placeholder: t('post.editor.contentPlaceholder'),
     className: 'is-composer__doc',
@@ -124,7 +174,7 @@ function PostEditorForm() {
   })
 
   async function handleFiles(files: File[]) {
-    if (uploading || !files.length) return
+    if (pending.current || uploading || !files.length) return
     const epoch = session.epoch
     const generation = authCoordinator.captureGeneration()
     setUploading(true)
@@ -152,7 +202,7 @@ function PostEditorForm() {
   }
 
   function handleAddPoll() {
-    if (poll) return
+    if (!canAddPoll) return
     setPoll({
       options: ['', ''],
       multiple: true,
@@ -162,7 +212,7 @@ function PostEditorForm() {
   }
 
   async function savePost(shouldPublish: boolean) {
-    if (pending.current || uploading || !session.epoch) return
+    if (pending.current || uploading || !session.epoch || !editor || (shouldPublish && !canPublish)) return
 
     const epoch = session.epoch
     const generation = authCoordinator.captureGeneration()
@@ -172,13 +222,14 @@ function PostEditorForm() {
       authCoordinator.captureGeneration() === generation &&
       authCoordinator.getSession().status === 'ready'
 
-    const contentJson = editor ? serializeRichText(editor.getJSON()) : null
+    const contentJson = serializeRichText(editor.getJSON())
     const tempIds = attachments.map((item) => item.tempId)
     const pollInput = toPollInput(poll)
 
     pending.current = true
     setBusy(true)
     setError(null)
+    setSavedMessage(false)
     setFields({})
 
     try {
@@ -187,7 +238,7 @@ function PostEditorForm() {
             title,
             content: contentJson,
             gradeLevel: gradeLevel || null,
-            isAnonymous: groupId !== null && groupAnonymousOn ? isAnonymous : false,
+            isAnonymous: groupId !== null && isAnonymous,
             attachmentTempIds: tempIds,
             poll: pollInput,
           })
@@ -202,13 +253,21 @@ function PostEditorForm() {
           })
 
       if (!isCurrent()) return
+      setPostId(saved.id)
+      setPublishState(saved.publishState)
+      setSavedAttachments(saved.attachments.map(({ tempId, ...item }) => ({ id: tempId, ...item })))
+      setAttachments([])
+      if (pollInput) {
+        setSavedPollOptions(pollInput.options)
+        setPoll(null)
+      }
       if (shouldPublish) {
         const result = await submitPost(saved.id)
         if (!isCurrent()) return
         navigate(`/p/${result.id}`, { replace: true })
         return
       }
-      navigate(`/p/${saved.id}/edit`, { replace: true })
+      setSavedMessage(true)
     } catch (failure) {
       if (!isCurrent()) return
       if (failure instanceof ApiError && failure.status < 500) {
@@ -261,19 +320,19 @@ function PostEditorForm() {
             form="post-editor-form"
             variant="ghost"
             busy={busy}
-            disabled={uploading}
+            disabled={uploading || !editor}
           >
             {isEdit ? t('post.editor.saveChanges') : t('post.editor.saveDraft')}
           </Button>
-          <Button
+          {canPublish ? <Button
             type="button"
             variant="primary"
             busy={busy}
-            disabled={uploading}
+            disabled={uploading || !editor}
             onClick={() => void savePost(true)}
           >
             {t('post.editor.submit')}
-          </Button>
+          </Button> : null}
         </div>
       </div>
     </SectionCard>
@@ -286,7 +345,7 @@ function PostEditorForm() {
           <h1 className="is-h1">
             {isEdit ? t('post.editor.editTitle') : t('post.editor.newTitle')}
           </h1>
-          <StatusLabel tone="neutral">{t('post.editor.draftBadge')}</StatusLabel>
+          <StatusLabel tone="neutral">{isEdit ? t(`user.profile.state.${publishState}`) : t('post.editor.draftBadge')}</StatusLabel>
         </div>
       </div>
 
@@ -296,6 +355,11 @@ function PostEditorForm() {
         onSubmit={(event) => void handleSubmit(event)}
       >
         {error ? <InlineAlert tone="danger" title={error} /> : null}
+        {savedMessage ? (
+          <InlineAlert tone="success" title={t('post.editor.saved')}>
+            {!initial && postId !== null ? <Link href={`/p/${postId}/edit`}>{t('post.editor.openSavedDraft')}</Link> : null}
+          </InlineAlert>
+        ) : null}
 
         <TextField
           label={t('post.editor.titleLabel')}
@@ -312,7 +376,7 @@ function PostEditorForm() {
             <EditorToolbar
               editor={editor}
               kind="post"
-              pollDisabled={poll !== null}
+              pollDisabled={!canAddPoll}
               onPoll={handleAddPoll}
               disabled={busy}
             />
@@ -322,6 +386,10 @@ function PostEditorForm() {
 
         <section className="is-col">
           <h2 className="is-label">{t('post.editor.attachmentsSection')}</h2>
+          {savedAttachments.map((item) => (
+            <Attachment key={item.id} file={{ id: String(item.id), name: item.fileName,
+              kind: item.kind === 'IMAGE' ? 'image' : 'document', size: item.fileSize, url: item.fileUrl }} />
+          ))}
           <FileDrop
             accept={ALLOWED_ACCEPT}
             hint={t('post.editor.attachmentsHint')}
@@ -357,6 +425,13 @@ function PostEditorForm() {
             </div>
           ) : null}
         </section>
+
+        {savedPollOptions ? (
+          <section className="is-col">
+            <h2 className="is-label">{t('post.editor.pollSection')}</h2>
+            <ul>{savedPollOptions.map((label, index) => <li key={index}>{label}</li>)}</ul>
+          </section>
+        ) : null}
 
         {poll ? (
           <section className="is-col">

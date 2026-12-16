@@ -507,6 +507,9 @@ public class Comment {
 	}
 
 	public void editContent(String content, Instant now) {
+		if (!Objects.equals(this.content, content)) {
+			this.scannedAt = null;
+		}
 		this.content = Objects.requireNonNull(content);
 		this.editedAt = now;
 	}

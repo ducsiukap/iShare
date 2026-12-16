@@ -37,6 +37,7 @@ import vn.ishare.post.repository.PostRepository;
 import vn.ishare.post.repository.PostRevisionRepository;
 import vn.ishare.post.service.interfaces.PostAttachmentService;
 import vn.ishare.post.service.interfaces.PostAuthoringService;
+import vn.ishare.post.service.interfaces.PostRescanService;
 import vn.ishare.post.spi.GroupPostPolicy;
 import vn.ishare.post.text.PostContentTextExtractor;
 import vn.ishare.post.text.RichTextValidator;
@@ -63,6 +64,12 @@ public class PostAuthoringServiceImpl implements PostAuthoringService {
 	private @Nullable MentionService mentionService;
 	private @Nullable PostSummaryRepository summaryRepo;
 	private @Nullable PostEmbeddingService embeddingService;
+	private @Nullable PostRescanService rescans;
+
+	@Autowired
+	public void setRescans(PostRescanService rescans) {
+		this.rescans = rescans;
+	}
 
 	@Autowired(required = false)
 	public void setMentionService(@Nullable MentionService mentionService) {
@@ -191,6 +198,7 @@ public class PostAuthoringServiceImpl implements PostAuthoringService {
 		Instant now = clock.instant();
 		String nextTitle = normalizeTitle(request.title());
 		List<Long> tempIds = request.attachmentTempIds() != null ? request.attachmentTempIds() : List.of();
+		boolean scanInputChanged = false;
 
 		if (post.getPublishState() == PublishState.DRAFT) {
 			if (request.poll() != null) {
@@ -208,7 +216,7 @@ public class PostAuthoringServiceImpl implements PostAuthoringService {
 			String newPlain = PostContentTextExtractor.extractPlainText(request.content());
 			boolean textChanged = !Objects.equals(post.getTitle(), nextTitle)
 				|| !Objects.equals(oldPlain, newPlain);
-			boolean scanInputChanged = textChanged
+			scanInputChanged = textChanged
 				|| !Objects.equals(post.getContent(), request.content())
 				|| !tempIds.isEmpty();
 
@@ -241,6 +249,9 @@ public class PostAuthoringServiceImpl implements PostAuthoringService {
 		}
 		if (!tempIds.isEmpty()) {
 			attachmentService.claimForPost(actor.userId(), post, tempIds);
+		}
+		if (scanInputChanged && rescans != null) {
+			rescans.enqueuePublishedRevision(post);
 		}
 		List<PostAttachment> attachments = post.getId() != null
 			? attachmentRepo.findByPostIdOrderByIdAsc(post.getId())
