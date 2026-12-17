@@ -6,7 +6,7 @@ import org.springframework.stereotype.Component;
 import vn.ishare.workflow.service.interfaces.EmbeddingWorkflow;
 
 @Component
-@Profile("!test & !integration-test")
+@Profile("!test & (!integration-test | docker-jobs)")
 public class EmbeddingRetryJob {
 
 	private final EmbeddingWorkflow workflow;

@@ -5,7 +5,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 @Component
-@Profile("!test & !integration-test")
+@Profile("!test & (!integration-test | docker-jobs)")
 public class CommentScanScheduler {
 
 	private final CommentScanJob commentScanJob;

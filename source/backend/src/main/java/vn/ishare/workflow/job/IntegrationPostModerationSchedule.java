@@ -8,7 +8,7 @@ import org.springframework.scheduling.config.FixedDelayTask;
 import org.springframework.scheduling.config.ScheduledTaskRegistrar;
 
 @Configuration(proxyBeanMethods = false)
-@Profile("!test & integration-test & post-moderation")
+@Profile("!test & integration-test & post-moderation & !docker-jobs")
 class IntegrationPostModerationSchedule {
 
 	@Bean

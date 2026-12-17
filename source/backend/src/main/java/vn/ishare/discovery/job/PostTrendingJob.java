@@ -7,6 +7,6 @@ public class PostTrendingJob {
  private final TrendingRecomputeService service;
  public PostTrendingJob(TrendingRecomputeService service){this.service=service;}
  public synchronized void recomputeNow(){service.recomputePosts();}
- @Scheduled(fixedDelayString="${app.trending.post-delay-ms:900000}",initialDelayString="${app.trending.post-delay-ms:900000}")
+ @Scheduled(fixedDelayString="${app.trending.post-delay-ms:900000}")
  public void scheduled(){recomputeNow();}
 }

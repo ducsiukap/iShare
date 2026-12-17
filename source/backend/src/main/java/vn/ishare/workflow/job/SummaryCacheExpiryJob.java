@@ -7,7 +7,7 @@ import org.springframework.stereotype.Component;
 import vn.ishare.ai.service.interfaces.SummaryService;
 
 @Component
-@Profile("!test & !integration-test")
+@Profile("!test & (!integration-test | docker-jobs)")
 public class SummaryCacheExpiryJob {
 
 	private final SummaryService summaryService;

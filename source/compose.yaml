@@ -33,7 +33,7 @@ services:
     restart: unless-stopped
     environment:
       APP_ENV_FILE: /app/config/backend.env
-      APP_PROFILES_ACTIVE: ${DOCKER_APP_PROFILES_ACTIVE:-local,integration-test}
+      APP_PROFILES_ACTIVE: ${DOCKER_APP_PROFILES_ACTIVE:-local,integration-test,docker-jobs}
       DB_HOST: database
       DB_PORT: "5432"
       DB_NAME: ${DOCKER_DB_NAME:-ishare}

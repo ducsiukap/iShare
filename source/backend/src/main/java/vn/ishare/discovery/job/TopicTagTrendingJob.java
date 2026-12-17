@@ -7,6 +7,6 @@ public class TopicTagTrendingJob {
  private final TrendingRecomputeService service;
  public TopicTagTrendingJob(TrendingRecomputeService service){this.service=service;}
  public synchronized void recomputeNow(){service.recomputeTaxonomy();}
- @Scheduled(fixedDelayString="${app.trending.taxonomy-delay-ms:900000}",initialDelayString="${app.trending.taxonomy-delay-ms:900000}")
+ @Scheduled(fixedDelayString="${app.trending.taxonomy-delay-ms:900000}")
  public void scheduled(){recomputeNow();}
 }

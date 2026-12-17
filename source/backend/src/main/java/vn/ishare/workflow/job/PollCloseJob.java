@@ -8,7 +8,7 @@ import org.springframework.stereotype.Component;
 import vn.ishare.workflow.service.interfaces.PollWorkflow;
 
 @Component
-@Profile("!test & !integration-test")
+@Profile("!test & (!integration-test | docker-jobs)")
 public class PollCloseJob {
 
 	private static final Logger log = LoggerFactory.getLogger(PollCloseJob.class);

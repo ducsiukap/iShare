@@ -15,7 +15,7 @@ import vn.ishare.administration.service.interfaces.sanction.SanctionExpiryServic
  * probation on their own, so a late run never changes what anyone sees or is allowed to do.
  */
 @Component
-@Profile("!test & !integration-test")
+@Profile("!test & (!integration-test | docker-jobs)")
 public class SanctionExpiryJob {
 
 	private static final Logger log = LoggerFactory.getLogger(SanctionExpiryJob.class);
